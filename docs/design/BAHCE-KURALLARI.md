@@ -1,0 +1,96 @@
+# Bahçe kuralları — Kendi Bahçen
+
+> Durum: kilitlendi, 2026-12-19. Alan bölümü 2026-12-21'de ders adacıklarına göre yenilendi. `AWARDS.md` (yön sözleşmesi) ve `DESIGN.md` (görsel sistem) bahçe mekaniği konusunda bu dosyaya uyar. Çelişki olursa bu dosya geçerlidir.
+
+## Üç kural
+
+1. **Coin satın alır:** ünite tohumu, tür değişimi, süs.
+2. **Öğrenmek büyütür:** ağaç yalnızca o ünitenin konuları öğrenildikçe büyür. Coin büyüme satın almaz.
+3. **Tekrar sular:** tekrar vakti gelen ağaç susar. Kısa tekrar seti çözülünce sulanır ve canlanır.
+
+## Bir öğrencinin yolculuğu
+
+1. **Soru çözer, coin kazanır.** Her doğru cevap coin getirir. Zor soru daha çok kazandırır.
+2. **Yeni bir üniteye başlar.** O ünitede ilk doğru cevabı verince bildirim gelir: "Analiz tohumu kulübede seni bekliyor."
+3. **Kulübeye gider, tohumu coinle alır.** Türü öğrenci seçer: ucuz bir söğüt de olabilir, pahalı bir ışık ağacı da.
+4. **Tohumu o dersin adacığına diker.** Adacığın içinde yeri öğrenci seçer.
+5. **Çalıştıkça ağaç büyür.** Ağaç, o ünitenin konularını öğrendikçe tohumdan ulu ağaca büyür.
+6. **Bir süre sonra ağaç susar.** "Bu üniteyi tekrar etme vakti geldi" demektir. Öğrenci ağaca dokunur, kısa bir tekrar seti çözer, ağaç sulanır.
+7. **Biriktirdiği coinle bahçesini süsler.** Mantar, totem, kameriye alır.
+
+## Birimler
+
+| Bahçede | Veride | Not |
+|---|---|---|
+| Ağaç | Ünite (`konular.unite`, migration 0031) | Ders başına 3-7 ünite. Sayısal bir öğrencide TYT + AYT toplamı yaklaşık 60. |
+| Büyüme | Ünitedeki kazanımların ustalığı (`user_mastery.mastery`) | Kazanım → konu → ünite bağı `kazanim_konu` üzerinden. |
+| Susama | Ünitedeki kazanımların tekrar zamanı (`user_mastery.srs_due_at`) | Yeni mekanizma gerekmez; Leitner verisi zaten tutuluyor. |
+| Tohum | Ünitede ilk doğru cevap → satın alma hakkı | Hak açılmadan o ünitenin tohumu alınamaz. |
+
+Kazanım ve MEB ünite yapısı arayüze çıkmaz (0026 ve 0031'deki ilke). Öğrenci yalnızca ders, ünite ve konu adlarını görür.
+
+## Evreler
+
+Üç evre, fidan evresinde sürekli büyüme (kullanıcı kararı, 2026-12-20):
+
+1. **Tohum:** dikildi, henüz büyüme yok. Toprak tümseği ve künye. Bütün türlerde ortak.
+2. **Fidan:** büyüyor. Ustalık arttıkça küçük bir fideden neredeyse ağaç boyuna kadar **sürekli** büyür; her çalışmanın küçük ama görünür bir karşılığı olur.
+3. **Ulu ağaç:** ünite ustalıkla tamamlandı. Tam boy, tam taç. Tek büyük evre atlama anı budur.
+
+Türe özel model yalnız fidan ve ulu ağaçtır (8 tür × 2 = 16 model). 5 evrelik eski tanım (tohum · filiz · fidan · genç ağaç · ulu ağaç) kaldırıldı; Streak Fidanı'nın kendi 5 kademesi bundan etkilenmez.
+
+## Alan ve ders adacıkları
+
+Kullanıcı kararı, 2026-12-21. Önceki "meydan + serbest çayır + kendiliğinden genişleme" tanımının ve aynı gün denenen "pasta dilimi" bölünmesinin yerini alır (dilimler beğenilmedi: bahçe bir pasta grafiği gibi okunuyordu).
+
+- **Bütün alan baştan görünür.** Genişleme yoktur. Öğrenci ilk günden bahçenin tamamını görür; büyüyen şey alan değil, içindeki ağaçlardır.
+- **Ders = adacık, ünite = ağaç.** Her ders, çayırın içinde yuvarlak hatlı, kendine ait bir tarhtır (adacık). Adacıkların arası toprak yollardır; yollar girişteki taş meydandan adacıklara dağılır. Bir ünitenin ağacı yalnızca kendi dersinin adacığına dikilir; adacığın içinde yeri öğrenci seçer. Dikerken ağacın ulu hali kadar alan ayrılır.
+- **Açık adacık:** Kenarı taşla çevrilidir; girişinde dersin renginde bir tabela kemeri durur.
+- **Kilitli adacık:** Henüz başlanmamış dersin adacığı ahşap çitle çevrilidir; kapısı kapalıdır ve üstünde asma kilit durur. Adacık, o derste ilk doğru cevap verildiğinde **bedava** açılır: çit kalkar, kapı açılır. Kilit coinle açılmaz (büyüme ve erişim coinle alınmaz). Ünite tohum hakkı bundan ayrı, ünite başına açılmaya devam eder.
+- **Giriş:** Tohum kulübesi ve kuyu bahçenin girişinde, küçük taş meydanın iki yanındadır; kulübenin kapısı bahçeye bakar. Bahçeyi dışta bir çalı çiti çevreler; çamlar dünyanın sınırıdır.
+- **Ölçek:** Ulu ağacın tacı yaklaşık 2,6 m çapındadır, boyu kulübenin yaklaşık iki katıdır. Ulu ağaçlar arasında en az ~3,2 m bırakılır.
+- **Çevre:** Çitin dışındaki orman seyrektir ve çamlar ağırlıklıdır. Ünite ağaçları yalnızca adacıkların içinde durur.
+- **Adacık boyutu:** Adacığın alanı öğrencinin o dersteki ünite sayısıyla orantılıdır. Hangi derslerin adacık alacağı öğrencinin alanına (sayısal, EA, sözel) göre belirlenir. Bahçe (çitin içi) yaklaşık 16 m yarıçaplıdır; adacıklarda ünite başına 7–9 m² düşer, ulu ağaçlar sıkışmadan sığar. Adacıkların yerleşimi, alanları ünite sayısına göre ayarlanan ağırlıklı bir Voronoi bölünmesinden türetilir; kenarlar yumuşatılır, aralarında ~1,6 m yol kalır.
+
+Kapasite (0031 verisine göre, ders başına ünite, TYT + AYT): Matematik 12, Fizik 11, Biyoloji 10, Tarih 10, Coğrafya 10, Türkçe + Edebiyat 10, Kimya 9, Din Kültürü 9, Felsefe grubu 9.
+
+Örnek, sayısal öğrenci (9 adacık, toplam 62 ünite): Matematik 12, Fizik 11, Biyoloji 10, Kimya 9 (AYT dahil); Coğrafya 5, Türkçe 4, Tarih 4, Din Kültürü 4, Felsefe 3 (yalnız TYT). Deneme sahnesi (`learnup-render/deneme_bahce.blend`) bu dağılımla kuruldu.
+
+## Tohum ve coin
+
+- **Hak ve satın alma ayrıdır.** İlk doğru cevap tohumu bedava vermez, satın alma hakkını açar. Çalışılmamış ünitenin ağacı alınamaz.
+- **Fiyatı tür belirler.** Mevcut katalog (`learnup-brain/src/lib/market-catalog.ts`) aynen kullanılır: yaygın 20, az bulunur 50, nadir 120, destansı 300, efsanevi 800 coin. Işık Ağacı ve Parıltı rozet kilitli kalır.
+- **En ucuz tohum ulaşılabilir olmalı.** Bir ünitede birkaç soru çözen öğrencinin kazandığı coin en ucuz tohuma yetmeli. Kimse çalıştığı ünitenin ağacını para yüzünden bekletmemeli.
+- **Geç dikilen ağaç birikmiş evresine geçer.** Tohum geç alınsa da o ana kadarki ustalık sayılır.
+- **Tür sonradan değiştirilebilir.** Coinle; büyüme evresi korunur, yalnızca görünüm değişir.
+
+## Coinin harcandığı yerler
+
+1. Ünite tohumları (ana harcama, her ünitede bir kez)
+2. Tür değiştirme
+3. Süs ve dekor (mantarlar, totemler, kameriye, Ent)
+
+Coinle ağaç büyütmek ve susamayı geçmek yasaktır. "Coinle büyüt" hiçbir metinde yazmaz.
+
+## Mevcut bahçe
+
+- `garden` tablosundaki coinle alınmış ağaçlar silinmez. Bir üniteye bağlı olmadıkları için büyümezler, **süs ağacı** olarak kalırlar.
+- Mevcut x/y koordinatları korunur. Bir süs ağacı yeni düzende bir adacığın ya da yolun üstüne düşerse nereye taşınacağı açık sorudur.
+
+## Coin kasmaya karşı
+
+- Coin ödülü zorluğa ve ilk doğru cevaba göre ağırlıklıdır.
+- Aynı soru tekrar çözüldüğünde ödül azalır.
+- Mevcut coin hesaplama kodu Faz 4'ten önce okunup bu iki kurala göre değerlendirilecek.
+
+## Açık sorular (sonraki adımlar)
+
+- **Susama eşiği:** Ünitede kaç kazanımın tekrar vakti gelince ağaç susar? Tek kazanım yeterli olursa ağaçlar hep susamış görünür.
+- **Tekrar setinin içeriği:** Ünitenin tekrar vakti gelmiş kazanımlarından karışık set önerildi; uzunluğu belirlenmedi.
+- **Konuların görünürlüğü:** Ağaçta konu başına çiçek fikri önerildi, karar verilmedi. Künye kartının ünitenin konularını listelemesi öneriliyor.
+- **Toplu sulama:** Bütün susamış ağaçları tek seferde sulamak için bir kuyu önerildi. Kameriye satılık dekor olarak kalır.
+- **Alan değişirse:** Öğrenci alanını (ör. sayısaldan EA'ya) değiştirirse adacıklar yeniden boyutlanır; dikili ağaçların yeni yerlerine nasıl taşınacağı belirlenmedi.
+- **Tek ünitede TYT/AYT:** Aynı dersin TYT ve AYT üniteleri aynı adacığı paylaşır; adacık içinde ayrı bölge olup olmayacağı belirlenmedi.
+- **Kilit açılınca:** Çitin kalkma animasyonu ve bildirim metni belirlenmedi.
+- **Evre eşikleri:** Fidandan ulu ağaca geçiş için öneri ünite ortalaması ≥ 0,80. `user_mastery.mastery` varsayılanı 0,25 olduğu için tohumdan fidana geçiş eşiği bu taban değerin üstünde seçilmeli; hiç çalışılmamış kazanımların ortalamaya 0 mı 0,25 mi gireceği karara bağlanmalı.
+- **Fidanda ara dönüm noktaları:** Model değiştirmeden küçük anlar (ör. bir konu ustalığa ulaşınca fidanda bir çiçek açması) "konuların görünürlüğü" sorusuyla birlikte kararlaştırılacak.
