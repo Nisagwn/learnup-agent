@@ -9,6 +9,8 @@ export const kamera = {
   yawH: 0,
   /** Karakter seçimi açıkken önceki zoom saklanır. */
   oncekiZoom: null as number | null,
+  /** Doluysa kamera oyuncu yerine bu noktayı izler (anlar). */
+  odak: null as { x: number; z: number } | null,
 }
 
 export function zoomDegis(d: number) {

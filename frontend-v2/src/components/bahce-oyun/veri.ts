@@ -83,6 +83,15 @@ export const YER_METIN: Record<Yer['id'], { baslik: string; alt: string }> = {
   geyik: { baslik: 'Geyik totemi', alt: 'Bronz geyik heykeli; süs olarak eklenmiş.' },
 }
 
+/** Kilitli adacığın çit çizgisi: sınırın biraz içi (kenar taşlarının gerisinde). */
+export function citCizgisi(a: Adacik): [number, number][] {
+  return a.sinir.map(([x, z]) => {
+    const dx = x - a.merkez[0], dz = z - a.merkez[1], r = Math.hypot(dx, dz) || 1
+    const k = (r - 0.3) / r
+    return [a.merkez[0] + dx * k, a.merkez[1] + dz * k]
+  })
+}
+
 /** Yükseklik haritasından çift doğrusal yükseklik. */
 export function yukseklik(H: Harita['yukseklik'], x: number, z: number): number {
   const fx = (x - H.x0) / H.adim, fz = (z - H.z0) / H.adim
@@ -243,6 +252,6 @@ export function yerlestirilebilir(itemId: string): boolean {
 /** Fidan boyu ustalıkla sürekli büyür: tohum → filiz, fidan → ulu boyun %35–80'i, ulu → %100. */
 export function agacOlcegi(evre: Evre, ustalik: number): number {
   if (evre === 'tohum') return 0
-  if (evre === 'fidan') return 0.35 + Math.max(0, Math.min(1, (ustalik - 0.25) / 0.55)) * 0.45
+  if (evre === 'fidan' || (evre === 'susuz' && ustalik < 0.8)) return 0.35 + Math.max(0, Math.min(1, (ustalik - 0.25) / 0.55)) * 0.45
   return 1
 }

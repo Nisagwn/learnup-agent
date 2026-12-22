@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from '../../lib/api.js'
+import { supabase } from '../../lib/supabase.js'
 import type { BahceYaniti } from '../../lib/types'
 import type { Evre } from './veri'
 
@@ -56,6 +57,10 @@ export const tasiIstegi = (b: { nesneId: string; x: number; z: number; yon: numb
 export const kaldirIstegi = (nesneId: string) => apiPost('/garden/oyun/kaldir', { nesneId }) as Promise<{ itemId: string; yeniSayi: number }>
 /** Kulübe alışverişi mevcut atomik uçtan (satin_al RPC). */
 export const satinAlIstegi = (itemId: string) => apiPost('/garden/purchase', { itemId }) as Promise<{ coins: number; itemId: string; newCount: number }>
+
+/** Oturumdaki kullanıcının kimliği ("son görülen bahçe" kaydı kullanıcı başına tutulur). */
+export const kullaniciKimligi = (): Promise<string | null> =>
+  supabase.auth.getSession().then(({ data }: { data: { session: { user: { id: string } } | null } }) => data.session?.user.id ?? null).catch(() => null)
 
 /** API hatasından kullanıcıya gösterilecek metin (brain Türkçe `error` döner). */
 export function hataMetni(e: unknown, yedek = 'Bir şeyler ters gitti, tekrar dene.'): string {

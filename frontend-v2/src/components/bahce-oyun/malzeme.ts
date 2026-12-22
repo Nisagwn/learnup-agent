@@ -9,6 +9,10 @@ import * as THREE from 'three'
 
 export const ZAMAN = { value: 0 }
 
+export const SOLGUN = new THREE.Color('#b8955a')
+/** Susamış dikili ağaçların yaprak malzemeleri ve asıl renkleri; sulama efekti buradan yeşertir. */
+export const solgunYapraklar = new WeakMap<object, { m: THREE.MeshStandardMaterial; asil: THREE.Color }[]>()
+
 const RENK: Record<string, string> = {
   kulube_tas: '#a39886', kulube_ahsap: '#a36f45', kulube_koyu_ahsap: '#634030', kulube_kiremit: '#bd5533',
   kova_demir: '#73767a', KunyeKazik_m: '#a8784c', KunyeEtiket_m: '#efe4c8', kuru_toprak: '#6e5036', ip: '#c7a66d',

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { Agac, Adacik, Dikili, Harita, KarakterId, Yer } from './veri'
-import { ACIK_UNITELER, KARAKTERLER, SU_FIYAT } from './veri'
+import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
 import type { OyunDurumu } from './sunucu'
+import { anGoruldu, type An } from './anlar'
 
 /*
  * Oyun durumu (zustand). Sahne (R3F) ile arayüz (DOM) arasındaki tek köprü.
@@ -70,6 +71,12 @@ interface Durum {
   uygun: { tamam: boolean; neden: string }
   /** Ağacın evresi değişince (sulama) sahne bu sayaçla yeniden okur. */
   surum: number
+  /** Oynatılacak anlar (kilit açıldı, ağaç büyüdü); ilk eleman şu an gösterilen. */
+  anlar: An[]
+  /** 'git': kamera yolda · 'oynat': animasyon oynuyor. */
+  anAsama: 'git' | 'oynat'
+  /** Anı bekleyen ağaçlar eski ustalığıyla çizilir (dikili id → ustalık). */
+  eskiUstalik: Record<string, number>
   setSecim: (s: Secim) => void
   karakterSec: (id: KarakterId) => void
   secimiAc: () => void
@@ -85,6 +92,10 @@ interface Durum {
   /** Sunucudan gelen bahçeyi yükler; haritadaki örnek ağaçları ve kilitleri gerçek duruma çevirir. */
   gercekYukle: (d: OyunDurumu, har: Harita) => void
   sahneIlerle: (dt: number) => void
+  anlariBaslat: (anlar: An[]) => void
+  anOynat: () => void
+  anBitir: () => void
+  anlariAtla: () => void
 }
 
 export const useBahce = create<Durum>((set, get) => ({
@@ -95,6 +106,9 @@ export const useBahce = create<Durum>((set, get) => ({
   secim: null,
   sahne: null,
   surum: 0,
+  anlar: [],
+  anAsama: 'git',
+  eskiUstalik: {},
   envanter: {},
   mod: 'ornek',
   acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
@@ -168,7 +182,8 @@ export const useBahce = create<Durum>((set, get) => ({
     har.agac.length = 0
     for (const dk of dikili) if (dk.agac) har.agac.push(dk.agac)
     for (const a of har.adacik) a.kilitli = !d.acikAdaciklar.includes(a.ad)
-    har.engel.cit = har.engel.cit.filter((c) => har.adacik.find((a) => a.id === c.ad)?.kilitli)
+    // her kilitli adacığın çiti olur (sahnede baştan çitli olmayanlar için sınırdan türetilir)
+    har.engel.cit = har.adacik.filter((a) => a.kilitli).map((a) => har.engel.cit.find((c) => c.ad === a.id) ?? { ad: a.id, n: citCizgisi(a) })
     // örnek ağaçların gövde engelleri de kalkar (yerlerine gerçek ağaçlar dikilebilir)
     har.engel.daire = har.engel.daire.filter((c) => !/^(U3_|SusamisAgac)/.test(c.ad))
     const envanter: Record<string, number> = {}
@@ -183,6 +198,28 @@ export const useBahce = create<Durum>((set, get) => ({
       acikUniteler: d.uniteler.filter((u) => u.acik && !u.agacId && d.acikAdaciklar.includes(u.ders))
         .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav })),
     })
+  },
+  anlariBaslat: (anlar) => set({
+    anlar,
+    anAsama: 'git',
+    eskiUstalik: Object.fromEntries(anlar.flatMap((a) => (a.tur === 'evre' ? [[a.id, a.onceki]] : []))),
+  }),
+  anOynat: () => {
+    const { anlar, eskiUstalik } = get()
+    const a = anlar[0]
+    if (!a) return
+    const kalan = { ...eskiUstalik }
+    if (a.tur === 'evre') delete kalan[a.id]
+    set({ anAsama: 'oynat', eskiUstalik: kalan })
+  },
+  anBitir: () => {
+    const { anlar } = get()
+    if (anlar[0]) anGoruldu(anlar[0])
+    set({ anlar: anlar.slice(1), anAsama: 'git' })
+  },
+  anlariAtla: () => {
+    get().anlar.forEach(anGoruldu)
+    set({ anlar: [], anAsama: 'git', eskiUstalik: {} })
   },
   sulamaBasla: (agac) => set({ sahne: { tur: 'sula', t: 0, agac }, secim: null }),
   sahneIlerle: (dt) => {
