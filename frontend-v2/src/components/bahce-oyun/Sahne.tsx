@@ -8,6 +8,7 @@ import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 
 import { useBahce, type Secim } from './durum'
 import { kamera, oyuncuKonum } from './kamera'
 import Yuruyus from './Yuruyus'
+import { Lock } from 'lucide-react'
 import Dikim from './Dikim'
 import Citler from './Citler'
 import Parcacik from './Parcacik'
@@ -470,6 +471,7 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
 }
 
 /* ---------------- etiketler ---------------- */
+const _iz = new THREE.Vector3()
 function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null> }) {
   const surum = useBahce((s) => s.surum)
   const liste = useMemo(() => {
@@ -479,23 +481,28 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [har, surum])
   const refler = useRef<Record<string, HTMLDivElement | null>>({})
-  useFrame(() => {
+  useFrame(({ camera, size }) => {
     const p = oyuncuRef.current?.group?.position
     if (!p) return
+    const secimAcik = useBahce.getState().secimAcik
     const menzil = 16 + Math.max(0, kamera.zoomH) * 30
     for (const e of liste) {
       const el = refler.current[e.id]
       if (!el) continue
       const d = Math.hypot(e.x - p.x, e.z - p.z)
-      el.style.opacity = String(Math.max(0, Math.min(1, (menzil - d) / 4)))
+      // sol üstteki harita ve bakiyenin, sağdaki düğmelerin altına giren tabela gizlenir
+      _iz.set(e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z).project(camera)
+      const ex = ((_iz.x + 1) / 2) * size.width, ey = ((1 - _iz.y) / 2) * size.height
+      const ortulu = secimAcik || (ex < 330 && ey < 180) || (ex > size.width - 120 && ey < 270)
+      el.style.opacity = ortulu ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
     }
   })
   return (
     <>
       {liste.map((e) => (
         <Html key={e.id} position={[e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}>
-          <div ref={(el) => { refler.current[e.id] = el }} className={'bo-etiket' + (e.susuz ? ' bo-etiket-susuz' : '')} style={{ background: e.renk }}>
-            {e.metin}{e.kilitli && <small> kilitli</small>}
+          <div ref={(el) => { refler.current[e.id] = el }} className={'bo-etiket' + (e.susuz ? ' bo-etiket-susuz' : '') + (e.kilitli ? ' kilitli' : '')} style={{ backgroundColor: e.renk }}>
+            {e.kilitli && <Lock size={12} strokeWidth={3.5} aria-label="Kilitli" />}{e.metin}
           </div>
         </Html>
       ))}
@@ -569,7 +576,7 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
 const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
 function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; dokunmatik: boolean }) {
-  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0 })
+  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0 })
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const { scene } = useThree()
@@ -580,7 +587,7 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
     return () => { scene.remove(l.target) }
   }, [scene])
 
-  useFrame(({ camera }, dtHam) => {
+  useFrame(({ size, camera }, dtHam) => {
     const dt = Math.min(0.05, dtHam)
     const api = oyuncuRef.current
     const g = api?.group, model = api?.model
@@ -592,7 +599,7 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
     // karakter seçimi: kamera önden bakar
     if (secimAcik) {
       if (kamera.oncekiZoom === null) kamera.oncekiZoom = kamera.zoomH
-      kamera.zoomH = -0.62
+      kamera.zoomH = -0.52
       kamera.yawH = yon
     } else if (kamera.oncekiZoom !== null) {
       kamera.zoomH = Math.max(-0.3, kamera.oncekiZoom)
@@ -636,6 +643,10 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
     cam.position.copy(s.pos)
     cam.lookAt(_bak.set(s.pos.x + fx, s.pos.y + fy, s.pos.z + fz))
     cam.fov = yz > 0 ? 42 - yz * 6 : 42 + ss * 20
+    // karakter seçerken alt panel yüzü kapatmasın: görüntü yukarı kayar
+    s.kayma += ((secimAcik ? 0.2 : 0) - s.kayma) * Math.min(1, dt * 5)
+    if (s.kayma > 0.002) cam.setViewOffset(size.width, size.height, 0, size.height * s.kayma, size.width, size.height)
+    else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
     if (model) model.visible = mes > 1.1
     // güneş gölgesi kamerayı izler

@@ -5,6 +5,8 @@ import * as THREE from 'three'
 import { Joystick, VirtualButton, type BVHEcctrlApi } from 'bvhecctrl'
 import Sahne, { type Ornekler, type SahneAyar } from './Sahne'
 import type { Harita } from './veri'
+import { gorsel, gorselleriHazirla } from './gorsel'
+import { useBahce } from './durum'
 
 /* Bahçe oyununun tuvali — lazy yüklenir; three + bvhecctrl bu chunk'ta kalır. */
 
@@ -16,6 +18,8 @@ const TUSLAR = [
   { name: 'run', keys: ['ShiftLeft', 'ShiftRight'] },
 ]
 
+const kutuk = `url("${gorsel('kutuk')}") center / 100% 100% no-repeat`
+
 const fpsGoster = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fps')
 
 /** Yükleme yüzdesi: three'nin yükleme yöneticisinden (glTF + dokular). */
@@ -26,9 +30,9 @@ function Yukleme({ hazir }: { hazir: boolean }) {
   return (
     <div className="bo-yukle" role="status" aria-live="polite">
       <div className="bo-yukle-ic">
-        <span>Bahçe hazırlanıyor</span>
-        <div className="bo-bar" aria-hidden><span style={{ width: `${yuzde}%` }} /></div>
-        <small>%{yuzde}</small>
+        <div className="bo-buyuyen" aria-hidden><img src={gorsel('agac_dev_agac')} alt="" style={{ transform: `scale(${0.12 + 0.0088 * yuzde})` }} /></div>
+        <span>Bahçe hazırlanıyor, %{yuzde}</span>
+
       </div>
     </div>
   )
@@ -45,14 +49,16 @@ class HataSiniri extends Component<{ children: ReactNode; onYeniden: () => void 
       <div className="bo-yukle" role="alert">
         <div className="bo-yukle-ic">
           <span>Bahçe açılamadı.</span>
-          <button type="button" className="bo-ikincil" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Tekrar dene</button>
+          <button type="button" className="bo-tahta" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Tekrar dene</button>
         </div>
       </div>
     )
   }
 }
 
-export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRef }: {
+export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRef, durdur }: {
+  /** Üstünü tam ekran bir pencere (kulübe) kapatınca çizim durur: pil ve ekran kartı boşa çalışmaz. */
+  durdur?: boolean
   har: Harita
   ornekler: Ornekler
   ayar: SahneAyar
@@ -65,7 +71,8 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   const [hazir, setHazir] = useState(false)
   const [anahtar, setAnahtar] = useState(0)
   const [baglamKayip, setBaglamKayip] = useState(false)
-  const hazirOl = useCallback(() => setHazir(true), [])
+  const hazirOl = useCallback(() => { setHazir(true); gorselleriHazirla() }, [])
+  const secimAcik = useBahce((s) => s.secimAcik)
   const yeniden = () => { setBaglamKayip(false); setHazir(false); setAnahtar((k) => k + 1) }
 
   return (
@@ -74,6 +81,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
         <KeyboardControls map={TUSLAR}>
           <Canvas
             shadows="variance"
+            frameloop={durdur && hazir ? 'never' : 'always'}
             dpr={dpr}
             camera={{ fov: 42, near: 0.1, far: 1500, position: [0, 8, 24] }}
             gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
@@ -101,22 +109,24 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
         <div className="bo-yukle" role="alert">
           <div className="bo-yukle-ic">
             <span>Ekran kartı bağlantısı koptu.</span>
-            <button type="button" className="bo-ikincil" onClick={yeniden}>Bahçeyi yeniden aç</button>
+            <button type="button" className="bo-tahta" onClick={yeniden}>Bahçeyi yeniden aç</button>
           </div>
         </div>
       )}
-      {ayar.dokunmatik && hazir && (
+      {ayar.dokunmatik && hazir && !secimAcik && (
         <>
           {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın, kartın üstünde dursun */}
           <Joystick
             joystickMaxRadius={45}
-            joystickWrapperStyle={{ position: 'absolute', left: 4, bottom: 140, width: 140, height: 140, zIndex: 6 }}
-            joystickBaseStyle={{ width: 90, height: 90, background: 'rgba(255,255,255,0.35)', border: '2px solid rgba(255,255,255,0.7)' }}
+            joystickWrapperStyle={{ position: 'absolute', left: 4, bottom: 186, width: 140, height: 140, zIndex: 6 }}
+            joystickBaseStyle={{ width: 90, height: 90, background: 'rgba(43,26,14,0.28)', border: '4px solid rgba(255,241,210,0.75)' }}
+            joystickKnobStyle={{ background: kutuk, boxShadow: 'none', border: 0 }}
           />
           <VirtualButton
             id="run"
             label="Koş"
-            buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: 170, zIndex: 6 }}
+            buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Grandstander', sans-serif" }}
+            buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: 200, zIndex: 6 }}
           />
         </>
       )}
