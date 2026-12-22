@@ -5,9 +5,9 @@ import { toast } from 'sonner'
 import { apiGet } from '../../lib/api.js'
 import { itemAdi, NADIRLIK } from '../../lib/katalog'
 import type { BahceYaniti } from '../../lib/types'
-import { useBahce } from './durum'
+import { useBahce, type AcikUnite } from './durum'
 import { oyuncuKonum, yuruyus } from './kamera'
-import { ACIK_UNITELER, DERS_RENK, EVRE_AD, urunGorseli, yerlestirilebilir, type Agac, type Harita } from './veri'
+import { DERS_RENK, EVRE_AD, urunGorseli, yerlestirilebilir, type Agac, type Harita } from './veri'
 
 /* Bahçe oyununun DOM arayüz parçaları: mini harita, künye penceresi, kulübe marketi.
    Bu dosya three içermez (sayfa chunk'ı hafif kalsın). */
@@ -126,12 +126,12 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
   onKapat: () => void
   har: Harita
   /** Çantadan bahçeye: süs için yalnız itemId, tohum için seçilen ünite ve dersi. */
-  onYerlestir: (itemId: string, unite?: { ders: string; unite: string }) => void
+  onYerlestir: (itemId: string, unite?: AcikUnite) => void
 }) {
   const [tohumSecimi, setTohumSecimi] = useState<string | null>(null)
-  const dikilenUniteler = useBahce((s) => s.dikilenUniteler)
-  // tohumu açık, adacığı kilitsiz ve henüz dikilmemiş üniteler (örnek veri)
-  const acikUniteler = ACIK_UNITELER.filter((u) => !dikilenUniteler.includes(u.unite) && har.adacik.some((a) => a.ad === u.ders && !a.kilitli))
+  // tohumu açık, adacığı kilitsiz ve henüz dikilmemiş üniteler (sunucudan ya da örnek veriden)
+  const acikUnitelerHam = useBahce((s) => s.acikUniteler)
+  const acikUniteler = acikUnitelerHam.filter((u) => har.adacik.some((a) => a.ad === u.ders && !a.kilitli))
   const [sekme, setSekme] = useState<Sekme>('tohum')
   const [veri, setVeri] = useState<{ catalog: Urun[]; badges: string[] } | null>(null)
   const [hata, setHata] = useState(false)
@@ -222,10 +222,10 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
                 {acikUniteler.length === 0
                   ? <div className="bo-bos">Tohumu açık bir ünite yok. Bir ünitede ilk doğru cevabını verince tohumu açılır.</div>
                   : acikUniteler.map((u) => (
-                    <button key={u.unite} type="button" className="bo-unite" onClick={() => { setTohumSecimi(null); onYerlestir(tohumSecimi, u) }}>
+                    <button key={u.subject + u.sinav + u.unite} type="button" className="bo-unite" onClick={() => { setTohumSecimi(null); onYerlestir(tohumSecimi, u) }}>
                       <i style={{ background: DERS_RENK[u.ders] ?? '#84A98C' }} aria-hidden />
                       <span className="flex-1 text-left">{u.unite}</span>
-                      <small>{u.ders}</small>
+                      <small>{u.ders}{u.subject !== u.ders ? ` · ${u.subject}` : ''} · {u.sinav}</small>
                     </button>
                   ))}
                 <p className="bo-not">Ağaç, ünitenin dersine ait adacığa dikilir ve o ünitede öğrendikçe büyür.</p>
