@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useBahce } from './durum'
 import { KALDIR, PARLAYAN, ZAMAN } from './malzeme'
+import type { KademeAyari } from './kademe'
 import { saatBul, type Saat } from './saat'
 import { sesGece } from './sesler'
 import { yukseklik, type Harita } from './veri'
@@ -68,8 +69,7 @@ void main(){
 }
 
 /** Gece çimenlerin üstünde gezen ateşböcekleri: tek çizim çağrısı, hareket gölgelendiricide. */
-function Atesbocekleri({ har, azHareket }: { har: Harita; azHareket: boolean }) {
-  const ADET = 90
+function Atesbocekleri({ har, azHareket, ADET }: { har: Harita; azHareket: boolean; ADET: number }) {
   const { geo, mat } = useMemo(() => {
     const p = new Float32Array(ADET * 3), f = new Float32Array(ADET)
     for (let i = 0; i < ADET; i++) {
@@ -89,7 +89,7 @@ v=mix(.7,smoothstep(.1,.9,sin(t*1.3+f*9.)*.5+.5),k);vec4 m=modelViewMatrix*vec4(
       fragmentShader: 'uniform float n;varying float v;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=smoothstep(.22,.05,r)+.38*pow(1.-r,2.4);gl_FragColor=vec4(vec3(1.,.86,.36)*a*v*n*1.9,1.);}',
     })
     return { geo, mat }
-  }, [har, azHareket])
+  }, [har, azHareket, ADET])
   useEffect(() => () => { geo.dispose(); mat.dispose() }, [geo, mat])
   const ref = useRef<THREE.Points>(null)
   useFrame(({ gl }) => {
@@ -99,7 +99,7 @@ v=mix(.7,smoothstep(.1,.9,sin(t*1.3+f*9.)*.5+.5),k);vec4 m=modelViewMatrix*vec4(
   return <points ref={ref} geometry={geo} material={mat} frustumCulled={false} />
 }
 
-export default function Isik({ har, azHareket }: { har: Harita; azHareket: boolean }) {
+export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareket: boolean; kalite: KademeAyari }) {
   const { scene } = useThree()
   const secili = useBahce((s) => s.saat)
   const simdi = useBahce((s) => s.simdikiSaat)
@@ -141,8 +141,8 @@ export default function Isik({ har, azHareket }: { har: Harita; azHareket: boole
       <Gok />
       <hemisphereLight ref={ort} args={[o.gokIsik, o.yerIsik, o.ortam]} />
       {/* sayısı sabit kalır: ışık ekleyip çıkarmak bütün gölgelendiricileri yeniden derletir */}
-      {[0, 1].map((i) => <pointLight key={i} ref={(l) => { fener.current[i] = l }} color="#ffb45e" intensity={0} distance={9} decay={1.6} />)}
-      <Atesbocekleri har={har} azHareket={azHareket} />
+      {kalite.fener && [0, 1].map((i) => <pointLight key={i} ref={(l) => { fener.current[i] = l }} color="#ffb45e" intensity={0} distance={9} decay={1.6} />)}
+      <Atesbocekleri har={har} azHareket={azHareket} ADET={kalite.atesbocegi} />
     </>
   )
 }

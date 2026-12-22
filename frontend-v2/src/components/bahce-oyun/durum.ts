@@ -3,6 +3,7 @@ import type { Agac, Adacik, Dikili, Harita, KarakterId, Yer } from './veri'
 import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
 import type { OyunDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
+import { seciliKademe, type Kademe } from './kademe'
 import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
 
 /*
@@ -78,6 +79,8 @@ interface Durum {
   saat: Saat | null
   simdikiSaat: Saat
   fotoAcik: boolean
+  /** Elle seçilen görüntü kademesi; null: otomatik. */
+  kademe: Kademe | null
   /** İlk giriş turu: 1 yürü · 2 kulübeye git · 3 tohumunu al ve dik · null: yok. */
   tur: 1 | 2 | 3 | null
   /** Oynatılacak anlar (kilit açıldı, ağaç büyüdü); ilk eleman şu an gösterilen. */
@@ -120,6 +123,7 @@ export const useBahce = create<Durum>((set, get) => ({
   saat: kayitliSaat(),
   simdikiSaat: saatBul(new Date()),
   fotoAcik: false,
+  kademe: seciliKademe(),
   tur: null,
   anlar: [],
   anAsama: 'git',

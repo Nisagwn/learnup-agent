@@ -56,9 +56,11 @@ class HataSiniri extends Component<{ children: ReactNode; onYeniden: () => void 
   }
 }
 
-export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRef, durdur }: {
+export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRef, durdur, onYavas }: {
   /** Üstünü tam ekran bir pencere (kulübe) kapatınca çizim durur: pil ve ekran kartı boşa çalışmaz. */
   durdur?: boolean
+  /** Çözünürlük en altta olduğu halde kare hızı düşük kaldı. */
+  onYavas?: () => void
   har: Harita
   ornekler: Ornekler
   ayar: SahneAyar
@@ -66,7 +68,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
   // Uyarlamalı çözünürlük: kare hızı düşerse piksel oranı iner, toparlanınca geri çıkar.
-  const enYuksek = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, ayar.dokunmatik ? 1.5 : 2)
+  const enYuksek = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, ayar.kalite.dpr)
   const [dpr, setDpr] = useState(enYuksek)
   const [hazir, setHazir] = useState(false)
   const [anahtar, setAnahtar] = useState(0)
@@ -95,9 +97,9 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
             <PerformanceMonitor
               bounds={() => [45, 58]}
               flipflops={3}
-              onDecline={() => setDpr((d) => Math.max(0.75, d - 0.25))}
+              onDecline={() => { if (dpr <= 0.75) onYavas?.(); setDpr((d) => Math.max(0.75, d - 0.25)) }}
               onIncline={() => setDpr((d) => Math.min(enYuksek, d + 0.25))}
-              onFallback={() => setDpr(1)}
+              onFallback={() => setDpr(Math.min(1, enYuksek))}
             />
             <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} onHazir={hazirOl} />
             {fpsGoster && <Stats />}

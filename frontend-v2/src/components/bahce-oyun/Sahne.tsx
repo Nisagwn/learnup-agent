@@ -9,6 +9,7 @@ import { useBahce, type Secim } from './durum'
 import { foto, kamera, oyuncuKonum } from './kamera'
 import Yuruyus from './Yuruyus'
 import { Lock } from 'lucide-react'
+import type { KademeAyari } from './kademe'
 import Dikim from './Dikim'
 import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
@@ -24,10 +25,12 @@ import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, 
  * düzeni (göz ↔ takip ↔ kuşbakışı), kuyu/sulama akışı.
  */
 
-export interface Ornekler { turler: { ad: string; adet: number }[]; veri: ArrayBuffer }
+/** Örnek yerleşimi: 12×int16 (3×4 matris); `yer` konumun, `don` dönüş-ölçeğin adımı (ornek-sikistir.py). */
+export interface Ornekler { turler: { ad: string; adet: number; yer: number; don: number }[]; veri: ArrayBuffer }
 
 export interface SahneAyar {
   dokunmatik: boolean
+  kalite: KademeAyari
   azHareket: boolean
 }
 
@@ -43,6 +46,17 @@ const kuruAgac = {
 
 /** Blender sahnesindeki örnek ağaçlar ve ağaç başı işaretleri (gerçek veride gizlenir). */
 const ORNEK_AGAC = /^(U3_|SusamisAgac|KunyeKazik|KunyeEtiket|KuruToprak|DusenYaprak)/
+
+/**
+ * Yumuşak (variance) gölgede three, gölge ALAN nesneleri de gölge haritasına çizer.
+ * Zemin ve taş için bu gerekli (yoksa üstlerindeki gölge soluyor); binlerce çim kümesi için ise
+ * her karede milyonlarca boşa üçgen demek. Çim gölge geçişinde sıfırlanır.
+ */
+function golgesiz(im: THREE.InstancedMesh) {
+  let n = 0
+  im.onBeforeShadow = () => { n = im.count; im.count = 0 }
+  im.onAfterShadow = () => { im.count = n }
+}
 
 /* ---------------- statik birleştirme ---------------- */
 /** Kuantize (int16/int8) öznitelikleri Float32'ye açar; birleştirme ve matris uygulama için gerekli. */
@@ -68,21 +82,34 @@ function statikBirlestir(kok: THREE.Object3D) {
   // durumu değişebilen parçalar ayrı kalır: örnek ağaçlar ve künye kazıkları (gerçek veride gizlenir),
   // adacık kilitleri (açılınca gizlenir)
   kok.traverse((o) => { if (ORNEK_AGAC.test(o.name) || /^KL_|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c)) })
-  const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[] }>()
-  const silinecek: THREE.Mesh[] = []
+  // çok parçalı ağır malzemeler (taş, çalı, çiçek) 18 m'lik bölgelere bölünür: kamera arkasındakiler çizilmez
+  const yuk = new Map<string, number>()
+  const parcalar: THREE.Mesh[] = []
   kok.traverse((o) => {
     const m = o as THREE.Mesh
     if (!m.isMesh || ayri.has(m) || Array.isArray(m.material) || (m as THREE.SkinnedMesh).isSkinnedMesh) return
+    parcalar.push(m)
+    yuk.set(m.material.uuid, (yuk.get(m.material.uuid) ?? 0) + (m.geometry.index?.count ?? 0) / 3)
+  })
+  const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[] }>()
+  const orta = new THREE.Vector3()
+  for (const m of parcalar) {
+    const mat = m.material as THREE.Material
     const g = floataAc(m.geometry)
     g.applyMatrix4(m.matrixWorld)
     const imza = Object.keys(g.attributes).sort().join(',') + (g.index ? 'i' : '')
-    const anahtar = m.material.uuid + '|' + imza + '|' + m.castShadow + m.receiveShadow
+    let bolge = ''
+    if ((yuk.get(mat.uuid) ?? 0) > 9000) {
+      g.computeBoundingBox()
+      g.boundingBox!.getCenter(orta)
+      bolge = Math.round(orta.x / 18) + ',' + Math.round(orta.z / 18)
+    }
+    const anahtar = mat.uuid + '|' + imza + '|' + m.castShadow + m.receiveShadow + '|' + bolge
     let k = kova.get(anahtar)
-    if (!k) { k = { mat: m.material, cast: m.castShadow, recv: m.receiveShadow, geos: [] }; kova.set(anahtar, k) }
+    if (!k) { k = { mat, cast: m.castShadow, recv: m.receiveShadow, geos: [] }; kova.set(anahtar, k) }
     k.geos.push(g)
-    silinecek.push(m)
-  })
-  for (const m of silinecek) m.removeFromParent()
+  }
+  for (const m of parcalar) m.removeFromParent()
   for (const k of kova.values()) {
     const g = k.geos.length === 1 ? k.geos[0] : mergeGeometries(k.geos, false)
     if (!g) continue
@@ -102,10 +129,11 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
   const { gl } = useThree()
   const bahce = useGLTF(VARLIK + 'bahce.glb')
   const kit = useGLTF(VARLIK + 'ornek-kit.glb')
-  const opt = useMemo(() => ({ anizotropi: Math.min(8, gl.capabilities.getMaxAnisotropy()), alfaKapsama: !ayar.dokunmatik }), [gl, ayar.dokunmatik])
+  const opt = useMemo(() => ({ anizotropi: Math.min(8, gl.capabilities.getMaxAnisotropy()), alfaKapsama: ayar.kalite.alfaKapsama }), [gl, ayar.kalite])
 
   useMemo(() => {
-    bahce.scene.traverse((o) => {
+    // sahne önbellekte durur: ikinci girişte (kademe değişince) birleştirme yeniden yapılmaz
+    if (!bahce.scene.userData.hazir) bahce.scene.traverse((o) => {
       const m = o as THREE.Mesh
       if (!m.isMesh) return
       const mats = Array.isArray(m.material) ? m.material : [m.material]
@@ -117,9 +145,12 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       if ((mats[0] as THREE.MeshStandardMaterial).alphaTest > 0) m.receiveShadow = false
       if (ad === 'kuru_toprak') kuruAgac.zemin = mats[0] as THREE.MeshStandardMaterial
     })
+    if (!bahce.scene.userData.hazir) {
     bahce.scene.updateMatrixWorld(true)
     ISIK.fenerler = ['KD_fener', 'KM_fener'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
     statikBirlestir(bahce.scene)
+    bahce.scene.userData.hazir = true
+    }
     // kilitleri Citler.tsx veriye göre çizer; sahnedeki üç örnek kilit yalnız kalıp olarak kalır
     const gercek = useBahce.getState().mod === 'gercek'
     bahce.scene.traverse((o) => { if (/^KL_/.test(o.name) || (gercek && ORNEK_AGAC.test(o.name))) o.visible = false })
@@ -141,7 +172,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
 
   const orneklerGrubu = useMemo(() => {
     const grup = new THREE.Group()
-    const f = new Float32Array(ornekler.veri)
+    const f = new Int16Array(ornekler.veri)
     const m4 = new THREE.Matrix4()
     const kaliplar: Record<string, THREE.Object3D> = {}
     kit.scene.traverse((n) => { if (n.name.startsWith('P_')) kaliplar[n.name.slice(2)] = n })
@@ -160,61 +191,69 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       const ofs = o
       o += t.adet * 12
       if (!kalip) continue
-      const cim = /^(Grass|Clover|Petal|Plant|Flower)/.test(t.ad), cam = /^Pine/.test(t.ad)
-      const oran = cim ? (ayar.dokunmatik ? 0.26 : 0.5) : cam ? (ayar.dokunmatik ? 0.5 : 0.8) : 1
-      // yakın: tam model · uzak: sadeleştirilmiş kopya (ornek-kit.glb içinde P_<ad>__uzak)
-      const seviyeler: [('yakin' | 'uzak'), ReturnType<typeof parcalariAl>][] = [['yakin', parcalariAl(kalip)]]
-      if (kaliplar[t.ad + '__uzak']) seviyeler.push(['uzak', parcalariAl(kaliplar[t.ad + '__uzak'])])
-      const hucre = cam ? 24 : 9
+      const ot = /^(Grass|Clover|Petal|Plant|Flower)/.test(t.ad), cim = /^Grass/.test(t.ad), cam = /^Pine/.test(t.ad)
+      // liste dosyada karışık sırada: ilk n örnek her yerde eşit seyrelme demek
+      const adet = Math.round(t.adet * (ot ? ayar.kalite.cim : cam ? ayar.kalite.cam : 1))
+      // yakın: tam model · uzak: sade · seyrek: az ama geniş yapraklı (ornek-kit.glb, __uzak ve __seyrek)
+      const seviye: Record<string, ReturnType<typeof parcalariAl>> = { yakin: parcalariAl(kalip) }
+      for (const sv of ['uzak', 'seyrek']) if (kaliplar[t.ad + '__' + sv]) seviye[sv] = parcalariAl(kaliplar[t.ad + '__' + sv])
       const kova: Record<string, number[]> = {}
-      for (let i = 0; i < t.adet; i++) {
-        if (oran < 1) {
-          const h = Math.sin(i * 12.9898 + t.ad.length * 78.233) * 43758.5453
-          if (h - Math.floor(h) > oran) continue
+      for (let i = 0; i < adet; i++) {
+        const b = ofs + i * 12, x = f[b + 3] * t.yer, z = f[b + 11] * t.yer
+        let k: string
+        if (!cam) { const h = cim ? 8 : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
+        else {
+          // orman: yakın çamlar kare kare, uzak halkalar dilim dilim (az çizim çağrısı)
+          const r = Math.hypot(x, z)
+          k = r < 45 ? Math.floor(x / 24) + ',' + Math.floor(z / 24) : (r < 80 ? 'uzak' : 'seyrek') + ':' + Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 9.999)
         }
-        const b = ofs + i * 12
-        const k = Math.floor(f[b + 3] / hucre) + ',' + Math.floor(f[b + 11] / hucre)
         ;(kova[k] ??= []).push(b)
       }
-      for (const liste of Object.values(kova)) for (const [seviye, parcalar] of seviyeler) {
-        for (const pc of parcalar) {
-          let mat = malzemeDuzelt(pc.m, opt)
-          if (cim && !ayar.azHareket) mat = salla(mat)
-          const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
-          liste.forEach((b, i) => {
-            m4.set(f[b], f[b + 1], f[b + 2], f[b + 3], f[b + 4], f[b + 5], f[b + 6], f[b + 7], f[b + 8], f[b + 9], f[b + 10], f[b + 11], 0, 0, 0, 1)
-            m4.multiply(pc.lm)
-            im.setMatrixAt(i, m4)
-          })
-          im.instanceMatrix.needsUpdate = true
-          im.computeBoundingSphere()
-          im.castShadow = cam && seviye === 'yakin'
-          im.receiveShadow = !cam && !((mat as THREE.MeshStandardMaterial).alphaTest > 0)
-          im.userData.cim = cim
-          im.userData.seviye = seviyeler.length > 1 ? seviye : 'tek'
-          im.userData.yakinSinir = cam ? 30 : 11
-          im.matrixAutoUpdate = false
-          im.visible = im.userData.seviye !== 'yakin' // ilk karede sade; mesafe kontrolü yakını açar
-          grup.add(im)
+      for (const [k, liste] of Object.entries(kova)) {
+        const sabit = k.includes(':') ? k.split(':')[0] : null
+        for (const [sv, parcalar] of Object.entries(seviye)) {
+          if (sabit && sv !== sabit) continue
+          if (cam && !sabit && sv === 'seyrek') continue
+          for (const pc of parcalar) {
+            let mat = malzemeDuzelt(pc.m, opt)
+            if (ot && !ayar.azHareket) mat = salla(mat)
+            const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
+            liste.forEach((b, i) => {
+              const d = t.don, y = t.yer
+              m4.set(f[b] * d, f[b + 1] * d, f[b + 2] * d, f[b + 3] * y, f[b + 4] * d, f[b + 5] * d, f[b + 6] * d, f[b + 7] * y, f[b + 8] * d, f[b + 9] * d, f[b + 10] * d, f[b + 11] * y, 0, 0, 0, 1)
+              m4.multiply(pc.lm)
+              im.setMatrixAt(i, m4)
+            })
+            im.instanceMatrix.needsUpdate = true
+            im.computeBoundingSphere()
+            im.castShadow = cam && sv === 'yakin'
+            im.receiveShadow = !cam && !((mat as THREE.MeshStandardMaterial).alphaTest > 0)
+            if (!im.castShadow) golgesiz(im)
+            im.userData.cim = ot
+            im.userData.seviye = sabit || Object.keys(seviye).length === 1 ? 'tek' : sv
+            // seviyenin geçerli olduğu mesafe aralığı (bölge merkezine)
+            const y = cam ? 30 : ayar.kalite.cimYakin
+            im.userData.ara = sv === 'yakin' ? [0, y] : sv === 'uzak' ? [y, cam ? Infinity : y + 9] : [y + 9, Infinity]
+            im.matrixAutoUpdate = false
+            grup.add(im)
+          }
         }
       }
     }
     return grup
   }, [kit, ornekler, ayar, opt])
+  useEffect(() => () => { for (const im of orneklerGrubu.children as THREE.InstancedMesh[]) im.dispose() }, [orneklerGrubu])
 
   // örnek parçaları: yakında tam, uzakta sade model; çim belli mesafeden sonra hiç çizilmez
   const sayac = useRef(0)
   useFrame(({ camera }) => {
     if (sayac.current++ % 8) return
-    const cimSinir = ayar.dokunmatik ? 18 : 26
     for (const im of orneklerGrubu.children as THREE.InstancedMesh[]) {
       const bs = im.boundingSphere
       if (!bs) continue
-      const d = bs.center.distanceTo(camera.position) - bs.radius
-      const sv = im.userData.seviye as string
-      let gor = sv === 'tek' || (sv === 'yakin' ? d < im.userData.yakinSinir : d >= im.userData.yakinSinir)
-      if (im.userData.cim && d > cimSinir) gor = false
-      im.visible = gor
+      const d = bs.center.distanceTo(camera.position)
+      const [az, cok] = im.userData.ara as [number, number]
+      im.visible = (im.userData.seviye === 'tek' || (d >= az && d < cok)) && !(im.userData.cim && d - bs.radius > ayar.kalite.cimSinir)
     }
   })
 
@@ -560,10 +599,11 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
 
 const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
-function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; dokunmatik: boolean }) {
+function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
   const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0 })
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
+  const golgeSayac = useRef(0)
   const { scene } = useThree()
   useEffect(() => {
     const l = isik.current
@@ -638,6 +678,8 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
     const l = isik.current
     if (l) {
       const gs = 20 + yz * 16
+      l.shadow.autoUpdate = false
+      if (golgeSayac.current++ % kalite.golgeAra === 0) l.shadow.needsUpdate = true
       const sc = l.shadow.camera
       if (sc.right !== gs) { sc.left = -gs; sc.right = gs; sc.top = gs; sc.bottom = -gs; sc.updateProjectionMatrix() }
       l.position.copy(_hedef).addScaledVector(ISIK.yon, 70)
@@ -653,11 +695,11 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
       color="#fff1dc"
       intensity={2.2}
       castShadow
-      shadow-mapSize={dokunmatik ? [1024, 1024] : [2048, 2048]}
+      shadow-mapSize={[kalite.golge, kalite.golge]}
       shadow-bias={-0.0006}
       shadow-normalBias={0.04}
-      shadow-radius={dokunmatik ? 4 : 7}
-      shadow-blurSamples={dokunmatik ? 8 : 16}
+      shadow-radius={kalite.golgeYumusak}
+      shadow-blurSamples={kalite.golge > 1024 ? 16 : 8}
       shadow-intensity={0.72}
       shadow-camera-near={1}
       shadow-camera-far={120}
@@ -795,13 +837,13 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
     }
     return () => { foto.cek = null }
   }, [gl, scene, camera])
-  useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceGl = gl }, [gl])
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(globalThis, { bahceGl: gl, bahceSahne: scene, bahceKamera: camera }) }, [gl, scene, camera])
   // Sahne bu noktada askıdan çıkmıştır (bütün glTF'ler yüklendi); bir kare çizilince haber ver
   useEffect(() => { const id = requestAnimationFrame(() => onHazir?.()); return () => cancelAnimationFrame(id) }, [onHazir])
   return (
     <>
-      <Isik har={har} azHareket={ayar.azHareket} />
-      <KameraTakip har={har} oyuncuRef={oyuncuRef} dokunmatik={ayar.dokunmatik} />
+      <Isik har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      <KameraTakip har={har} oyuncuRef={oyuncuRef} kalite={ayar.kalite} />
       <Bahce ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />

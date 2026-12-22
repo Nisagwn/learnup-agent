@@ -1,11 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Camera, Eye, RotateCcw, RotateCw, Volume2 } from 'lucide-react'
+import { Camera, Eye, RotateCcw, RotateCw, SlidersHorizontal } from 'lucide-react'
 import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type AcikUnite } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
 import { dikIstegi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, sulaIstegi, suAlIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
 import { itemAdi } from '../lib/katalog'
+import { KADEME, otomatikKademe, yavasladi } from '../components/bahce-oyun/kademe'
 import { AyarPenceresi, FotoModu, IlkTur } from '../components/bahce-oyun/Ekler'
 import { coinSesi, efekt, sesBaslat, sesBitir, sesDuraklat, suSesi } from '../components/bahce-oyun/sesler'
 import { dondur, gozDegis, kamera, onizleme, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
@@ -34,6 +35,7 @@ function webglVarMi(): boolean {
 }
 
 const dokunmatik = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+const CIHAZ = { dokunmatik, cekirdek: navigator.hardwareConcurrency, bellek: (navigator as Navigator & { deviceMemory?: number }).deviceMemory }
 const azHareket = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Örnek bahçede `?anlar` ile kilit açılma ve evre geçişi anlarını gösterir (tanıtım ve deneme için). */
@@ -188,6 +190,10 @@ export function BahceOyun() {
   const fotoAcik = useBahce((s) => s.fotoAcik)
   const mesgulMu = useBahce((s) => s.secimAcik || s.anlar.length > 0 || s.sahne !== null || s.yerlestirme !== null)
   const [ayarAcik, setAyarAcik] = useState(false)
+  // kademe değişince tuval yeniden kurulur; aynı nesne kaldıkça çimler baştan dizilmez
+  const secilen = useBahce((s) => s.kademe)
+  const kademe = useMemo(() => secilen ?? otomatikKademe(CIHAZ), [secilen])
+  const ayar = useMemo(() => ({ dokunmatik, azHareket, kalite: KADEME[kademe] }), [kademe])
   // ses: ilk dokunuşta başlar, sekme arkaya geçince susar, sayfadan çıkınca kapanır
   useEffect(() => {
     const gizli = () => sesDuraklat(document.hidden)
@@ -413,7 +419,7 @@ export function BahceOyun() {
         <button type="button" aria-label="Kamerayı sağa döndür (E)" title="Sağa döndür (E)" onClick={() => dondur(1)}><RotateCw size={25} strokeWidth={3} /></button>
         <button type="button" aria-label="Göz hizası (V)" title="Göz hizası (V)" onClick={gozDegis}><Eye size={27} strokeWidth={2.8} /></button>
         <button type="button" aria-label="Fotoğraf çek" title="Fotoğraf çek" onClick={() => { efekt('tahta'); yuruyus.istek = null; useBahce.setState({ fotoAcik: true, secim: null }) }} disabled={!veri || mesgulMu}><Camera size={25} strokeWidth={2.8} /></button>
-        <button type="button" aria-label="Ses ve saat ayarı" title="Ses ve saat" onClick={() => setAyarAcik(true)}><Volume2 size={26} strokeWidth={2.8} /></button>
+        <button type="button" aria-label="Bahçe ayarları" title="Bahçe ayarları" onClick={() => setAyarAcik(true)}><SlidersHorizontal size={25} strokeWidth={2.8} /></button>
         <button type="button" className="kisi" aria-label="Karakter seç" title="Karakterini değiştir" onClick={secimiAc}><img src={kisiGorseli(karakter)} alt="" /></button>
       </div>
 
@@ -421,7 +427,7 @@ export function BahceOyun() {
       {!veri && !hata && <div className="bo-yukle"><div className="bo-yukle-ic">Bahçe hazırlanıyor</div></div>}
       {veri && (
         <Suspense fallback={<div className="bo-yukle"><div className="bo-yukle-ic">Bahçe hazırlanıyor</div></div>}>
-          <OyunTuvali har={veri.har} ornekler={veri.ornekler} ayar={{ dokunmatik, azHareket }} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} durdur={kulubeAcik} />
+          <OyunTuvali har={veri.har} ornekler={veri.ornekler} key={kademe} ayar={ayar} onYavas={() => yavasladi(kademe)} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} durdur={kulubeAcik} />
         </Suspense>
       )}
 

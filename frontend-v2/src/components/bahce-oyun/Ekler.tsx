@@ -6,6 +6,7 @@ import { sesAcikMi } from '../../lib/ses'
 import { useBahce } from './durum'
 import { DOKU, gorsel } from './gorsel'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
+import { KADEME_AD, KADEMELER, kademeSec } from './kademe'
 import { SAAT_AD, SAATLER } from './saat'
 import { efekt, sesAcKapa, sesAyari, sesAyarla, type SesAyari } from './sesler'
 import type { Harita } from './veri'
@@ -32,6 +33,7 @@ function SaatSecici() {
 
 /* ---------------- ayar tabelası ---------------- */
 export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () => void }) {
+  const kademe = useBahce((s) => s.kademe)
   const [ses, setSes] = useState(sesAcikMi)
   const [a, setA] = useState<SesAyari>(sesAyari)
   const degis = (k: keyof SesAyari, v: number) => { const y = { ...a, [k]: v }; setA(y); sesAyarla(y) }
@@ -42,7 +44,7 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
         <Dialog.Content className="bo-kunye bo-ayar" style={DOKU} aria-describedby={undefined}>
           <span className="delik" aria-hidden />
           <Dialog.Close className="bo-kapat" aria-label="Kapat"><X size={22} strokeWidth={3} /></Dialog.Close>
-          <Dialog.Title className="baslik">Ses ve saat</Dialog.Title>
+          <Dialog.Title className="baslik">Bahçe ayarları</Dialog.Title>
           <button type="button" className={'bo-tahta' + (ses ? ' ham' : '')} aria-pressed={ses} onClick={() => { const y = sesAcKapa(); setSes(y); if (y) efekt('tahta') }}>
             {ses ? <><Volume2 size={20} strokeWidth={2.8} aria-hidden />Sesi kapat</> : <><VolumeX size={20} strokeWidth={2.8} aria-hidden />Sesi aç</>}
           </button>
@@ -59,6 +61,13 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
           </div>
           <h3>Bahçenin saati</h3>
           <SaatSecici />
+          <h3>Görüntü</h3>
+          <div className="bo-kademe" role="radiogroup" aria-label="Görüntü kademesi">
+            {([null, ...KADEMELER] as const).map((k) => (
+              <button key={k ?? 'oto'} type="button" role="radio" aria-checked={kademe === k} onClick={() => { efekt('tahta'); kademeSec(k); useBahce.setState({ kademe: k }) }}>{k ? KADEME_AD[k] : 'Otomatik'}</button>
+            ))}
+          </div>
+          <p className="not">{kademe ? 'Oyun takılırsa Hafif’i seç.' : 'Cihazının gücüne göre ayarlanır.'}</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
