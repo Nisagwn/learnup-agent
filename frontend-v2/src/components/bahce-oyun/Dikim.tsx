@@ -76,6 +76,18 @@ function nesneKur(kaliplar: Record<string, Kalip>, d: Pick<Dikili, 'itemId' | 't
   if (!k) return null
   const o = k.nesne.clone(true)
   o.scale.setScalar((TUR_AYAR[tur].boy * olcek) / k.boy)
+  // susamış ağaç: yaprakları solgun (kendi malzeme kopyası; aynı türdeki diğer ağaçlar etkilenmez)
+  if (d.agac?.evre === 'susuz') {
+    o.traverse((n) => {
+      const m = n as THREE.Mesh
+      if (!m.isMesh || !/Leaves/i.test((m.material as THREE.Material).name)) return
+      const kopya = (m.material as THREE.MeshStandardMaterial).clone()
+      kopya.onBeforeCompile = (m.material as THREE.Material).onBeforeCompile
+      kopya.customProgramCacheKey = (m.material as THREE.Material).customProgramCacheKey
+      kopya.color.set('#b8955a')
+      m.material = kopya
+    })
+  }
   return o
 }
 

@@ -56,6 +56,9 @@ function Gok() {
   )
 }
 
+/** Blender sahnesindeki örnek ağaçlar ve ağaç başı işaretleri (gerçek veride gizlenir). */
+const ORNEK_AGAC = /^(U3_|SusamisAgac|KunyeKazik|KunyeEtiket|KuruToprak|DusenYaprak)/
+
 /* ---------------- statik birleştirme ---------------- */
 /** Kuantize (int16/int8) öznitelikleri Float32'ye açar; birleştirme ve matris uygulama için gerekli. */
 function floataAc(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -77,7 +80,9 @@ function floataAc(g: THREE.BufferGeometry): THREE.BufferGeometry {
 function statikBirlestir(kok: THREE.Object3D) {
   kok.updateMatrixWorld(true)
   const ayri = new Set<THREE.Object3D>()
-  kok.traverse((o) => { if (/^SusamisAgac|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c)) })
+  // durumu değişebilen parçalar ayrı kalır: örnek ağaçlar ve künye kazıkları (gerçek veride gizlenir),
+  // adacık kilitleri (açılınca gizlenir)
+  kok.traverse((o) => { if (ORNEK_AGAC.test(o.name) || /^KL_|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c)) })
   const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[] }>()
   const silinecek: THREE.Mesh[] = []
   kok.traverse((o) => {
@@ -108,7 +113,7 @@ function statikBirlestir(kok: THREE.Object3D) {
 }
 
 /* ---------------- bahçe modeli ve örnekler ---------------- */
-function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
+function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar: SahneAyar }) {
   const { gl } = useThree()
   const bahce = useGLTF(VARLIK + 'bahce.glb')
   const kit = useGLTF(VARLIK + 'ornek-kit.glb')
@@ -128,6 +133,14 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       if (ad === 'kuru_toprak') kuruAgac.zemin = mats[0] as THREE.MeshStandardMaterial
     })
     statikBirlestir(bahce.scene)
+    if (useBahce.getState().mod === 'gercek') {
+      const acik = new Set(har.adacik.filter((a) => !a.kilitli).map((a) => a.id))
+      bahce.scene.traverse((o) => {
+        if (ORNEK_AGAC.test(o.name)) o.visible = false
+        const kl = /^KL_([^._]+)/.exec(o.name)
+        if (kl && acik.has(kl[1])) o.visible = false
+      })
+    }
     // susamış ağacın yaprakları: kendi kopyası, sulanınca rengi değişir
     kuruAgac.obj = bahce.scene.getObjectByName('SusamisAgac') ?? null
     kuruAgac.yaprak = []
@@ -142,7 +155,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       m.material = k
       kuruAgac.yaprak.push(k)
     })
-  }, [bahce, opt])
+  }, [bahce, opt, har])
 
   const orneklerGrubu = useMemo(() => {
     const grup = new THREE.Group()
@@ -729,7 +742,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Gok />
       <hemisphereLight args={['#e4f0ff', '#7d9a5e', 1.55]} />
       <KameraTakip har={har} oyuncuRef={oyuncuRef} dokunmatik={ayar.dokunmatik} />
-      <Bahce ornekler={ornekler} ayar={ayar} />
+      <Bahce har={har} ornekler={ornekler} ayar={ayar} />
       <Carpisma har={har} />
       <Oyuncu har={har} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} azHareket={ayar.azHareket} />
       <Etiketler har={har} oyuncuRef={oyuncuRef} />

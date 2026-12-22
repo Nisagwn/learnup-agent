@@ -169,6 +169,8 @@ export const useBahce = create<Durum>((set, get) => ({
     for (const dk of dikili) if (dk.agac) har.agac.push(dk.agac)
     for (const a of har.adacik) a.kilitli = !d.acikAdaciklar.includes(a.ad)
     har.engel.cit = har.engel.cit.filter((c) => har.adacik.find((a) => a.id === c.ad)?.kilitli)
+    // örnek ağaçların gövde engelleri de kalkar (yerlerine gerçek ağaçlar dikilebilir)
+    har.engel.daire = har.engel.daire.filter((c) => !/^(U3_|SusamisAgac)/.test(c.ad))
     const envanter: Record<string, number> = {}
     for (const e of d.envanter) envanter[e.item_id] = e.count
     set({
