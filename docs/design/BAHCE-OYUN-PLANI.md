@@ -33,10 +33,12 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 - Süs: yerleştir, döndür, taşı, kaldır
 - Süs modelleri: elimizdeki CC0 kitten; eksik kalan için hazır paket
 
-### Faz 2 — Ağacın yaşamı
+### Faz 2 — Ağacın yaşamı ✅ (2026-12-22; bahçe dışı bildirim Faz 6'da menüyle birlikte)
 - Evre geçişi (tohum → fidan → ulu ağaç), fidanda sürekli büyüme
 - Susama görünümü (solma, yaprak dökme), kilit açılma anı (çit kalkar)
 - Bildirim: "Ağacın susadı"
+- "Anlar": öğrenci dönünce son gördüğü halden bu yana açılan kilitler ve evre atlayan ağaçlar kamera eşliğinde oynar (en çok 4, atlanabilir). Son görülen hal tarayıcıda, kullanıcı başına saklanır. Örnek bahçede `?anlar` ile izlenir.
+- Çitler artık veriye göre kurulur: kilitli her adacık çitli ve geçilmez
 
 ### Faz 3 — Gerçek veri (learnup-brain) ✅ (2026-12-22; 0039 ve 0040 migration'ları uygulanmalı)
 - Üniteye bağlı ağaçlar, evre, susama (`user_mastery.srs_due_at`), coin

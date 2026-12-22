@@ -103,5 +103,4 @@ Kullanıcı oyun mekaniği kararlarını Claude'a bıraktı; aşağıdakiler bu 
 - **Konuların görünürlüğü:** Ağaçta konu başına çiçek fikri önerildi, karar verilmedi. Künye kartının ünitenin konularını listelemesi öneriliyor.
 - **Toplu sulama:** Su kuyudan alınır (karar 2026-12-22). Bütün susamış ağaçlar için tek seferde su alınıp alınamayacağı belirlenmedi. Kameriye satılık dekor olarak kalır.
 - **Alan değişirse:** Öğrenci alanını (ör. sayısaldan EA'ya) değiştirirse adacıklar yeniden boyutlanır; dikili ağaçların yeni yerlerine nasıl taşınacağı belirlenmedi.
-- **Kilit açılınca:** Çitin kalkma animasyonu ve bildirim metni belirlenmedi.
 - **Fidanda ara dönüm noktaları:** Model değiştirmeden küçük anlar (ör. bir konu ustalığa ulaşınca fidanda bir çiçek açması) "konuların görünürlüğü" sorusuyla birlikte kararlaştırılacak.
