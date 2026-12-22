@@ -1,0 +1,74 @@
+/* Bahçe oyunu arayüzü — FİDAN değişkenleri (index.css) üstünde. Sahne her zaman gündüz
+   olduğu için paneller açık zeminde kalır; metin rengi koyu temada da okunur. */
+
+.bo-kap { position: relative; overflow: hidden; border-radius: 20px; background: #d3e5f3; isolation: isolate; }
+.bo-kap canvas { touch-action: none; outline: none; }
+
+.bo-cam {
+  background: rgba(251, 253, 251, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(24, 49, 33, 0.14);
+  color: #183121;
+}
+
+.bo-ust { position: absolute; left: 12px; top: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 13px; }
+.bo-ust b { font-family: var(--font-display, inherit); font-size: 15px; }
+.bo-cip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: #eef4ef; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bo-cip i { width: 9px; height: 9px; border-radius: 99px; background: #D4A373; }
+.bo-cip.azal { animation: bo-azal 0.5s ease; }
+@keyframes bo-azal { 30% { transform: scale(1.12); background: #f6dcc8; } }
+
+.bo-dugmeler { position: absolute; right: 12px; top: 12px; z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+.bo-dugmeler button {
+  width: 44px; height: 44px; border: 0; border-radius: 12px; background: #fff; color: #2A5A3B;
+  font: 600 12px/1 inherit; cursor: pointer; display: grid; place-items: center;
+}
+.bo-dugmeler button:focus-visible, .bo-kart button:focus-visible, .bo-secim button:focus-visible { outline: 3px solid #D4A373; outline-offset: 2px; }
+
+.bo-kart {
+  position: absolute; left: 50%; bottom: 16px; z-index: 6; transform: translate(-50%, 16px);
+  width: min(440px, calc(100% - 24px)); padding: 14px 16px; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.bo-kart.acik { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.bo-kart h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
+.bo-kart h3 i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.bo-kart p { margin: 2px 0 0; font-size: 13px; color: #4A5D4E; }
+.bo-bar { height: 6px; border-radius: 99px; background: #e2ebe4; margin-top: 10px; overflow: hidden; }
+.bo-bar > span { display: block; height: 100%; border-radius: 99px; background: #4FA56F; }
+.bo-kucuk { display: flex; justify-content: space-between; font-size: 12px; color: #7C8F80; margin-top: 4px; }
+.bo-ana {
+  width: 100%; min-height: 46px; margin-top: 10px; border: 0; border-radius: 14px;
+  background: #2A5A3B; color: #fff; font: 600 15px inherit; cursor: pointer;
+}
+.bo-ana kbd { opacity: 0.65; font: inherit; font-size: 12px; margin-left: 6px; }
+
+.bo-secim {
+  position: absolute; left: 50%; bottom: 16px; z-index: 7; transform: translateX(-50%);
+  width: min(420px, calc(100% - 24px)); padding: 16px; text-align: center;
+}
+.bo-secim .bas { margin: 0; font-size: 13px; color: #7C8F80; }
+.bo-secim .sat { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.bo-secim .ok { width: 48px; height: 48px; flex: none; border: 0; border-radius: 14px; background: #fff; color: #2A5A3B; font: 700 22px inherit; cursor: pointer; box-shadow: 0 2px 8px rgba(24, 49, 33, 0.1); }
+.bo-secim .orta { flex: 1; }
+.bo-secim .ad { font-size: 28px; font-weight: 800; line-height: 1.1; color: #2A5A3B; }
+.bo-secim .not { font-size: 14px; color: #4A5D4E; }
+.bo-secim .sira { font-size: 12px; color: #7C8F80; margin-top: 2px; }
+.bo-secim .kaynak { font-size: 11px; color: #7C8F80; margin-top: 8px; }
+
+.bo-etiket {
+  padding: 3px 9px; border-radius: 99px; color: #fff; font: 600 12px/1.4 inherit; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); transition: opacity 0.2s; user-select: none;
+}
+.bo-etiket small { opacity: 0.8; font-weight: 500; }
+.bo-etiket-susuz { animation: bo-nabiz 1.6s ease-in-out infinite; }
+@keyframes bo-nabiz { 50% { transform: translateY(-6px); } }
+
+.bo-yukle { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: #d3e5f3; color: #2A5A3B; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bo-etiket-susuz, .bo-cip.azal { animation: none; }
+  .bo-kart { transition: none; }
+}

@@ -41,6 +41,7 @@ const Harita = lazy(() => import('./screens/Harita').then((mod) => ({ default: m
 const Ben = lazy(() => import('./screens/Ben').then((mod) => ({ default: mod.Ben })))
 const Coz = lazy(() => import('./screens/Coz').then((mod) => ({ default: mod.Coz })))
 const Bahce = lazy(() => import('./screens/Bahce').then((mod) => ({ default: mod.Bahce })))
+const BahceOyun = lazy(() => import('./screens/BahceOyun').then((mod) => ({ default: mod.BahceOyun })))
 const Odevler = lazy(() => import('./screens/Odevler').then((mod) => ({ default: mod.Odevler })))
 
 /* ── Öğretmen paneli (yalnız teacher/admin chunk'ına düşer) ── */
@@ -130,6 +131,7 @@ export default function App() {
               <Route path="kaptan" element={<Kaptan />} />
               <Route path="harita" element={<Harita />} />
               <Route path="bahce" element={<Bahce />} />
+              <Route path="bahce-oyun" element={<BahceOyun />} />
               <Route path="odevler" element={<Odevler />} />
             </Route>
 

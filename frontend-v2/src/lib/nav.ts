@@ -80,6 +80,7 @@ const BASLIKLAR: Record<string, string> = {
   '/rota': 'Çalışma Planı',
   '/kaptan': 'Koç',
   '/bahce': 'Bahçem',
+  '/bahce-oyun': 'Bahçe oyunu',
   '/odevler': 'Ödevler',
   '/ben': 'Profil',
   '/coz': 'Çöz',
