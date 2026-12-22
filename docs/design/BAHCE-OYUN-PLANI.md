@@ -45,10 +45,14 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 - Uçlar: su satın al, tohum dik, süs yerleştir / taşı / kaldır
 - İyimser arayüz ve hata geri alma
 
-### Faz 4 — His ve cila
+### Faz 4 — His ve cila ✅ (2026-12-22)
 - Ses efektleri ve ortam sesi (CC0)
 - Günün saatine göre ışık (tanıtımdaki "Bahçe Saatleri"), gece ateşböcekleri
 - Ortak rüzgâr, ilk giriş turu (3 adım), fotoğraf modu
+- Işık: bahçe öğrencinin gerçek saatini izler (beş saat, mevsime göre kayan gün doğumu ve batımı); "Ses ve saat" tabelasından elle seçilebilir
+- Ses: ilk dokunuşta başlar, uygulamanın ses ayarıyla ortaktır, müzik / doğa / efekt ayrı ayarlanır; kulübenin içinde dışarısı boğuklaşır
+- Müzik: sabit parça değil, oyun içinde kurulan seyrek kalimba cümleleri (gündüz majör, gece minör)
+- Fotoğraf: 4:5 kraft kartpostal (tarih, ağaç sayısı, filiz pulu); öğrenci adı yazılmaz
 
 ### Faz 5 — Performans ve kalite
 - KTX2 doku sıkıştırma, cihaz kademeleri (düşük / orta / yüksek)
