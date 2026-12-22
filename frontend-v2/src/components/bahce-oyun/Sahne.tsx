@@ -9,7 +9,9 @@ import { useBahce, type Secim } from './durum'
 import { kamera, oyuncuKonum } from './kamera'
 import Yuruyus from './Yuruyus'
 import Dikim from './Dikim'
-import { malzemeDuzelt, salla, ZAMAN } from './malzeme'
+import Citler from './Citler'
+import Parcacik from './Parcacik'
+import { malzemeDuzelt, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
@@ -113,7 +115,7 @@ function statikBirlestir(kok: THREE.Object3D) {
 }
 
 /* ---------------- bahçe modeli ve örnekler ---------------- */
-function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar: SahneAyar }) {
+function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
   const { gl } = useThree()
   const bahce = useGLTF(VARLIK + 'bahce.glb')
   const kit = useGLTF(VARLIK + 'ornek-kit.glb')
@@ -133,14 +135,9 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
       if (ad === 'kuru_toprak') kuruAgac.zemin = mats[0] as THREE.MeshStandardMaterial
     })
     statikBirlestir(bahce.scene)
-    if (useBahce.getState().mod === 'gercek') {
-      const acik = new Set(har.adacik.filter((a) => !a.kilitli).map((a) => a.id))
-      bahce.scene.traverse((o) => {
-        if (ORNEK_AGAC.test(o.name)) o.visible = false
-        const kl = /^KL_([^._]+)/.exec(o.name)
-        if (kl && acik.has(kl[1])) o.visible = false
-      })
-    }
+    // kilitleri Citler.tsx veriye göre çizer; sahnedeki üç örnek kilit yalnız kalıp olarak kalır
+    const gercek = useBahce.getState().mod === 'gercek'
+    bahce.scene.traverse((o) => { if (/^KL_/.test(o.name) || (gercek && ORNEK_AGAC.test(o.name))) o.visible = false })
     // susamış ağacın yaprakları: kendi kopyası, sulanınca rengi değişir
     kuruAgac.obj = bahce.scene.getObjectByName('SusamisAgac') ?? null
     kuruAgac.yaprak = []
@@ -155,7 +152,7 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
       m.material = k
       kuruAgac.yaprak.push(k)
     })
-  }, [bahce, opt, har])
+  }, [bahce, opt])
 
   const orneklerGrubu = useMemo(() => {
     const grup = new THREE.Group()
@@ -440,9 +437,14 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
     if (kova?.visible) kova.rotation.z = S.t < 2.4 ? -Math.min(1, S.t / 0.4) * 0.9 : -Math.max(0, 0.9 - (S.t - 2.4) * 2)
     if (S.t > 1.6 && suYuzey) suYuzey.visible = false
     const k = Math.min(1, Math.max(0, (S.t - 1.8) / 2.5)), e = k * k * (3 - 2 * k)
-    for (const m of kuruAgac.yaprak) m.color.copy(KURU).lerp(TAZE, e)
-    kuruAgac.zemin?.color.copy(KTOP).lerp(TTOP, e)
-    kuruAgac.obj?.scale.setScalar(1 + 0.06 * Math.sin(k * Math.PI))
+    if (a.obj === 'SusamisAgac') {
+      for (const m of kuruAgac.yaprak) m.color.copy(KURU).lerp(TAZE, e)
+      kuruAgac.zemin?.color.copy(KTOP).lerp(TTOP, e)
+      kuruAgac.obj?.scale.setScalar(1 + 0.06 * Math.sin(k * Math.PI))
+    } else {
+      // dikili ağaç: yapraklar solgundan türün kendi rengine döner
+      for (const y of solgunYapraklar.get(a) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, e)
+    }
     if (S.t > 2.2 && !atildi.current && !azHareket) {
       atildi.current = true
       for (const y of yaprak) {
@@ -501,6 +503,32 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
   )
 }
 
+/* ---------------- anlar: kilit açılması, evre geçişi ---------------- */
+/** Sıradaki anı oynatır: kamera oraya gider → animasyon → sonraki. Bitince kamera oyuncuya döner. */
+function AnYonetici({ azHareket }: { azHareket: boolean }) {
+  const t = useRef(0)
+  const once = useRef<{ zoom: number } | null>(null)
+  useEffect(() => () => { kamera.odak = null }, [])
+  useFrame((_, dt) => {
+    const d = useBahce.getState(), an = d.anlar[0]
+    if (!an || d.secimAcik) {
+      if (!an && once.current) { kamera.odak = null; kamera.zoomH = once.current.zoom; once.current = null }
+      t.current = 0
+      return
+    }
+    // hareket azaltma: kamera yerinde kalır, değişiklik ve yazısı gösterilir
+    if (!azHareket) {
+      once.current ??= { zoom: Math.max(-0.3, kamera.zoomH) }
+      kamera.odak = { x: an.x, z: an.z }
+      kamera.zoomH = an.tur === 'kilit' ? 0.08 : -0.3
+    }
+    t.current += Math.min(0.05, dt)
+    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat() }
+    else if (d.anAsama === 'oynat' && t.current > (an.tur === 'kilit' ? 3.4 : 2.8)) { t.current = 0; d.anBitir() }
+  })
+  return null
+}
+
 /* ---------------- kamera ---------------- */
 /** Kameranın içine girmemesi gereken yapılar: harita çokgeni + yaklaşık yükseklik (m). */
 const YAPI_YUKSEKLIK: Record<string, number> = { 'Tohum Kulübesi': 4.8, Kuyu: 3.0, Kameriye: 3.4, 'Geyik totemi': 2.6 }
@@ -538,10 +566,10 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
   return 1
 }
 
-const _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
+const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
 function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; dokunmatik: boolean }) {
-  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null })
+  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0 })
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const { scene } = useThree()
@@ -581,7 +609,16 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
       kamera.yawH += f * Math.min(1, dt * 3 * gz)
     }
     { let f = kamera.yawH - s.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); s.yaw += f * Math.min(1, dt * 6) }
-    const ayak = new THREE.Vector3(g.position.x, g.position.y - AYAK, g.position.z)
+    const ayak = _ayak.set(g.position.x, g.position.y - AYAK, g.position.z)
+    // an oynarken izlenen nokta oyuncudan odağa (ve anlar arasında odaktan odağa) yumuşak kayar
+    const od = kamera.odak
+    if (od) {
+      _bak.set(od.x, yukseklik(har.yukseklik, od.x, od.z), od.z)
+      if (s.odakK < 0.02) s.odak.copy(_bak)
+      else s.odak.lerp(_bak, Math.min(1, dt * 2.6))
+    }
+    s.odakK += ((od ? 1 : 0) - s.odakK) * Math.min(1, dt * 2.6)
+    if (s.odakK > 0.001) ayak.lerp(s.odak, s.odakK)
     const ss = gz * gz * (3 - 2 * gz)
     const mes = (9 + yz * 42) * (1 - ss) + 0.05 * ss
     const pit = (0.86 + yz * 0.44) * (1 - ss) + 0.1 * ss
@@ -640,6 +677,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
   const karakter = useBahce((s) => s.karakter)
   const kova = useBahce((s) => s.kova)
   const sahneVar = useBahce((s) => s.sahne !== null)
+  const anVar = useBahce((s) => s.anlar.length > 0)
   const secimAcik = useBahce((s) => s.secimAcik)
   const kovaNesne = useMemo(() => kovaYap(), [])
   const kovaRef = useRef<THREE.Group | null>(kovaNesne)
@@ -696,7 +734,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
     if (md) oyuncuKonum.yon = _e.setFromQuaternion(md.quaternion, 'YXZ').y
     if (sayac.current++ % 6) return
     const d = useBahce.getState()
-    const s = d.secimAcik || d.sahne || d.yerlestirme ? null : yakinBul(har, g.position.x, g.position.z)
+    const s = d.secimAcik || d.sahne || d.yerlestirme || d.anlar.length ? null : yakinBul(har, g.position.x, g.position.z)
     const k = secimAnahtari(s)
     if (k !== sonAnahtar.current) { sonAnahtar.current = k; d.setSecim(s) }
   })
@@ -713,7 +751,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
         jumpVel={4}
         turnSpeed={12}
         delay={0.3}
-        paused={sahneVar || secimAcik}
+        paused={sahneVar || secimAcik || anVar}
       >
         <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} />
       </BVHEcctrl>
@@ -742,7 +780,10 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Gok />
       <hemisphereLight args={['#e4f0ff', '#7d9a5e', 1.55]} />
       <KameraTakip har={har} oyuncuRef={oyuncuRef} dokunmatik={ayar.dokunmatik} />
-      <Bahce har={har} ornekler={ornekler} ayar={ayar} />
+      <Bahce ornekler={ornekler} ayar={ayar} />
+      <Citler har={har} />
+      <Parcacik har={har} azHareket={ayar.azHareket} />
+      <AnYonetici azHareket={ayar.azHareket} />
       <Carpisma har={har} />
       <Oyuncu har={har} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} azHareket={ayar.azHareket} />
       <Etiketler har={har} oyuncuRef={oyuncuRef} />

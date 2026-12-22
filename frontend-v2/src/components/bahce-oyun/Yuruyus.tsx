@@ -84,7 +84,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
       isr.delete(e.pointerId)
       if (isr.size < 2) ciftBas = 0
       const d = useBahce.getState()
-      if (!p || p.dag || e.type !== 'pointerup' || performance.now() - p.t > 400 || d.secimAcik || d.sahne || d.yerlestirme) return
+      if (!p || p.dag || e.type !== 'pointerup' || performance.now() - p.t > 400 || d.secimAcik || d.sahne || d.yerlestirme || d.anlar.length) return
       const r = el.getBoundingClientRect()
       const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
       const nokta = zemineIsin(har, camera, ndc)
@@ -114,7 +114,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     // başka girdi gelirse iptal
     const k = tuslar()
     const st = useBahce.getState()
-    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || st.sahne || st.secimAcik || st.yerlestirme) { durdur(); return }
+    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || st.sahne || st.secimAcik || st.yerlestirme || st.anlar.length) { durdur(); return }
     mat.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160)
     let w = d.yol[d.k]
     let dx = w[0] - g.position.x, dz = w[1] - g.position.z, mes = Math.hypot(dx, dz)

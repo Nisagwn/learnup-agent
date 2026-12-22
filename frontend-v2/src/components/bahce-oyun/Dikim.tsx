@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { StaticCollider } from 'bvhecctrl'
-import { useBahce } from './durum'
+import { evreHesapla, useBahce } from './durum'
 import { onizleme, oyuncuKonum } from './kamera'
-import { malzemeDuzelt, yaprakTonla } from './malzeme'
+import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
+import { patlat } from './Parcacik'
 import { dikilenleriIsle, izgaraAl, tabanSerbest, zemineIsin } from './yol'
-import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, VARLIK, yukseklik, type Dikili, type Harita } from './veri'
+import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, VARLIK, yukseklik, type Dikili, type Evre, type Harita } from './veri'
 
 /*
  * DİKİM VE YERLEŞTİRME
@@ -78,13 +79,16 @@ function nesneKur(kaliplar: Record<string, Kalip>, d: Pick<Dikili, 'itemId' | 't
   o.scale.setScalar((TUR_AYAR[tur].boy * olcek) / k.boy)
   // susamış ağaç: yaprakları solgun (kendi malzeme kopyası; aynı türdeki diğer ağaçlar etkilenmez)
   if (d.agac?.evre === 'susuz') {
+    const liste: { m: THREE.MeshStandardMaterial; asil: THREE.Color }[] = []
+    solgunYapraklar.set(d.agac, liste)
     o.traverse((n) => {
       const m = n as THREE.Mesh
       if (!m.isMesh || !/Leaves/i.test((m.material as THREE.Material).name)) return
       const kopya = (m.material as THREE.MeshStandardMaterial).clone()
       kopya.onBeforeCompile = (m.material as THREE.Material).onBeforeCompile
       kopya.customProgramCacheKey = (m.material as THREE.Material).customProgramCacheKey
-      kopya.color.set('#b8955a')
+      liste.push({ m: kopya, asil: kopya.color.clone() })
+      kopya.color.copy(SOLGUN)
       m.material = kopya
     })
   }
@@ -92,19 +96,46 @@ function nesneKur(kaliplar: Record<string, Kalip>, d: Pick<Dikili, 'itemId' | 't
 }
 
 /* ---------------- dikili tek nesne ---------------- */
+/** Çizilen boy (m) — evre ya da ustalık değişince büyüme bu boydan yenisine akar. */
+function boyHesapla(d: Pick<Dikili, 'itemId' | 'tur'>, evre: Evre | undefined, ustalik: number): number {
+  if (d.tur === 'sus') return SUS_AYAR[d.itemId]?.boy ?? 1
+  const o = agacOlcegi(evre ?? 'tohum', ustalik)
+  return o === 0 ? FILIZ_BOY : (TUR_AYAR[d.itemId.replace(/_seed$/, '')]?.boy ?? 3) * o
+}
+
 function DikiliNesne({ har, d, kaliplar }: { har: Harita; d: Dikili; kaliplar: Record<string, Kalip> }) {
   const surum = useBahce((s) => s.surum)
-  const nesne = useMemo(() => nesneKur(kaliplar, d), [kaliplar, d, d.agac?.evre, surum]) // eslint-disable-line react-hooks/exhaustive-deps
+  // anı bekleyen ağaç eski haliyle durur; an oynayınca yeni haline büyür
+  const eski = useBahce((s) => s.eskiUstalik[d.id])
+  const agac = d.agac
+  const nesne = useMemo(
+    () => nesneKur(kaliplar, agac && eski !== undefined ? { ...d, agac: { ...agac, ustalik: eski, evre: evreHesapla(eski) } } : d),
+    [kaliplar, d, agac, agac?.evre, agac?.ustalik, eski, surum], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const boy = boyHesapla(d, agac ? (eski !== undefined ? evreHesapla(eski) : agac.evre) : undefined, eski ?? agac?.ustalik ?? 0)
   const grup = useRef<THREE.Group>(null)
-  const t = useRef(0)
+  const buyume = useRef({ t: 0, bas: 0, sure: 0.6, boy: 0 })
   const y = yukseklik(har.yukseklik, d.x, d.z)
-  // dikilince "pıt" diye büyüme (aşırı salınımlı)
+  // ilk çizimde "pıt" diye çıkar; sonradan büyürse eski boyundan yenisine, hafif taşarak uzar
+  useLayoutEffect(() => {
+    const b = buyume.current, g = grup.current
+    if (!g || Math.abs(b.boy - boy) < 0.01) return
+    const buyudu = b.boy > 0 && boy > b.boy
+    b.bas = b.boy / boy
+    b.sure = b.boy > 0 ? 1.5 : 0.6
+    b.t = 0
+    b.boy = boy
+    g.scale.setScalar(Math.max(0.001, b.bas))
+    if (buyudu) {
+      patlat({ x: d.x, y: y + Math.max(0.4, boy * 0.45), z: d.z, adet: 40, yaricap: 0.3 + boy * 0.28, guc: 1.5, renkler: ['#7cc35a', '#b5e08c', '#f3d270'] })
+    }
+  }, [boy, d.x, d.z, y])
   useFrame((_, dt) => {
-    const g = grup.current
-    if (!g || t.current >= 1) return
-    t.current = Math.min(1, t.current + dt / 0.6)
-    const x = t.current, s = 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2)
-    g.scale.setScalar(Math.max(0.001, s))
+    const g = grup.current, b = buyume.current
+    if (!g || b.t >= 1) return
+    b.t = Math.min(1, b.t + Math.min(0.05, dt) / b.sure)
+    const p = b.t - 1, k = 1 + 2.2 * p * p * p + 1.2 * p * p
+    g.scale.setScalar(Math.max(0.001, b.bas + (1 - b.bas) * k))
   })
   if (!nesne) return null
   const r = d.tur === 'agac' ? AGAC_R : SUS_R
