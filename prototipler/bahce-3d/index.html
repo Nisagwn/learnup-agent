@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Bahçem: gezinti prototipi</title>
-<meta name="claude:search" content="LearnUp öğrenci bahçesinin 3D gezinti prototipi. Kuyuda tekrar setini çözüp kovayı doldurur, susamış ağacı sularsın. Hasır şapkalı küçük bir bahçıvanı klavye ya da dokunmatik joystick ile yürütüp ders adacıklarını, ünite ağaçlarını, tohum kulübesini, kuyuyu ve gölü gezersin. Ağaca yaklaşınca künyesi açılır. Üçüncü şahıs kameralı, low-poly bir bahçe oyunu.">
+<meta name="claude:search" content="LearnUp öğrenci bahçesinin 3D gezinti prototipi. Kuyudan coinle su alıp susamış ağacı sularsın. Seçtiğin karakteri klavye ya da dokunmatik joystick ile yürütüp ders adacıklarını, ünite ağaçlarını, tohum kulübesini, kuyuyu ve gölü gezersin. Ağaca yaklaşınca künyesi açılır. Üçüncü şahıs kameralı, low-poly bir bahçe oyunu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&display=swap">
 <style>
@@ -43,7 +43,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f1;font:15px/1.45
 #ipucu kbd{font:600 12px Outfit,sans-serif;background:#fff;border:1px solid #d7e1d8;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--m1)}
 @media(max-width:640px){#harita{width:112px;height:112px}#ust span{display:none}#ipucu{top:auto;bottom:150px;white-space:normal;width:86vw;text-align:center}}
 </style>
-<div id="ust" class="cam"><b>Bahçem</b><span class="cip"><i class="p"></i>340 coin</span><span>3. ay · örnek bahçe</span></div>
+<div id="ust" class="cam"><b>Bahçem</b><span class="cip"><i class="p"></i><span id="coin">340 coin</span></span><span>3. ay · örnek bahçe</span></div>
 <div id="harita" class="cam"><canvas id="hc" width="300" height="300"></canvas></div>
 <div id="ipucu" class="cam"><span class="masa">Tıkla ya da haritaya tıkla: oraya yürü · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Q</kbd><kbd>E</kbd> çevir · tekerlek: yakın/kuşbakışı · <kbd>V</kbd> göz · <kbd>Boşluk</kbd> bak</span><span class="mobil" hidden>Dokun: oraya yürü · sürükle: çevir · iki parmak: yakın/kuşbakışı · Göz: çiftçinin gözünden</span></div>
 
@@ -143,39 +143,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f1;font:15px/1.45
   <div class="kaynak">Karakterler: KayKit Adventurers, Kay Lousberg (CC0)</div>
 </div>
 <style>
-#set{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(24,49,33,.28);opacity:0;pointer-events:none;transition:opacity .25s}
-#set.acik{opacity:1;pointer-events:auto}
-#set .k{width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;padding:20px;border-radius:22px;background:#FBFDFB;box-shadow:0 20px 60px rgba(24,49,33,.3)}
-#set .ust{display:flex;align-items:center;gap:10px}
-#set .rozet{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;background:#2f6f8f;color:#fff;font:800 18px Outfit,sans-serif}
-#set h3{margin:0;font-size:18px;font-weight:800;line-height:1.15}
-#set .alt{font-size:13px;color:var(--m2)}
-#set .kapat{margin-left:auto;width:44px;height:44px;border:0;border-radius:12px;background:var(--ic);font:600 20px Outfit,sans-serif;color:var(--m1);cursor:pointer;flex:none}
-#set .adim{display:flex;gap:6px;margin:14px 0 10px}
-#set .adim i{flex:1;height:6px;border-radius:99px;background:var(--ic)}
-#set .adim i.on{background:#2f6f8f}
-#set .soru{font-size:16px;font-weight:600;line-height:1.35;margin:0 0 12px}
-#set .sik{display:block;width:100%;text-align:left;min-height:48px;margin:0 0 8px;padding:10px 14px;border:2px solid #e2ebe4;border-radius:14px;background:#fff;font:500 15px Outfit,sans-serif;color:var(--m1);cursor:pointer}
-#set .sik:hover:not(:disabled){border-color:#9cc3d4}
-#set .sik:focus-visible{outline:3px solid var(--toprak);outline-offset:2px}
-#set .sik.dogru{border-color:#3f8f5a;background:#eef8f0}
-#set .sik.yanlis{border-color:#c0603a;background:#fbefe9}
-#set .aciklama{font-size:14px;color:var(--m2);background:#f2f6f3;border-radius:12px;padding:10px 12px;margin:4px 0 12px}
-#set .ana{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--orman);color:#fff;font:600 16px Outfit,sans-serif;cursor:pointer}
-#set .ana:focus-visible{outline:3px solid var(--toprak);outline-offset:2px}
-#set [hidden]{display:none}
+@keyframes azal{30%{transform:scale(1.12);background:#f6dcc8}}
+.cip.azal{animation:azal .5s ease}
 #bildirim{position:fixed;left:50%;top:84px;transform:translate(-50%,-12px);z-index:8;max-width:min(420px,calc(100vw - 24px));padding:12px 16px;border-radius:16px;background:var(--orman);color:#fff;font-size:15px;line-height:1.35;box-shadow:0 10px 30px rgba(24,49,33,.3);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 #bildirim.acik{opacity:1;transform:translate(-50%,0)}
 .et.susuz{background:#2f6f8f!important;animation:nabiz 1.6s ease-in-out infinite}
 @keyframes nabiz{50%{transform:translate(-50%,-112%)}}
 @media (prefers-reduced-motion:reduce){.et.susuz{animation:none}}
 </style>
-<div id="set" role="dialog" aria-modal="true" aria-labelledby="st-baslik"><div class="k">
-  <div class="ust"><div class="rozet" aria-hidden="true">T</div><div><h3 id="st-baslik">Tekrar seti</h3><div class="alt" id="st-alt"></div></div>
-    <button class="kapat" id="st-kapat" type="button" aria-label="Kapat">×</button></div>
-  <div class="adim" id="st-adim"></div>
-  <div id="st-govde"></div>
-</div></div>
 <div id="bildirim" role="status" aria-live="polite"></div>
 <div id="joy"><i></i></div>
 <button id="kos" class="cam" type="button" aria-pressed="false">Koş</button>
@@ -378,10 +353,6 @@ function secimKapat(){ if(!secimAcik) return; secimAcik=false; $('secim').classL
   try{localStorage.setItem('bahcem_karakter',oy.karakter)}catch(e){}
   zoomH=secimOnceki?Math.max(-.3,secimOnceki.zoom):-.3; kamYawH=oy.yon+Math.PI; tuval.focus() }
 /* ---------- sulama: kuyudan su çek → susamış ağacı sula ---------- */
-const SET_SORULAR=[
-  {s:'"Bu konuda ona akıl vermek, tereciye tere satmak olur." Altı çizili deyim ne anlatıyor?',k:['Bir işi en iyi bilene o işi öğretmeye kalkmak','Gereksiz yere para harcamak','Başlanan işi yarıda bırakmak','Herkesi aynı anda memnun etmeye çalışmak'],d:0,a:'Tere satan kişiye tere satmaya kalkmak, işin ustasına o işi anlatmaya benzer.'},
-  {s:'"Ağır" sözcüğü hangi cümlede mecaz anlamda kullanılmıştır?',k:['Bu bavul çok ağır, tek başıma taşıyamam.','Onun ağır sözleri beni çok kırdı.','Masa ağır olduğu için iki kişi kaldırdık.','Kamyon ağır yüküyle yokuşu zor çıktı.'],d:1,a:'Sözün tartılabilir bir ağırlığı yoktur; burada "incitici" anlamındadır.'},
-  {s:'"Kitabı bir solukta okudum." cümlesinde anlatılmak istenen nedir?',k:['Kitabı ara vermeden, çok ilgiyle okumak','Kitabı yüksek sesle, nefes nefese okumak','Kitabı bir gecede ezberlemek','Kitabı okurken çok zorlanmak'],d:0,a:'"Bir solukta" deyimi, bir işi hiç ara vermeden ve hızla yapmayı anlatır.'}];
 const SU={kova:false,sahne:null,agacObj:null,yaprak:[],kuruZemin:null,damla:[],yesil:[],et:null,kovaMesh:null,suYuzey:null};
 const bildirimEl=()=>$('bildirim'); let bildirimZ=0;
 function bildir(m,ms=3800){const b=bildirimEl();b.textContent=m;b.classList.add('acik');clearTimeout(bildirimZ);bildirimZ=setTimeout(()=>b.classList.remove('acik'),ms)}
@@ -414,42 +385,21 @@ function sulamaHazirla(sahne){
   const hepsi=[...SU.damla,...SU.yesil].map(x=>x.m); hepsi.forEach(m=>{m.visible=true;m.position.set(oy.p.x,-50,oy.p.z)});
   Promise.resolve(rd.compileAsync?rd.compileAsync(sc,kam):rd.compile(sc,kam)).catch(()=>{}).finally(()=>hepsi.forEach(m=>m.visible=false));
 }
-// tekrar seti penceresi
-let setDurum=null;
-function setAc(){
-  setDurum={i:0,dogru:0}; $('st-alt').textContent='Türkçe · Anlam Bilgisi · 3 soru';
-  $('st-adim').innerHTML=SET_SORULAR.map(()=>'<i></i>').join(''); setGoster(); $('set').classList.add('acik');
+// kuyu: su coinle alınır
+const SU_FIYAT=10; let COIN=340;
+function coinYaz(){ $('coin').textContent=COIN+' coin' }
+function suAl(){
+  if(SU.kova){ bildir('Kovan zaten dolu. Susamış ağaca götür.'); return }
+  if(COIN<SU_FIYAT){ bildir(`Su ${SU_FIYAT} coin, sende ${COIN} coin var. Soru çözerek coin kazanabilirsin.`); return }
+  COIN-=SU_FIYAT; coinYaz(); const c=$('coin').parentElement; c.classList.remove('azal'); void c.offsetWidth; c.classList.add('azal');
+  kovaDoldur();
 }
-function setGoster(){
-  const q=SET_SORULAR[setDurum.i], g=$('st-govde'); [...$('st-adim').children].forEach((x,i)=>x.classList.toggle('on',i<=setDurum.i));
-  g.innerHTML=''; const p=document.createElement('p');p.className='soru';p.textContent=q.s;g.append(p);
-  q.k.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='sik';b.textContent=t;b.addEventListener('click',()=>setCevap(i));g.append(b)});
-  g.querySelector('.sik').focus();
-}
-function setCevap(i){
-  const q=SET_SORULAR[setDurum.i], g=$('st-govde'), bs=[...g.querySelectorAll('.sik')];
-  bs.forEach((b,j)=>{b.disabled=true;if(j===q.d)b.classList.add('dogru');else if(j===i)b.classList.add('yanlis')});
-  if(i===q.d) setDurum.dogru++;
-  const a=document.createElement('div');a.className='aciklama';a.textContent=(i===q.d?'Doğru. ':'Doğrusu işaretli. ')+q.a;g.append(a);
-  const son=setDurum.i===SET_SORULAR.length-1, d=document.createElement('button');d.type='button';d.className='ana';d.textContent=son?'Seti bitir':'Sonraki soru';
-  d.addEventListener('click',()=>{if(son)setBitir();else{setDurum.i++;setGoster()}}); g.append(d); d.focus();
-}
-function setBitir(){
-  const n=SET_SORULAR.length, g=$('st-govde'); g.innerHTML='';
-  const p=document.createElement('p');p.className='soru';p.textContent=`Set bitti: ${n} sorudan ${setDurum.dogru} doğru.`;
-  const a=document.createElement('div');a.className='aciklama';a.textContent='Kuyudan bir kova su çektin. Kovayı susamış ağaca götür ve sula.';
-  const d=document.createElement('button');d.type='button';d.className='ana';d.textContent='Kovayı al';d.addEventListener('click',()=>{setKapat();kovaDoldur()});
-  g.append(p,a,d); d.focus();
-}
-function setKapat(){$('set').classList.remove('acik');tuval.focus()}
-$('st-kapat').addEventListener('click',setKapat);
-$('set').addEventListener('click',e=>{if(e.target.id==='set')setKapat()});
 function etkiles(){const e=oy.akt&&oy.akt.etkilesim; if(e){e.reset();e.setEffectiveWeight(1);e.fadeIn(.15).play();setTimeout(()=>e.fadeOut(.35),1100)}}
 function yuzunuDon(x,z){oy.yon=Math.atan2(x-oy.p.x,z-oy.p.z)}
 function kovaDoldur(){
   const k=HAR.yer.find(y=>y.id==='kuyu'); if(k) yuzunuDon(k.p[0],k.p[1]);
   etkiles(); SU.sahne={tur:'cek',t:0}; SU.kova=true; if(SU.kovaMesh){SU.kovaMesh.visible=true;SU.suYuzey.visible=true}
-  sonAnahtar=''; bildir('Kovan doldu. Haritada mavi nabızla atan "Susadı" ağacına götür.');
+  sonAnahtar=''; bildir(`Kovan doldu (−${SU_FIYAT} coin). Mavi "Susadı" etiketli ağaca götür.`);
 }
 function sulamaBasla(a){
   yuzunuDon(a.p[0],a.p[1]); etkiles(); SU.sahne={tur:'sula',t:0,a}; kartGoster(null);
@@ -546,7 +496,6 @@ let YIGIN=[];
 const tus={}; let kosu=false;
 addEventListener('keydown',e=>{tus[e.code]=true;
   if($('kunye').classList.contains('acik')) return;
-  if($('set').classList.contains('acik')){if(e.code==='Escape')setKapat();tus[e.code]=false;return}
   if(secimAcik){ if(e.code==='ArrowLeft'||e.code==='KeyA'){secimDegis(-1);e.preventDefault()} if(e.code==='ArrowRight'||e.code==='KeyD'){secimDegis(1);e.preventDefault()} if(e.code==='Enter'||e.code==='Escape'){secimKapat();e.preventDefault()} tus[e.code]=false; return }
   if(e.code==='Space'||e.code==='Enter'){bak();e.preventDefault()}
   if(e.code==='KeyV') gozDegis();
@@ -655,7 +604,7 @@ function yakinBul(){
 }
 const YER_METIN={
   kulube:['Tohum kulübesi','Açtığın ünitelerin tohumlarını burada coinle alırsın.','Kulübeye gir'],
-  kuyu:['Kuyu','Susamış ağaçlarının hepsini birden sulamak için tekrar setlerini burada çözersin.','Kuyudan su çek'],
+  kuyu:['Kuyu','Susamış ağaçların için buradan coinle su alırsın.','Su al'],
   kameriye:['Kameriye','Satın alınmış bir süs. Bahçende dinlenme köşesi.',null],
   gol:['Göl','Nilüferli küçük bir göl; süs olarak eklenmiş.',null],
   geyik:['Geyik totemi','Bronz geyik heykeli; süs olarak eklenmiş.',null]};
@@ -663,8 +612,8 @@ function kartGoster(s){
   const kart=$('kart'); if(!s){kart.classList.remove('acik');secili=null;sonAnahtar='';return}
   const anahtar=s.tur+(s.v.obj||s.v.id); secili=s; if(anahtar===sonAnahtar) return; sonAnahtar=anahtar;
   let renk='#84A98C',bas='',alt='',bar=null,kucuk='',dugme=null;
-  if(s.tur==='agac'){const a=s.v;renk=DERS_RENK[a.ders]||renk;bas=a.unite;alt=`${a.ders} · ${EVRE[a.evre]}`;bar=a.ustalik;kucuk=`<span>Ustalık %${Math.round(a.ustalik*100)}</span><span>${a.evre==='susuz'?'Tekrar seti bekliyor':a.evre==='ulu'?'Tam büyüdü':'Büyüyor'}</span>`;dugme=a.evre==='susuz'?(SU.kova?'Ağacı sula':'Önce kuyudan su çek'):'Künyeyi aç'}
-  else if(s.tur==='yer'){const t=YER_METIN[s.v.id];bas=t[0];alt=t[1];dugme=t[2];renk='#D4A373';if(s.v.id==='kuyu'){const su=HAR.agac.some(a=>a.evre==='susuz');alt=su?'Tekrar setini çöz, kovanı doldur, susamış ağacını sula.':'Şu an susamış ağacın yok. Tekrar vakti gelince burası dolar.';dugme=!su?null:SU.kova?null:t[2];if(su&&SU.kova)kucuk='<span>Kovan dolu</span><span>Susamış ağaca götür</span>'}}
+  if(s.tur==='agac'){const a=s.v;renk=DERS_RENK[a.ders]||renk;bas=a.unite;alt=`${a.ders} · ${EVRE[a.evre]}`;bar=a.ustalik;kucuk=`<span>Ustalık %${Math.round(a.ustalik*100)}</span><span>${a.evre==='susuz'?'Susadı, su bekliyor':a.evre==='ulu'?'Tam büyüdü':'Büyüyor'}</span>`;dugme=a.evre==='susuz'?(SU.kova?'Ağacı sula':'Önce kuyudan su al'):'Künyeyi aç'}
+  else if(s.tur==='yer'){const t=YER_METIN[s.v.id];bas=t[0];alt=t[1];dugme=t[2];renk='#D4A373';if(s.v.id==='kuyu'){const su=HAR.agac.some(a=>a.evre==='susuz');alt=su?`Bir kova su ${SU_FIYAT} coin. Kovayı susamış ağacına götürüp sula.`:'Şu an susamış ağacın yok. Tekrar vakti gelen ağaç susar.';dugme=!su?null:SU.kova?null:`Su al · ${SU_FIYAT} coin`;if(su&&SU.kova)kucuk='<span>Kovan dolu</span><span>Susamış ağaca götür</span>'}}
   else {const a=s.v;renk=DERS_RENK[a.ad]||renk;const dik=HAR.agac.filter(t=>t.ders===a.ad).length;
     if(a.kilitli){bas=`${a.ad} adacığı`;alt=`Kilitli. Bu derste ilk doğru cevabını verince kapısı açılır.`;kucuk=`<span>${a.unite} ünite</span><span>🔒</span>`;dugme=`${a.ad} sorusu çöz`}
     else {bas=`${a.ad} adacığı`;alt=`${dik} / ${a.unite} ünitenin ağacı dikili.`;bar=dik/a.unite;kucuk=`<span>${a.unite-dik} boş yer</span><span>Adacığın içindesin</span>`}}
@@ -681,7 +630,7 @@ function kunyeAc(a){
   [...$('kn-evre').children].forEach((d,i)=>{d.className=(i<=sira?'on':'')+(i===sira?' simdi':'')});
   const y=Math.round(a.ustalik*100); $('kn-bar').style.width=y+'%'; $('kn-yuzde').textContent='Ustalık %'+y;
   $('kn-sonraki').textContent=sira===0?'Fidana %25':sira===1?'Ulu ağaca %80':'Tam büyüdü';
-  const du=$('kn-durum'); du.hidden=a.evre!=='susuz'; du.textContent='Bu ağaç susadı: ünitenin tekrar setini çözünce yeniden yeşerir.';
+  const du=$('kn-durum'); du.hidden=a.evre!=='susuz'; du.textContent='Bu ağaç susadı: tekrar vakti geldi. Kuyudan coinle su alıp sularsan yeniden yeşerir.';
   const t=(g)=>{const d=new Date();d.setDate(d.getDate()-g);return d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})};
   const anlar=[['İlk soru',t(80-a.unite.length)],['Fidan oldu',sira>=1?t(52):'henüz değil'],['Ulu ağaç oldu',sira>=2?t(19):'henüz değil'],['En zor soru',sira>=1?'"'+a.unite+'" bölümünden zor bir soru, '+t(11):'henüz yok']];
   $('kn-anlar').innerHTML=''; for(const [b,v] of anlar){const li=document.createElement('li');const bb=document.createElement('b');bb.textContent=b;const sp=document.createElement('span');sp.textContent=v;li.append(bb,sp);$('kn-anlar').append(li)}
@@ -696,7 +645,7 @@ function bak(){ if(!secili) return; const bt=$('kbtn'); if(bt.hidden) return;
   if(secili.tur==='agac'&&secili.v.evre==='susuz'){
     if(SU.kova){sulamaBasla(secili.v);return}
     const k=HAR.yer.find(y=>y.id==='kuyu'); bildir('Kovan boş. Seni kuyuya götürüyorum.'); const dx=oy.p.x-k.p[0],dz=oy.p.z-k.p[1],L=Math.hypot(dx,dz)||1; yuruBasla(k.p[0]+dx/L*1.4,k.p[1]+dz/L*1.4,null); return }
-  if(secili.tur==='yer'&&secili.v.id==='kuyu'){etkiles();setAc();return}
+  if(secili.tur==='yer'&&secili.v.id==='kuyu'){suAl();return}
   etkiles();
   if(secili.tur==='agac'){kunyeAc(secili.v);return}
   bt.textContent='Prototipte bu adım henüz yok'; setTimeout(()=>{sonAnahtar='';kartGoster(secili)},1600) }

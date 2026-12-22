@@ -27,7 +27,7 @@
 - **References the user likes:** none
 
 ## Direction contract
-- **THESIS:** **Kendi Bahçen.** Her öğrenci kendi bahçesini kurar. Soru çözmek coin kazandırır; bir ünitede ilk doğru cevap o ünitenin tohumunu tohum kulübesinde açar, tohum coinle alınır. Bahçenin yerleşimi ve süsleri öğrencinin kendi kararıdır: tarhı nereye açacağı, kameriyeyi nereye koyacağı, hangi totemi göl kıyısına dikeceği. Bahçeye dikilen her ağaç bir **üniteye** bağlıdır ve **yalnız ustalıkla büyür** (ünitedeki bütün kazanımların ustalığı). Tekrar vakti gelen ünitenin ağacı **susar**: yaprakları düşer, rengi solar ve sulanmayı bekler. Sulamak, o ünitenin tekrar setini çözmektir. Bahçe böylece hem öğrencinin eseri hem de çalışmasının dürüst bir aynası olur. Ağaca dokununca **künye kartı** açılır; bu ikincil bir ayrıntıdır (ünite ve konuları, aşama, ilk soru, aşama atlatan soru, en zor soru). Coin ünite tohumunu, ağacın **türünü**, süs eşyasını ve bahçe alanını alır; büyüme satın almaz. Mekaniğin ayrıntısı: `docs/design/BAHCE-KURALLARI.md`.
+- **THESIS:** **Kendi Bahçen.** Her öğrenci kendi bahçesini kurar. Soru çözmek coin kazandırır; bir ünitede ilk doğru cevap o ünitenin tohumunu tohum kulübesinde açar, tohum coinle alınır. Bahçenin yerleşimi ve süsleri öğrencinin kendi kararıdır: tarhı nereye açacağı, kameriyeyi nereye koyacağı, hangi totemi göl kıyısına dikeceği. Bahçeye dikilen her ağaç bir **üniteye** bağlıdır ve **yalnız ustalıkla büyür** (ünitedeki bütün kazanımların ustalığı). Tekrar vakti gelen ünitenin ağacı **susar**: yaprakları düşer, rengi solar ve sulanmayı bekler. Su kuyudan coinle alınır; bahçede soru çözülmez. Bahçe böylece hem öğrencinin eseri hem de çalışmasının dürüst bir aynası olur. Ağaca dokununca **künye kartı** açılır; bu ikincil bir ayrıntıdır (ünite ve konuları, aşama, ilk soru, aşama atlatan soru, en zor soru). Coin ünite tohumunu, ağacın **türünü**, süs eşyasını ve bahçe alanını alır; büyüme satın almaz. Mekaniğin ayrıntısı: `docs/design/BAHCE-KURALLARI.md`.
 
   Tanıtım sayfası bu bahçenin içinde bir gün boyu dolaşmaktır: her bölüm bahçede başka bir yer ve günün başka bir saati, kendi rengiyle (şafak, öğle, ikindi, akşam, gece). Sayfa soluk değil, renklidir. Ziyaretçi dolaştıkça ayrı bir dünyada olduğunu hisseder.
 
@@ -67,7 +67,7 @@
 - **SIGNATURE:** **Susan bitkiyi sulamak.** Dört işi var:
   1. aralıklı tekrarı (ürünün en zor anlatılan özelliğini) tek bir jestle anlatır;
   2. tanıtımda akşam bölümünün olayıdır;
-  3. panelde gerçek tekrar girişidir: susan ağaca dokunmak o ünitenin tekrar setini açar ve set bitince ağaç doğrulur;
+  3. panelde tekrar vaktini görünür kılar: öğrenci kuyudan coinle su alır, susan ağacı sular ve ağaç doğrulur;
   4. hero'daki susmuş bitkiyle sayfanın başını ve ortasını bağlar.
 
   **Parametreler:**
