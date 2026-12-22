@@ -63,6 +63,14 @@ const envSchema = z.object({
    */
   NIGHTLY_FORGE: z.enum(['on', 'off']).default('off'),
 
+  /**
+   * BAHÇE OYUNU YAYINI — 'on' olunca Bahçem sayfası oyunu açar, menüde "ağacın susadı" görünür.
+   * Ön koşul: 0039, 0040, 0041 migration'ları. Eksikse özet ucu hata verir ve istemci eski
+   * Bahçem'i açmaya devam eder. Kapatmak için 'off' yapıp brain'i yeniden başlatmak yeter
+   * (frontend yeniden derlenmez). Çantaya geçen eski bitkiler geri dönmez ama kaybolmaz.
+   */
+  BAHCE_OYUNU: z.enum(['on', 'off']).default('off'),
+
   // Attribution / istemci URL'i (OpenRouter HTTP-Referer)
   APP_URL: z.string().url().default('https://learnup.app'),
 })

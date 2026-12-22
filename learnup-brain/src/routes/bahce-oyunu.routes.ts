@@ -1,4 +1,6 @@
+import { randomInt } from 'node:crypto'
 import { Router, type Response } from 'express'
+import { env } from '../config/env.js'
 import { supabase } from '../clients/supabase.js'
 import { getCatalogItem, katalogListesi } from '../lib/market-catalog.js'
 import {
@@ -31,13 +33,16 @@ function rpcAnahtar(err: { message?: string } | null, anahtarlar: string[]): str
 bahceOyunuRouter.get('/', async (req, res, next) => {
   try {
     const userId = req.userId!
-    const [prof, inv, nesneler, uniteler, dersler] = await Promise.all([
+    const [prof, inv, nesneler, uniteler, dersler, eski] = await Promise.all([
       supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle(),
       supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0),
       supabase.from('bahce_nesneler').select('id, tur, item_id, subject, sinav, unite, x, z, yon, sulandi_at').eq('user_id', userId),
       supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
       supabase.rpc('bahce_acik_dersler', { p_user_id: userId }),
+      supabase.from('garden').select('id').eq('user_id', userId),
     ])
+    // günlük kullanım ölçümü (0041): bahçe açılışını bekletmez, hatası yutulur
+    void Promise.resolve(supabase.from('bahce_gunluk').upsert({ user_id: userId }, { onConflict: 'gun,user_id', ignoreDuplicates: true })).catch(() => {})
     for (const r of [nesneler, uniteler, dersler]) if (r.error) throw r.error
 
     const liste = (nesneler.data ?? []) as Nesne[]
@@ -67,8 +72,125 @@ bahceOyunuRouter.get('/', async (req, res, next) => {
       uniteler: uniteCikti,
       acikAdaciklar: acikAdaciklar(((dersler.data ?? []) as { subject: string }[]).map((d) => d.subject)),
       suFiyat: SU_FIYAT,
+      eskiBitki: (eski.data ?? []).length,
       catalog: katalogListesi(),
       badges: Object.keys((prof.data?.unlocked_badges as Record<string, unknown>) ?? {}),
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /garden/oyun/ozet — oyun yayında mı, kaç ağaç susadı (menü rozeti + Bahçem kapısı).
+bahceOyunuRouter.get('/ozet', async (req, res, next) => {
+  try {
+    if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, susuz: 0 }); return }
+    const userId = req.userId!
+    const [agaclar, uniteler, paylasim] = await Promise.all([
+      supabase.from('bahce_nesneler').select('subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac'),
+      supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
+      // 0041 uygulanmış mı: tablo yoksa hata → istemci eski Bahçem'de kalır
+      supabase.from('bahce_paylasim').select('kod').eq('user_id', userId),
+    ])
+    for (const r of [agaclar, uniteler, paylasim]) if (r.error) throw r.error
+    const simdi = new Date(), durumlar = (uniteler.data ?? []) as UniteSayilari[]
+    const susuz = ((agaclar.data ?? []) as Pick<Nesne, 'subject' | 'sinav' | 'unite' | 'sulandi_at'>[]).filter((a) => {
+      const u = durumlar.find((v) => v.subject === a.subject && v.sinav === a.sinav && v.unite === a.unite)
+      return !!u && !!DERS_ADACIK[u.subject] && susuzMu(u, a.sulandi_at, simdi)
+    }).length
+    res.json({ acik: true, susuz })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// POST /garden/oyun/tasin — eski Bahçem'deki bitkiler çantaya geçer (tek sefer; sonrakiler 0 döner).
+bahceOyunuRouter.post('/tasin', async (req, res, next) => {
+  try {
+    if (env.BAHCE_OYUNU !== 'on') { hata(res, 409, 'Bahçe oyunu henüz yayında değil.'); return }
+    const { data, error } = await supabase.rpc('bahce_tasin', { p_user_id: req.userId! })
+    if (error) throw error
+    res.json({ tasinan: (data as { tasinan: number }[])?.[0]?.tasinan ?? 0 })
+  } catch (err) {
+    next(err)
+  }
+})
+
+/* ── Bahçeni göster ─────────────────────────────────────────────────────────
+   Paylaşım KAPALI başlar; öğrenci açınca tahmin edilemez bir kod üretilir (31^10).
+   Ziyaretçiye yalnız ilk ad, ağaç türleri, evreler ve yerleşim gider. Ünite adı, ustalık
+   yüzdesi, susama, coin ve kullanıcı kimliği GİTMEZ (öğrenciler reşit olmayabilir). */
+const KOD_HARF = 'abcdefghjkmnpqrstuvwxyz23456789'
+const kodUret = () => Array.from({ length: 10 }, () => KOD_HARF[randomInt(KOD_HARF.length)]).join('')
+
+bahceOyunuRouter.get('/paylasim', async (req, res, next) => {
+  try {
+    const { data, error } = await supabase.from('bahce_paylasim').select('kod').eq('user_id', req.userId!).maybeSingle()
+    if (error) throw error
+    res.json({ kod: data?.kod ?? null })
+  } catch (err) {
+    next(err)
+  }
+})
+
+bahceOyunuRouter.post('/paylasim', async (req, res, next) => {
+  try {
+    const userId = req.userId!
+    const oku = () => supabase.from('bahce_paylasim').select('kod').eq('user_id', userId).maybeSingle()
+    const mevcut = await oku()
+    if (mevcut.error) throw mevcut.error
+    if (mevcut.data) { res.json({ kod: mevcut.data.kod }); return }
+    const kod = kodUret()
+    const { error } = await supabase.from('bahce_paylasim').insert({ user_id: userId, kod })
+    if (error) {
+      // iki sekmeden aynı anda açıldıysa ilk yazılan geçerli
+      const simdi = await oku()
+      if (simdi.data) { res.json({ kod: simdi.data.kod }); return }
+      throw error
+    }
+    res.json({ kod })
+  } catch (err) {
+    next(err)
+  }
+})
+
+bahceOyunuRouter.post('/paylasim/kapat', async (req, res, next) => {
+  try {
+    const { error } = await supabase.from('bahce_paylasim').delete().eq('user_id', req.userId!)
+    if (error) throw error
+    res.json({ kod: null })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /garden/oyun/ziyaret/:kod — arkadaşın bahçesi, salt okunur.
+bahceOyunuRouter.get('/ziyaret/:kod', async (req, res, next) => {
+  try {
+    const kod = String(req.params.kod ?? '')
+    if (!/^[a-z0-9]{10}$/.test(kod)) { hata(res, 404, 'Bu bahçe paylaşımda değil.'); return }
+    const { data: sahip, error } = await supabase.from('bahce_paylasim').select('user_id').eq('kod', kod).maybeSingle()
+    if (error) throw error
+    if (!sahip) { hata(res, 404, 'Bu bahçe paylaşımda değil.'); return }
+    const [prof, nesneler, uniteler, dersler] = await Promise.all([
+      supabase.from('profiles').select('name').eq('id', sahip.user_id).maybeSingle(),
+      supabase.from('bahce_nesneler').select('tur, item_id, subject, sinav, unite, x, z, yon').eq('user_id', sahip.user_id),
+      supabase.rpc('bahce_unite_durumu', { p_user_id: sahip.user_id }),
+      supabase.rpc('bahce_acik_dersler', { p_user_id: sahip.user_id }),
+    ])
+    for (const r of [nesneler, uniteler, dersler]) if (r.error) throw r.error
+    const durumlar = (uniteler.data ?? []) as UniteSayilari[]
+    res.json({
+      ad: String(prof.data?.name ?? '').trim().split(/\s+/)[0] || 'Arkadaşın',
+      benim: sahip.user_id === req.userId,
+      nesneler: ((nesneler.data ?? []) as Nesne[]).map((n) => {
+        const u = n.tur === 'agac' ? durumlar.find((v) => v.subject === n.subject && v.sinav === n.sinav && v.unite === n.unite) : undefined
+        return {
+          tur: n.tur, itemId: n.item_id, ders: n.subject ? DERS_ADACIK[n.subject] ?? null : null,
+          evre: n.tur === 'agac' ? evreHesapla(u?.ustalik ?? 0) : null, x: n.x, z: n.z, yon: n.yon,
+        }
+      }),
+      acikAdaciklar: acikAdaciklar(((dersler.data ?? []) as { subject: string }[]).map((d) => d.subject)),
     })
   } catch (err) {
     next(err)
@@ -144,11 +266,12 @@ bahceOyunuRouter.post('/dik', async (req, res, next) => {
 })
 
 // POST /garden/oyun/yerlestir { itemId, x, z, yon } — süsü bahçeye koy.
+// 'tree': eski Bahçem'den gelen yetişkin ağaç; üniteye bağlı değildir, süs ağacı olarak durur.
 bahceOyunuRouter.post('/yerlestir', async (req, res, next) => {
   try {
     const { itemId, x, z, yon = 0 } = req.body ?? {}
     const item = typeof itemId === 'string' ? getCatalogItem(itemId) : null
-    if (!item || (item.kind !== 'decor' && item.kind !== 'special')) { hata(res, 400, 'Geçersiz süs.'); return }
+    if (!item || !['decor', 'special', 'tree'].includes(item.kind)) { hata(res, 400, 'Geçersiz süs.'); return }
     if (!konumGecerli(x, z) || typeof yon !== 'number' || !Number.isFinite(yon)) { hata(res, 400, 'Geçersiz konum.'); return }
     const { data, error } = await supabase.rpc('bahce_yerlestir', { p_user_id: req.userId!, p_item_id: itemId, p_x: x, p_z: z, p_yon: yon })
     if (error) {

@@ -6,14 +6,18 @@ type RpcCevap = { data: unknown; error: { message: string } | null }
 const durum = {
   rpc: {} as Record<string, (p: Record<string, unknown>) => RpcCevap>,
   tablolar: {} as Record<string, unknown[]>,
+  eklenen: [] as [string, unknown][],
 }
+const ortam = { BAHCE_OYUNU: 'on' as 'on' | 'off' }
+mock.module('../config/env.js', () => ({ env: ortam }))
 
 // Zincirlenebilir sorgu taklidi: select/eq/gt/update → await edilince tablo verisi döner.
 function sorgu(tablo: string) {
   const s: Record<string, unknown> = {}
   const zincir = () => s
   Object.assign(s, {
-    select: zincir, eq: zincir, gt: zincir, update: zincir,
+    select: zincir, eq: zincir, gt: zincir, update: zincir, delete: zincir, upsert: zincir,
+    insert: (v: unknown) => { durum.eklenen.push([tablo, v]); return s },
     maybeSingle: async () => ({ data: (durum.tablolar[tablo] ?? [])[0] ?? null, error: null }),
     then: (ok: (v: unknown) => void) => ok({ data: durum.tablolar[tablo] ?? [], error: null }),
   })
@@ -48,6 +52,8 @@ const CEBIR = { subject: 'Matematik', sinav: 'TYT', unite: 'Cebir', unite_sira: 
 beforeEach(() => {
   durum.rpc = {}
   durum.tablolar = {}
+  durum.eklenen = []
+  ortam.BAHCE_OYUNU = 'on'
 })
 
 describe('POST /oyun/dik', () => {
@@ -112,5 +118,55 @@ describe('GET /oyun', () => {
     expect(g.uniteler).toHaveLength(1)
     expect(g.uniteler[0]).toMatchObject({ ders: 'Matematik', evre: 'susuz', agacId: 'n1' })
     expect(g.acikAdaciklar.sort()).toEqual(['Felsefe', 'Matematik'])
+  })
+})
+
+const al = async (yol: string) => { const r = await fetch(taban + yol); return { kod: r.status, govde: await r.json() as Record<string, unknown> } }
+
+describe('GET /oyun/ozet', () => {
+  test('kapalıyken veritabanına gitmeden kapalı döner', async () => {
+    ortam.BAHCE_OYUNU = 'off'
+    durum.rpc.bahce_unite_durumu = () => { throw new Error('çağrılmamalı') }
+    expect((await al('/ozet')).govde).toEqual({ acik: false, susuz: 0 })
+    expect((await post('/tasin', {})).kod).toBe(409)
+  })
+  test('susayan ağaçları sayar, yeni sulananı saymaz', async () => {
+    const agac = { subject: 'Matematik', sinav: 'TYT', unite: 'Cebir' }
+    durum.rpc.bahce_unite_durumu = () => ({ data: [CEBIR], error: null })
+    durum.tablolar.bahce_nesneler = [{ ...agac, sulandi_at: null }]
+    expect((await al('/ozet')).govde).toEqual({ acik: true, susuz: 1 })
+    durum.tablolar.bahce_nesneler = [{ ...agac, sulandi_at: new Date().toISOString() }]
+    expect((await al('/ozet')).govde).toEqual({ acik: true, susuz: 0 })
+  })
+  test('migration eksikse hata verir (istemci eski sayfada kalır)', async () => {
+    durum.rpc.bahce_unite_durumu = () => ({ data: null, error: { message: 'function does not exist' } })
+    expect((await al('/ozet')).kod).toBe(500)
+  })
+})
+
+describe('bahçeni göster', () => {
+  test('ilk açılışta 10 haneli kod üretilir, açıkken aynı kod döner', async () => {
+    const r = await post('/paylasim', {})
+    expect(r.govde.kod).toMatch(/^[a-hjkmnp-z2-9]{10}$/)
+    expect(durum.eklenen).toEqual([['bahce_paylasim', { user_id: 'u1', kod: r.govde.kod }]])
+    durum.tablolar.bahce_paylasim = [{ kod: 'abcdefghjk' }]
+    expect((await post('/paylasim', {})).govde.kod).toBe('abcdefghjk')
+  })
+  test('paylaşılmayan ya da bozuk kod 404', async () => {
+    expect((await al('/ziyaret/abcdefghjk')).kod).toBe(404)
+    expect((await al('/ziyaret/' + encodeURIComponent("a' or 1=1"))).kod).toBe(404)
+  })
+  test('ziyaretçiye kişisel öğrenme verisi SIZMAZ', async () => {
+    durum.tablolar.bahce_paylasim = [{ user_id: 'gizli-kimlik' }]
+    durum.tablolar.profiles = [{ name: 'Elif Naz Yılmaz' }]
+    durum.tablolar.bahce_nesneler = [{ tur: 'agac', item_id: 'sogut_seed', subject: 'Matematik', sinav: 'TYT', unite: 'Cebir', x: 3, z: 1, yon: 0 }]
+    durum.rpc.bahce_unite_durumu = () => ({ data: [CEBIR], error: null })
+    durum.rpc.bahce_acik_dersler = () => ({ data: [{ subject: 'Matematik' }], error: null })
+    const r = await al('/ziyaret/abcdefghjk')
+    expect(r.govde).toEqual({
+      ad: 'Elif', benim: false, acikAdaciklar: ['Matematik'],
+      nesneler: [{ tur: 'agac', itemId: 'sogut_seed', ders: 'Matematik', evre: 'fidan', x: 3, z: 1, yon: 0 }],
+    })
+    expect(JSON.stringify(r.govde)).not.toMatch(/Cebir|gizli-kimlik|Yılmaz|ustalik|susuz/)
   })
 })
