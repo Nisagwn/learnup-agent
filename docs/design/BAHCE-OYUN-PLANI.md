@@ -38,7 +38,7 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 - Susama görünümü (solma, yaprak dökme), kilit açılma anı (çit kalkar)
 - Bildirim: "Ağacın susadı"
 
-### Faz 3 — Gerçek veri (learnup-brain)
+### Faz 3 — Gerçek veri (learnup-brain) ✅ (2026-12-22; 0039 ve 0040 migration'ları uygulanmalı)
 - Üniteye bağlı ağaçlar, evre, susama (`user_mastery.srs_due_at`), coin
 - Uçlar: su satın al, tohum dik, süs yerleştir / taşı / kaldır
 - İyimser arayüz ve hata geri alma
