@@ -8,6 +8,29 @@ import * as THREE from 'three'
  */
 
 export const ZAMAN = { value: 0 }
+/** Yaprakların kendinden aydınlığı; günün saatine göre Isik.tsx değiştirir. */
+export const KALDIR = { value: 0.42 }
+/** Rüzgâr şiddeti (hareket azaltmada 0). */
+export const RUZGAR = { value: 1 }
+/** Fener ve pencere camları: gece daha parlak. */
+export const PARLAYAN: THREE.MeshStandardMaterial[] = []
+
+/** Yaprakların aydınlığı + bütün ağaçlarda ortak rüzgâr (dünya konumuna göre, dalga bahçeyi boydan boya geçer). */
+function yaprakGolge(s: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) {
+  s.uniforms.uKaldir = KALDIR
+  s.uniforms.uRz = ZAMAN
+  s.uniforms.uRuzgar = RUZGAR
+  s.fragmentShader = 'uniform float uKaldir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uKaldir;\n#include <opaque_fragment>')
+  s.vertexShader = 'uniform float uRz,uRuzgar;\n' + s.vertexShader.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+#ifndef USE_INSTANCING
+ vec4 rw=modelMatrix*vec4(transformed,1.);float ro=length(modelMatrix[0].xyz);
+ float rg=sin(uRz*.9-rw.x*.22+rw.z*.14)*.6+sin(uRz*2.3+rw.x*.9+rw.y*1.7)*.4;
+ transformed+=vec3(.045,.012*sin(uRz*3.1+rw.z*2.),.03)*rg*uRuzgar*smoothstep(.2,2.5,rw.y)/max(ro,.001);
+#endif`,
+  )
+}
 
 export const SOLGUN = new THREE.Color('#b8955a')
 /** Susamış dikili ağaçların yaprak malzemeleri ve asıl renkleri; sulama efekti buradan yeşertir. */
@@ -49,7 +72,7 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
   m.emissiveMap = null
   m.emissiveIntensity = 1
   if (RENK[ad]) { m.color.set(RENK[ad]); m.roughness = 0.85; m.metalness = 0 }
-  if (PARLA[ad]) { m.color.set(PARLA[ad]); m.emissive = new THREE.Color(PARLA[ad]); m.emissiveIntensity = 1.4 }
+  if (PARLA[ad]) { m.color.set(PARLA[ad]); m.emissive = new THREE.Color(PARLA[ad]); m.emissiveIntensity = 1.4; PARLAYAN.push(m) }
   for (const [k, hex, p] of TON) if (ad.includes(k)) tonla(m, hex, p)
   if (zemin) { m.color.set('#ffffff'); m.roughness = 1; m.metalness = 0; m.map = null }
   if (ad === 'gol_su') { m.color.set('#2f7486'); m.roughness = 0.08; m.metalness = 0.15; m.transparent = true; m.opacity = 0.88 }
@@ -61,7 +84,7 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
     const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey
     m.onBeforeCompile = (s, r) => {
       once.call(m, s, r)
-      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*.42;\n#include <opaque_fragment>')
+      yaprakGolge(s)
     }
     m.customProgramCacheKey = () => 'yaprak' + anahtar.call(m)
   }
@@ -101,7 +124,7 @@ export function yaprakTonla(m: THREE.MeshStandardMaterial, hex: string, parlama:
     const ton = m.onBeforeCompile
     m.onBeforeCompile = (s, r) => {
       ton.call(m, s, r)
-      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*.42;\n#include <opaque_fragment>')
+      yaprakGolge(s)
     }
     m.customProgramCacheKey = () => 'yaprak' + anahtar.call(m) + hex
   }

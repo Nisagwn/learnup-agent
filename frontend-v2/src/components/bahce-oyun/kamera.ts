@@ -32,6 +32,9 @@ export const yuruyus = {
   git(x: number, z: number, hamHedef = false) { this.istek = { x, z, hamHedef } },
 }
 
+/** Fotoğraf: Sahne kurar, fotoğraf modu çağırır. */
+export const foto = { cek: null as (() => HTMLCanvasElement) | null }
+
 /** Oyuncunun son konumu ve yönü (mini harita için; sahne her karede yazar). */
 export const oyuncuKonum = { x: 0, z: 0, yon: Math.PI }
 

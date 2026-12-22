@@ -6,13 +6,15 @@ import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type Secim } from './durum'
-import { kamera, oyuncuKonum } from './kamera'
+import { foto, kamera, oyuncuKonum } from './kamera'
 import Yuruyus from './Yuruyus'
 import { Lock } from 'lucide-react'
 import Dikim from './Dikim'
+import Isik, { ISIK } from './Isik'
+import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
 import Citler from './Citler'
 import Parcacik from './Parcacik'
-import { malzemeDuzelt, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
+import { malzemeDuzelt, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
@@ -29,9 +31,6 @@ export interface SahneAyar {
   azHareket: boolean
 }
 
-const UFUK = new THREE.Color('#d3e5f3')
-const ZENIT = new THREE.Color('#5d9be0')
-const GUNES_YON = new THREE.Vector3(0.45, 0.62, -0.64).normalize()
 /** Kapsülün merkezinden ayak tabanına: yarı uzunluk + yarıçap + yüzme yüksekliği. */
 const AYAK = 0.35 + 0.3 + 0.2
 
@@ -40,23 +39,6 @@ const kuruAgac = {
   obj: null as THREE.Object3D | null,
   yaprak: [] as THREE.MeshStandardMaterial[],
   zemin: null as THREE.MeshStandardMaterial | null,
-}
-
-/* ---------------- gök ---------------- */
-function Gok() {
-  const ref = useRef<THREE.Mesh>(null)
-  const malzeme = useMemo(() => new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { u: { value: UFUK }, z: { value: ZENIT }, g: { value: GUNES_YON } },
-    vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
-    fragmentShader: 'uniform vec3 u,z,g;varying vec3 d;void main(){float t=clamp(d.y*1.6,0.,1.);vec3 c=mix(u,z,pow(t,.7));float s=max(dot(d,g),0.);c+=vec3(1.,.93,.78)*(pow(s,400.)*2.+pow(s,12.)*.18);gl_FragColor=vec4(c,1.);}',
-  }), [])
-  useFrame(({ camera }) => ref.current?.position.copy(camera.position))
-  return (
-    <mesh ref={ref} renderOrder={-1} frustumCulled={false} material={malzeme}>
-      <sphereGeometry args={[900, 32, 16]} />
-    </mesh>
-  )
 }
 
 /** Blender sahnesindeki örnek ağaçlar ve ağaç başı işaretleri (gerçek veride gizlenir). */
@@ -135,6 +117,8 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       if ((mats[0] as THREE.MeshStandardMaterial).alphaTest > 0) m.receiveShadow = false
       if (ad === 'kuru_toprak') kuruAgac.zemin = mats[0] as THREE.MeshStandardMaterial
     })
+    bahce.scene.updateMatrixWorld(true)
+    ISIK.fenerler = ['KD_fener', 'KM_fener'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
     statikBirlestir(bahce.scene)
     // kilitleri Citler.tsx veriye göre çizer; sahnedeki üç örnek kilit yalnız kalıp olarak kalır
     const gercek = useBahce.getState().mod === 'gercek'
@@ -484,7 +468,8 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
   useFrame(({ camera, size }) => {
     const p = oyuncuRef.current?.group?.position
     if (!p) return
-    const secimAcik = useBahce.getState().secimAcik
+    const { secimAcik: secimVar, fotoAcik } = useBahce.getState()
+    const secimAcik = secimVar || fotoAcik
     const menzil = 16 + Math.max(0, kamera.zoomH) * 30
     for (const e of liste) {
       const el = refler.current[e.id]
@@ -530,7 +515,7 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
       kamera.zoomH = an.tur === 'kilit' ? 0.08 : -0.3
     }
     t.current += Math.min(0.05, dt)
-    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat() }
+    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat(); if (an.tur === 'kilit') efekt('kilit'); sevincSesi() }
     else if (d.anAsama === 'oynat' && t.current > (an.tur === 'kilit' ? 3.4 : 2.8)) { t.current = 0; d.anBitir() }
   })
   return null
@@ -655,7 +640,9 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
       const gs = 20 + yz * 16
       const sc = l.shadow.camera
       if (sc.right !== gs) { sc.left = -gs; sc.right = gs; sc.top = gs; sc.bottom = -gs; sc.updateProjectionMatrix() }
-      l.position.copy(_hedef).addScaledVector(GUNES_YON, 70)
+      l.position.copy(_hedef).addScaledVector(ISIK.yon, 70)
+      l.color.copy(ISIK.gunes)
+      l.intensity = ISIK.guc
       l.target.position.copy(_hedef)
     }
   })
@@ -729,6 +716,8 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
   }, [oyuncuRef])
   useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceOyuncu = oyuncuRef }, [oyuncuRef])
   const sayac = useRef(0)
+  const adim = useRef(0)
+  const gol = useMemo(() => har.yer.find((y) => y.id === 'gol'), [har])
   const sonAnahtar = useRef('')
   const onceki = useRef(new THREE.Vector3())
   useFrame((_, dt) => {
@@ -743,9 +732,19 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
     oyuncuKonum.z = g.position.z
     const md = oyuncuRef.current?.model
     if (md) oyuncuKonum.yon = _e.setFromQuaternion(md.quaternion, 'YXZ').y
+    const yol = Math.hypot(g.userData.vx, g.userData.vz) * dt
+    if (yol < 0.6 && !useBahce.getState().secimAcik) {
+      adim.current += yol
+      const kos = yol / Math.max(dt, 1e-3) > 3.4
+      if (adim.current > (kos ? 1.15 : 0.72)) {
+        adim.current = 0
+        adimSesi(har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21, kos)
+      }
+    }
     if (sayac.current++ % 6) return
+    if (gol) sesSu(Math.hypot(g.position.x - gol.p[0], g.position.z - gol.p[1]))
     const d = useBahce.getState()
-    const s = d.secimAcik || d.sahne || d.yerlestirme || d.anlar.length ? null : yakinBul(har, g.position.x, g.position.z)
+    const s = d.secimAcik || d.sahne || d.yerlestirme || d.anlar.length || d.fotoAcik ? null : yakinBul(har, g.position.x, g.position.z)
     const k = secimAnahtari(s)
     if (k !== sonAnahtar.current) { sonAnahtar.current = k; d.setSecim(s) }
   })
@@ -780,16 +779,28 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
   oyuncuRef: React.RefObject<BVHEcctrlApi | null>
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
-  const { gl } = useThree()
+  const { gl, scene, camera } = useThree()
+  useEffect(() => { RUZGAR.value = ayar.azHareket ? 0 : 1 }, [ayar.azHareket])
+  // fotoğraf: sahneyi yüksek çözünürlükte bir kez çizip hemen kopyalar
+  useEffect(() => {
+    foto.cek = () => {
+      const eski = gl.getPixelRatio(), c = document.createElement('canvas')
+      gl.setPixelRatio(Math.min(2, Math.max(eski, 1400 / Math.max(1, Math.min(gl.domElement.clientWidth, gl.domElement.clientHeight)))))
+      gl.render(scene, camera)
+      c.width = gl.domElement.width; c.height = gl.domElement.height
+      c.getContext('2d')?.drawImage(gl.domElement, 0, 0)
+      gl.setPixelRatio(eski)
+      gl.render(scene, camera)
+      return c
+    }
+    return () => { foto.cek = null }
+  }, [gl, scene, camera])
   useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceGl = gl }, [gl])
   // Sahne bu noktada askıdan çıkmıştır (bütün glTF'ler yüklendi); bir kare çizilince haber ver
   useEffect(() => { const id = requestAnimationFrame(() => onHazir?.()); return () => cancelAnimationFrame(id) }, [onHazir])
   return (
     <>
-      <color attach="background" args={[UFUK]} />
-      <fogExp2 attach="fog" args={[UFUK, 0.011]} />
-      <Gok />
-      <hemisphereLight args={['#e4f0ff', '#7d9a5e', 1.55]} />
+      <Isik har={har} azHareket={ayar.azHareket} />
       <KameraTakip har={har} oyuncuRef={oyuncuRef} dokunmatik={ayar.dokunmatik} />
       <Bahce ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />

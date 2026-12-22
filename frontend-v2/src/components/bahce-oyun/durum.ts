@@ -3,6 +3,7 @@ import type { Agac, Adacik, Dikili, Harita, KarakterId, Yer } from './veri'
 import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
 import type { OyunDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
+import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
 
 /*
  * Oyun durumu (zustand). Sahne (R3F) ile arayüz (DOM) arasındaki tek köprü.
@@ -43,6 +44,8 @@ export function evreHesapla(ustalik: number): 'tohum' | 'fidan' | 'ulu' {
 }
 
 const KAYIT = 'bahcem_karakter'
+const TUR_KAYIT = 'bahce_turu'
+function turGoruldu() { try { return localStorage.getItem(TUR_KAYIT) === '1' } catch { return true } }
 
 function kayitliKarakter(): KarakterId | null {
   try {
@@ -71,6 +74,12 @@ interface Durum {
   uygun: { tamam: boolean; neden: string }
   /** Ağacın evresi değişince (sulama) sahne bu sayaçla yeniden okur. */
   surum: number
+  /** Elle seçilen saat; null ise bahçe gerçek saati izler. */
+  saat: Saat | null
+  simdikiSaat: Saat
+  fotoAcik: boolean
+  /** İlk giriş turu: 1 yürü · 2 kulübeye git · 3 tohumunu al ve dik · null: yok. */
+  tur: 1 | 2 | 3 | null
   /** Oynatılacak anlar (kilit açıldı, ağaç büyüdü); ilk eleman şu an gösterilen. */
   anlar: An[]
   /** 'git': kamera yolda · 'oynat': animasyon oynuyor. */
@@ -92,6 +101,8 @@ interface Durum {
   /** Sunucudan gelen bahçeyi yükler; haritadaki örnek ağaçları ve kilitleri gerçek duruma çevirir. */
   gercekYukle: (d: OyunDurumu, har: Harita) => void
   sahneIlerle: (dt: number) => void
+  saatSec: (s: Saat | null) => void
+  turGec: (t: 1 | 2 | 3 | null) => void
   anlariBaslat: (anlar: An[]) => void
   anOynat: () => void
   anBitir: () => void
@@ -106,6 +117,10 @@ export const useBahce = create<Durum>((set, get) => ({
   secim: null,
   sahne: null,
   surum: 0,
+  saat: kayitliSaat(),
+  simdikiSaat: saatBul(new Date()),
+  fotoAcik: false,
+  tur: null,
   anlar: [],
   anAsama: 'git',
   eskiUstalik: {},
@@ -121,7 +136,7 @@ export const useBahce = create<Durum>((set, get) => ({
   secimiAc: () => set({ secimAcik: true }),
   secimiKapat: () => {
     try { localStorage.setItem(KAYIT, get().karakter) } catch { /* gizli sekme: hatırlanmaz */ }
-    set({ secimAcik: false })
+    set({ secimAcik: false, tur: turGoruldu() ? null : 1 })
   },
   suAl: () => {
     const { kova, coin } = get()
@@ -198,6 +213,11 @@ export const useBahce = create<Durum>((set, get) => ({
       acikUniteler: d.uniteler.filter((u) => u.acik && !u.agacId && d.acikAdaciklar.includes(u.ders))
         .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav })),
     })
+  },
+  saatSec: (saat) => { saatKaydet(saat); set({ saat }) },
+  turGec: (tur) => {
+    if (tur === null) { try { localStorage.setItem(TUR_KAYIT, '1') } catch { /* gizli sekme */ } }
+    set({ tur })
   },
   anlariBaslat: (anlar) => set({
     anlar,
