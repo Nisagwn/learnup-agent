@@ -20,10 +20,10 @@ three.js (0.185.1) jsDelivr'den import map ile gelir, internet bağlantısı ger
 - **Karakter seçimi:** ilk girişte 5 karakterden biri seçilir (Korucu, Gezgin, Büyücü, Şövalye, Barbar). Seçim tarayıcıda saklanır, "Kişi" düğmesiyle değişir.
 - **Hareket:** WASD / ok tuşları, dokunmatik joystick ya da yere dokunup yürüme (A* yol bulma). Shift veya "Koş" ile koşma.
 - **Kamera:** çiftçinin gözü ↔ yüksek takip ↔ kuşbakışı. Tekerlek / iki parmak ile yakınlaştırma, Q/E ile 90° dönme, V ile göz hizası.
-- **Sulama:** kuyuda kısa bir tekrar seti (3 soru) çözülür, kova dolar; kova susamış ağaca götürülüp sulanır ve ağaç yeniden yeşerir.
+- **Sulama:** kuyudan coinle su alınır (prototipte 10 coin), kova susamış ağaca götürülüp sulanır ve ağaç yeniden yeşerir. Bahçede soru çözülmez.
 - **Künye:** ağaca yaklaşınca ünite kartı, açılınca evre ve ustalık bilgisi.
 
-Ünite adları, ustalık oranları ve sorular örnek veridir.
+Ünite adları, ustalık oranları ve coin bakiyesi örnek veridir.
 
 ## Dosyalar
 
