@@ -486,10 +486,47 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
 }
 
 /* ---------------- kamera ---------------- */
+/** Kameranın içine girmemesi gereken yapılar: harita çokgeni + yaklaşık yükseklik (m). */
+const YAPI_YUKSEKLIK: Record<string, number> = { 'Tohum Kulübesi': 4.8, Kuyu: 3.0, Kameriye: 3.4, 'Geyik totemi': 2.6 }
+
+function yapilariHazirla(har: Harita) {
+  return har.engel.cokgen
+    .filter((c) => YAPI_YUKSEKLIK[c.ad])
+    .map((c) => {
+      const xs = c.n.map((p) => p[0]), zs = c.n.map((p) => p[1])
+      return {
+        n: c.n,
+        ust: Math.min(...c.n.map(([x, z]) => yukseklik(har.yukseklik, x, z))) + YAPI_YUKSEKLIK[c.ad] + 0.3,
+        kutu: [Math.min(...xs) - 0.4, Math.max(...xs) + 0.4, Math.min(...zs) - 0.4, Math.max(...zs) + 0.4] as const,
+      }
+    })
+}
+
+/**
+ * Kamera çarpışması: hedeften kameraya giden doğru üzerinde bir yapının içine girilen ilk
+ * noktayı bulur; kamera o noktanın biraz önüne çekilir. 4 çokgen × ~40 örnek: ucuz.
+ * Dönüş: kameranın mesafesi için 0–1 oranı (1 = engel yok).
+ */
+function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vector3, cx: number, cy: number, cz: number): number {
+  const dx = cx - h.x, dy = cy - h.y, dz = cz - h.z
+  const L = Math.hypot(dx, dy, dz)
+  if (L < 0.5) return 1
+  const adim = Math.max(0.2, L / 60)
+  for (let d = adim; d <= L; d += adim) {
+    const t = d / L, x = h.x + dx * t, y = h.y + dy * t, z = h.z + dz * t
+    for (const yp of yapilar) {
+      if (x < yp.kutu[0] || x > yp.kutu[1] || z < yp.kutu[2] || z > yp.kutu[3] || y > yp.ust) continue
+      if (icinde(x, z, yp.n)) return Math.max(0.05, (d - 0.35) / L)
+    }
+  }
+  return 1
+}
+
 const _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
 function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; dokunmatik: boolean }) {
   const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null })
+  const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const { scene } = useThree()
   useEffect(() => {
@@ -536,10 +573,13 @@ function KameraTakip({ har, oyuncuRef, dokunmatik }: { har: Harita; oyuncuRef: R
     _hedef.set(ayak.x * (1 - mrk), ayak.y + 0.8 * (1 - yz) + 0.42 * ss, ayak.z * (1 - mrk) + yz * 3.5)
     const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
     if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
-    const cx = _hedef.x - fx * mes, cz = _hedef.z - fz * mes
-    const cy = Math.max(_hedef.y - fy * mes, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
+    let cx = _hedef.x - fx * mes, cz = _hedef.z - fz * mes
+    let cy = Math.max(_hedef.y - fy * mes, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
+    // yapı arada kalırsa kamera öne çekilir (içeri girmeye karşı hızlı, geri açılırken yumuşak)
+    const oran = ss > 0.5 ? 1 : kameraEngeli(yapilar, _hedef, cx, cy, cz)
+    if (oran < 1) { cx = _hedef.x + (cx - _hedef.x) * oran; cy = _hedef.y + (cy - _hedef.y) * oran; cz = _hedef.z + (cz - _hedef.z) * oran }
     if (!s.pos) s.pos = new THREE.Vector3(cx, cy, cz)
-    s.pos.lerp(_bak.set(cx, cy, cz), Math.min(1, dt * (6 + ss * 10)))
+    s.pos.lerp(_bak.set(cx, cy, cz), Math.min(1, dt * (oran < 1 ? 14 : 6 + ss * 10)))
     cam.position.copy(s.pos)
     cam.lookAt(_bak.set(s.pos.x + fx, s.pos.y + fy, s.pos.z + fz))
     cam.fov = yz > 0 ? 42 - yz * 6 : 42 + ss * 20
@@ -667,7 +707,8 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
 }
 
 /* ---------------- sahne ---------------- */
-export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef }: {
+export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, onHazir }: {
+  onHazir?: () => void
   har: Harita
   ornekler: Ornekler
   ayar: SahneAyar
@@ -676,6 +717,8 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef }: 
 }) {
   const { gl } = useThree()
   useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceGl = gl }, [gl])
+  // Sahne bu noktada askıdan çıkmıştır (bütün glTF'ler yüklendi); bir kare çizilince haber ver
+  useEffect(() => { const id = requestAnimationFrame(() => onHazir?.()); return () => cancelAnimationFrame(id) }, [onHazir])
   return (
     <>
       <color attach="background" args={[UFUK]} />
