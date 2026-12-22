@@ -112,3 +112,24 @@
 .bo-yukle-ic { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(260px, 70%); font-weight: 600; }
 .bo-yukle-ic .bo-bar { width: 100%; margin: 0; }
 .bo-yukle-ic small { color: #7C8F80; font-variant-numeric: tabular-nums; }
+
+/* ünite seçimi (tohum dikerken) */
+.bo-unite-sec { display: flex; flex-direction: column; gap: 8px; }
+.bo-unite { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 2px solid #e2ebe4; border-radius: 14px; background: #fff; font: 600 14px inherit; color: #183121; cursor: pointer; }
+.bo-unite:hover { border-color: #9cc3a8; }
+.bo-unite:focus-visible { outline: 3px solid #D4A373; outline-offset: 2px; }
+.bo-unite i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.bo-unite small { color: #7C8F80; font-weight: 500; }
+
+/* yerleştirme çubuğu */
+.bo-yerlestir { position: absolute; left: 50%; bottom: 16px; z-index: 7; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); padding: 14px 16px; }
+.bo-yerlestir h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.bo-yerlestir .durum { margin: 4px 0 0; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.bo-yerlestir .durum i { width: 9px; height: 9px; border-radius: 99px; flex: none; }
+.bo-yerlestir .sira { display: flex; gap: 8px; margin-top: 10px; }
+.bo-yerlestir .sira .bo-ana { margin-top: 0; flex: 1; }
+.bo-yerlestir .sira .bo-ikincil { min-height: 46px; }
+.bo-ana:disabled { background: #BBD3C0; cursor: not-allowed; }
+.bo-kart .sira { display: flex; gap: 8px; }
+.bo-kart .sira .bo-ana { flex: 1; }
+.bo-kart .sira .bo-ikincil { margin-top: 10px; min-height: 46px; }
