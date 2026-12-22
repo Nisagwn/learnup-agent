@@ -22,13 +22,13 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 
 ## Fazlar
 
-### Faz 0 — Sağlam temel
+### Faz 0 — Sağlam temel ✅ (2026-12-22)
 - Kamera çarpışması (yapıların içine girmez)
 - Yüzdeli yükleme ekranı, hata ekranı ve yeniden deneme
 - Geliştirici FPS göstergesi (`?fps`)
 - Erişilebilirlik: klavyeyle tam kullanım, hareket azaltma
 
-### Faz 1 — Dikme ve yerleştirme
+### Faz 1 — Dikme ve yerleştirme ✅ (2026-12-22; idol, kameriye ve Ent modelleri bekliyor)
 - Ünite tohumu: kendi adacığında yarı saydam önizleme (uygun yeşil / değil kırmızı), onay
 - Süs: yerleştir, döndür, taşı, kaldır
 - Süs modelleri: elimizdeki CC0 kitten; eksik kalan için hazır paket
