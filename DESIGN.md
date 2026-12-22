@@ -96,7 +96,7 @@ components:
 - **Creative north star: Kendi Bahçen.** Öğrenci bahçesini kendisi kurar ve süsler:
   - Soru çözmek coin kazandırır. Bir ünitede ilk doğru cevap o ünitenin tohumunu kulübede açar; tohum coinle alınır.
   - Bir ünitenin ağacı yalnız o ünitenin konularında ustalaştıkça büyür.
-  - Tekrar vakti gelen bitki **susar**: solar, boynu bükülür, sulanmayı bekler. Sulamak, o ünitenin tekrar setini çözmektir.
+  - Tekrar vakti gelen bitki **susar**: solar, boynu bükülür, sulanmayı bekler. Su kuyudan coinle alınır; bahçede soru çözülmez.
   - Ağaca dokununca künye kartı açılır; bu ikincil bir ayrıntıdır.
 - **Colour strategy: theme-per-section, "Bahçe Saatleri".** Tanıtım sayfası bahçede bir gündür: şafak → öğle → ikindi → akşam → gece. Her bölüm bir saattir ve kendi doygun zeminini giyer. Kullanıcı kararıyla **soluk ya da pastel değil**: zeminler gerçek renklerdir (kayısı, taze yaprak, bal, göl turkuazı, orman gecesi). Ziyaretçi kaydırdıkça ışık değişir; ayrı bir dünyada yürüdüğü hissi buradan gelir.
   - **Açık mı koyu mu:** Sayfa gündüz açılır, çünkü öğrenci tanıtımı gündüz, telefonda ya da masa başında görür. Akşam ve gece yalnız birer bölümdür, günün doğal sırasıyla kazanılmıştır.
@@ -274,11 +274,11 @@ components:
 - **Davranış:** basılı tutma 600 ms ya da tek tık. Sulama kabı eğilir, su çizgisi 400 ms. Bitki 900 ms'de doğrulur, doygunluk %100'e çıkar, bir yaprak açılır.
 - **Metin (üç nokta):**
   - "Tekrar vakti gelen ünite susar."
-  - "Sulamak, o ünitenin kısa tekrar setini çözmek."
+  - "Kuyudan coinle su al, susayan ağacını sula."
   - "Koç ve çalışma planın hangi bitkinin susadığını sana söyler."
-- **Panelde:** susan ağaca dokunmak o ünitenin tekrar setini açar; set bitince ağaç doğrulur (mevcut Bahce3D'ye bir animasyon klibi).
+- **Panelde:** öğrenci kuyudan coinle su alır, kovayı susan ağaca götürür; sulayınca ağaç doğrulur (mevcut Bahce3D'ye bir animasyon klibi). Bahçede soru çözülmez.
 - **Durumlar:** susuz · sulanıyor · doğrulmuş · hareket azaltılmış (önce ve sonra yan yana statik, buton "Doğrulmuş halini gör").
-- **Erişilebilirlik:** durum `aria-live="polite"` ile okunur: "Bitki sulandı, tekrar tamam."
+- **Erişilebilirlik:** durum `aria-live="polite"` ile okunur: "Ağaç sulandı."
 
 ### Gece bahçesi ve kapanış (bölüm 6)
 - **İçerik:** Streak Fidanı, seri sayısı ve dondurma hakkı (bitkinin üstünde ince bir örtü). Örnek sayılar "örnek" diye etiketli.
@@ -370,8 +370,8 @@ components:
 ### Backend notları
 
 - **Tohum hakkı (kullanıcı kararı, 2026-12-19):** Bir **ünitede** ilk doğru cevap verildiğinde o ünitenin tohumu tohum kulübesinde açılır; tohum coinle, türüne göre fiyatla alınır. Öğrenci nereye dikeceğini kendisi seçer (mevcut "Dik → yerleştirme modu → zemine tıkla" akışı). Her ünitenin tek ağacı olur; sonraki doğru cevaplar ustalığı artırır. Ayrıntı: `docs/design/BAHCE-KURALLARI.md`.
-- **Coin:** ünite tohumunu, tür değiştirmeyi, süs eşyasını ve bahçe genişletmeyi alır. Coin büyüme, evre ya da susamayı geçmeyi satın almaz. Fiyat ve kilit otoritesi sunucuda kalır.
-- **Ünite ağacı:** ağaç ile ünite bağı (`konular.unite`); evre ve evre içi boy, ünitedeki kazanımların ustalığından sunucuda hesaplanır (üç evre, fidanda sürekli büyüme); tekrar motorundan "susuz" durumu gelir ve tekrar seti tamamlanınca kalkar. Künye anları (ilk soru, aşama atlatan sorular, en zor soru) sunucuda kaydedilir.
+- **Coin:** ünite tohumunu, tür değiştirmeyi, süs eşyasını ve bahçe genişletmeyi alır. Coin kuyudan su da alır (susamış ağacı canlandırır). Coin büyüme ya da evre satın almaz. Fiyat ve kilit otoritesi sunucuda kalır.
+- **Ünite ağacı:** ağaç ile ünite bağı (`konular.unite`); evre ve evre içi boy, ünitedeki kazanımların ustalığından sunucuda hesaplanır (üç evre, fidanda sürekli büyüme); tekrar motorundan "susuz" durumu gelir ve ağaç coinle alınan suyla sulanınca kalkar. Künye anları (ilk soru, aşama atlatan sorular, en zor soru) sunucuda kaydedilir.
 - **Geçiş kuralı (kullanıcı kararı):** Bugüne kadar coinle satın alınmış ağaçlar **silinmez**. Bahçede **"süs ağacı"** olarak kalırlar:
   - üniteye bağlanmazlar, büyümezler, susamazlar ve künye taşımazlar;
   - yerleri ve türleri korunur, taşınabilir ve sökülebilirler (mevcut Taşı/Sök akışı);

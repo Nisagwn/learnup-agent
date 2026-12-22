@@ -1,12 +1,12 @@
 # Bahçe kuralları — Kendi Bahçen
 
-> Durum: kilitlendi, 2026-12-19. Alan bölümü 2026-12-21'de ders adacıklarına göre yenilendi. `AWARDS.md` (yön sözleşmesi) ve `DESIGN.md` (görsel sistem) bahçe mekaniği konusunda bu dosyaya uyar. Çelişki olursa bu dosya geçerlidir.
+> Durum: kilitlendi, 2026-12-19. Alan bölümü 2026-12-21'de ders adacıklarına göre yenilendi. Sulama 2026-12-22'de coinle alınan suya göre değişti. `AWARDS.md` (yön sözleşmesi) ve `DESIGN.md` (görsel sistem) bahçe mekaniği konusunda bu dosyaya uyar. Çelişki olursa bu dosya geçerlidir.
 
 ## Üç kural
 
-1. **Coin satın alır:** ünite tohumu, tür değişimi, süs.
+1. **Coin satın alır:** ünite tohumu, tür değişimi, süs ve kuyudan su.
 2. **Öğrenmek büyütür:** ağaç yalnızca o ünitenin konuları öğrenildikçe büyür. Coin büyüme satın almaz.
-3. **Tekrar sular:** tekrar vakti gelen ağaç susar. Kısa tekrar seti çözülünce sulanır ve canlanır.
+3. **Tekrar vakti susatır, su coinle alınır:** tekrar vakti gelen ağaç susar. Öğrenci kuyudan coinle su alır, ağacı sular, ağaç canlanır. Bahçede soru çözülmez; sorular uygulamanın diğer ekranlarında çözülür ve coin oradan gelir.
 
 ## Bir öğrencinin yolculuğu
 
@@ -15,7 +15,7 @@
 3. **Kulübeye gider, tohumu coinle alır.** Türü öğrenci seçer: ucuz bir söğüt de olabilir, pahalı bir ışık ağacı da.
 4. **Tohumu o dersin adacığına diker.** Adacığın içinde yeri öğrenci seçer.
 5. **Çalıştıkça ağaç büyür.** Ağaç, o ünitenin konularını öğrendikçe tohumdan ulu ağaca büyür.
-6. **Bir süre sonra ağaç susar.** "Bu üniteyi tekrar etme vakti geldi" demektir. Öğrenci ağaca dokunur, kısa bir tekrar seti çözer, ağaç sulanır.
+6. **Bir süre sonra ağaç susar.** "Bu üniteyi tekrar etme vakti geldi" demektir. Öğrenci kuyudan coinle su alır, kovayı ağaca götürür, ağaç sulanır.
 7. **Biriktirdiği coinle bahçesini süsler.** Mantar, totem, kameriye alır.
 
 ## Birimler
@@ -69,8 +69,9 @@ Kapasite (0031 verisine göre, ders başına ünite, TYT + AYT): Matematik 12, F
 1. Ünite tohumları (ana harcama, her ünitede bir kez)
 2. Tür değiştirme
 3. Süs ve dekor (mantarlar, totemler, kameriye, Ent)
+4. Kuyudan su (susamış ağacı sulamak için)
 
-Coinle ağaç büyütmek ve susamayı geçmek yasaktır. "Coinle büyüt" hiçbir metinde yazmaz.
+Coinle ağaç büyütmek yasaktır. Su yalnız susamış ağacı canlandırır; büyüme ya da evre vermez. "Coinle büyüt" hiçbir metinde yazmaz.
 
 ## Mevcut bahçe
 
@@ -86,9 +87,10 @@ Coinle ağaç büyütmek ve susamayı geçmek yasaktır. "Coinle büyüt" hiçbi
 ## Açık sorular (sonraki adımlar)
 
 - **Susama eşiği:** Ünitede kaç kazanımın tekrar vakti gelince ağaç susar? Tek kazanım yeterli olursa ağaçlar hep susamış görünür.
-- **Tekrar setinin içeriği:** Ünitenin tekrar vakti gelmiş kazanımlarından karışık set önerildi; uzunluğu belirlenmedi.
+- **Su fiyatı:** Prototipte bir kova 10 coin. Gerçek fiyat ve zor soruların coin ödülüyle dengesi belirlenmedi.
+- **Tekrarla bağ:** Su coinle alındığı için susamış ağacı canlandırmak tekrar çözmeyi gerektirmiyor. Tekrar yapılmadıkça ağacın ne kadar sonra yeniden susacağı (`srs_due_at` geçmişte kaldıkça) belirlenmedi.
 - **Konuların görünürlüğü:** Ağaçta konu başına çiçek fikri önerildi, karar verilmedi. Künye kartının ünitenin konularını listelemesi öneriliyor.
-- **Toplu sulama:** Bütün susamış ağaçları tek seferde sulamak için bir kuyu önerildi. Kameriye satılık dekor olarak kalır.
+- **Toplu sulama:** Su kuyudan alınır (karar 2026-12-22). Bütün susamış ağaçlar için tek seferde su alınıp alınamayacağı belirlenmedi. Kameriye satılık dekor olarak kalır.
 - **Alan değişirse:** Öğrenci alanını (ör. sayısaldan EA'ya) değiştirirse adacıklar yeniden boyutlanır; dikili ağaçların yeni yerlerine nasıl taşınacağı belirlenmedi.
 - **Tek ünitede TYT/AYT:** Aynı dersin TYT ve AYT üniteleri aynı adacığı paylaşır; adacık içinde ayrı bölge olup olmayacağı belirlenmedi.
 - **Kilit açılınca:** Çitin kalkma animasyonu ve bildirim metni belirlenmedi.
