@@ -1,9 +1,13 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
 import { getCatalogItem, kindForItem, katalogListesi } from '../lib/market-catalog.js'
+import { bahceOyunuRouter } from './bahce-oyunu.routes.js'
 
 /** Bahçe — satın al / dik / taşı / sök. (Edge: purchase-garden-item, plant-seed, move-plant, remove-plant) */
 export const gardenRouter = Router()
+
+// Bahçe oyunu (0039) — /garden/oyun/* aynı kimlik ve hız sınırı katmanından geçer.
+gardenRouter.use('/oyun', bahceOyunuRouter)
 
 /** GET /api/v1/garden — v2'nin bahçe okuma kapısı: coin + envanter + bitkiler + OTORİTER katalog.
  *  (Eski frontend tabloları RLS ile doğrudan okuyordu; v2 tek uçtan besleniyor.) */
