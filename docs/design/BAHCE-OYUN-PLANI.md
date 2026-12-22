@@ -54,9 +54,12 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 - Müzik: sabit parça değil, oyun içinde kurulan seyrek kalimba cümleleri (gündüz majör, gece minör)
 - Fotoğraf: 4:5 kraft kartpostal (tarih, ağaç sayısı, filiz pulu); öğrenci adı yazılmaz
 
-### Faz 5 — Performans ve kalite
-- KTX2 doku sıkıştırma, cihaz kademeleri (düşük / orta / yüksek)
-- Uçtan uca testler, CI derleme kontrolü, gerçek telefonda ölçüm
+### Faz 5 — Performans ve kalite ✅ (2026-12-22; gerçek telefonda ölçüm bekliyor)
+- Cihaz kademeleri: hafif / dengeli / zengin (`kademe.ts`). Otomatik seçilir, oyun yavaşlarsa sonraki girişte iner, "Bahçe ayarları"ndan elle seçilir
+- Çim üç seviyeli (tam, sade, seyrek ama geniş yapraklı), orman halkalı; ağır parçalar 18 m'lik bölgelere bölünür; çim gölge haritasına çizilmez; gölge iki karede bir yenilenir
+- En ağır karede ölçülen (e2e, 460×500): zengin 8,3 M → 3,2 M üçgen, dengeli 4,2 M → 1,9 M. İndirme 10,8 MB → 5,8 MB (sesler ve arayüz görselleri hariç)
+- Uçtan uca test: `bun run test:oyun` (CI'da `oyun` işi). Üçgen ve çizim bütçesini de denetler
+- KTX2 yapılmadı: 12 küçük doku (512 px webp) için çözücü ~0,5 MB ek indirme getiriyor, kazancı karşılamıyor. Dokular büyürse yeniden bakılır
 
 ### Faz 6 — Yayın
 - Arkadaşın bahçesini gezme (salt okunur)
