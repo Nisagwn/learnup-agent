@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { Component, useCallback, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { KeyboardControls, PerformanceMonitor } from '@react-three/drei'
+import { KeyboardControls, PerformanceMonitor, Stats, useProgress } from '@react-three/drei'
 import * as THREE from 'three'
 import { Joystick, VirtualButton, type BVHEcctrlApi } from 'bvhecctrl'
 import Sahne, { type Ornekler, type SahneAyar } from './Sahne'
@@ -16,6 +16,42 @@ const TUSLAR = [
   { name: 'run', keys: ['ShiftLeft', 'ShiftRight'] },
 ]
 
+const fpsGoster = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fps')
+
+/** Yükleme yüzdesi: three'nin yükleme yöneticisinden (glTF + dokular). */
+function Yukleme({ hazir }: { hazir: boolean }) {
+  const { progress } = useProgress()
+  if (hazir) return null
+  const yuzde = Math.min(99, Math.round(progress))
+  return (
+    <div className="bo-yukle" role="status" aria-live="polite">
+      <div className="bo-yukle-ic">
+        <span>Bahçe hazırlanıyor</span>
+        <div className="bo-bar" aria-hidden><span style={{ width: `${yuzde}%` }} /></div>
+        <small>%{yuzde}</small>
+      </div>
+    </div>
+  )
+}
+
+/** Sahne çökerse (glTF hatası vb.) oyun kutusu içinde kalan hata ekranı. */
+class HataSiniri extends Component<{ children: ReactNode; onYeniden: () => void }, { hata: boolean }> {
+  state = { hata: false }
+  static getDerivedStateFromError() { return { hata: true } }
+  componentDidCatch(e: unknown) { console.error('[bahce-oyun]', e) }
+  render() {
+    if (!this.state.hata) return this.props.children
+    return (
+      <div className="bo-yukle" role="alert">
+        <div className="bo-yukle-ic">
+          <span>Bahçe açılamadı.</span>
+          <button type="button" className="bo-ikincil" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Tekrar dene</button>
+        </div>
+      </div>
+    )
+  }
+}
+
 export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRef }: {
   har: Harita
   ornekler: Ornekler
@@ -26,28 +62,50 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   // Uyarlamalı çözünürlük: kare hızı düşerse piksel oranı iner, toparlanınca geri çıkar.
   const enYuksek = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, ayar.dokunmatik ? 1.5 : 2)
   const [dpr, setDpr] = useState(enYuksek)
+  const [hazir, setHazir] = useState(false)
+  const [anahtar, setAnahtar] = useState(0)
+  const [baglamKayip, setBaglamKayip] = useState(false)
+  const hazirOl = useCallback(() => setHazir(true), [])
+  const yeniden = () => { setBaglamKayip(false); setHazir(false); setAnahtar((k) => k + 1) }
+
   return (
     <>
-      <KeyboardControls map={TUSLAR}>
-        <Canvas
-          shadows="variance"
-          dpr={dpr}
-          camera={{ fov: 42, near: 0.1, far: 1500, position: [0, 8, 24] }}
-          gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
-          tabIndex={0}
-          aria-label="Bahçe oyunu sahnesi"
-        >
-          <PerformanceMonitor
-            bounds={() => [45, 58]}
-            flipflops={3}
-            onDecline={() => setDpr((d) => Math.max(0.75, d - 0.25))}
-            onIncline={() => setDpr((d) => Math.min(enYuksek, d + 0.25))}
-            onFallback={() => setDpr(1)}
-          />
-          <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} />
-        </Canvas>
-      </KeyboardControls>
-      {ayar.dokunmatik && (
+      <HataSiniri key={anahtar} onYeniden={yeniden}>
+        <KeyboardControls map={TUSLAR}>
+          <Canvas
+            shadows="variance"
+            dpr={dpr}
+            camera={{ fov: 42, near: 0.1, far: 1500, position: [0, 8, 24] }}
+            gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
+            tabIndex={0}
+            aria-label="Bahçe oyunu sahnesi"
+            onCreated={({ gl }) => {
+              gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setBaglamKayip(true) })
+              gl.domElement.addEventListener('webglcontextrestored', () => setBaglamKayip(false))
+            }}
+          >
+            <PerformanceMonitor
+              bounds={() => [45, 58]}
+              flipflops={3}
+              onDecline={() => setDpr((d) => Math.max(0.75, d - 0.25))}
+              onIncline={() => setDpr((d) => Math.min(enYuksek, d + 0.25))}
+              onFallback={() => setDpr(1)}
+            />
+            <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} onHazir={hazirOl} />
+            {fpsGoster && <Stats />}
+          </Canvas>
+        </KeyboardControls>
+        <Yukleme hazir={hazir} />
+      </HataSiniri>
+      {baglamKayip && (
+        <div className="bo-yukle" role="alert">
+          <div className="bo-yukle-ic">
+            <span>Ekran kartı bağlantısı koptu.</span>
+            <button type="button" className="bo-ikincil" onClick={yeniden}>Bahçeyi yeniden aç</button>
+          </div>
+        </div>
+      )}
+      {ayar.dokunmatik && hazir && (
         <>
           {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın, kartın üstünde dursun */}
           <Joystick

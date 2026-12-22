@@ -107,3 +107,8 @@
 .bo-bos { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 12px; text-align: center; font-size: 14px; color: #4A5D4E; }
 .bo-ikincil { min-height: 40px; padding: 0 16px; border: 1px solid #BBD3C0; border-radius: 12px; background: #fff; color: #2A5A3B; font: 600 13px inherit; cursor: pointer; }
 .bo-sekmeler button:focus-visible, .bo-al:focus-visible, .bo-ikincil:focus-visible, .bo-harita:focus-visible, .bo-kunye-ust .kapat:focus-visible { outline: 3px solid #D4A373; outline-offset: 2px; }
+
+/* yükleme */
+.bo-yukle-ic { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(260px, 70%); font-weight: 600; }
+.bo-yukle-ic .bo-bar { width: 100%; margin: 0; }
+.bo-yukle-ic small { color: #7C8F80; font-variant-numeric: tabular-nums; }

@@ -64,8 +64,8 @@ export function MiniHarita({ har }: { har: Harita }) {
       width={300}
       height={300}
       className="bo-harita bo-cam"
-      role="button"
-      aria-label="Mini harita: dokunduğun yere yürü"
+      // fareyle/dokunarak kısayol; klavye kullanıcısı tuşlarla yürür
+      aria-hidden="true"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect()
         const x = (((e.clientX - r.left) / r.width) * 300 - zemin.O) / zemin.S
