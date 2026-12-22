@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { useJoystickStore, type BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce } from './durum'
 import { kamera, yuruyus } from './kamera'
-import { hedefCoz, izgaraKur, yolBul, zemineIsin } from './yol'
+import { hedefCoz, izgaraAl, yolBul, zemineIsin } from './yol'
 import { yukseklik, type Harita } from './veri'
 
 /*
@@ -22,7 +22,7 @@ const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _yukari = new THREE.Ve
 export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null> }) {
   const { gl, camera } = useThree()
   const [, tuslar] = useKeyboardControls()
-  const izgara = useMemo(() => izgaraKur(har), [har])
+  const izgara = useMemo(() => izgaraAl(har), [har])
   const durum = useRef({ aktif: false, yol: [] as [number, number][], k: 0, sure: 0, son: 1e9, uzun: 0 })
   const isaret = useMemo(() => {
     const m = new THREE.Mesh(
@@ -84,7 +84,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
       isr.delete(e.pointerId)
       if (isr.size < 2) ciftBas = 0
       const d = useBahce.getState()
-      if (!p || p.dag || e.type !== 'pointerup' || performance.now() - p.t > 400 || d.secimAcik || d.sahne) return
+      if (!p || p.dag || e.type !== 'pointerup' || performance.now() - p.t > 400 || d.secimAcik || d.sahne || d.yerlestirme) return
       const r = el.getBoundingClientRect()
       const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
       const nokta = zemineIsin(har, camera, ndc)
@@ -114,7 +114,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     // başka girdi gelirse iptal
     const k = tuslar()
     const st = useBahce.getState()
-    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || st.sahne || st.secimAcik) { durdur(); return }
+    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || st.sahne || st.secimAcik || st.yerlestirme) { durdur(); return }
     mat.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160)
     let w = d.yol[d.k]
     let dx = w[0] - g.position.x, dz = w[1] - g.position.z, mes = Math.hypot(dx, dz)

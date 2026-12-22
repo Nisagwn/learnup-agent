@@ -8,6 +8,7 @@ import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 
 import { useBahce, type Secim } from './durum'
 import { kamera, oyuncuKonum } from './kamera'
 import Yuruyus from './Yuruyus'
+import Dikim from './Dikim'
 import { malzemeDuzelt, salla, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, type KarakterId } from './veri'
 
@@ -352,6 +353,8 @@ function yakinBul(har: Harita, x: number, z: number): Secim {
   let en: Secim = null, ed = 1e9
   for (const a of har.agac) { const d = Math.hypot(a.p[0] - x, a.p[1] - z); if (d < 2.4 && d < ed) { ed = d; en = { tur: 'agac', v: a } } }
   if (en) return en
+  for (const s of useBahce.getState().dikili) { if (s.tur !== 'sus') continue; const d = Math.hypot(s.x - x, s.z - z); if (d < 1.2 && d < ed) { ed = d; en = { tur: 'sus', v: s } } }
+  if (en) return en
   for (const y of har.yer) { const d = Math.hypot(y.p[0] - x, y.p[1] - z); if (d < y.r && d < ed) { ed = d; en = { tur: 'yer', v: y } } }
   if (en) return en
   for (const a of har.adacik) {
@@ -360,7 +363,7 @@ function yakinBul(har: Harita, x: number, z: number): Secim {
   }
   return null
 }
-const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s.v.evre : s.v.id) : '')
+const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s.v.evre + s.v.p.join() : s.tur === 'sus' ? s.v.id + s.v.x + s.v.z : s.v.id) : '')
 
 /* ---------------- sulama efekti ---------------- */
 const KURU = new THREE.Color('#b8955a'), TAZE = new THREE.Color('#6fae4c'), KTOP = new THREE.Color('#6e5036'), TTOP = new THREE.Color('#4e3624')
@@ -680,7 +683,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
     if (md) oyuncuKonum.yon = _e.setFromQuaternion(md.quaternion, 'YXZ').y
     if (sayac.current++ % 6) return
     const d = useBahce.getState()
-    const s = d.secimAcik || d.sahne ? null : yakinBul(har, g.position.x, g.position.z)
+    const s = d.secimAcik || d.sahne || d.yerlestirme ? null : yakinBul(har, g.position.x, g.position.z)
     const k = secimAnahtari(s)
     if (k !== sonAnahtar.current) { sonAnahtar.current = k; d.setSecim(s) }
   })
@@ -731,6 +734,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Oyuncu har={har} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} azHareket={ayar.azHareket} />
       <Etiketler har={har} oyuncuRef={oyuncuRef} />
       <Yuruyus har={har} oyuncuRef={oyuncuRef} />
+      <Dikim har={har} />
     </>
   )
 }
