@@ -6,6 +6,7 @@ import { apiGet } from '../../lib/api.js'
 import { itemAdi, NADIRLIK } from '../../lib/katalog'
 import type { BahceYaniti } from '../../lib/types'
 import { useBahce, type AcikUnite } from './durum'
+import { hataMetni, satinAlIstegi } from './sunucu'
 import { oyuncuKonum, yuruyus } from './kamera'
 import { DERS_RENK, EVRE_AD, urunGorseli, yerlestirilebilir, type Agac, type Harita } from './veri'
 
@@ -158,9 +159,22 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
     return []
   }, [veri, sekme])
 
+  const [aliniyor, setAliniyor] = useState<string | null>(null)
   const al = (u: Urun) => {
-    if (satinAl(u.itemId, u.price) === 'yetersiz') toast(`${itemAdi(u.itemId)} ${u.price} coin, sende ${coin} coin var.`)
-    else toast(`${itemAdi(u.itemId)} çantana eklendi.`)
+    if (useBahce.getState().mod !== 'gercek') {
+      if (satinAl(u.itemId, u.price) === 'yetersiz') toast(`${itemAdi(u.itemId)} ${u.price} coin, sende ${coin} coin var.`)
+      else toast(`${itemAdi(u.itemId)} çantana eklendi.`)
+      return
+    }
+    // gerçek: fiyat ve kilit sunucuda doğrulanır (satin_al RPC), bakiye cevaptan güncellenir
+    setAliniyor(u.itemId)
+    satinAlIstegi(u.itemId)
+      .then((r) => {
+        useBahce.setState((st) => ({ coin: r.coins, envanter: { ...st.envanter, [r.itemId]: r.newCount } }))
+        toast(`${itemAdi(u.itemId)} çantana eklendi.`)
+      })
+      .catch((e) => toast(hataMetni(e)))
+      .finally(() => setAliniyor(null))
   }
 
   const cantadakiler = Object.entries(envanter).filter(([, n]) => n > 0)
@@ -207,8 +221,8 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
                       {envanter[u.itemId] ? <span>Çantada ×{envanter[u.itemId]}</span> : null}
                     </div>
                   </div>
-                  <button type="button" className="bo-al" disabled={kilitli || yetmez || yakinda} onClick={() => al(u)} aria-label={`${itemAdi(u.itemId)} al, ${u.price} coin`}>
-                    {yakinda ? 'Yakında' : kilitli ? 'Kilitli' : `${u.price} coin`}
+                  <button type="button" className="bo-al" disabled={kilitli || yetmez || yakinda || aliniyor !== null} onClick={() => al(u)} aria-label={`${itemAdi(u.itemId)} al, ${u.price} coin`}>
+                    {yakinda ? 'Yakında' : kilitli ? 'Kilitli' : aliniyor === u.itemId ? 'Alınıyor…' : `${u.price} coin`}
                   </button>
                 </div>
               )
@@ -244,7 +258,7 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
                       : <button type="button" className="bo-al" onClick={() => onYerlestir(id)}>Yerleştir</button>}
                 </div>
               )))}
-            <p className="bo-not">Prototip: alışveriş örnek bakiyeden düşer; fiyatlar sunucudaki gerçek katalogdan gelir.</p>
+            {useBahce.getState().mod === 'ornek' && <p className="bo-not">Örnek bahçe: alışveriş örnek bakiyeden düşer; fiyatlar sunucudaki katalogdan gelir.</p>}
           </div>
         </Drawer.Content>
       </Drawer.Portal>
