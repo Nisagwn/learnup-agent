@@ -35,6 +35,8 @@ interface Durum {
   secimAcik: boolean
   secim: Secim
   sahne: Sahne
+  /** Kulübeden alınanlar (örnek bakiye ile; dikme ve yerleştirme sonraki adım). */
+  envanter: Record<string, number>
   /** Ağacın evresi değişince (sulama) sahne bu sayaçla yeniden okur. */
   surum: number
   setSecim: (s: Secim) => void
@@ -42,6 +44,7 @@ interface Durum {
   secimiAc: () => void
   secimiKapat: () => void
   suAl: () => 'tamam' | 'dolu' | 'yetersiz'
+  satinAl: (itemId: string, fiyat: number) => 'tamam' | 'yetersiz'
   sulamaBasla: (a: Agac) => void
   sahneIlerle: (dt: number) => void
 }
@@ -54,6 +57,7 @@ export const useBahce = create<Durum>((set, get) => ({
   secim: null,
   sahne: null,
   surum: 0,
+  envanter: {},
   setSecim: (secim) => set({ secim }),
   karakterSec: (karakter) => set({ karakter }),
   secimiAc: () => set({ secimAcik: true }),
@@ -66,6 +70,12 @@ export const useBahce = create<Durum>((set, get) => ({
     if (kova) return 'dolu'
     if (coin < SU_FIYAT) return 'yetersiz'
     set({ coin: coin - SU_FIYAT, kova: true, sahne: { tur: 'cek', t: 0 } })
+    return 'tamam'
+  },
+  satinAl: (itemId, fiyat) => {
+    const { coin, envanter } = get()
+    if (coin < fiyat) return 'yetersiz'
+    set({ coin: coin - fiyat, envanter: { ...envanter, [itemId]: (envanter[itemId] ?? 0) + 1 } })
     return 'tamam'
   },
   sulamaBasla: (agac) => set({ sahne: { tur: 'sula', t: 0, agac }, secim: null }),

@@ -2,8 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce } from '../components/bahce-oyun/durum'
-import { dondur, gozDegis, zoomDegis } from '../components/bahce-oyun/kamera'
-import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, VARLIK, YER_METIN, type Harita } from '../components/bahce-oyun/veri'
+import { dondur, gozDegis, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
+import { Kulube, KunyePenceresi, MiniHarita } from '../components/bahce-oyun/Arayuz'
+import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, VARLIK, YER_METIN, type Agac, type Harita } from '../components/bahce-oyun/veri'
 import type { Ornekler } from '../components/bahce-oyun/Sahne'
 import '../components/bahce-oyun/bahce-oyun.css'
 
@@ -41,12 +42,13 @@ function Kart({ onEylem }: { onEylem: () => void }) {
     alt = `${a.ders} · ${EVRE_AD[a.evre]}`
     bar = a.ustalik
     kucuk = [`Ustalık %${Math.round(a.ustalik * 100)}`, a.evre === 'susuz' ? 'Susadı, su bekliyor' : a.evre === 'ulu' ? 'Tam büyüdü' : 'Büyüyor']
-    if (a.evre === 'susuz') dugme = kova ? 'Ağacı sula' : 'Önce kuyudan su al'
+    dugme = a.evre === 'susuz' ? (kova ? 'Ağacı sula' : 'Kuyuya git') : 'Künyeyi aç'
   } else if (secim.tur === 'yer') {
     const t = YER_METIN[secim.v.id]
     renk = '#D4A373'
     baslik = t.baslik
     alt = t.alt
+    if (secim.v.id === 'kulube') dugme = 'Kulübeye gir'
     if (secim.v.id === 'kuyu') {
       dugme = kova ? null : `Su al · ${SU_FIYAT} coin`
       alt = `Bir kova su ${SU_FIYAT} coin. Kovayı susamış ağacına götürüp sula.`
@@ -111,6 +113,8 @@ function KarakterSecimi() {
 
 export function BahceOyun() {
   const [veri, setVeri] = useState<{ har: Harita; ornekler: Ornekler } | null>(null)
+  const veriRef = useRef(veri)
+  veriRef.current = veri
   const [hata, setHata] = useState<string | null>(null)
   const [webgl] = useState(webglVarMi)
   const oyuncuRef = useRef<BVHEcctrlApi | null>(null)
@@ -119,6 +123,10 @@ export function BahceOyun() {
   const coin = useBahce((s) => s.coin)
   const secimAcik = useBahce((s) => s.secimAcik)
   const secimiAc = useBahce((s) => s.secimiAc)
+  const [kunye, setKunye] = useState<Agac | null>(null)
+  const [kulubeAcik, setKulubeAcik] = useState(false)
+  const pencereAcik = useRef(false)
+  pencereAcik.current = !!kunye || kulubeAcik
 
   useEffect(() => {
     let iptal = false
@@ -135,6 +143,8 @@ export function BahceOyun() {
     const d = useBahce.getState()
     if (d.sahne || d.secimAcik || !d.secim) return
     const s = d.secim
+    if (s.tur === 'yer' && s.v.id === 'kulube') { setKulubeAcik(true); return }
+    if (s.tur === 'agac' && s.v.evre !== 'susuz') { setKunye(s.v); return }
     if (s.tur === 'yer' && s.v.id === 'kuyu') {
       const r = d.suAl()
       if (r === 'yetersiz') toast(`Su ${SU_FIYAT} coin, sende ${d.coin} coin var. Soru çözerek coin kazanabilirsin.`)
@@ -147,7 +157,11 @@ export function BahceOyun() {
       return
     }
     if (s.tur === 'agac' && s.v.evre === 'susuz') {
-      if (!d.kova) { toast('Kovan boş. Kuyudan coinle su al.'); return }
+      if (!d.kova) {
+        const k = veriRef.current?.har.yer.find((y) => y.id === 'kuyu')
+        if (k) { toast('Kovan boş. Seni kuyuya götürüyorum.'); yuruyus.git(k.p[0], k.p[1]) }
+        return
+      }
       d.sulamaBasla(s.v)
       window.setTimeout(() => toast(`${s.v.unite} yeniden yeşerdi.`), 4700)
     }
@@ -156,7 +170,7 @@ export function BahceOyun() {
   // klavye: boşluk/enter eylem, Q/E döndür, V göz
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
-      if (useBahce.getState().secimAcik) return
+      if (useBahce.getState().secimAcik || pencereAcik.current) return
       const hedef = e.target as HTMLElement | null
       if (hedef && /INPUT|TEXTAREA|SELECT/.test(hedef.tagName)) return
       if (e.code === 'Space' || e.code === 'Enter') { if (hedef?.tagName !== 'BUTTON') { eylem(); e.preventDefault() } }
@@ -197,7 +211,10 @@ export function BahceOyun() {
         </Suspense>
       )}
 
+      {veri && <MiniHarita har={veri.har} />}
       {secimAcik ? <KarakterSecimi /> : <Kart onEylem={eylem} />}
+      <KunyePenceresi agac={kunye} onKapat={() => setKunye(null)} />
+      <Kulube acik={kulubeAcik} onKapat={() => setKulubeAcik(false)} /> 
     </div>
   )
 }

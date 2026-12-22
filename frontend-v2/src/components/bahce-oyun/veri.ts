@@ -173,3 +173,14 @@ export function carpismaGeometrisi(har: Harita): THREE.BufferGeometry {
   parcalar.forEach((p) => p.dispose())
   return birlesik
 }
+
+/** Katalog ürünü görseli — Bahçem ekranıyla aynı eşleme (EKRAN-HARITASI §8). */
+export function urunGorseli(itemId: string): string {
+  if (itemId.endsWith('_seed')) return '🌱'
+  if (itemId.endsWith('_mature')) return '🌳'
+  if (itemId.startsWith('decor_mushroom')) return '🍄'
+  if (itemId.startsWith('decor_idol')) return '🗿'
+  if (itemId.startsWith('decor_gazebo')) return '🛖'
+  if (itemId.startsWith('special_ent')) return '🌲'
+  return '🪴'
+}

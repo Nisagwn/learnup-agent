@@ -72,3 +72,38 @@
   .bo-etiket-susuz, .bo-cip.azal { animation: none; }
   .bo-kart { transition: none; }
 }
+
+/* mini harita */
+.bo-harita { position: absolute; left: 12px; top: 64px; z-index: 5; width: 112px; height: 112px; border-radius: 999px; padding: 4px; cursor: pointer; }
+@media (max-width: 520px) { .bo-harita { width: 88px; height: 88px; } }
+
+/* künye */
+.bo-kunye { padding: 18px; border-radius: 22px; }
+.bo-kunye-ust { display: flex; align-items: center; gap: 12px; }
+.bo-kunye-ust .rozet { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px; }
+.bo-kunye-ust .baslik { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; }
+.bo-kunye-ust .alt { margin: 0; font-size: 13px; color: #4A5D4E; }
+.bo-kunye-ust .kapat { width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: #eef4ef; font-size: 20px; color: #183121; cursor: pointer; }
+.bo-evre { display: flex; gap: 6px; list-style: none; margin: 16px 0 4px; padding: 0; }
+.bo-evre li { flex: 1; text-align: center; padding: 6px 4px; border-radius: 10px; background: #eef4ef; color: #7C8F80; font-size: 12px; font-weight: 600; }
+.bo-evre li.on { background: #DCE9DE; color: #2A5A3B; }
+.bo-evre li.simdi { background: #2A5A3B; color: #fff; }
+.bo-uyari { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #e3f0f5; color: #1f4f63; font-size: 13px; }
+.bo-not { margin: 10px 0 0; font-size: 12px; color: #7C8F80; }
+
+/* kulübe */
+.bo-kulube { background: #FBFDFB; color: #183121; box-shadow: 0 -10px 40px rgba(24, 49, 33, 0.18); }
+.bo-sekmeler { display: flex; gap: 6px; padding: 12px 20px 4px; }
+.bo-sekmeler button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: #eef4ef; color: #4A5D4E; font: 600 13px inherit; cursor: pointer; }
+.bo-sekmeler button.on { background: #2A5A3B; color: #fff; }
+.bo-urun { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #f2f7f3; }
+.bo-urun .gorsel { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: #DCE9DE; }
+.bo-urun .ad { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bo-urun .alt { display: flex; gap: 8px; font-size: 12px; color: #7C8F80; }
+.bo-urun .nadir { font-weight: 600; }
+.bo-al { min-width: 88px; min-height: 40px; border: 0; border-radius: 12px; background: #2A5A3B; color: #fff; font: 600 13px inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
+.bo-al:disabled { background: #DCE9DE; color: #7C8F80; cursor: not-allowed; }
+.bo-yakinda { font-size: 12px; color: #7C8F80; }
+.bo-bos { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 12px; text-align: center; font-size: 14px; color: #4A5D4E; }
+.bo-ikincil { min-height: 40px; padding: 0 16px; border: 1px solid #BBD3C0; border-radius: 12px; background: #fff; color: #2A5A3B; font: 600 13px inherit; cursor: pointer; }
+.bo-sekmeler button:focus-visible, .bo-al:focus-visible, .bo-ikincil:focus-visible, .bo-harita:focus-visible, .bo-kunye-ust .kapat:focus-visible { outline: 3px solid #D4A373; outline-offset: 2px; }
