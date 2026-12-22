@@ -16,6 +16,8 @@ interface Kenar { ax: number; az: number; nx: number; nz: number }
 
 export interface Izgara {
   blok: Uint8Array
+  /** Yalnız haritadaki engeller (dikilenler hariç) — yerleştirme kontrolü bunu kullanır. */
+  taban: Uint8Array
   har: Harita
 }
 
@@ -51,7 +53,7 @@ export function izgaraKur(har: Harita): Izgara {
   }
   const blok = new Uint8Array(N * N)
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) blok[j * N + i] = engelMi(X0 + i * ADIM, X0 + j * ADIM) ? 1 : 0
-  return { blok, har }
+  return { blok, taban: blok.slice(), har }
 }
 
 const hucre = (x: number, z: number): [number, number] => [Math.round((x - X0) / ADIM), Math.round((z - X0) / ADIM)]
@@ -189,4 +191,34 @@ export function hedefCoz(har: Harita, p: { x: number; z: number }, oyuncu: { x: 
   const R = { kulube: 2.4, kuyu: 1.4, kameriye: 2.4, gol: 2.6, geyik: 1.2 } as const
   for (const y of har.yer) if (Math.hypot(y.p[0] - p.x, y.p[1] - p.z) < Math.min(2.4, y.r)) return onu(y.p[0], y.p[1], R[y.id])
   return p
+}
+
+/** Noktada haritadan gelen bir engel var mı (dikilenler hariç)? */
+export function tabanSerbest(iz: Izgara, x: number, z: number): boolean {
+  const [i, j] = hucre(x, z)
+  return i >= 0 && j >= 0 && i < N && j < N && !iz.taban[j * N + i]
+}
+
+/** Yürüme ızgarasını tabandan yeniden kurar ve dikilenleri engel olarak işler. */
+export function dikilenleriIsle(iz: Izgara, liste: { x: number; z: number; r: number }[]) {
+  iz.blok.set(iz.taban)
+  for (const d of liste) engelEkle(iz, d.x, d.z, d.r)
+}
+
+/** Yeni dikilen/yerleştirilen nesneyi ızgaraya engel olarak işler (yol bulma etrafından dolaşır). */
+export function engelEkle(iz: Izgara, x: number, z: number, r: number) {
+  const m = r + PAY
+  const [ci, cj] = hucre(x, z), k = Math.ceil(m / ADIM) + 1
+  for (let j = Math.max(0, cj - k); j <= Math.min(N - 1, cj + k); j++) for (let i = Math.max(0, ci - k); i <= Math.min(N - 1, ci + k); i++) {
+    const cx = X0 + i * ADIM, cz = X0 + j * ADIM
+    if ((cx - x) ** 2 + (cz - z) ** 2 < m * m) iz.blok[j * N + i] = 1
+  }
+}
+
+const IZGARALAR = new WeakMap<Harita, Izgara>()
+/** Haritanın paylaşılan ızgarası (yürüyüş ve yerleştirme aynı ızgarayı kullanır). */
+export function izgaraAl(har: Harita): Izgara {
+  let iz = IZGARALAR.get(har)
+  if (!iz) { iz = izgaraKur(har); IZGARALAR.set(har, iz) }
+  return iz
 }

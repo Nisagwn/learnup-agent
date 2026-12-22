@@ -32,3 +32,11 @@ export const yuruyus = {
 
 /** Oyuncunun son konumu ve yönü (mini harita için; sahne her karede yazar). */
 export const oyuncuKonum = { x: 0, z: 0, yon: Math.PI }
+
+/** Yerleştirme önizlemesinin konumu ve yönü (sahne yazar, arayüz okur / döndürür). */
+export const onizleme = {
+  x: 0,
+  z: 0,
+  yon: 0,
+  dondur(adim = Math.PI / 4) { this.yon = (this.yon + adim) % (Math.PI * 2) },
+}

@@ -184,3 +184,65 @@ export function urunGorseli(itemId: string): string {
   if (itemId.startsWith('special_ent')) return '🌲'
   return '🪴'
 }
+
+/* ---------------- dikim ve yerleştirme ---------------- */
+
+export interface Dikili {
+  id: string
+  itemId: string
+  tur: 'agac' | 'sus'
+  x: number
+  z: number
+  yon: number
+  /** Ağaçsa bağlı olduğu ünite (künye ve kart için harita.agac'a da eklenir). */
+  agac?: Agac
+}
+
+/**
+ * Tohumu açılmış ama henüz dikilmemiş üniteler — ÖRNEK veri. Gerçek veri bağlanınca
+ * sunucudan gelir (ünitede ilk doğru cevap → tohum hakkı, BAHCE-KURALLARI).
+ */
+export const ACIK_UNITELER: { ders: string; unite: string }[] = [
+  { ders: 'Matematik', unite: 'Fonksiyonlar' },
+  { ders: 'Fizik', unite: 'Enerji' },
+  { ders: 'Biyoloji', unite: 'Kalıtım' },
+  { ders: 'Kimya', unite: 'Kimyasal Tepkimeler' },
+  { ders: 'Türkçe', unite: 'Cümle Bilgisi' },
+  { ders: 'Tarih', unite: 'İlk Türk Devletleri' },
+]
+
+/** Ağaç türü → kit modeli, ulu ağaç boyu (m) ve yaprak tonu. */
+export const TUR_AYAR: Record<string, { model: string; boy: number; ton?: string; parla?: number }> = {
+  sogut: { model: 'A_sogut', boy: 3.4, ton: '#8fc463' },
+  akca_agac: { model: 'A_akca_agac', boy: 3.6, ton: '#ef8a35' },
+  mavi_cam: { model: 'A_mavi_cam', boy: 3.8, ton: '#86b4d6' },
+  egri_agac: { model: 'A_egri_agac', boy: 3.4 },
+  dev_agac: { model: 'A_dev_agac', boy: 4.6 },
+  burgu: { model: 'A_burgu', boy: 3.8, ton: '#6fae4c' },
+  isik_agaci: { model: 'A_isik_agaci', boy: 3.8, ton: '#f3d270', parla: 0.25 },
+  parilti: { model: 'A_parilti', boy: 3.6, ton: '#f0a6d0', parla: 0.2 },
+}
+
+/** Süs → kit modeli, boy (m) ve renk tonu. Modeli olmayan süsler kulübede "yakında" görünür. */
+export const SUS_AYAR: Record<string, { model: string; boy: number; ton?: string }> = {
+  decor_mushroom_red_lg: { model: 'D_mantar', boy: 0.9, ton: '#d64b3c' },
+  decor_mushroom_red_md: { model: 'D_mantar', boy: 0.6, ton: '#d64b3c' },
+  decor_mushroom_red_sm: { model: 'D_mantar', boy: 0.35, ton: '#d64b3c' },
+  decor_mushroom_chanterelle_lg: { model: 'D_mantar_iri', boy: 0.8, ton: '#eaa53a' },
+  decor_mushroom_chanterelle_md: { model: 'D_mantar_iri', boy: 0.55, ton: '#eaa53a' },
+  decor_mushroom_chanterelle_sm: { model: 'D_mantar_iri', boy: 0.35, ton: '#eaa53a' },
+  decor_mushroom_beige: { model: 'D_mantar', boy: 0.5, ton: '#d9c7a5' },
+}
+
+/** Kulübeden alınan ürün bahçeye konabilir mi (modeli var mı)? */
+export function yerlestirilebilir(itemId: string): boolean {
+  if (itemId.endsWith('_seed')) return !!TUR_AYAR[itemId.slice(0, -5)]
+  return !!SUS_AYAR[itemId]
+}
+
+/** Fidan boyu ustalıkla sürekli büyür: tohum → filiz, fidan → ulu boyun %35–80'i, ulu → %100. */
+export function agacOlcegi(evre: Evre, ustalik: number): number {
+  if (evre === 'tohum') return 0
+  if (evre === 'fidan') return 0.35 + Math.max(0, Math.min(1, (ustalik - 0.25) / 0.55)) * 0.45
+  return 1
+}

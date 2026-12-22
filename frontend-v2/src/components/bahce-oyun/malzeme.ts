@@ -88,3 +88,19 @@ export function salla(mat: THREE.Material): THREE.Material {
   SALLANAN.set(mat, k)
   return k
 }
+
+/** Yaprak/mantar dokusunu türün rengine boyar (kulübeden alınan tür farkı). */
+export function yaprakTonla(m: THREE.MeshStandardMaterial, hex: string, parlama: number) {
+  const onceki = m.onBeforeCompile, anahtar = m.customProgramCacheKey
+  tonla(m, hex, parlama)
+  if (m.alphaTest > 0) {
+    const ton = m.onBeforeCompile
+    m.onBeforeCompile = (s, r) => {
+      ton.call(m, s, r)
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*.42;\n#include <opaque_fragment>')
+    }
+    m.customProgramCacheKey = () => 'yaprak' + anahtar.call(m) + hex
+  }
+  void onceki
+  m.needsUpdate = true
+}
