@@ -76,7 +76,7 @@ Coinle ağaç büyütmek yasaktır. Su yalnız susamış ağacı canlandırır; 
 ## Mevcut bahçe
 
 - `garden` tablosundaki coinle alınmış ağaçlar silinmez. Bir üniteye bağlı olmadıkları için büyümezler, **süs ağacı** olarak kalırlar.
-- Mevcut x/y koordinatları korunur. Bir süs ağacı yeni düzende bir adacığın ya da yolun üstüne düşerse nereye taşınacağı açık sorudur.
+- Eski x/y koordinatları taşınmaz (yeni düzende yol ya da adacık üstüne düşebilirler). Bitkiler öğrencinin çantasına geçer, süs ağacını istediği yere kendisi koyar (2026-12-22).
 
 ## Coin kasmaya karşı
 

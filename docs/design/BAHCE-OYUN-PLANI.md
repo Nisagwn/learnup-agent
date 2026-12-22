@@ -61,10 +61,19 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 - Uçtan uca test: `bun run test:oyun` (CI'da `oyun` işi). Üçgen ve çizim bütçesini de denetler
 - KTX2 yapılmadı: 12 küçük doku (512 px webp) için çözücü ~0,5 MB ek indirme getiriyor, kazancı karşılamıyor. Dokular büyürse yeniden bakılır
 
-### Faz 6 — Yayın
-- Arkadaşın bahçesini gezme (salt okunur)
-- `/bahce` → oyun; eski Bahce3D kaldırılır
-- Özellik bayrağı, kullanım ölçümü
+### Faz 6 — Yayın ✅ kod hazır (2026-12-22; yayın anahtarı kapalı)
+- **Anahtar:** brain ortam değişkeni `BAHCE_OYUNU` (varsayılan `off`). `on` olunca `/bahce` oyunu açar. Ayar kapalıysa, migration eksikse ya da cihaz 3B çizemiyorsa eski Bahçem açılır
+- **Eski bitkiler:** yayında ilk girişte çantaya geçer (`bahce_tasin`). Yetişkin ağaçlar istenen yere konan süs ağacı olur; modeli olmayan süsler Çantam'daki sandıkta bekler
+- **Bahçeni göster:** paylaşım kapalı başlar, öğrenci açınca tahmin edilemez link üretilir. Ziyaretçi ilk adı, ağaç türlerini, evreleri ve süsleri görür. Ünite adı, ustalık, susama, coin ve kimlik sunucudan hiç gönderilmez. Kapatınca link ölür
+- **Menü:** Bahçem yanında susayan ağaç sayısı
+- **Ölçüm:** `bahce_gunluk` (öğrenci başına günde bir satır); örnek sorgular 0041'in sonunda
+
+**Yayın sırası**
+1. 0039, 0040, 0041 migration'larını uygula
+2. brain ve frontend-v2'yi dağıt (anahtar kapalı; öğrenciler fark görmez), `/bahce-oyun` ile dene
+3. `BAHCE_OYUNU=on` yapıp brain düğümlerini yeniden başlat
+4. Sorun çıkarsa `off`: eski sayfa anında döner. Çantaya geçmiş bitkiler çantada kalır
+5. Oyun oturunca eski `Bahce.tsx` ve `Bahce3D.tsx` kaldırılır
 
 ## Performans bütçesi (hedef)
 
