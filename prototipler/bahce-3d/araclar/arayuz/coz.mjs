@@ -1,0 +1,4 @@
+import { NodeIO } from '@gltf-transform/core';import { ALL_EXTENSIONS } from '@gltf-transform/extensions';import { MeshoptDecoder } from 'meshoptimizer';import {dequantize} from '@gltf-transform/functions';
+await MeshoptDecoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+const P='../../../../frontend-v2/public/bahce-oyun/';
+for(const f of ['agac-kit','bahce','karakter-ranger','karakter-knight','karakter-mage','karakter-rogue','karakter-barbarian','anim-genel']){const d=await io.read(P+f+'.glb');await d.transform(dequantize());for(const e of d.getRoot().listExtensionsUsed())if(/meshopt|quant/i.test(e.extensionName))e.dispose();await io.write('glb/'+f+'.glb',d);console.log(f,d.getRoot().listAnimations().map(a=>a.getName()).slice(0,8).join(' '))}

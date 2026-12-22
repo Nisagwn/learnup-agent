@@ -1,0 +1,20 @@
+<meta charset=utf-8><style>
+@font-face{font-family:G;src:url(font/node_modules/@fontsource/grandstander/files/grandstander-latin-800-normal.woff2)}
+@font-face{font-family:G;src:url(font/node_modules/@fontsource/grandstander/files/grandstander-latin-ext-800-normal.woff2);unicode-range:U+0100-02FF}
+body{margin:0;width:600px;height:840px;position:relative;overflow:hidden;font-family:G;color:var(--y)}
+svg{position:absolute;inset:0}
+img{position:absolute;left:50%;bottom:96px;width:560px;transform:translateX(-50%)}
+h1{position:absolute;left:0;right:0;top:92px;margin:0;text-align:center;line-height:.86;letter-spacing:-.02em;font-weight:800}
+p{position:absolute;left:0;right:0;bottom:46px;margin:0;text-align:center;font-size:36px;color:var(--a)}
+</style><body><svg viewBox="0 0 600 840" id=s></svg><h1 id=h></h1><img id=i><p id=n></p><script>
+const V={sogut:['Söğüt','Yaygın','#F4B23E','#3f7d3a','#183121','#fff3d6','daire'],akca_agac:['Akça<br>ağaç','Yaygın','#1F5F66','#123c42','#ffd9a0','#ffd9a0','isin'],mavi_cam:['Mavi<br>çam','Az bulunur','#f3e3c8','#c4532f','#7c2f17','#fff0d8','dag'],egri_agac:['Eğri<br>ağaç','Az bulunur','#f6c9a0','#5b2b20','#5b2b20','#ffe2c4','daire'],dev_agac:['Dev<br>ağaç','Nadir','#D65A31','#7a2a12','#ffeccf','#ffeccf','isin'],burgu:['Burgu<br>ağacı','Nadir','#e9b7b0','#8f3b46','#5a1f2a','#ffe6e0','dag'],isik_agaci:['Işık<br>ağacı','Destansı','#2b3f73','#18254a','#f6d77a','#f6d77a','yildiz'],parilti:['Parıltı','Efsanevi','#1d5b4c','#0f3a30','#ffc9e2','#ffc9e2','yildiz']};
+const [ad,nad,z,t,y,a,d]=V[location.hash.slice(1)];document.body.style.cssText=`background:${z};--y:${y};--a:${a}`;
+let k='';
+if(d=='daire')k=`<circle cx=300 cy=470 r=235 fill="#fff" opacity=.38 />`;
+if(d=='isin')for(let i=0;i<24;i++)k+=`<path d="M300 520L${300+900*Math.cos(i*Math.PI/12)} ${520+900*Math.sin(i*Math.PI/12)}L${300+900*Math.cos((i+.5)*Math.PI/12)} ${520+900*Math.sin((i+.5)*Math.PI/12)}Z" fill="#fff" opacity=.13 />`;
+if(d=='dag')k=`<path d="M0 560L130 400 230 500 380 330 600 540V840H0Z" fill="${t}" opacity=.28 />`;
+if(d=='yildiz'){k=`<circle cx=300 cy=440 r=215 fill="${a}" opacity=.16 />`;let r=7;for(let i=0;i<34;i++){r=(r*16807)%2147483647;const x=r%600;r=(r*16807)%2147483647;const Y=60+r%560,q=3+(i%4)*2.4;k+=`<path d="M${x} ${Y-q*2}Q${x} ${Y} ${x+q*2} ${Y}Q${x} ${Y} ${x} ${Y+q*2}Q${x} ${Y} ${x-q*2} ${Y}Q${x} ${Y} ${x} ${Y-q*2}" fill="${a}"/>`}}
+k+=`<path d="M0 742Q150 690 330 716T600 700V840H0Z" fill="${t}"/>`;
+s.innerHTML=k;h.innerHTML=ad;h.style.fontSize=ad.includes('<br>')?'112px':'124px';i.src='out/t_'+location.hash.slice(1)+'.png';n.textContent=nad;
+if(!ad.includes('<br>'))i.style.width='520px';else{i.style.width='465px'}
+</script>

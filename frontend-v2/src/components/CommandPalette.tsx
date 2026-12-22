@@ -20,6 +20,7 @@ const SAYFALAR: Array<{ to: string; ad: string; icon: IconName }> = [
   { to: '/rota', ad: 'Çalışma Planı', icon: 'route' },
   { to: '/kaptan', ad: 'Koç', icon: 'anchor' },
   { to: '/bahce', ad: 'Bahçem', icon: 'sprout' },
+  { to: '/bahce-oyun', ad: 'Bahçe oyunu — bahçende gez', icon: 'sprout' },
   { to: '/ben', ad: 'Profil', icon: 'chart' },
 ]
 

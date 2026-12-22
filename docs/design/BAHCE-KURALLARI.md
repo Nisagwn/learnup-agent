@@ -76,7 +76,7 @@ Coinle ağaç büyütmek yasaktır. Su yalnız susamış ağacı canlandırır; 
 ## Mevcut bahçe
 
 - `garden` tablosundaki coinle alınmış ağaçlar silinmez. Bir üniteye bağlı olmadıkları için büyümezler, **süs ağacı** olarak kalırlar.
-- Mevcut x/y koordinatları korunur. Bir süs ağacı yeni düzende bir adacığın ya da yolun üstüne düşerse nereye taşınacağı açık sorudur.
+- Eski x/y koordinatları taşınmaz (yeni düzende yol ya da adacık üstüne düşebilirler). Bitkiler öğrencinin çantasına geçer, süs ağacını istediği yere kendisi koyar (2026-12-22).
 
 ## Coin kasmaya karşı
 
@@ -84,15 +84,23 @@ Coinle ağaç büyütmek yasaktır. Su yalnız susamış ağacı canlandırır; 
 - Aynı soru tekrar çözüldüğünde ödül azalır.
 - Mevcut coin hesaplama kodu Faz 4'ten önce okunup bu iki kurala göre değerlendirilecek.
 
+## Oyun mekaniği kararları (2026-12-22)
+
+Kullanıcı oyun mekaniği kararlarını Claude'a bıraktı; aşağıdakiler bu yetkiyle verildi ve `learnup-brain/src/lib/bahce-oyunu.ts` ile `migrations/0039_bahce_oyunu.sql` içinde uygulandı.
+
+- **Ünite kimliği:** ders + sınav + ünite (`konular.subject`, `sinav`, `unite`). TYT ve AYT aynı adacığı paylaşır; adacık içinde ayrı bölge yok.
+- **Ustalık:** ünitedeki kazanımların ortalaması; hiç çalışılmamış kazanım **0** sayılır (`user_mastery` varsayılanı 0,25 bir tahmin, bilgi değil).
+- **Evre eşikleri:** ustalık < 0,25 tohum · 0,25–0,80 fidan (boy sürekli büyür) · ≥ 0,80 ulu ağaç.
+- **Susama eşiği:** çalışılan kazanımların en az üçte biri (en az 1) tekrar vaktindeyse ağaç susar. Tohum susamaz.
+- **Su:** bir kova 10 coin, fiyat sunucuda. Elde bir kova varken ikincisi alınmaz.
+- **Tekrarla bağ:** sulanan ağaç **3 gün** canlı kalır; o sürede tekrar yapılmadıysa yeniden susar.
+- **Tohum hakkı:** ünitede en az bir doğru cevap. **Adacık kilidi:** derste ilk doğru cevap.
+- **Ders → adacık:** Türk Dili ve Edebiyatı Türkçe adacığına; Mantık, Psikoloji, Sosyoloji Felsefe adacığına; Din Kültürü ve Ahlak Bilgisi Din Kültürü adacığına düşer.
+
 ## Açık sorular (sonraki adımlar)
 
-- **Susama eşiği:** Ünitede kaç kazanımın tekrar vakti gelince ağaç susar? Tek kazanım yeterli olursa ağaçlar hep susamış görünür.
-- **Su fiyatı:** Prototipte bir kova 10 coin. Gerçek fiyat ve zor soruların coin ödülüyle dengesi belirlenmedi.
-- **Tekrarla bağ:** Su coinle alındığı için susamış ağacı canlandırmak tekrar çözmeyi gerektirmiyor. Tekrar yapılmadıkça ağacın ne kadar sonra yeniden susacağı (`srs_due_at` geçmişte kaldıkça) belirlenmedi.
+- **Su fiyatı dengesi:** 10 coin'in soru ödülleriyle dengesi gerçek kullanımda ölçülecek.
 - **Konuların görünürlüğü:** Ağaçta konu başına çiçek fikri önerildi, karar verilmedi. Künye kartının ünitenin konularını listelemesi öneriliyor.
 - **Toplu sulama:** Su kuyudan alınır (karar 2026-12-22). Bütün susamış ağaçlar için tek seferde su alınıp alınamayacağı belirlenmedi. Kameriye satılık dekor olarak kalır.
 - **Alan değişirse:** Öğrenci alanını (ör. sayısaldan EA'ya) değiştirirse adacıklar yeniden boyutlanır; dikili ağaçların yeni yerlerine nasıl taşınacağı belirlenmedi.
-- **Tek ünitede TYT/AYT:** Aynı dersin TYT ve AYT üniteleri aynı adacığı paylaşır; adacık içinde ayrı bölge olup olmayacağı belirlenmedi.
-- **Kilit açılınca:** Çitin kalkma animasyonu ve bildirim metni belirlenmedi.
-- **Evre eşikleri:** Fidandan ulu ağaca geçiş için öneri ünite ortalaması ≥ 0,80. `user_mastery.mastery` varsayılanı 0,25 olduğu için tohumdan fidana geçiş eşiği bu taban değerin üstünde seçilmeli; hiç çalışılmamış kazanımların ortalamaya 0 mı 0,25 mi gireceği karara bağlanmalı.
 - **Fidanda ara dönüm noktaları:** Model değiştirmeden küçük anlar (ör. bir konu ustalığa ulaşınca fidanda bir çiçek açması) "konuların görünürlüğü" sorusuyla birlikte kararlaştırılacak.

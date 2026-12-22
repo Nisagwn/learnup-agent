@@ -10,6 +10,7 @@ import { NAV_H } from './lib/layout'
 import { cn } from './lib/cn'
 import { useIsDesktop } from './lib/responsive'
 import { rolBul, ROL_ADI, ROL_ANA_YOL } from './lib/rol'
+import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
@@ -40,7 +41,9 @@ const Kaptan = lazy(() => import('./screens/Kaptan').then((mod) => ({ default: m
 const Harita = lazy(() => import('./screens/Harita').then((mod) => ({ default: mod.Harita })))
 const Ben = lazy(() => import('./screens/Ben').then((mod) => ({ default: mod.Ben })))
 const Coz = lazy(() => import('./screens/Coz').then((mod) => ({ default: mod.Coz })))
-const Bahce = lazy(() => import('./screens/Bahce').then((mod) => ({ default: mod.Bahce })))
+const BahceKapisi = lazy(() => import('./screens/BahceKapisi').then((mod) => ({ default: mod.BahceKapisi })))
+const BahceZiyareti = lazy(() => import('./screens/BahceKapisi').then((mod) => ({ default: mod.BahceZiyareti })))
+const BahceOyun = lazy(() => import('./screens/BahceOyun').then((mod) => ({ default: mod.BahceOyun })))
 const Odevler = lazy(() => import('./screens/Odevler').then((mod) => ({ default: mod.Odevler })))
 
 /* ── Öğretmen paneli (yalnız teacher/admin chunk'ına düşer) ── */
@@ -78,7 +81,7 @@ export default function App() {
    */
   const oturumVardi = useRef(false)
   useEffect(() => {
-    if (oturumVardi.current && !session) nav('/giris', { replace: true })
+    if (oturumVardi.current && !session) { bahceOzetiSifirla(); nav('/giris', { replace: true }) }
     oturumVardi.current = !!session
   }, [session, nav])
 
@@ -129,7 +132,9 @@ export default function App() {
               <Route path="rota" element={<Rota />} />
               <Route path="kaptan" element={<Kaptan />} />
               <Route path="harita" element={<Harita />} />
-              <Route path="bahce" element={<Bahce />} />
+              <Route path="bahce" element={<BahceKapisi />} />
+              <Route path="bahce/:kod" element={<BahceZiyareti />} />
+              <Route path="bahce-oyun" element={<BahceOyun />} />
               <Route path="odevler" element={<Odevler />} />
             </Route>
 
@@ -373,6 +378,9 @@ function Brand() {
 }
 
 function NavPill({ item }: { item: NavOgesi }) {
+  // Bahçem: susayan ağaç sayısı. Yalnız öğrenci navında var, istek de yalnız orada atılır.
+  const ozet = useBahceOzeti(item.to === '/bahce')
+  const susuz = ozet?.acik ? ozet.susuz : 0
   return (
     <NavLink
       to={item.to}
@@ -387,6 +395,12 @@ function NavPill({ item }: { item: NavOgesi }) {
         <>
           <Icon name={item.icon} size={16} color="currentColor" strokeWidth={isActive ? 2 : 1.7} />
           {item.label}
+          {susuz > 0 && (
+            <span className="kb-susuz" title={susuz === 1 ? '1 ağacın susadı' : `${susuz} ağacın susadı`}>
+              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden><path d="M12 2.5C8 8 5 11.6 5 15.2a7 7 0 0 0 14 0C19 11.6 16 8 12 2.5Z" fill="currentColor" /></svg>
+              {susuz}<span className="sr-only"> ağacın susadı</span>
+            </span>
+          )}
           {/* Aktif alt filiz çizgisi — pill'in altında ince yaprak vurgusu */}
           {isActive && (
             <m.span
@@ -493,6 +507,8 @@ function KabukStil() {
       .kb-ikonbtn { color: var(--metin3); }
       .kb-ikonbtn:hover { background: var(--ic); color: var(--metin1); }
       .kb-pill { color: var(--metin3); border-color: transparent; }
+      .kb-susuz { display: inline-flex; align-items: center; gap: 2px; margin-left: 1px; color: #23718f; font-weight: 800; font-size: 12.5px; }
+      .dark .kb-susuz { color: #8fd6f2; }
       .kb-pill:hover { background: var(--ic); color: var(--metin1); }
       .kb-pill.kb-aktif { border-color: color-mix(in srgb, var(--vurgu) 28%, transparent); background: color-mix(in srgb, var(--yaprak) 12%, transparent); color: var(--vurgu); }
       .kb-profil:hover { border-color: color-mix(in srgb, var(--yaprak) 35%, transparent); }

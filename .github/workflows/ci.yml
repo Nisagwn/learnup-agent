@@ -1,9 +1,10 @@
 # LearnUp — Sürekli Entegrasyon (CI)
 #
-# NE YAPAR: her push'ta iki işi paralel çalıştırır ve biri bile kırmızıysa commit'i
+# NE YAPAR: her push'ta üç işi paralel çalıştırır ve biri bile kırmızıysa commit'i
 # işaretler — böylece "bende çalışıyordu" ile "ana dalda bozuk" arasındaki mesafe kapanır.
 #   • beyin    → bağımlılık kurulumu, tip denetimi, lint, 152 test
-#   • arayuz   → bağımlılık kurulumu, üretim build'i (vite)
+#   • arayuz   → bağımlılık kurulumu, tip denetimi, birim testler, üretim build'i (vite)
+#   • oyun     → bahçe oyunu gerçek Chrome'da uçtan uca + üçgen bütçesi
 #
 # ⚠️ DEPLOY ADIMI YOK — bilinçli. Ortada henüz bir sunucu yok; deploy'u sunucu
 #    ve domain hazır olduğunda ayrı bir workflow olarak ekleriz. Bu dosyanın tek
@@ -101,6 +102,12 @@ jobs:
       - name: Bağımlılıklar
         run: bun install --frozen-lockfile
 
+      - name: Tip denetimi
+        run: bun run typecheck
+
+      - name: Birim testler
+        run: bun run test
+
       - name: Build
         # Asıl kazanç burada: chunk yapılandırması, import hatası, kırık tip —
         # hepsi tarayıcıda değil burada yakalanır.
@@ -109,3 +116,38 @@ jobs:
       # NOT: `bun run lint` burada YOK — frontend-v2'de eslint kurulu değil
       # (package.json devDependencies'te yok), script çağrılırsa "command not found"
       # ile kırılır. Lint istiyorsan önce eslint'i bağımlılık olarak ekle.
+
+  # ── Bahçe oyunu: gerçek Chrome'da uçtan uca ──────────────────────────
+  oyun:
+    name: Bahçe oyunu (uçtan uca)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend-v2
+
+    steps:
+      - name: Kaynağı çek
+        uses: actions/checkout@v4
+
+      - name: Bun kur
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.14'
+
+      - name: Bağımlılıklar
+        run: bun install --frozen-lockfile
+
+      - name: Oyunu oyna
+        # ubuntu-latest'te Chrome hazır gelir; playwright-core tarayıcı indirmez.
+        # API taklit edilir, ağa ve gerçek veriye dokunulmaz.
+        run: bun run test:oyun
+        env:
+          EKRAN: ${{ runner.temp }}
+
+      - name: Kırıldıysa ekran görüntüleri
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oyun-ekran
+          path: ${{ runner.temp }}/*.png

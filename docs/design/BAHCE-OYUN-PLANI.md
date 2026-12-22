@@ -1,0 +1,85 @@
+# Bahçe oyunu — tamamlama planı
+
+> Durum: 2026-12-22'de kilitlendi. Oyun `frontend-v2` içinde `/bahce-oyun` sayfasıdır
+> (R3F + bvhecctrl). Mekanik kuralları: `BAHCE-KURALLARI.md`. Prototip: `prototipler/bahce-3d`.
+> Oyun mekaniği ve performans kararları Claude'a bırakıldı; aşağıdaki "Kararlar" bölümü
+> kullanıcının verdiği kararlardır.
+
+## Kararlar (kullanıcı, 2026-12-22)
+
+- **Gerçek veri:** Faz 1'den sonra bağlanır. Dikme ve yerleştirme önce örnek veriyle oturur.
+- **Yerleştirme:** Serbest. Ünite tohumu kendi dersinin adacığında, süs yol ve meydanda istenen yere; çakışma ve sınır kontrolü otomatik.
+- **Bahçem sayfası:** Oyun tamamlanınca `/bahce` doğrudan oyunu açar; eski 3D ada kaldırılır.
+- **Tam sürümde:** ses ve müzik, günün saatine göre ışık, fotoğraf modu, arkadaşın bahçesini gezme (salt okunur).
+- **Bahçede soru çözülmez;** su kuyudan coinle alınır (bkz. `BAHCE-KURALLARI.md`).
+
+## Referans
+
+Bravenbloom (R3F + Rapier, tarayıcıda bahçe oyunu). Alınan dersler: dinamik ışık yerine parlayan
+malzeme ve parıltı; bitki, çim ve kumaşı aynı esintiyle sallayan tek rüzgâr fonksiyonu; örnekleme
+(instancing); fotoğraf modu. Geliştiricinin sorunu — oyuncunun ilk hasattan sonra bırakması — bizde
+tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir.
+
+## Fazlar
+
+### Faz 0 — Sağlam temel ✅ (2026-12-22)
+- Kamera çarpışması (yapıların içine girmez)
+- Yüzdeli yükleme ekranı, hata ekranı ve yeniden deneme
+- Geliştirici FPS göstergesi (`?fps`)
+- Erişilebilirlik: klavyeyle tam kullanım, hareket azaltma
+
+### Faz 1 — Dikme ve yerleştirme ✅ (2026-12-22; idol, kameriye ve Ent modelleri bekliyor)
+- Ünite tohumu: kendi adacığında yarı saydam önizleme (uygun yeşil / değil kırmızı), onay
+- Süs: yerleştir, döndür, taşı, kaldır
+- Süs modelleri: elimizdeki CC0 kitten; eksik kalan için hazır paket
+
+### Faz 2 — Ağacın yaşamı ✅ (2026-12-22; bahçe dışı bildirim Faz 6'da menüyle birlikte)
+- Evre geçişi (tohum → fidan → ulu ağaç), fidanda sürekli büyüme
+- Susama görünümü (solma, yaprak dökme), kilit açılma anı (çit kalkar)
+- Bildirim: "Ağacın susadı"
+- "Anlar": öğrenci dönünce son gördüğü halden bu yana açılan kilitler ve evre atlayan ağaçlar kamera eşliğinde oynar (en çok 4, atlanabilir). Son görülen hal tarayıcıda, kullanıcı başına saklanır. Örnek bahçede `?anlar` ile izlenir.
+- Çitler artık veriye göre kurulur: kilitli her adacık çitli ve geçilmez
+
+### Faz 3 — Gerçek veri (learnup-brain) ✅ (2026-12-22; 0039 ve 0040 migration'ları uygulanmalı)
+- Üniteye bağlı ağaçlar, evre, susama (`user_mastery.srs_due_at`), coin
+- Uçlar: su satın al, tohum dik, süs yerleştir / taşı / kaldır
+- İyimser arayüz ve hata geri alma
+
+### Faz 4 — His ve cila ✅ (2026-12-22)
+- Ses efektleri ve ortam sesi (CC0)
+- Günün saatine göre ışık (tanıtımdaki "Bahçe Saatleri"), gece ateşböcekleri
+- Ortak rüzgâr, ilk giriş turu (3 adım), fotoğraf modu
+- Işık: bahçe öğrencinin gerçek saatini izler (beş saat, mevsime göre kayan gün doğumu ve batımı); "Ses ve saat" tabelasından elle seçilebilir
+- Ses: ilk dokunuşta başlar, uygulamanın ses ayarıyla ortaktır, müzik / doğa / efekt ayrı ayarlanır; kulübenin içinde dışarısı boğuklaşır
+- Müzik: sabit parça değil, oyun içinde kurulan seyrek kalimba cümleleri (gündüz majör, gece minör)
+- Fotoğraf: 4:5 kraft kartpostal (tarih, ağaç sayısı, filiz pulu); öğrenci adı yazılmaz
+
+### Faz 5 — Performans ve kalite ✅ (2026-12-22; gerçek telefonda ölçüm bekliyor)
+- Cihaz kademeleri: hafif / dengeli / zengin (`kademe.ts`). Otomatik seçilir, oyun yavaşlarsa sonraki girişte iner, "Bahçe ayarları"ndan elle seçilir
+- Çim üç seviyeli (tam, sade, seyrek ama geniş yapraklı), orman halkalı; ağır parçalar 18 m'lik bölgelere bölünür; çim gölge haritasına çizilmez; gölge iki karede bir yenilenir
+- En ağır karede ölçülen (e2e, 460×500): zengin 8,3 M → 3,2 M üçgen, dengeli 4,2 M → 1,9 M. İndirme 10,8 MB → 5,8 MB (sesler ve arayüz görselleri hariç)
+- Uçtan uca test: `bun run test:oyun` (CI'da `oyun` işi). Üçgen ve çizim bütçesini de denetler
+- KTX2 yapılmadı: 12 küçük doku (512 px webp) için çözücü ~0,5 MB ek indirme getiriyor, kazancı karşılamıyor. Dokular büyürse yeniden bakılır
+
+### Faz 6 — Yayın ✅ kod hazır (2026-12-22; yayın anahtarı kapalı)
+- **Anahtar:** brain ortam değişkeni `BAHCE_OYUNU` (varsayılan `off`). `on` olunca `/bahce` oyunu açar. Ayar kapalıysa, migration eksikse ya da cihaz 3B çizemiyorsa eski Bahçem açılır
+- **Eski bitkiler:** yayında ilk girişte çantaya geçer (`bahce_tasin`). Yetişkin ağaçlar istenen yere konan süs ağacı olur; modeli olmayan süsler Çantam'daki sandıkta bekler
+- **Bahçeni göster:** paylaşım kapalı başlar, öğrenci açınca tahmin edilemez link üretilir. Ziyaretçi ilk adı, ağaç türlerini, evreleri ve süsleri görür. Ünite adı, ustalık, susama, coin ve kimlik sunucudan hiç gönderilmez. Kapatınca link ölür
+- **Menü:** Bahçem yanında susayan ağaç sayısı
+- **Ölçüm:** `bahce_gunluk` (öğrenci başına günde bir satır); örnek sorgular 0041'in sonunda
+
+**Yayın sırası**
+1. 0039, 0040, 0041 migration'larını uygula
+2. brain ve frontend-v2'yi dağıt (anahtar kapalı; öğrenciler fark görmez), `/bahce-oyun` ile dene
+3. `BAHCE_OYUNU=on` yapıp brain düğümlerini yeniden başlat
+4. Sorun çıkarsa `off`: eski sayfa anında döner. Çantaya geçmiş bitkiler çantada kalır
+5. Oyun oturunca eski `Bahce.tsx` ve `Bahce3D.tsx` kaldırılır
+
+## Performans bütçesi (hedef)
+
+| Ölçü | Telefon | Masaüstü |
+| --- | --- | --- |
+| Kare hızı | 50+ | 60 |
+| Çizim çağrısı / kare | ≤ 350 | ≤ 500 |
+| Üçgen / kare | ≤ 2 M | ≤ 5 M |
+| İlk yükleme (sıkıştırılmış) | ≤ 8 MB | ≤ 10 MB |

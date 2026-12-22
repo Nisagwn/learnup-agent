@@ -250,6 +250,16 @@ components:
 - **Hareket azaltılmış:** anında geçiş.
 - **Künye kartı:** ağaçla birlikte açılır.
 
+### Bahçe oyunu arayüzü (2026-12-22)
+- **Kural:** sahnenin üstünde beyaz, cam ya da düz panel yok; emoji ve satır satır ürün listesi yok. Arayüz bahçenin kendi nesnelerinden kurulur.
+- **Üç malzeme:** tahta (tabela, düğme, raf, çerçeve), kraft etiket (bilgi), kütük dilimi (araç düğmeleri). Yazı ya bu nesnelerin üstündedir ya da koyu konturla doğrudan sahnenin üstünde.
+- **Yazı:** başlık, düğme ve sayılar **Grandstander 800** (elle kesilmiş tabela harfi, OFL); açıklamalar Inter. Grandstander yalnız oyunda kullanılır, panel ve tanıtım Outfit'te kalır.
+- **Düğme:** birincil yeşil boyalı tahta, ikincil ham tahta. Ekranda tek yeşil tahta.
+- **Kulübe:** tam ekran raflı dükkân. Her tür kendi baskılı kesesinde; fiyat rafın alnındaki etikette; seçilen ürün tezgâhtaki kraft etikette. Modeli olmayan süsler tek kapalı sandıkta.
+- **Ustalık:** çubuk değil dal; %25 ve %80'de tomurcuk, geçilen yapraklar dolu.
+- **Görseller:** oyunun modellerinden aynı ışıkla render (`prototipler/bahce-3d/araclar/arayuz`). Stok ikon seti yalnız kütük düğmelerdeki yön, göz, kilit ve kapatma işaretlerinde.
+- **Performans:** kulübe açıkken 3B sahne çizilmez.
+
 ### Künye kartı (ikincil; tanıtım ve panel)
 - **Görünüm:** kraft yüzey, Inter. Bir ağaca dokununca ağacın yanında açılır (panelde mevcut seçili bitki panelinin yerine).
 - **Alanlar:** ders çipi · ünite adı ve konuları · aşama · tür · an satırları (ilk soru, aşama atlatan sorular, en zor soru; tarih ve soruya link).
