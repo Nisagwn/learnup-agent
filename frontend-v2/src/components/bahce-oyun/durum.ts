@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import type { Agac, Adacik, Dikili, KarakterId, Yer } from './veri'
-import { KARAKTERLER, SU_FIYAT } from './veri'
+import type { Agac, Adacik, Dikili, Harita, KarakterId, Yer } from './veri'
+import { ACIK_UNITELER, KARAKTERLER, SU_FIYAT } from './veri'
+import type { OyunDurumu } from './sunucu'
 
 /*
  * Oyun durumu (zustand). Sahne (R3F) ile arayüz (DOM) arasındaki tek köprü.
@@ -26,7 +27,18 @@ export interface Yerlestirme {
   tur: 'agac' | 'sus'
   ders?: string
   unite?: string
+  /** Gerçek veride ünitenin kimliği: konular.subject + sınav (ders = adacık adı). */
+  subject?: string
+  sinav?: 'TYT' | 'AYT'
   tasiId?: string
+}
+
+/** Tohumu açık, henüz dikilmemiş ünite. */
+export interface AcikUnite { ders: string; unite: string; subject: string; sinav: 'TYT' | 'AYT' }
+
+/** Ustalığa göre evre — sunucudaki kuralın aynası (learnup-brain/src/lib/bahce-oyunu.ts). */
+export function evreHesapla(ustalik: number): 'tohum' | 'fidan' | 'ulu' {
+  return ustalik >= 0.8 ? 'ulu' : ustalik >= 0.25 ? 'fidan' : 'tohum'
 }
 
 const KAYIT = 'bahcem_karakter'
@@ -47,6 +59,9 @@ interface Durum {
   sahne: Sahne
   /** Kulübeden alınanlar (örnek bakiye ile; dikme ve yerleştirme sonraki adım). */
   envanter: Record<string, number>
+  /** 'gercek': learnup-brain'den yüklendi · 'ornek': sunucu yoksa prototip verisi. */
+  mod: 'ornek' | 'gercek'
+  acikUniteler: AcikUnite[]
   dikili: Dikili[]
   /** Dikilmiş üniteler (açık ünite listesinden düşer). */
   dikilenUniteler: string[]
@@ -67,6 +82,8 @@ interface Durum {
   setUygun: (tamam: boolean, neden: string) => void
   yerlestir: (x: number, z: number, yon: number, agac?: Agac) => Dikili | null
   kaldir: (id: string) => void
+  /** Sunucudan gelen bahçeyi yükler; haritadaki örnek ağaçları ve kilitleri gerçek duruma çevirir. */
+  gercekYukle: (d: OyunDurumu, har: Harita) => void
   sahneIlerle: (dt: number) => void
 }
 
@@ -79,6 +96,8 @@ export const useBahce = create<Durum>((set, get) => ({
   sahne: null,
   surum: 0,
   envanter: {},
+  mod: 'ornek',
+  acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
   dikili: [],
   dikilenUniteler: [],
   yerlestirme: null,
@@ -125,6 +144,7 @@ export const useBahce = create<Durum>((set, get) => ({
       dikili: [...dikili, d],
       envanter: { ...envanter, [y.itemId]: envanter[y.itemId] - 1 },
       dikilenUniteler: y.unite ? [...dikilenUniteler, y.unite] : dikilenUniteler,
+      acikUniteler: get().acikUniteler.filter((u) => !(u.unite === y.unite && u.ders === y.ders)),
       yerlestirme: null,
     })
     return d
@@ -135,6 +155,33 @@ export const useBahce = create<Durum>((set, get) => ({
     if (!d || d.tur !== 'sus') return
     set({ dikili: dikili.filter((x) => x.id !== id), envanter: { ...envanter, [d.itemId]: (envanter[d.itemId] ?? 0) + 1 }, secim: null })
   },
+  gercekYukle: (d, har) => {
+    const uniteBul = (n: OyunDurumu['nesneler'][number]) => d.uniteler.find((u) => u.agacId === n.id)
+    const dikili: Dikili[] = d.nesneler.map((n) => {
+      const u = n.tur === 'agac' ? uniteBul(n) : undefined
+      const agac: Agac | undefined = n.tur === 'agac'
+        ? { obj: 'dikili-' + n.id, ders: n.ders ?? u?.ders ?? '', unite: n.unite ?? '', evre: u?.evre ?? 'tohum', ustalik: u?.ustalik ?? 0, p: [n.x, n.z] }
+        : undefined
+      return { id: n.id, itemId: n.itemId, tur: n.tur, x: n.x, z: n.z, yon: n.yon, agac }
+    })
+    // Harita: Blender sahnesindeki örnek ağaçlar yerine gerçek ağaçlar; kilitler gerçek duruma göre
+    har.agac.length = 0
+    for (const dk of dikili) if (dk.agac) har.agac.push(dk.agac)
+    for (const a of har.adacik) a.kilitli = !d.acikAdaciklar.includes(a.ad)
+    har.engel.cit = har.engel.cit.filter((c) => har.adacik.find((a) => a.id === c.ad)?.kilitli)
+    const envanter: Record<string, number> = {}
+    for (const e of d.envanter) envanter[e.item_id] = e.count
+    set({
+      mod: 'gercek',
+      coin: d.coins,
+      kova: d.kova > 0,
+      envanter,
+      dikili,
+      dikilenUniteler: [],
+      acikUniteler: d.uniteler.filter((u) => u.acik && !u.agacId && d.acikAdaciklar.includes(u.ders))
+        .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav })),
+    })
+  },
   sulamaBasla: (agac) => set({ sahne: { tur: 'sula', t: 0, agac }, secim: null }),
   sahneIlerle: (dt) => {
     const s = get().sahne
@@ -142,7 +189,8 @@ export const useBahce = create<Durum>((set, get) => ({
     const t = s.t + dt
     if (s.tur === 'cek') { set({ sahne: t > 1.2 ? null : { ...s, t } }); return }
     if (t > 4.6) {
-      s.agac.evre = 'ulu'
+      // örnek sahnedeki susamış ağaç zaten ulu; dikili ağacın evresi ustalığından gelir (tohum susamaz)
+      s.agac.evre = s.agac.obj === 'SusamisAgac' ? 'ulu' : evreHesapla(s.agac.ustalik) === 'tohum' ? 'fidan' : evreHesapla(s.agac.ustalik)
       set((d) => ({ sahne: null, kova: false, surum: d.surum + 1 }))
       return
     }

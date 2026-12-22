@@ -1,0 +1,64 @@
+import { apiGet, apiPost } from '../../lib/api.js'
+import type { BahceYaniti } from '../../lib/types'
+import type { Evre } from './veri'
+
+/*
+ * Bahçe oyunu sunucu istemcisi — learnup-brain /api/v1/garden/oyun/* (0039).
+ * Fiyat, ünite hakkı ve kilitler sunucuda doğrulanır; buradaki çağrılar yalnız niyet iletir.
+ */
+
+export interface SunucuNesne {
+  id: string
+  tur: 'agac' | 'sus'
+  itemId: string
+  subject: string | null
+  sinav: 'TYT' | 'AYT' | null
+  unite: string | null
+  ders: string | null
+  x: number
+  z: number
+  yon: number
+  sulandiAt: string | null
+}
+
+export interface SunucuUnite {
+  ders: string
+  subject: string
+  sinav: 'TYT' | 'AYT'
+  unite: string
+  acik: boolean
+  ustalik: number
+  evre: Evre
+  agacId: string | null
+}
+
+export interface OyunDurumu {
+  coins: number
+  kova: number
+  envanter: { item_id: string; kind: string; count: number }[]
+  nesneler: SunucuNesne[]
+  uniteler: SunucuUnite[]
+  acikAdaciklar: string[]
+  suFiyat: number
+  catalog: BahceYaniti['catalog']
+  badges: string[]
+}
+
+export const oyunDurumu = () => apiGet('/garden/oyun') as Promise<OyunDurumu>
+export const suAlIstegi = () => apiPost('/garden/oyun/su-al') as Promise<{ coins: number; kova: number }>
+export const sulaIstegi = (nesneId: string) => apiPost('/garden/oyun/sula', { nesneId }) as Promise<{ sulandiAt: string; kova: number }>
+export const dikIstegi = (b: { itemId: string; subject: string; sinav: string; unite: string; x: number; z: number }) =>
+  apiPost('/garden/oyun/dik', b) as Promise<{ nesneId: string; kalan: number; evre: Evre; ustalik: number }>
+export const yerlestirIstegi = (b: { itemId: string; x: number; z: number; yon: number }) =>
+  apiPost('/garden/oyun/yerlestir', b) as Promise<{ nesneId: string; kalan: number }>
+export const tasiIstegi = (b: { nesneId: string; x: number; z: number; yon: number }) =>
+  apiPost('/garden/oyun/tasi', b) as Promise<{ success: boolean }>
+export const kaldirIstegi = (nesneId: string) => apiPost('/garden/oyun/kaldir', { nesneId }) as Promise<{ itemId: string; yeniSayi: number }>
+/** Kulübe alışverişi mevcut atomik uçtan (satin_al RPC). */
+export const satinAlIstegi = (itemId: string) => apiPost('/garden/purchase', { itemId }) as Promise<{ coins: number; itemId: string; newCount: number }>
+
+/** API hatasından kullanıcıya gösterilecek metin (brain Türkçe `error` döner). */
+export function hataMetni(e: unknown, yedek = 'Bir şeyler ters gitti, tekrar dene.'): string {
+  const m = e instanceof Error ? e.message : ''
+  return m && !/^(HTTP|Failed|NetworkError|TypeError|İstek başarısız)/i.test(m) ? m : yedek
+}
