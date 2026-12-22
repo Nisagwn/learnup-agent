@@ -77,11 +77,60 @@ export function MiniHarita({ har }: { har: Harita }) {
   )
 }
 
+/* ---------------- an yazısı ---------------- */
+export function AnKarti() {
+  const an = useBahce((s) => s.anlar[0])
+  const kalan = useBahce((s) => s.anlar.length)
+  const atla = useBahce((s) => s.anlariAtla)
+  useEffect(() => {
+    if (!an) return
+    const tus = (e: KeyboardEvent) => { if (e.code === 'Escape') { atla(); e.preventDefault() } }
+    window.addEventListener('keydown', tus)
+    return () => window.removeEventListener('keydown', tus)
+  }, [an, atla])
+  if (!an) return null
+  const baslik = an.tur === 'kilit' ? `${an.ad} adacığı açıldı` : `${an.unite} ${an.yeni >= 0.8 ? 'ulu ağaç' : 'fidan'} oldu`
+  const alt = an.tur === 'kilit'
+    ? 'Bu derste ilk doğru cevabını verdin. Tohumu açılan üniteleri artık buraya dikebilirsin.'
+    : `Bu ünitede ustalığın %${Math.round(an.onceki * 100)} idi, şimdi %${Math.round(an.yeni * 100)}.`
+  return (
+    <div className="bo-an bo-cam">
+      <div role="status" aria-live="polite">
+        <h3>{baslik}</h3>
+        <p>{alt}</p>
+      </div>
+      <button type="button" className="bo-ikincil" onClick={atla}>{kalan > 1 ? `Atla (${kalan})` : 'Atla'}</button>
+    </div>
+  )
+}
+
+/* ---------------- susayan ağaç bildirimi ---------------- */
+/** Üst çubukta kaç ağacın susadığı; basınca kova boşsa kuyuya, doluysa en yakın susamış ağaca yürür. */
+export function SusuzBildirimi({ har }: { har: Harita }) {
+  const kova = useBahce((s) => s.kova)
+  useBahce((s) => s.surum) // sulama bitince yeniden say
+  useBahce((s) => s.dikili)
+  const mesgul = useBahce((s) => s.anlar.length > 0 || s.sahne !== null || s.yerlestirme !== null || s.secimAcik)
+  const susuz = har.agac.filter((a) => a.evre === 'susuz')
+  if (!susuz.length) return null
+  const git = () => {
+    const uzak = (p: [number, number]) => Math.hypot(p[0] - oyuncuKonum.x, p[1] - oyuncuKonum.z)
+    const hedef = kova ? [...susuz].sort((a, b) => uzak(a.p) - uzak(b.p))[0].p : har.yer.find((y) => y.id === 'kuyu')?.p
+    if (hedef) yuruyus.git(hedef[0], hedef[1])
+  }
+  return (
+    <button type="button" className="bo-susuz" onClick={git} disabled={mesgul} title={kova ? 'Susamış ağaca git' : 'Su almak için kuyuya git'}>
+      <i aria-hidden />{susuz.length === 1 ? '1 ağaç susadı' : `${susuz.length} ağaç susadı`}
+    </button>
+  )
+}
+
 /* ---------------- künye ---------------- */
 const EVRELER = ['tohum', 'fidan', 'ulu'] as const
 
 export function KunyePenceresi({ agac, onKapat }: { agac: Agac | null; onKapat: () => void }) {
-  const sira = agac ? ({ tohum: 0, fidan: 1, ulu: 2, susuz: 2 } as const)[agac.evre] : 0
+  // susamış ağacın evresi ustalığından okunur (susama evre değildir)
+  const sira = agac ? ({ tohum: 0, fidan: 1, ulu: 2, susuz: agac.ustalik >= 0.8 ? 2 : 1 } as const)[agac.evre] : 0
   const renk = agac ? DERS_RENK[agac.ders] ?? '#2A5A3B' : '#2A5A3B'
   return (
     <Dialog.Root open={!!agac} onOpenChange={(a) => { if (!a) onKapat() }}>

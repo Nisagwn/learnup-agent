@@ -133,3 +133,24 @@
 .bo-kart .sira { display: flex; gap: 8px; }
 .bo-kart .sira .bo-ana { flex: 1; }
 .bo-kart .sira .bo-ikincil { margin-top: 10px; min-height: 46px; }
+
+/* anlar (kilit açıldı, ağaç büyüdü) */
+.bo-an { position: absolute; left: 50%; bottom: 16px; z-index: 7; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+.bo-an > div { flex: 1; min-width: 0; }
+.bo-an h3 { margin: 0; font-size: 17px; font-weight: 800; text-wrap: balance; }
+.bo-an p { margin: 2px 0 0; font-size: 13px; color: #4A5D4E; }
+.bo-an .bo-ikincil { flex: none; min-height: 44px; }
+
+/* susayan ağaç bildirimi */
+.bo-susuz { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 11px; border: 0; border-radius: 99px; background: #2f6f8f; color: #fff; font: 600 13px inherit; cursor: pointer; white-space: nowrap; }
+.bo-susuz i { width: 8px; height: 8px; border-radius: 0 99px 99px 99px; transform: rotate(45deg); background: #bfe3f2; }
+.bo-susuz:disabled { opacity: 0.7; cursor: default; }
+.bo-susuz:focus-visible { outline: 3px solid #D4A373; outline-offset: 2px; }
+
+/* dar ekran: üst çubuk sağdaki düğmelere taşmasın */
+.bo-ust { max-width: calc(100% - 92px); white-space: nowrap; }
+@media (max-width: 560px) {
+  .bo-ust { gap: 6px; padding: 6px 10px; }
+  .bo-ust > .bo-ornek { display: none; }
+}
+@media (max-width: 380px) { .bo-ust b { display: none; } }
