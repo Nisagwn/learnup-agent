@@ -279,6 +279,12 @@ export function BahceOyun() {
     const eskiP = eskiKonum ? { x: eskiKonum.x, z: eskiKonum.z, yon: eskiKonum.yon } : null
     const sonuc = d.yerlestir(onizleme.x, onizleme.z, onizleme.yon, agac)
     if (!sonuc) return
+    const basari = () => {
+      if (y.tasiId) toast('Taşındı.')
+      else if (agac) toast(`${agac.unite} tohumu ${agac.ders} adacığına dikildi. Bu ünitede öğrendikçe büyüyecek.`)
+      else toast(`${itemAdi(y.itemId)} bahçene yerleşti.`)
+    }
+    // örnek modda hemen; gerçek modda sunucu onaylayınca (aşağıda)
     if (d.mod === 'gercek') {
       // iyimser: sahnede hemen görünür; sunucu reddederse geri alınır
       const geriAl = (e: unknown) => {
@@ -290,7 +296,7 @@ export function BahceOyun() {
       const kimlikAta = (id: string) => useBahce.setState((st) => ({
         dikili: st.dikili.map((x) => (x.id === sonuc.id ? { ...x, id } : x)),
       }))
-      if (y.tasiId) tasiIstegi({ nesneId: y.tasiId, x: sonuc.x, z: sonuc.z, yon: sonuc.yon }).catch(geriAl)
+      if (y.tasiId) tasiIstegi({ nesneId: y.tasiId, x: sonuc.x, z: sonuc.z, yon: sonuc.yon }).then(basari).catch(geriAl)
       else if (agac && y.subject && y.sinav && y.unite) {
         dikIstegi({ itemId: y.itemId, subject: y.subject, sinav: y.sinav, unite: y.unite, x: sonuc.x, z: sonuc.z })
           .then((r) => {
@@ -299,13 +305,12 @@ export function BahceOyun() {
             agac.evre = r.evre
             kimlikAta(r.nesneId)
             useBahce.setState((st) => ({ surum: st.surum + 1 }))
+            basari()
           })
           .catch(geriAl)
-      } else if (y.tur === 'sus') yerlestirIstegi({ itemId: y.itemId, x: sonuc.x, z: sonuc.z, yon: sonuc.yon }).then((r) => kimlikAta(r.nesneId)).catch(geriAl)
+      } else if (y.tur === 'sus') yerlestirIstegi({ itemId: y.itemId, x: sonuc.x, z: sonuc.z, yon: sonuc.yon }).then((r) => { kimlikAta(r.nesneId); basari() }).catch(geriAl)
     }
-    if (y.tasiId) toast('Taşındı.')
-    else if (agac) toast(`${agac.unite} tohumu ${agac.ders} adacığına dikildi. Bu ünitede öğrendikçe büyüyecek.`)
-    else toast(`${itemAdi(y.itemId)} bahçene yerleşti.`)
+    if (d.mod !== 'gercek') basari()
   }, [])
 
   // yerleştirme tuşları: R döndür, Enter onayla, Esc vazgeç

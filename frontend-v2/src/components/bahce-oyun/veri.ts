@@ -60,7 +60,7 @@ export const DERS_RENK: Record<string, string> = {
 }
 
 export const EVRE_AD: Record<Evre, string> = {
-  tohum: 'Tohum', fidan: 'Fidan', ulu: 'Ulu ağaç', susuz: 'Susamış ulu ağaç',
+  tohum: 'Tohum', fidan: 'Fidan', ulu: 'Ulu ağaç', susuz: 'Susamış ağaç',
 }
 
 export const KARAKTERLER = [
