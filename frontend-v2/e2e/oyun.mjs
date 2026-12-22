@@ -30,12 +30,23 @@ const bahce = {
   uniteler: [{ ...unite('Matematik', 'Sayılar', 0.62, true, 'agac-1'), evre: 'susuz' }, unite('Türkçe', 'Paragraf', 0.3), unite('Fizik', 'Enerji', 0, false)],
 }
 let dikimReddet = true
+const KOD = 'abcdefghjk'
+let kod = null, ozet = { acik: true, susuz: 1 }
 const istekler = []
 async function api(yol) {
   const u = yol.request().url().replace(/.*\/api\/v1/, ''), g = yol.request().postDataJSON() ?? {}
   if (yol.request().method() === 'POST') istekler.push([u, g])
   const ver = (json, status = 200) => yol.fulfill({ status, json })
-  if (u === '/garden/oyun' || u === '/garden') return ver(bahce)
+  if (u === '/garden/oyun/ozet') return ozet ? ver(ozet) : ver({ error: 'function does not exist' }, 500)
+  if (u === '/garden/oyun/tasin') { bahce.eskiBitki = 0; bahce.envanter = [{ item_id: 'sogut_mature', kind: 'tree', count: 2 }, { item_id: 'decor_idol_deer', kind: 'decor', count: 1 }]; return ver({ tasinan: 3 }) }
+  if (u === '/garden/oyun/paylasim') return ver({ kod: yol.request().method() === 'POST' ? (kod = KOD) : kod })
+  if (u === '/garden/oyun/paylasim/kapat') return ver({ kod: (kod = null) })
+  if (u === '/garden/oyun/ziyaret/' + KOD) return ver({ ad: 'Ayşe', benim: false, acikAdaciklar: ['Matematik', 'Fizik'], nesneler: [
+    { tur: 'agac', itemId: 'parilti_seed', ders: 'Matematik', evre: 'ulu', x: 9.6, z: 2.6, yon: 0 },
+    { tur: 'agac', itemId: 'dev_agac_seed', ders: 'Fizik', evre: 'fidan', x: 7.4, z: -7.6, yon: 0 },
+    { tur: 'sus', itemId: 'decor_mushroom_red_lg', ders: null, evre: null, x: 1.6, z: 17.2, yon: 0 }] })
+  if (u.startsWith('/garden/oyun/ziyaret/')) return ver({ error: 'Bu bahçe paylaşımda değil.' }, 404)
+  if (u === '/garden/oyun' || u === '/garden') return ver({ ...bahce, inventory: bahce.envanter, plants: [] })
   if (u === '/garden/oyun/su-al') return ver({ coins: 110, kova: 1 })
   if (u === '/garden/oyun/sula') return ver({ sulandiAt: new Date().toISOString(), kova: 0 })
   if (u === '/garden/purchase') return ver({ coins: 90, itemId: g.itemId, newCount: 1 })
@@ -54,7 +65,7 @@ try {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
   })
   const hatalar = []
-  const ac = async (kademe) => {
+  const ac = async (kademe, yol = '/bahce-oyun') => {
     const c = await tarayici.newContext({ viewport: { width: 460, height: 500 } })
     await c.addInitScript((k) => {
       if (localStorage.getItem('kuruldu')) return
@@ -66,7 +77,8 @@ try {
     s.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) hatalar.push(m.text()) })
     await s.route('**/api/v1/**', api)
     await s.route(/accounts\.google|fonts\.g|ornek\.supabase/, (r) => r.abort())
-    await s.goto(ADRES + '/e2e/oyun.html')
+    await s.goto(ADRES + '/e2e/oyun.html?yol=' + yol)
+    if (yol !== '/bahce-oyun') return s
     await hazir(s)
     return s
   }
@@ -159,6 +171,58 @@ try {
   await s.waitForTimeout(1500)
   await goruntu(s, 'kademe')
   adim('görüntü kademesi oyun içinde değişti, bahçe korundu')
+
+  await s.context().close()
+
+  // ── yayın: Bahçem'in yerine oyun, taşınma, paylaşım, ziyaret ──
+  bahce.eskiBitki = 3
+  const y = await ac('hafif', '/bahce')
+  await hazir(y)
+  await bekle(y, () => durum.getState().mod === 'gercek' && durum.getState().envanter.sogut_mature === 2)
+  await y.evaluate(() => durum.getState().yerlestirmeBaslat({ itemId: 'sogut_mature', tur: 'sus' }))
+  await y.evaluate(() => { kamera.onizleme.x = -0.6; kamera.onizleme.z = 12.5 })
+  await y.waitForTimeout(2500)
+  await goruntu(y, 'sus-agaci')
+  await y.evaluate(() => durum.getState().yerlestirmeIptal())
+  adim('Bahçem oyunu açtı, eski bitkiler çantaya geçti')
+
+  await bas(y, '[title="Bahçeni göster"]')
+  await bas(y, '.bo-paylas button', 'Paylaşımı aç')
+  await bekle(y, () => document.querySelector('.bo-paylas .link')?.textContent.endsWith('/bahce/abcdefghjk'))
+  await goruntu(y, 'paylas')
+  await y.fill('#bahce-kodu', 'merhaba')
+  await bas(y, '.bo-paylas form button', 'Git')
+  await bekle(y, () => !!document.querySelector('.bo-paylas .hata'))
+  await y.fill('#bahce-kodu', 'https://learnup.app/bahce/abcdefghjk')
+  await bas(y, '.bo-paylas form button', 'Git')
+  await bekle(y, () => durum.getState().mod === 'ziyaret')
+  await hazir(y)
+  assert.match(await y.textContent('.bo-ziyaret'), /Ayşe’nin bahçesi/)
+  assert.equal(await y.locator('.bo-bakiye, .bo-susuz, [title="Bahçeni göster"]').count(), 0)
+  await git(y, 9.4, 4.4)
+  await bekle(y, () => /Parıltı/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
+  assert.equal(await y.locator('.bo-kart button').count(), 0)
+  const once = istekler.length
+  await y.keyboard.press('Space')
+  await y.waitForTimeout(1500)
+  assert.equal(istekler.length, once)
+  await goruntu(y, 'ziyaret')
+  adim('link paylaşıldı, arkadaşın bahçesi gezildi, hiçbir şey değiştirilemedi')
+  await bas(y, '.bo-ziyaret button', 'Kendi bahçene dön')
+  await bekle(y, () => durum.getState().mod === 'gercek' && durum.getState().sahip === null)
+  await y.context().close()
+
+  const k = await ac('hafif', '/bahce/zzzzzzzzzz')
+  await bekle(k, () => /paylaşımda değil/.test(document.querySelector('.bo-yukle')?.textContent ?? ''))
+  await k.context().close()
+  for (const [ad, o] of [['ayar kapalı', { acik: false, susuz: 0 }], ['migration eksik', null]]) {
+    ozet = o
+    const e = await ac('hafif', '/bahce')
+    await bekle(e, () => [...document.querySelectorAll('h2')].some((h) => h.textContent === 'Market'))
+    assert.equal(await e.locator('.bo-kap').count(), 0)
+    await e.context().close()
+    adim(`${ad}: eski Bahçem açılıyor`)
+  }
 
   assert.deepEqual(hatalar, [])
   adim('tarayıcıda hata yok')
