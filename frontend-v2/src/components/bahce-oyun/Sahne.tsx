@@ -152,7 +152,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
     bahce.scene.userData.hazir = true
     }
     // kilitleri Citler.tsx veriye göre çizer; sahnedeki üç örnek kilit yalnız kalıp olarak kalır
-    const gercek = useBahce.getState().mod === 'gercek'
+    const gercek = useBahce.getState().mod !== 'ornek'
     bahce.scene.traverse((o) => { if (/^KL_/.test(o.name) || (gercek && ORNEK_AGAC.test(o.name))) o.visible = false })
     // susamış ağacın yaprakları: kendi kopyası, sulanınca rengi değişir
     kuruAgac.obj = bahce.scene.getObjectByName('SusamisAgac') ?? null

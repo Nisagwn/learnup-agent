@@ -232,6 +232,9 @@ export const SUS_AYAR: Record<string, { model: string; boy: number; ton?: string
   decor_mushroom_beige: { model: 'D_mantar', boy: 0.5, ton: '#d9c7a5' },
 }
 
+// Süs ağacı: eski Bahçem'de coinle alınmış yetişkin ağaçlar. Üniteye bağlı değil, büyümez; fidan boyunda durur.
+for (const [tur, a] of Object.entries(TUR_AYAR)) SUS_AYAR[tur + '_mature'] = { model: a.model, ton: a.ton, boy: a.boy * 0.55 }
+
 /** Kulübeden alınan ürün bahçeye konabilir mi (modeli var mı)? */
 export function yerlestirilebilir(itemId: string): boolean {
   if (itemId.endsWith('_seed')) return !!TUR_AYAR[itemId.slice(0, -5)]

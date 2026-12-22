@@ -43,7 +43,22 @@ export interface OyunDurumu {
   suFiyat: number
   catalog: BahceYaniti['catalog']
   badges: string[]
+  /** Eski Bahçem tablosunda kalan bitki sayısı (yayında ilk girişte çantaya geçer). */
+  eskiBitki?: number
 }
+
+/** Arkadaşın bahçesi: ünite adı, ustalık ve susama bilgisi sunucudan hiç gelmez. */
+export interface ZiyaretDurumu {
+  ad: string
+  benim: boolean
+  nesneler: { tur: 'agac' | 'sus'; itemId: string; ders: string | null; evre: 'tohum' | 'fidan' | 'ulu' | null; x: number; z: number; yon: number }[]
+  acikAdaciklar: string[]
+}
+export const ziyaretDurumu = (kod: string) => apiGet('/garden/oyun/ziyaret/' + encodeURIComponent(kod)) as Promise<ZiyaretDurumu>
+export const eskiBahceyiTasi = () => apiPost('/garden/oyun/tasin') as Promise<{ tasinan: number }>
+export const paylasimDurumu = () => apiGet('/garden/oyun/paylasim') as Promise<{ kod: string | null }>
+export const paylasimAc = () => apiPost('/garden/oyun/paylasim') as Promise<{ kod: string | null }>
+export const paylasimKapat = () => apiPost('/garden/oyun/paylasim/kapat') as Promise<{ kod: string | null }>
 
 export const oyunDurumu = () => apiGet('/garden/oyun') as Promise<OyunDurumu>
 export const suAlIstegi = () => apiPost('/garden/oyun/su-al') as Promise<{ coins: number; kova: number }>

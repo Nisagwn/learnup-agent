@@ -3,11 +3,11 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Lock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiGet } from '../../lib/api.js'
-import { itemAdi, NADIRLIK } from '../../lib/katalog'
+import { NADIRLIK } from '../../lib/katalog'
 import type { BahceYaniti } from '../../lib/types'
 import { useBahce, type AcikUnite } from './durum'
 import { hataMetni, satinAlIstegi } from './sunucu'
-import { DOKU, gorsel, turGorseli, urunGorsel } from './gorsel'
+import { DOKU, gorsel, turGorseli, urunAdi, urunGorsel } from './gorsel'
 import { coinSesi, efekt, sesIcerde } from './sesler'
 import { DERS_RENK, yerlestirilebilir, type Harita } from './veri'
 
@@ -33,6 +33,7 @@ const ANLATIM: Record<string, string> = {
 
 function anlat(id: string): string {
   if (id === SANDIK) return 'Totemler, kameriyeler ve Entler hazırlanıyor. Bitince bu sandıktan çıkacaklar.'
+  if (id.endsWith('_mature')) return 'Eski bahçenden gelen süs ağacı. Bir üniteye bağlı değil, büyümez; bahçende istediğin yere koyabilirsin.'
   if (id.endsWith('_seed')) return ANLATIM[id.slice(0, -5)] ?? ''
   return 'Yollara ve meydana konur. İstediğin zaman yerini değiştirebilirsin.'
 }
@@ -67,7 +68,7 @@ function Raflar({ urunler, secili, sec, acik }: { urunler: Raftaki[]; secili: st
         <div key={i} className="ku-raf" style={{ '--n': n } as CSSProperties}>
           {sira.map((u) => {
             const g = u.id === SANDIK ? { src: gorsel('sandik'), boy: 0.74 } : urunGorsel(u.id)
-            const ad = u.id === SANDIK ? 'Yeni süsler' : itemAdi(u.id)
+            const ad = u.id === SANDIK ? 'Yeni süsler' : urunAdi(u.id)
             return (
               <button
                 key={u.id} type="button" aria-pressed={secili === u.id}
@@ -125,7 +126,13 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
   const tur = useBahce((s) => s.tur)
 
   const urunler = useMemo((): Raftaki[] => {
-    if (bolum === 'canta') return Object.entries(envanter).filter(([id, n]) => n > 0 && urunGorsel(id)).map(([id, adet]) => ({ id, adet }))
+    if (bolum === 'canta') {
+      const dolu = Object.entries(envanter).filter(([, n]) => n > 0)
+      const l: Raftaki[] = dolu.filter(([id]) => urunGorsel(id)).map(([id, adet]) => ({ id, adet }))
+      // modeli henüz olmayan süsler (totem, kameriye, Ent) kaybolmuş sanılmasın
+      const bekleyen = dolu.filter(([id]) => !urunGorsel(id)).reduce((t, [, n]) => t + n, 0)
+      return bekleyen ? [...l, { id: SANDIK, adet: bekleyen }] : l
+    }
     if (!veri) return []
     // Kural: coin büyüme satın almaz → yetişkin ağaçlar (_mature) kulübede satılmaz.
     const l = veri.catalog.filter((u) => (bolum === 'tohum' ? u.kind === 'seed' : u.kind === 'decor' || u.kind === 'special'))
@@ -144,7 +151,7 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
 
   const al = (id: string, fiyat: number) => {
     if (useBahce.getState().mod !== 'gercek') {
-      if (satinAl(id, fiyat) === 'tamam') { coinSesi(); toast(`${itemAdi(id)} çantana eklendi.`) }
+      if (satinAl(id, fiyat) === 'tamam') { coinSesi(); toast(`${urunAdi(id)} çantana eklendi.`) }
       return
     }
     // gerçek: fiyat ve kilit sunucuda doğrulanır (satin_al RPC), bakiye cevaptan güncellenir
@@ -153,7 +160,7 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
       .then((r) => {
         coinSesi()
         useBahce.setState((st) => ({ coin: r.coins, envanter: { ...st.envanter, [r.itemId]: r.newCount } }))
-        toast(`${itemAdi(id)} çantana eklendi.`)
+        toast(`${urunAdi(id)} çantana eklendi.`)
       })
       .catch((e) => { efekt('olmaz'); toast(hataMetni(e)) })
       .finally(() => setAliniyor(false))
@@ -213,10 +220,10 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
               <>
                 <img key={secili.id} className={'buyuk' + (tohum ? ' agac' : '')} src={secili.id === SANDIK ? gorsel('sandik') : tohum ? turGorseli(secili.id) : urunGorsel(secili.id)?.src} alt="" />
                 <div className="metin">
-                  <h3>{secili.id === SANDIK ? 'Yeni süsler yolda' : tohum ? itemAdi(secili.id).replace(/ Tohumu$/, '') : itemAdi(secili.id)}</h3>
+                  <h3>{secili.id === SANDIK ? 'Yeni süsler yolda' : tohum ? urunAdi(secili.id).replace(/ Tohumu$/, '') : urunAdi(secili.id)}</h3>
                   {tohum && katalog?.rarity && <p className="nadir">{NADIRLIK[katalog.rarity]?.ad} tür{cantada > 0 ? `, çantanda ${cantada} tane` : ''}</p>}
                   {!tohum && cantada > 0 && <p className="nadir">Çantanda {cantada} tane</p>}
-                  <p>{anlat(secili.id)}</p>
+                  <p>{secili.id === SANDIK && bolum === 'canta' ? `${secili.adet} süsün bu sandıkta duruyor: totem, kameriye ve Ent modelleri hazırlanıyor. Bitince bahçene koyabileceksin.` : anlat(secili.id)}</p>
                 </div>
                 <div className="islem">
                   {bolum !== 'canta' && katalog && secili.fiyat !== undefined && (

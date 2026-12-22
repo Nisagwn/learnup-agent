@@ -6,6 +6,7 @@ import { sesAcikMi } from '../../lib/ses'
 import { useBahce } from './durum'
 import { DOKU, gorsel } from './gorsel'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
+import { iyelik } from './iyelik'
 import { KADEME_AD, KADEMELER, kademeSec } from './kademe'
 import { SAAT_AD, SAATLER } from './saat'
 import { efekt, sesAcKapa, sesAyari, sesAyarla, type SesAyari } from './sesler'
@@ -78,7 +79,7 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
 const yukle = (src: string) => new Promise<HTMLImageElement>((tamam, hata) => { const r = new Image(); r.onload = () => tamam(r); r.onerror = hata; r.src = src })
 
 /** Sahne görüntüsünden 4:5 bahçe kartpostalı: kraft kenar, altta tarih ve ağaç sayısı. */
-async function kartpostal(sahne: HTMLCanvasElement, agacSayisi: number): Promise<Blob> {
+async function kartpostal(sahne: HTMLCanvasElement, agacSayisi: number, baslik: string): Promise<Blob> {
   await document.fonts.load("800 40px 'Grandstander'", 'Bahçem ğışö').catch(() => {})
   const W = 1200, H = 1500, K = 56, FH = 1180
   const c = document.createElement('canvas')
@@ -98,7 +99,9 @@ async function kartpostal(sahne: HTMLCanvasElement, agacSayisi: number): Promise
   x.drawImage(sahne, (sahne.width - sw) / 2, (sahne.height - sh) / 2, sw, sh, K, K, fw, FH)
   x.strokeStyle = 'rgba(60,34,14,.55)'; x.lineWidth = 3; x.strokeRect(K + 1.5, K + 1.5, fw - 3, FH - 3)
   x.fillStyle = '#2b1a0e'; x.textBaseline = 'alphabetic'
-  x.font = "800 92px 'Grandstander', sans-serif"; x.fillText('Bahçem', K, H - 142)
+  let punto = 92
+  do x.font = `800 ${punto}px 'Grandstander', sans-serif`; while (x.measureText(baslik).width > W - K * 2 - 220 && (punto -= 4) > 40)
+  x.fillText(baslik, K, H - 142)
   x.font = "800 38px 'Grandstander', sans-serif"; x.fillStyle = '#5a351d'
   const tarih = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
   x.fillText(agacSayisi ? `${tarih}, ${agacSayisi} ağaç` : tarih, K, H - 78)
@@ -141,7 +144,7 @@ export function FotoModu() {
     setCekiyor(true)
     try {
       const st = useBahce.getState()
-      const b = await kartpostal(c, st.mod === 'gercek' ? st.dikili.filter((d) => d.tur === 'agac').length : 0)
+      const b = await kartpostal(c, st.mod === 'ornek' ? 0 : st.dikili.filter((d) => d.tur === 'agac').length, st.sahip ? `${iyelik(st.sahip)} bahçesi` : 'Bahçem')
       setKart({ url: URL.createObjectURL(b), dosya: new File([b], 'bahcem.jpg', { type: 'image/jpeg' }) })
     } catch { toast('Fotoğraf çekilemedi. Yeniden dene.') } finally { setCekiyor(false) }
   }

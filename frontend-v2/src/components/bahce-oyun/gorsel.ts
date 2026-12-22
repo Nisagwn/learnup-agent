@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { itemAdi } from '../../lib/katalog'
 import { KARAKTERLER, TUR_AYAR, VARLIK, type Agac, type Dikili, type KarakterId } from './veri'
 
 /*
@@ -7,10 +8,14 @@ import { KARAKTERLER, TUR_AYAR, VARLIK, type Agac, type Dikili, type KarakterId 
  */
 export const gorsel = (ad: string) => `${VARLIK}arayuz/${ad}.webp`
 
+/** Katalog adı; eski bahçeden gelen yetişkin ağaç oyunda süs ağacıdır. */
+export const urunAdi = (id: string) => itemAdi(id).replace('(yetişkin)', '(süs ağacı)')
+
 export const ISIM_AGAC = /_seed$|_mature$/
 
 /** Raftaki ürün: tohumsa kesesi, süsse kendisi; boy raftaki göreli yüksekliktir (0–1). */
 export function urunGorsel(itemId: string): { src: string; boy: number } | null {
+  if (itemId.endsWith('_mature')) return { src: turGorseli(itemId), boy: 0.95 } // süs ağacı
   if (ISIM_AGAC.test(itemId)) return { src: gorsel('kese_' + itemId.replace(ISIM_AGAC, '')), boy: 1 }
   const m = /^decor_mushroom_(red|chanterelle|beige)(?:_(sm|md|lg))?$/.exec(itemId)
   if (!m) return null

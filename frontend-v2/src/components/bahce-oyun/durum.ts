@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Agac, Adacik, Dikili, Harita, KarakterId, Yer } from './veri'
 import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
-import type { OyunDurumu } from './sunucu'
+import type { OyunDurumu, ZiyaretDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
 import { seciliKademe, type Kademe } from './kademe'
 import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
@@ -64,8 +64,10 @@ interface Durum {
   sahne: Sahne
   /** Kulübeden alınanlar (örnek bakiye ile; dikme ve yerleştirme sonraki adım). */
   envanter: Record<string, number>
-  /** 'gercek': learnup-brain'den yüklendi · 'ornek': sunucu yoksa prototip verisi. */
-  mod: 'ornek' | 'gercek'
+  /** 'gercek': learnup-brain'den yüklendi · 'ornek': sunucu yoksa prototip verisi · 'ziyaret': arkadaşın bahçesi, salt okunur. */
+  mod: 'ornek' | 'gercek' | 'ziyaret'
+  /** Gezilen bahçenin sahibi (yalnız ziyaret). */
+  sahip: string | null
   acikUniteler: AcikUnite[]
   dikili: Dikili[]
   /** Dikilmiş üniteler (açık ünite listesinden düşer). */
@@ -103,6 +105,9 @@ interface Durum {
   kaldir: (id: string) => void
   /** Sunucudan gelen bahçeyi yükler; haritadaki örnek ağaçları ve kilitleri gerçek duruma çevirir. */
   gercekYukle: (d: OyunDurumu, har: Harita) => void
+  ziyaretYukle: (d: ZiyaretDurumu, har: Harita) => void
+  /** Sayfaya girerken: önceki bahçeden (örnek, kendi, arkadaş) hiçbir şey kalmasın. */
+  bosalt: () => void
   sahneIlerle: (dt: number) => void
   saatSec: (s: Saat | null) => void
   turGec: (t: 1 | 2 | 3 | null) => void
@@ -130,6 +135,7 @@ export const useBahce = create<Durum>((set, get) => ({
   eskiUstalik: {},
   envanter: {},
   mod: 'ornek',
+  sahip: null,
   acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
   dikili: [],
   dikilenUniteler: [],
@@ -217,6 +223,21 @@ export const useBahce = create<Durum>((set, get) => ({
       acikUniteler: d.uniteler.filter((u) => u.acik && !u.agacId && d.acikAdaciklar.includes(u.ders))
         .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav })),
     })
+  },
+  bosalt: () => set({
+    mod: 'ornek', sahip: null, coin: 340, kova: false, secim: null, sahne: null, envanter: {}, dikili: [], dikilenUniteler: [],
+    yerlestirme: null, anlar: [], eskiUstalik: {}, fotoAcik: false,
+    acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
+  }),
+  ziyaretYukle: (d, har) => {
+    // evreye karşılık gelen temsili boy: gerçek ustalık bilinmez, bilinmemeli
+    const BOY = { tohum: 0, fidan: 0.5, ulu: 0.9 } as const
+    const nesneler = d.nesneler.map((n, i) => ({ ...n, id: 'z' + i, subject: n.ders, sinav: null, unite: null, sulandiAt: null }))
+    get().gercekYukle({
+      coins: 0, kova: 0, envanter: [], suFiyat: SU_FIYAT, catalog: [], badges: [], acikAdaciklar: d.acikAdaciklar, nesneler,
+      uniteler: nesneler.flatMap((n) => (n.tur === 'agac' ? [{ ders: n.ders ?? '', subject: n.ders ?? '', sinav: 'TYT' as const, unite: '', acik: true, evre: n.evre ?? 'tohum', ustalik: BOY[n.evre ?? 'tohum'], agacId: n.id }] : [])),
+    }, har)
+    set({ mod: 'ziyaret', sahip: d.ad, acikUniteler: [] })
   },
   saatSec: (saat) => { saatKaydet(saat); set({ saat }) },
   turGec: (tur) => {
