@@ -23,3 +23,12 @@ export function dondur(yon: 1 | -1) {
 export function gozDegis() {
   kamera.zoomH = kamera.zoomH < -0.6 ? -0.3 : -1
 }
+
+/** Sahne dışından (mini harita, kart düğmesi) yürüyüş başlatmak için; Yuruyus bileşeni okur. */
+export const yuruyus = {
+  istek: null as { x: number; z: number; hamHedef?: boolean } | null,
+  git(x: number, z: number, hamHedef = false) { this.istek = { x, z, hamHedef } },
+}
+
+/** Oyuncunun son konumu ve yönü (mini harita için; sahne her karede yazar). */
+export const oyuncuKonum = { x: 0, z: 0, yon: Math.PI }
