@@ -256,3 +256,78 @@
   .bo-etiket-susuz, .bo-bakiye .azal .sayi, .ku, .ku-tezgah .buyuk { animation: none; }
   .bo-kart, .bo-tahta, .ku-urun > img, .bo-kisiler button, .bo-dugmeler button, .bo-buyuyen img { transition: none; }
 }
+
+/* ---------- ses ve saat tabelası ---------- */
+.bo-ayar { width: min(400px, calc(100vw - 24px)); }
+.bo-ayar > .bo-tahta { width: 100%; margin-top: 18px; }
+.bo-ayar h3 { margin: 22px 0 8px; font: 800 20px/1.1 var(--tabela); }
+.bo-ayar .suruler { display: grid; gap: 2px; margin-top: 14px; transition: opacity 0.2s; }
+.bo-ayar .suruler[data-kapali] { opacity: 0.45; }
+.bo-ayar label { display: grid; grid-template-columns: 108px 1fr; align-items: center; min-height: 46px; font-size: 15px; font-weight: 600; }
+/* sürgü: ip üstünde kayan kütük */
+.bo-ayar input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(90deg, #2f6b38 calc(var(--d) * 100%), rgba(75, 45, 20, 0.34) 0) center / 100% 7px no-repeat; cursor: pointer; }
+.bo-ayar input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--g-kutuk) center / 100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(43, 26, 14, 0.5)); }
+.bo-ayar input[type='range']::-moz-range-thumb { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--g-kutuk) center / 100% 100% no-repeat; }
+.bo-ayar input:focus-visible { outline: 3px solid #7a4f2b; outline-offset: 2px; border-radius: 8px; }
+
+/* saat seçici: her saat kendi göğünün penceresi */
+.bo-saatler { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bo-saatler button { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 800 13px/1 var(--tabela); cursor: pointer; }
+.bo-saatler i { position: relative; width: 100%; max-width: 62px; aspect-ratio: 1; box-sizing: border-box; border: 4px solid #6b4326; border-radius: 50% 50% 8px 8px; overflow: hidden; background: linear-gradient(var(--u), var(--a) 72%, var(--y) 72%); transition: transform 0.18s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.bo-saatler i::after { content: ''; position: absolute; left: var(--gx); top: var(--gy); width: 26%; aspect-ratio: 1; border-radius: 50%; background: var(--g); }
+.bo-saatler .safak { --u: #7ba4d9; --a: #ffcf9f; --y: #6f8d52; --g: #fff0c8; --gx: 14%; --gy: 50%; }
+.bo-saatler .ogle { --u: #5d9be0; --a: #d3e5f3; --y: #5d8a45; --g: #fffbe6; --gx: 37%; --gy: 12%; }
+.bo-saatler .ikindi { --u: #6a9fd6; --a: #fbe0ab; --y: #87904c; --g: #ffd97a; --gx: 58%; --gy: 28%; }
+.bo-saatler .aksam { --u: #27517a; --a: #f0905e; --y: #4d5b45; --g: #ffb072; --gx: 60%; --gy: 54%; }
+.bo-saatler .gece { --u: #0b1730; --a: #2a4766; --y: #23362f; --g: #e8eeff; --gx: 44%; --gy: 18%; }
+.bo-saatler button[aria-checked='true'] i { border-color: #F4B23E; transform: translateY(-3px) scale(1.08); }
+.bo-saatler .simdi { grid-column: 1 / -1; min-height: 44px; justify-content: center; font-size: 14px; text-decoration: underline 2px; text-underline-offset: 4px; }
+.bo-saatler .simdi[aria-pressed='true'] { text-decoration: none; opacity: 0.85; }
+
+/* ---------- fotoğraf modu ---------- */
+.bo-kap.foto > :is(.bo-harita, .bo-bakiye, .bo-susuz, .bo-dugmeler, .bo-ornek) { display: none; }
+.bo-foto-kapat { position: absolute; right: 14px; top: 14px; z-index: 9; filter: drop-shadow(0 4px 4px rgba(20, 12, 4, 0.42)); }
+/* vizör: kartpostalın 4:5 kadrajı; dışarısı hafif kararır */
+.bo-vizor { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.bo-vizor i { height: 100%; max-width: 100%; aspect-ratio: 1088 / 1180; box-shadow: 0 0 0 100vmax rgba(20, 12, 4, 0.42); border: 3px solid rgba(255, 241, 210, 0.85); box-sizing: border-box; }
+@media (max-aspect-ratio: 1 / 1) { .bo-vizor i { height: auto; width: 100%; } }
+.bo-flas { position: absolute; inset: 0; z-index: 10; background: #fff8e6; pointer-events: none; animation: bo-flas 0.26s ease-out forwards; }
+@keyframes bo-flas { to { opacity: 0; } }
+.bo-foto { position: absolute; left: 50%; bottom: 14px; z-index: 7; transform: translateX(-50%); width: min(380px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 4px; color: var(--krem); text-shadow: var(--kontur); }
+.bo-foto .bo-saatler { padding: 0 8px; }
+.bo-foto .bo-saatler i { max-width: 48px; box-shadow: 0 3px 5px rgba(20, 12, 4, 0.45); }
+.bo-foto .bo-saatler .simdi { min-height: 32px; }
+.bo-foto .sira { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.bo-foto .kutuk { width: 60px; height: 60px; display: grid; place-items: center; border: 0; padding: 0; background: var(--g-kutuk) center / contain no-repeat; color: #5a2f12; cursor: pointer; filter: drop-shadow(0 4px 4px rgba(20, 12, 4, 0.45)); transition: transform 0.15s; }
+.bo-foto .kutuk.buyuk { width: 94px; height: 94px; }
+.bo-foto .kutuk:active { transform: scale(0.93); }
+.bo-foto .kutuk img { height: 42px; }
+.bo-foto .kutuk:focus-visible { border-radius: 50%; outline-offset: 0; }
+.bo-baski { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; background: rgba(20, 12, 4, 0.6); }
+.bo-baski > img { max-width: min(86%, 460px); max-height: calc(100% - 96px); min-height: 0; object-fit: contain; transform: rotate(-2deg); filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55)); animation: bo-baski 0.42s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes bo-baski { from { transform: translateY(60px) rotate(5deg) scale(0.9); opacity: 0; } }
+.bo-baski .sira { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* ---------- ilk tur: tahtaya iğnelenmiş not ---------- */
+.bo-tur { position: absolute; left: 50%; top: 16px; z-index: 5; box-sizing: border-box; width: min(400px, calc(100% - 440px)); min-width: 300px; padding: 22px 20px 16px; transform: translateX(-50%) rotate(-0.7deg); color: var(--murekkep); filter: drop-shadow(0 7px 8px rgba(20, 12, 4, 0.4)); animation: bo-tur 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.bo-tur::before, .ku-not::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(178deg, #fff3d6, #f4dfb4); clip-path: polygon(0 1%, 98% 0, 100% 97%, 62% 100%, 1% 98%); }
+/* raptiye */
+.bo-tur::after, .ku-not::after { content: ''; position: absolute; left: 50%; top: 5px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9c86, #b3341f 65%); box-shadow: 0 3px 3px rgba(43, 26, 14, 0.45); }
+@keyframes bo-tur { from { transform: translate(-50%, -24px) rotate(2deg); opacity: 0; } }
+.bo-tur p, .ku-not { margin: 0; font-size: 14.5px; line-height: 1.45; color: #4a2f1a; }
+.bo-tur b, .ku-not b { display: block; margin-bottom: 2px; font: 800 21px/1.1 var(--tabela); color: var(--murekkep); }
+.bo-tur kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin: 0 1px; border-radius: 4px; background: #c08c55; color: #fff8e6; font: 800 13px/1 var(--tabela); box-shadow: 0 2px 0 #7a4f2b; }
+.bo-tur .sira { display: flex; gap: 8px; margin-top: 12px; }
+.bo-tur .sira .bo-tahta { flex: 1; font-size: 16px; }
+.bo-tur .nokta { position: absolute; right: 16px; top: 24px; display: flex; gap: 5px; }
+.bo-tur .nokta i { width: 11px; height: 11px; border-radius: 50% 0 50% 50%; background: rgba(75, 45, 20, 0.25); }
+.bo-tur .nokta i.on { background: #2f6b38; }
+.ku-not { position: relative; z-index: 1; max-width: 520px; margin: 18px 8px -8px; padding: 22px 20px 14px; transform: rotate(-0.6deg); }
+
+@media (max-width: 760px) {
+  .bo-dugmeler .sol { display: none; } /* parmakla sürükleyip döndürülür; tek düğme yeter */
+  .bo-tur { top: auto; bottom: 14px; left: 10px; width: calc(100% - 20px); min-width: 0; padding: 22px 16px 14px; transform: rotate(-0.7deg); animation: none; }
+  .bo-tur b { font-size: 19px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) { .bo-tur { top: 160px; width: 340px; } }
+@media (prefers-reduced-motion: reduce) { .bo-flas { display: none; } .bo-tur, .bo-baski > img { animation: none; } .bo-saatler i { transition: none; } }

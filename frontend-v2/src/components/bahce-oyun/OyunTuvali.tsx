@@ -72,7 +72,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   const [anahtar, setAnahtar] = useState(0)
   const [baglamKayip, setBaglamKayip] = useState(false)
   const hazirOl = useCallback(() => { setHazir(true); gorselleriHazirla() }, [])
-  const secimAcik = useBahce((s) => s.secimAcik)
+  const kumandaGizli = useBahce((s) => s.secimAcik || s.fotoAcik)
   const yeniden = () => { setBaglamKayip(false); setHazir(false); setAnahtar((k) => k + 1) }
 
   return (
@@ -113,7 +113,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
           </div>
         </div>
       )}
-      {ayar.dokunmatik && hazir && !secimAcik && (
+      {ayar.dokunmatik && hazir && !kumandaGizli && (
         <>
           {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın, kartın üstünde dursun */}
           <Joystick

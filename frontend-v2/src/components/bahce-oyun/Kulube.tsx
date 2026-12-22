@@ -8,6 +8,7 @@ import type { BahceYaniti } from '../../lib/types'
 import { useBahce, type AcikUnite } from './durum'
 import { hataMetni, satinAlIstegi } from './sunucu'
 import { DOKU, gorsel, turGorseli, urunGorsel } from './gorsel'
+import { coinSesi, efekt, sesIcerde } from './sesler'
 import { DERS_RENK, yerlestirilebilir, type Harita } from './veri'
 
 /*
@@ -119,6 +120,10 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
     return () => { iptal = true }
   }, [acik, veri, deneme])
 
+  // kapı sesi; içerideyken dışarısı boğuk
+  useEffect(() => { if (!acik) return; efekt('kapi'); sesIcerde(true); return () => sesIcerde(false) }, [acik])
+  const tur = useBahce((s) => s.tur)
+
   const urunler = useMemo((): Raftaki[] => {
     if (bolum === 'canta') return Object.entries(envanter).filter(([id, n]) => n > 0 && urunGorsel(id)).map(([id, adet]) => ({ id, adet }))
     if (!veri) return []
@@ -134,21 +139,23 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
   const katalog = secili ? veri?.catalog.find((u) => u.itemId === secili.id) : undefined
   const tohum = !!secili?.id.endsWith('_seed')
   const cantada = secili ? envanter[secili.id] ?? 0 : 0
-  const bolumSec = (b: Bolum) => { setBolum(b); setSecim(null); setUniteSec(false) }
+  const cantadaTohum = Object.entries(envanter).some(([id, n]) => n > 0 && id.endsWith('_seed'))
+  const bolumSec = (b: Bolum) => { efekt('tahta'); setBolum(b); setSecim(null); setUniteSec(false) }
 
   const al = (id: string, fiyat: number) => {
     if (useBahce.getState().mod !== 'gercek') {
-      if (satinAl(id, fiyat) === 'tamam') toast(`${itemAdi(id)} çantana eklendi.`)
+      if (satinAl(id, fiyat) === 'tamam') { coinSesi(); toast(`${itemAdi(id)} çantana eklendi.`) }
       return
     }
     // gerçek: fiyat ve kilit sunucuda doğrulanır (satin_al RPC), bakiye cevaptan güncellenir
     setAliniyor(true)
     satinAlIstegi(id)
       .then((r) => {
+        coinSesi()
         useBahce.setState((st) => ({ coin: r.coins, envanter: { ...st.envanter, [r.itemId]: r.newCount } }))
         toast(`${itemAdi(id)} çantana eklendi.`)
       })
-      .catch((e) => toast(hataMetni(e)))
+      .catch((e) => { efekt('olmaz'); toast(hataMetni(e)) })
       .finally(() => setAliniyor(false))
   }
   const koy = (id: string) => { if (id.endsWith('_seed')) setUniteSec(true); else onYerlestir(id) }
@@ -170,11 +177,19 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
           </nav>
 
           <div className="ku-orta">
+            {tur === 3 && (
+              <p className="ku-not">
+                <b>Son adım: ilk ağacın</b>
+                {acikUniteler.length === 0
+                  ? 'Bir ünitede ilk doğru cevabını verince tohumu açılır. O zaman buradan bir kese al, Çantam’dan ünitesine dik.'
+                  : cantadaTohum ? 'Tohumun hazır. Çantam’ı aç, Dik’e bas ve ünitesini seç.' : 'Beğendiğin ağacın kesesini seç ve al. Sonra Çantam’dan ünitesine dikeceksin.'}
+              </p>
+            )}
             {bolum !== 'canta' && !veri
               ? <div className="ku-bos">
                 {hata ? <><p>Raflar yüklenemedi. Bağlantını kontrol edip yeniden dene.</p><button type="button" className="bo-tahta ham" onClick={() => setDeneme((d) => d + 1)}>Yeniden dene</button></> : <p>Raflar diziliyor…</p>}
               </div>
-              : <Raflar urunler={urunler} secili={secili?.id ?? null} sec={(id) => { setSecim(id); setUniteSec(false) }} acik={acik} />}
+              : <Raflar urunler={urunler} secili={secili?.id ?? null} sec={(id) => { efekt(id.startsWith('decor') || id === SANDIK ? 'tahta' : 'kese'); setSecim(id); setUniteSec(false) }} acik={acik} />}
           </div>
 
           <section className="ku-tezgah" aria-live="polite">
