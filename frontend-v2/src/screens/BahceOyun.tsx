@@ -1,12 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { Eye, RotateCcw, RotateCw } from 'lucide-react'
 import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type AcikUnite } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
 import { dikIstegi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, sulaIstegi, suAlIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
 import { itemAdi } from '../lib/katalog'
 import { dondur, gozDegis, kamera, onizleme, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
-import { AnKarti, Kulube, KunyePenceresi, MiniHarita, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
+import { AnKarti, Bakiye, BuyumeDali, KunyePenceresi, MiniHarita, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
+import { Kulube } from '../components/bahce-oyun/Kulube'
+import { agacTuru, DOKU, gorsel, kisiGorseli, turGorseli, urunGorsel } from '../components/bahce-oyun/gorsel'
 import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, VARLIK, YER_METIN, type Agac, type Evre, type Harita } from '../components/bahce-oyun/veri'
 import type { Ornekler } from '../components/bahce-oyun/Sahne'
 import '../components/bahce-oyun/bahce-oyun.css'
@@ -49,22 +52,24 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
   const kova = useBahce((s) => s.kova)
   const surum = useBahce((s) => s.surum)
   void surum
-  if (!secim) return <div className="bo-kart bo-cam" aria-hidden />
-  let renk = '#84A98C', baslik = '', alt = '', bar: number | null = null, kucuk: [string, string] | null = null, dugme: string | null = null
+  const dikili = useBahce((s) => s.dikili)
+  if (!secim) return null
+  let renk = '#84A98C', baslik = '', alt = '', bar: number | null = null, portre: string | null = null, dugme: string | null = null
   let ikincil: { ad: string; eylem: () => void }[] = []
   if (secim.tur === 'agac') {
     const a = secim.v
     renk = DERS_RENK[a.ders] ?? renk
     baslik = a.unite
-    alt = `${a.ders} · ${EVRE_AD[a.evre]}`
+    alt = `${a.ders}, ${EVRE_AD[a.evre].toLocaleLowerCase('tr')}`
+    portre = a.evre === 'tohum' ? gorsel('filiz') : turGorseli(agacTuru(a, dikili))
     bar = a.ustalik
-    kucuk = [`Ustalık %${Math.round(a.ustalik * 100)}`, a.evre === 'susuz' ? 'Susadı, su bekliyor' : a.evre === 'ulu' ? 'Tam büyüdü' : 'Büyüyor']
     dugme = a.evre === 'susuz' ? (kova ? 'Ağacı sula' : 'Kuyuya git') : 'Künyeyi aç'
     if (a.obj.startsWith('dikili-')) ikincil = [{ ad: 'Taşı', eylem: onTasi }]
   } else if (secim.tur === 'sus') {
     renk = '#D4A373'
     baslik = itemAdi(secim.v.itemId)
     alt = 'Bahçene yerleştirdiğin bir süs.'
+    portre = urunGorsel(secim.v.itemId)?.src ?? null
     dugme = 'Taşı'
     ikincil = [{ ad: 'Çantaya kaldır', eylem: onKaldir }]
   } else if (secim.tur === 'yer') {
@@ -72,11 +77,12 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
     renk = '#D4A373'
     baslik = t.baslik
     alt = t.alt
-    if (secim.v.id === 'kulube') dugme = 'Kulübeye gir'
+    if (secim.v.id === 'kulube') { dugme = 'Kulübeye gir'; portre = gorsel('kese_akca_agac') }
     if (secim.v.id === 'kuyu') {
-      dugme = kova ? null : `Su al · ${SU_FIYAT} coin`
+      dugme = kova ? null : `Su al, ${SU_FIYAT} coin`
+      portre = gorsel(kova ? 'kova_dolu' : 'kova_bos')
       alt = `Bir kova su ${SU_FIYAT} coin. Kovayı susamış ağacına götürüp sula.`
-      if (kova) kucuk = ['Kovan dolu', 'Susamış ağaca götür']
+      if (kova) alt = 'Kovan dolu. Susamış ağacına götürüp sula.'
     }
   } else {
     const a = secim.v
@@ -85,19 +91,19 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
     alt = a.kilitli ? 'Kilitli. Bu derste ilk doğru cevabını verince kapısı açılır.' : `${a.unite} ünite`
   }
   return (
-    <div className="bo-kart bo-cam acik" role="region" aria-live="polite" aria-label={baslik}>
-      <h3><i style={{ background: renk }} />{baslik}</h3>
-      <p>{alt}</p>
-      {bar !== null && <div className="bo-bar"><span style={{ width: `${Math.round(bar * 100)}%` }} /></div>}
-      {kucuk && <div className="bo-kucuk"><span>{kucuk[0]}</span><span>{kucuk[1]}</span></div>}
-      {dugme && (
-        <div className="sira">
-          <button type="button" className="bo-ana" onClick={onEylem}>
-            {dugme}{!dokunmatik && <kbd>Boşluk</kbd>}
-          </button>
-          {ikincil.map((d) => <button key={d.ad} type="button" className="bo-ikincil" onClick={d.eylem}>{d.ad}</button>)}
-        </div>
-      )}
+    <div className="bo-kart acik" role="region" aria-live="polite" aria-label={baslik}>
+      {portre && <img src={portre} alt="" className={'portre' + (secim.tur === 'agac' ? (secim.v.evre === 'susuz' ? ' susuz' : secim.v.evre === 'ulu' ? '' : ' kucuk') : ' kucuk')} />}
+      <div className="ic">
+        <h3>{baslik}</h3>
+        <p>{(secim.tur === 'agac' || secim.tur === 'ada') && <i style={{ background: renk }} aria-hidden />}{alt}</p>
+        {bar !== null && <BuyumeDali ustalik={bar} />}
+        {(dugme || ikincil.length > 0) && (
+          <div className="sira">
+            {dugme && <button type="button" className="bo-tahta" onClick={onEylem}>{dugme}{!dokunmatik && <kbd>Boşluk</kbd>}</button>}
+            {ikincil.map((d) => <button key={d.ad} type="button" className="bo-tahta ham" onClick={d.eylem}>{d.ad}</button>)}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -108,23 +114,23 @@ function YerlestirmeCubugu({ onOnayla }: { onOnayla: () => void }) {
   const iptal = useBahce((s) => s.yerlestirmeIptal)
   if (!y) return null
   const tohum = y.tur === 'agac'
-  const baslik = y.tasiId ? `${tohum ? y.unite : itemAdi(y.itemId)} taşınıyor` : tohum ? `${itemAdi(y.itemId)} · ${y.unite}` : itemAdi(y.itemId)
+  const baslik = y.tasiId ? `${tohum ? y.unite : itemAdi(y.itemId)} taşınıyor` : tohum ? `${y.unite} için ${itemAdi(y.itemId)}` : itemAdi(y.itemId)
   const ipucu = dokunmatik ? 'Koymak istediğin yere dokun.' : 'İmleçle yer seç.'
   return (
-    <div className="bo-yerlestir bo-cam" role="region" aria-label="Yerleştirme">
+    <div className="bo-yerlestir" role="region" aria-label="Yerleştirme"><div className="ic">
       <h3>{baslik}</h3>
       <p className="durum" aria-live="polite">
-        <i style={{ background: uygun.tamam ? '#4FA56F' : '#e0705a' }} aria-hidden />
+        <i style={{ background: uygun.tamam ? '#2f7d3a' : '#b3341f' }} aria-hidden />
         {uygun.neden || ipucu}
       </p>
       <div className="sira">
-        {!tohum && <button type="button" className="bo-ikincil" onClick={() => onizleme.dondur()} aria-label="Döndür (R)">Döndür</button>}
-        <button type="button" className="bo-ikincil" onClick={iptal}>Vazgeç</button>
-        <button type="button" className="bo-ana" disabled={!uygun.tamam} onClick={onOnayla}>
+        {!tohum && <button type="button" className="bo-tahta ham" onClick={() => onizleme.dondur()} aria-label="Döndür (R)">Döndür</button>}
+        <button type="button" className="bo-tahta ham" onClick={iptal}>Vazgeç</button>
+        <button type="button" className="bo-tahta" disabled={!uygun.tamam} onClick={onOnayla}>
           {y.tasiId ? 'Buraya taşı' : tohum ? 'Dik' : 'Yerleştir'}{!dokunmatik && <kbd>Enter</kbd>}
         </button>
       </div>
-    </div>
+    </div></div>
   )
 }
 
@@ -141,24 +147,21 @@ function KarakterSecimi() {
     const tus = (e: KeyboardEvent) => {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { degis(-1); e.preventDefault() }
       if (e.code === 'ArrowRight' || e.code === 'KeyD') { degis(1); e.preventDefault() }
-      if (e.code === 'Enter' || e.code === 'Escape') { kapat(); e.preventDefault() }
+      if ((e.code === 'Enter' && (e.target as HTMLElement)?.getAttribute('role') !== 'radio') || e.code === 'Escape') { kapat(); e.preventDefault() }
     }
     window.addEventListener('keydown', tus)
     return () => window.removeEventListener('keydown', tus)
   })
   return (
-    <div className="bo-secim bo-cam" role="dialog" aria-label="Karakter seçimi">
-      <p className="bas">Karakterini seç</p>
-      <div className="sat">
-        <button type="button" className="ok" aria-label="Önceki karakter" onClick={() => degis(-1)}>‹</button>
-        <div className="orta">
-          <div className="ad">{k.ad}</div>
-          <div className="not">{k.not}</div>
-          <div className="sira">{i + 1} / {KARAKTERLER.length}</div>
-        </div>
-        <button type="button" className="ok" aria-label="Sonraki karakter" onClick={() => degis(1)}>›</button>
+    <div className="bo-secim" role="dialog" aria-label="Karakter seçimi">
+      <div className="bo-tabela" aria-live="polite">{k.ad}</div>
+      <p className="not">{k.not}</p>
+      <div className="bo-kisiler" role="radiogroup" aria-label="Karakterler">
+        {KARAKTERLER.map((x) => (
+          <button key={x.id} type="button" role="radio" aria-checked={x.id === k.id} aria-label={x.ad} onClick={() => sec(x.id)}><img src={kisiGorseli(x.id)} alt="" draggable={false} /></button>
+        ))}
       </div>
-      <button ref={tamamRef} type="button" className="bo-ana" onClick={kapat}>Bununla gez</button>
+      <button ref={tamamRef} type="button" className="bo-tahta" onClick={kapat}>Bununla gez</button>
       <div className="kaynak">Karakterler: KayKit Adventurers, Kay Lousberg (CC0)</div>
     </div>
   )
@@ -173,7 +176,7 @@ export function BahceOyun() {
   const oyuncuRef = useRef<BVHEcctrlApi | null>(null)
   const etkilesimRef = useRef<(() => void) | null>(null)
   const coinRef = useRef<HTMLSpanElement>(null)
-  const coin = useBahce((s) => s.coin)
+  const karakter = useBahce((s) => s.karakter)
   const secimAcik = useBahce((s) => s.secimAcik)
   const secimiAc = useBahce((s) => s.secimiAc)
   const yerlestirmeVar = useBahce((s) => s.yerlestirme !== null)
@@ -375,31 +378,29 @@ export function BahceOyun() {
   return (
     <div
       className="bo-kap h-[calc(100dvh-7rem)] min-h-[480px]"
+      style={DOKU}
       onWheel={(e) => zoomDegis(e.deltaY * 0.0012)}
     >
-      <div className="bo-ust bo-cam">
-        <b>Bahçem</b>
-        <span className="bo-cip"><i /><span ref={coinRef}>{coin} coin</span></span>
-        {veri && <SusuzBildirimi har={veri.har} />}
-        {mod === 'ornek' && <span className="bo-ornek" style={{ color: '#7C8F80' }}>Örnek bahçe</span>}
-      </div>
-      <div className="bo-dugmeler bo-cam">
-        <button type="button" aria-label="Kamerayı sola döndür (Q)" onClick={() => dondur(-1)}>⟲</button>
-        <button type="button" aria-label="Kamerayı sağa döndür (E)" onClick={() => dondur(1)}>⟳</button>
-        <button type="button" aria-label="Göz hizası (V)" onClick={gozDegis}>Göz</button>
-        <button type="button" aria-label="Karakter seç" onClick={secimiAc}>Kişi</button>
+      <Bakiye coinRef={coinRef} />
+      {veri && <SusuzBildirimi har={veri.har} />}
+      {mod === 'ornek' && <span className="bo-ornek">Örnek bahçe</span>}
+      <div className="bo-dugmeler">
+        <button type="button" aria-label="Kamerayı sola döndür (Q)" title="Sola döndür (Q)" onClick={() => dondur(-1)}><RotateCcw size={25} strokeWidth={3} /></button>
+        <button type="button" aria-label="Kamerayı sağa döndür (E)" title="Sağa döndür (E)" onClick={() => dondur(1)}><RotateCw size={25} strokeWidth={3} /></button>
+        <button type="button" aria-label="Göz hizası (V)" title="Göz hizası (V)" onClick={gozDegis}><Eye size={27} strokeWidth={2.8} /></button>
+        <button type="button" className="kisi" aria-label="Karakter seç" title="Karakterini değiştir" onClick={secimiAc}><img src={kisiGorseli(karakter)} alt="" /></button>
       </div>
 
-      {hata && <div className="bo-yukle" role="alert">{hata}</div>}
-      {!veri && !hata && <div className="bo-yukle">Bahçe hazırlanıyor…</div>}
+      {hata && <div className="bo-yukle" role="alert"><div className="bo-yukle-ic">{hata}</div></div>}
+      {!veri && !hata && <div className="bo-yukle"><div className="bo-yukle-ic">Bahçe hazırlanıyor</div></div>}
       {veri && (
-        <Suspense fallback={<div className="bo-yukle">Bahçe hazırlanıyor…</div>}>
-          <OyunTuvali har={veri.har} ornekler={veri.ornekler} ayar={{ dokunmatik, azHareket }} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} />
+        <Suspense fallback={<div className="bo-yukle"><div className="bo-yukle-ic">Bahçe hazırlanıyor</div></div>}>
+          <OyunTuvali har={veri.har} ornekler={veri.ornekler} ayar={{ dokunmatik, azHareket }} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} durdur={kulubeAcik} />
         </Suspense>
       )}
 
       {veri && <MiniHarita har={veri.har} />}
-      {secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : <Kart onEylem={eylem} onTasi={tasi} onKaldir={kaldir} />}
+      {secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : !kunye && <Kart onEylem={eylem} onTasi={tasi} onKaldir={kaldir} />}
       <KunyePenceresi agac={kunye} onKapat={() => setKunye(null)} />
       {veri && <Kulube acik={kulubeAcik} onKapat={() => setKulubeAcik(false)} har={veri.har} onYerlestir={yerlestirBaslat} />}
     </div>
