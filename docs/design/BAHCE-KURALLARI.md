@@ -59,6 +59,13 @@ Ne olduğunu sunucu, öğrenci ve güne göre belirler; sayfa yenilemek değişt
 - Ot ağacı küçültmez, coin götürmez. En çok 3 ot ve 6 çiçek çizilir.
 - Arkadaş bahçesini gezen ot, çiçek, ünite adı ve ustalık görmez.
 
+### Yön: öğrenci bir sonraki adımı hep görür
+
+- Tohumu açılmış, ağacı dikilmemiş her ünite adacığında **kazılmış bir çukur** olarak durur. Yanına gidince "Buraya dik" ya da "Kulübeye git" çıkar; ünite kulübede yeniden sorulmaz.
+- Hiç doğrusu olmayan öğrenci kulübeye değil, soru çözmeye yönlendirilir.
+- Kilitli adacıkta "Bu dersten soru çöz", künyede "Bu üniteye çalış" düğmesi vardır. Soru yine bahçenin dışında çözülür.
+- Kova yalnız susamış ağaç varken ya da doluyken görünür.
+
 ### Siteyle uyum
 
 Oyunun yazısı sitenin başlık yazısı Bricolage'dır; ana düğme her yerde sarı (`#f2b93e`) üstüne koyu yeşil yazıdır, oyunda ahşap dokuludur.
