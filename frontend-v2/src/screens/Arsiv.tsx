@@ -100,7 +100,7 @@ export function Arsiv() {
               <div className="min-w-0 flex-1">
                 <h1 className="font-display text-[26px] font-bold text-[#F4FAFF]">Çıkmış Sorular</h1>
                 <p className="mt-0.5 text-[14px] text-[#CDE6F8]">
-                  Gerçek ÖSYM arşivi — bir hücre, ders ya da yıl seç; çözmeye başla.
+                  Gerçek ÖSYM arşivi, bir hücre, ders ya da yıl seç; çözmeye başla.
                 </p>
               </div>
               {/* Canlı istatistikler */}
@@ -173,7 +173,7 @@ export function Arsiv() {
         ) : matris.error ? (
           <GlassCard blur={false} className="mt-6 px-6 py-6 text-center text-sm text-slate-500">
             Çıkmış sorular yüklenemedi: {matris.error}
-            <div className="mt-3"><GlowButton variant="outline" size="sm" onClick={() => matris.reload()}>Tekrar dene</GlowButton></div>
+            <div className="mt-3"><GlowButton variant="outline" size="sm" onClick={() => matris.reload()}>Yeniden dene</GlowButton></div>
           </GlassCard>
         ) : (
           <>
@@ -205,7 +205,7 @@ export function Arsiv() {
                             return (
                               <td key={yil} className="text-center">
                                 {n > 0 ? (
-                                  <Tip icerik={<span className="font-mono">{ders} · {yil} — {n} soru</span>}>
+                                  <Tip icerik={<span className="font-mono">{ders}, {yil}, {n} soru</span>}>
                                     <button
                                       onClick={() => cozHucre(ders, yil)}
                                       className="h-7 w-full min-w-8 cursor-pointer rounded-md border border-brass-500/10 font-mono text-[13px] font-semibold text-slate-600 transition-transform hover:scale-110 dark:text-slate-300"
@@ -225,7 +225,7 @@ export function Arsiv() {
                     </tbody>
                   </table>
                   <p className="mt-2 font-mono text-[13px] text-slate-400 dark:text-slate-500">
-                    hücreye tıkla → o ders+yıl setini çöz · ton = soru yoğunluğu (brass)
+                    hücreye tıkla → o ders+yıl setini çöz, ton = soru yoğunluğu (brass)
                   </p>
                 </div>
               </Reveal>

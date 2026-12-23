@@ -302,7 +302,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
     if (!r || r.isCorrect == null) {
       // ⚠️ `hata` DEĞİL: o durum tam ekran hata dalını çizip öğrenciyi sorudan atardı.
       // Bu şerit sorunun üstünde belirir, "Kontrol Et" tıklanabilir kalır.
-      setGonderimHatasi('Cevabın kaydedilemedi — bağlantını kontrol edip tekrar dene.')
+      setGonderimHatasi('Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.')
       return
     }
     setGonderimHatasi('')
@@ -527,7 +527,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         // yeniden gösteriyor, "Kontrol Et" tıklanabilir kalıyordu. Öğrenci aynı soruyu
         // tekrar cevaplıyor, sayaç ikinci kez artıyor ve /answers'a ikinci POST gidiyordu.
         // Yazılan hata metni ise hiç görünmüyordu (hata ekranı yalnız `!aktifSoru` iken çizilir).
-        setHata('Havuzda uygun soru kalmadı — Koç yenilerini hazırlıyor.')
+        setHata('Havuzda uygun soru kalmadı, Koç yenilerini hazırlıyor.')
         setHavuzBitti(true)
         setAsama(cevap ? 'geri' : 'soru')
       }
@@ -567,7 +567,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
     setKontrolEdiliyor(false)
 
     if (!r || r.isCorrect == null) {
-      setHata('Cevabın kaydedilemedi — bağlantını kontrol edip tekrar dene.')
+      setHata('Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.')
       return
     }
     setHata('')

@@ -317,3 +317,6 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Öğretmen ve yönetici** (`components/pano.css`): üst menüden devam eden koyu başlık bandı (`pn-bas`), kartsız sayı şeridi (`pn-serit`), altında sade ve yoğun paneller. Sınıf panosunda her öğrenci bir adadır; ada ustalıkla büyür, ölçüm yoksa soluktur.
 - **Telefon**: her rolde alt menü en fazla 5 sekme. Yöneticide Özgünlük ve Denetim profil menüsündedir.
 - **Renk ve yazı**: başlık Bricolage, gövde Inter. Panel renkleri `src/index.css` değişkenlerinden gelir; bulanıklık ve gölge yok, en küçük yazı 13 px civarı.
+- **Panel başlıkları** durumu söyler ("3 öğrencin seni bekliyor.", "1 iş takılmış."); ölçüm yoksa sade başlık kalır. Bandın kenarında rozet rafından bir eşya durur.
+- **Birincil düğme** her rolde aynı sarı (`--cta`, yazısı `--cta-yazi`). Açılan menüler `kb-acilir` ile üst çubuğun rengini taşır.
+- **Dil:** panellerde orta nokta, uzun tire ve teknik terim yok; "kazanım" yerine "konu".

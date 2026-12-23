@@ -209,7 +209,7 @@ export function Bahce() {
           color: color-mix(in srgb, var(--toprak) 60%, var(--metin1)); }
         .bh-cta { border: none; cursor: pointer; border-radius: 12px; padding: 9px 16px; font-family: Inter, sans-serif;
           font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 7px;
-          background: var(--cta); color: #fff; transition: box-shadow .2s, transform .15s; }
+          background: var(--cta); color: var(--cta-yazi); transition: box-shadow .2s, transform .15s; }
         .bh-cta:hover { box-shadow: var(--parilti); transform: translateY(-1px); }
         .bh-cta:active { transform: scale(.98); }
         .bh-cta:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -276,7 +276,7 @@ export function Bahce() {
       ) : bahce.error ? (
         <div className="bh-kart mt-5 px-6 py-8 text-center text-sm" style={{ color: 'var(--metin2)' }}>
           Bahçe yüklenemedi: {bahce.error}
-          <div className="mt-3"><button className="bh-soluk" onClick={() => bahce.reload()}>Tekrar dene</button></div>
+          <div className="mt-3"><button className="bh-soluk" onClick={() => bahce.reload()}>Yeniden dene</button></div>
         </div>
       ) : (
         <>
@@ -290,8 +290,8 @@ export function Bahce() {
                     <span className="bh-nokta" aria-hidden />
                     <span className="truncate">
                       {mod.tip === 'dik'
-                        ? `Yerleştirme modu — ${itemAdi(mod.itemId)} için zemine tıkla · ESC iptal`
-                        : 'Taşıma modu — yeni konum için zemine tıkla · ESC iptal'}
+                        ? `Yerleştirme modu, ${itemAdi(mod.itemId)} için zemine tıkla, ESC iptal`
+                        : 'Taşıma modu, yeni konum için zemine tıkla, ESC iptal'}
                     </span>
                     <button
                       onClick={() => setMod({ tip: 'bos' })}
@@ -360,13 +360,13 @@ export function Bahce() {
                           <button className="bh-soluk tehlike">Sök</button>
                         </Dialog.Trigger>
                         <Dialog.Portal>
-                          <Dialog.Overlay className="fixed inset-0 z-[85] backdrop-blur-sm" style={{ background: 'rgba(12, 18, 14, 0.5)' }} />
+                          <Dialog.Overlay className="fixed inset-0 z-[85]" style={{ background: 'rgba(12, 18, 14, 0.5)' }} />
                           <Dialog.Content className="bh-kart fixed left-1/2 top-1/2 z-[86] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 p-6" style={{ borderRadius: 24 }}>
                             <Dialog.Title className="font-display text-[16px] font-bold" style={{ color: 'var(--metin1)' }}>
                               {itemAdi(seciliBitki.item_id)} sökülsün mü?
                             </Dialog.Title>
                             <Dialog.Description className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-                              Bitki bahçeden kaldırılır ve envanterine geri döner — istediğin zaman yeniden dikebilirsin.
+                              Bitki bahçeden kaldırılır ve envanterine geri döner, istediğin zaman yeniden dikebilirsin.
                             </Dialog.Description>
                             <div className="mt-5 flex justify-end gap-2.5">
                               <Dialog.Close asChild>
@@ -421,7 +421,7 @@ export function Bahce() {
                 {(veri?.catalog.length ?? 0) === 0 ? (
                   <div className="px-2 py-10 text-center">
                     <p className="font-display text-[14px] font-bold" style={{ color: 'var(--metin1)' }}>Market şu an boş</p>
-                    <p className="mt-1 text-[12px]" style={{ color: 'var(--metin3)' }}>Katalog sunucudan gelir — daha sonra tekrar bak.</p>
+                    <p className="mt-1 text-[12px]" style={{ color: 'var(--metin3)' }}>Katalog sunucudan gelir, daha sonra tekrar bak.</p>
                   </div>
                 ) : (
                   <div className="mt-3 flex max-h-[520px] flex-col gap-2.5 overflow-y-auto pr-1">
@@ -487,10 +487,10 @@ export function Bahce() {
                   <div className="mt-3 sm:hidden">
                     <Drawer.Root open={envanterAcik} onOpenChange={setEnvanterAcik}>
                       <Drawer.Trigger asChild>
-                        <button className="bh-soluk w-full">Envanteri aç — {veri!.inventory.length} çeşit</button>
+                        <button className="bh-soluk w-full">Envanteri aç, {veri!.inventory.length} çeşit</button>
                       </Drawer.Trigger>
                       <Drawer.Portal>
-                        <Drawer.Overlay className="fixed inset-0 z-[85] backdrop-blur-sm" style={{ background: 'rgba(12, 18, 14, 0.5)' }} />
+                        <Drawer.Overlay className="fixed inset-0 z-[85]" style={{ background: 'rgba(12, 18, 14, 0.5)' }} />
                         <Drawer.Content
                           className="fixed inset-x-0 bottom-0 z-[86] mx-auto flex max-h-[78vh] max-w-2xl flex-col rounded-t-3xl border-b-0"
                           style={{ background: 'var(--mat)', border: '1px solid var(--cam-kenar)' }}
@@ -637,7 +637,7 @@ function DuzBahce({ bitkiler, seciliId, yerlesimModu, onTikla, onZemin }: {
           </button>
         ))}
       </div>
-      <span className="bh-mono absolute bottom-2 right-3">Basit görünüm — işlevler aynı</span>
+      <span className="bh-mono absolute bottom-2 right-3">Basit görünüm, işlevler aynı</span>
     </div>
   )
 }

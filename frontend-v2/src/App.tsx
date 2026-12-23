@@ -327,7 +327,7 @@ function TopBar() {
         <KabukStil />
         <Brand />
         {rol !== 'student' && (
-          <span className="hidden shrink-0 text-[13px] font-semibold text-[#ffd27a] min-[1360px]:inline">{ROL_ADI[rol]}</span>
+          <span className="hidden shrink-0 text-[13px] font-semibold text-[#ffd27a] min-[1360px]:inline">{rol === 'admin' ? 'Yönetici' : ROL_ADI[rol]}</span>
         )}
         {/* Dar ekranda pill'ler yatay kayar; kenar fade'i taşmayı yumuşatır */}
         <nav
@@ -342,7 +342,7 @@ function TopBar() {
             </Fragment>
           ))}
         </nav>
-        <DurtmeZili />
+        {rol === 'student' && <DurtmeZili />}
         <button
           onClick={toggle}
           title={theme === 'light' ? 'Koyu tema' : 'Açık tema'}
@@ -463,7 +463,7 @@ function ProfileMenu() {
         <span className="relative shrink-0">
           <span
             className="grid size-7 place-items-center rounded-full font-display text-xs font-bold text-white"
-            style={{ background: 'linear-gradient(135deg, var(--cta), var(--vurgu))' }}
+            style={{ background: '#2f6b4f' }}
           >
             {ad.charAt(0).toUpperCase()}
           </span>
@@ -480,13 +480,13 @@ function ProfileMenu() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={azalt ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: azalt ? 0 : 0.16 }}
-            className="glass-solid absolute right-0 top-11 z-60 min-w-48 overflow-hidden rounded-xl shadow-card"
+            className="kb-acilir absolute right-0 top-11 z-60 min-w-48 overflow-hidden rounded-xl shadow-card"
           >
             <div className="border-b px-3.5 py-3" style={{ borderColor: 'var(--cam-kenar)' }}>
               <div className="truncate font-display text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</div>
               <div className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--metin3)' }}>{user?.email}</div>
               {rol !== 'student' && (
-                <div className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>{ROL_ADI[rol]}</div>
+                <div className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>{rol === 'admin' ? 'Yönetici' : ROL_ADI[rol]}</div>
               )}
             </div>
             {/* "Profilim" YALNIZ öğrencide: /ben rozet, lig, günlük görev ve bahçe
