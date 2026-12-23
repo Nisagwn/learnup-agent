@@ -288,57 +288,6 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
   )
 }
 
-/* ── BU HAFTA vs GEÇEN HAFTA — user_logs türevi trend'den dürüst karşılaştırma ─
-   Çalışma süresi trend verisinde YOK (uydurulmaz) — üçüncü karşılaştırma
-   gerçek bir sayı olan XP'dir. İki hafta da boşsa panel kendini gizler. */
-
-export function HaftaKarsilastirma({ trend }: { trend: TrendGunu[] }) {
-  const { bu, gecen } = useMemo(() => {
-    const bu = { solved: 0, correct: 0, xp: 0 }
-    const gecen = { solved: 0, correct: 0, xp: 0 }
-    for (const g of trend) {
-      const f = gunFarkiGun(g.date)
-      const kova = f >= 0 && f < 7 ? bu : f >= 7 && f < 14 ? gecen : null
-      if (kova) { kova.solved += g.solved; kova.correct += g.correct; kova.xp += g.xp }
-    }
-    return { bu, gecen }
-  }, [trend])
-
-  if (bu.solved === 0 && gecen.solved === 0) return null
-
-  const acc = (x: { solved: number; correct: number }): number | null =>
-    x.solved ? Math.round((x.correct / x.solved) * 100) : null
-  const buAcc = acc(bu)
-  const gecenAcc = acc(gecen)
-
-  const kutular: Array<{ deger: string; etiket: string; delta: number | null; birim: string }> = [
-    { deger: String(bu.solved), etiket: 'soru çözüldü', delta: gecen.solved ? bu.solved - gecen.solved : null, birim: '' },
-    { deger: buAcc == null ? '—' : `%${buAcc}`, etiket: 'doğruluk', delta: buAcc != null && gecenAcc != null ? buAcc - gecenAcc : null, birim: ' puan' },
-    { deger: `+${bu.xp}`, etiket: 'XP toplandı', delta: gecen.solved ? bu.xp - gecen.xp : null, birim: '' },
-  ]
-
-  return (
-    <section className={KART} aria-label="Bu hafta ile geçen haftanın karşılaştırması">
-      <BaslikSatir ikon="chart" renk="var(--adacayi)">Bu Hafta vs Geçen Hafta</BaslikSatir>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {kutular.map((k) => (
-          <div key={k.etiket} className="rounded-[14px] px-4 py-3 text-center" style={{ background: 'var(--ic)' }}>
-            <b className="block text-[19px] font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
-              {k.deger}
-            </b>
-            <span className="text-[11.5px]" style={{ color: 'var(--metin3)' }}>{k.etiket}</span>
-            <div className="mt-1">
-              {k.delta == null
-                ? <span className="font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>geçen hafta veri yok</span>
-                : <DeltaRozet delta={k.delta} birim={k.birim} />}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 /* ── ÇALIŞMA TAKVİMİ — son 6 hafta, gün etiketli, bugün halkalı ısı ────────── */
 
 const HAFTA_GUN = ['Pzt', '', 'Çar', '', 'Cum', '', 'Paz']
@@ -831,36 +780,6 @@ export function HizPaneli({ yavaslar, zorluk }: {
           </div>
         </div>
       )}
-    </section>
-  )
-}
-
-/* ── KAPSAMA — halka + kapsama oranıyla canlanan fidan sırası ──────────────── */
-
-export function KapsamaKarti({ taranan, toplam }: { taranan: number; toplam: number }) {
-  if (!toplam) return null
-  const oran = Math.min(1, taranan / toplam)
-  const canli = Math.round(oran * 5)
-  return (
-    <section className={KART} aria-label="Müfredat kapsaması">
-      <div className="flex items-center gap-[18px]">
-        <Halka oran={oran} boyut={92} kalinlik={8} renk="var(--adacayi)">
-          <span className="text-[17px] font-extrabold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
-            %{Math.round(oran * 100)}
-          </span>
-        </Halka>
-        <div className="min-w-0">
-          <b className="block text-[21px] font-extrabold leading-tight" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
-            {taranan} / {toplam} kazanım
-          </b>
-          <span className="text-[13px]" style={{ color: 'var(--metin2)' }}>
-            dokunduğun konular — her soru haritayı biraz daha açar
-          </span>
-          <div className="mt-2.5 flex items-end gap-1.5" aria-hidden>
-            {[0, 1, 2, 3, 4].map((i) => <FidanIkon key={i} acik={i < canli} />)}
-          </div>
-        </div>
-      </div>
     </section>
   )
 }

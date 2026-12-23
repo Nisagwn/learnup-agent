@@ -118,6 +118,7 @@
 /* ── üst menü bu sahnenin üstündeyken ── */
 .kb-sahne { background: transparent !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: background .25s; }
 .kb-sahne.kaydi { background: #1b525d !important; }
+.kb-sahne.gece.kaydi { background: #0b2433 !important; }
 .dark .kb-sahne.kaydi { background: #0c2339 !important; }
 .kb-sahne .kb-pill, .kb-sahne .kb-ikonbtn, .kb-sahne button { color: rgba(255, 246, 230, .86); }
 .kb-sahne .kb-pill { font: 500 15px/1.2 Inter, sans-serif; border-color: transparent !important; }
@@ -139,6 +140,8 @@
   .dark .alt-menu { background: #0a1c31; }
   .alt-menu a { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255, 246, 230, .74); font: 500 11px/1 Inter, sans-serif; text-decoration: none; }
   .alt-menu a.active { color: #ffdf85; font-weight: 700; }
+  .alt-menulu:has(.bd) { background: #e6ab59; }
+  .dark .alt-menulu:has(.bd) { background: #364344; }
   .alt-menulu { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
   .alt-menulu header nav { visibility: hidden; }
 }
