@@ -1,419 +1,215 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiGet, apiPost } from '../lib/api.js'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
 import { cn } from '../lib/cn'
-import { Icon } from '../ui'
-import { Sayfa, PanoIskeleti } from '../components/RolGecidi'
-import { GlowButton } from '../components/ui'
-import { Reveal } from '../components/fx'
+import { sayi } from '../lib/format'
+import { NAV_H } from '../lib/layout'
 import type { KonularYaniti, KonuDersi, KonuUnitesi, KonuOgesi } from '../lib/types'
+import './konular.css'
 
 /**
- * KONULAR — ders → ünite → konu (0026 konu katmanı, 0031 üniteler).
+ * KONULAR — gökte yüzen adalar. Ders = ada, ünite = küçük ada, konu = adanın dizini.
+ * (0026 konu katmanı, 0031 üniteler.) Seviye URL'de yaşar (?ders=&unite=): geri tuşu bir
+ * önceki adaya döner, bağlantı paylaşılabilir.
  *
- * ÜÇ SEVİYE, kart ızgarası. Kullanıcı kararı (2026-07-27): "ileride havuz genişleyecek,
- * ona göre bir tasarım yap, Kunduz'daki gibi görünebilir konular."
+ * Ünitenin adası öğrencinin GERÇEK ilerlemesini gösterir: soru yoksa çorak, hiç çözülmediyse
+ * filiz, çözüldükçe fidan ve ağaç. Uydurma metin yok; her sayı sunucudan.
  *
- * ⚠️ SEYREK HAVUZ ENDİŞESİ KAYITLI: bugün ~310 çözülebilir soru 813 konuya dağılıyor,
- * yani konuların çoğu boş. Kart deseni boşluğu vitrine koyar. Karar bilinçli alındı —
- * havuz büyüdükçe bu düzen dolacak. O yüzden kartlar UYDURMA metinle doldurulmadı: her
- * sayı gerçek (konu adedi, soru adedi, öğrencinin kendi ilerlemesi ve başarısı). Sorusu
- * olmayan ünite "yakında" der ve tıklanmaz — dolu gibi görünüp boş sayfa açmaktansa
- * dürüst durur.
+ * ⚠️ BOŞ KONULAR GİZLENMEZ (kullanıcı kararı 2026-07-29: "boş da olsa tüm konular gösterilsin").
+ * Liste bir ENVANTER değil MÜFREDAT HARİTASI. Sorusu olmayan konuya dokunmak talep kaydı
+ * düşürür (0028 konu_talep); üretim sırasını bu sinyal belirler.
  *
- * ⚠️ BOŞ KONULAR GİZLENMEZ (kullanıcı kararı 2026-07-29: "boş da olsa tüm konular
- * gösterilsin"). Önceki sürümde sorusu olmayan konular gizliydi ve bir düğmeyle açılıyordu.
- * 0032 sözlüğü 313'ten 813 konuya inceltince bu ters etkiye döndü: öğrenci "Türev" altında
- * 11 alt başlık olduğunu göremiyor, ekran havuzun darlığını müfredatın kendisiymiş gibi
- * gösteriyordu. Bu liste bir ENVANTER değil MÜFREDAT HARİTASI.
- *
- * ⚠️ AÇIKLAMA CÜMLESİ YOK — KASTEN. Referanstaki kartlarda pazarlama cümlesi var
- * ("Dedektif Kunduz'la ... var mısın?"); bu hem projenin düz-isimlendirme kuralına aykırı
- * hem de 70 ünite için bakımı olmayan bir metin borcu. Onun yerine kartta o ünitenin İLK
- * KONULARI önizleniyor: bakımsız, her zaman doğru ve öğrenciye daha bilgilendirici.
- *
- * ⚠️ MEB HİYERARŞİSİ ÇİZİLMEZ. Sınıf (9-12) ve MEB ünite slug'ları arayüze çıkmaz.
+ * ⚠️ MEB HİYERARŞİSİ ÇİZİLMEZ: sınıf (9-12) ve MEB ünite kodları arayüze çıkmaz.
  */
 const ALANLAR = [
   { v: 'sayisal', etiket: 'Sayısal' },
-  { v: 'esit_agirlik', etiket: 'Eşit Ağırlık' },
+  { v: 'esit_agirlik', etiket: 'Eşit ağırlık' },
   { v: 'sozel', etiket: 'Sözel' },
 ] as const
 
 /** Bu adedin altındaki konu seçilince üretim öncelik sinyali yazılır (0028). */
 const SEYREK_ESIK = 10
 
-const yuzde = (pay: number, payda: number): number => (payda > 0 ? Math.round((pay / payda) * 100) : 0)
+/** Ders adı → ada görseli ve kısa ad. Bilinmeyen ders "Sosyoloji" adasına değil, nötr adaya düşer. */
+const ADA: Record<string, [dosya: string, kisa?: string]> = {
+  'Türkçe': ['trk'], 'Matematik': ['mat'], 'Geometri': ['man'], 'Fizik': ['fiz'], 'Kimya': ['kim'], 'Biyoloji': ['bio'],
+  'Türk Dili ve Edebiyatı': ['ede', 'Edebiyat'], 'Tarih': ['tar'], 'T.C. İnkılap Tarihi ve Atatürkçülük': ['ink', 'İnkılap Tarihi'],
+  'Coğrafya': ['cog'], 'Felsefe': ['fel'], 'Din Kültürü ve Ahlak Bilgisi': ['din', 'Din Kültürü'], 'Mantık': ['man'],
+  'Psikoloji': ['psi'], 'Sosyoloji': ['sos'],
+}
+const adaGorseli = (ders: string) => `/dunya/ada/${ADA[ders]?.[0] ?? 'u03'}.webp?v=1`
+const kisaAd = (ders: string) => ADA[ders]?.[1] ?? ders
+
+/** Ünite adasının evresi: 0 soru yok, 1 başlanmadı, 2 yarıdan az, 3 yarısı ve fazlası çözüldü. */
+const evre = (u: KonuUnitesi) => (u.toplam === 0 ? 0 : u.cozulen === 0 ? 1 : u.cozulen / u.toplam < 0.5 ? 2 : 3)
+const uniteAdasi = (u: KonuUnitesi, i: number) => `/dunya/ada/u${i % 3}${evre(u)}.webp?v=1`
+const uniteAnahtari = (u: KonuUnitesi) => `${u.sinav}|${u.ad}`
 
 export function Konular() {
   const nav = useNavigate()
   const { user } = useAuth()
-  const [dersAdi, setDersAdi] = useState<string | null>(null)
-  const [uniteAnahtari, setUniteAnahtari] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
   const [alanYaziliyor, setAlanYaziliyor] = useState(false)
-  /** Bu oturumda talebi alınan boş konular — satırda anında geri bildirim için.
-   *  Sunucu tarafı kişi başı tek satır (PK konu_id+user_id), tekrar tık sessizce yutulur. */
-  const [talepEdilen, setTalepEdilen] = useState<Set<number>>(() => new Set())
+  const [alanHatasi, setAlanHatasi] = useState(false)
+  /** Bu oturumda istenen boş konular: satırda anında geri bildirim. Sunucuda kişi başı tek satır. */
+  const [istenen, setIstenen] = useState<Set<number>>(() => new Set())
 
-  // ⚠️ MÜFREDATIN TAMAMI HER ZAMAN GÖRÜNÜR (`tumu: 1` sabit).
-  // Önce sorusu olmayan konular gizleniyor, bir düğmeyle açılıyordu. Sözlük 813 konuya
-  // inince bu ters etki yaptı: öğrenci "Türev" altında 11 alt başlık olduğunu göremiyor,
-  // ekran havuzun bugünkü darlığını müfredatın kendisiymiş gibi gösteriyordu. Konu listesi
-  // bir ENVANTER değil, MÜFREDAT HARİTASI — soru yokluğu konuyu yok saymaz, "yakında"
-  // rozetiyle gösterir ve boş konuya tıklamak talep kaydı düşürür (üretim sırasını belirler).
   const veri = useAsync<KonularYaniti>(() => apiGet('/questions/ai/konular', { tumu: 1 }), [])
-
-  // ⚠️ `uniteler` TEK NOKTADA normalize edilir. Sunucu bu alanı 0031 ile kazandı; eski bir
-  // imaj (ya da ileride kısmi bir yanıt) onsuz dönerse DersKarti `uniteler.length` okurken
-  // tüm ekran ErrorBoundary'ye düşüyordu — ölçüldü. Eksik alan boş listedir, çökme değil:
-  // ders "0 Ünite" görünür, kullanıcı diğer derslere erişmeye devam eder.
-  const dersler = useMemo(
-    () => (veri.data?.dersler ?? []).map((d) => ({ ...d, uniteler: d.uniteler ?? [] })),
-    [veri.data],
-  )
+  // ⚠️ `uniteler` TEK NOKTADA normalize edilir: eski bir sunucu imajı alanı göndermezse
+  // `uniteler.length` tüm ekranı ErrorBoundary'ye düşürüyordu. Eksik alan boş listedir.
+  const dersler = useMemo(() => (veri.data?.dersler ?? []).map((d) => ({ ...d, uniteler: d.uniteler ?? [] })), [veri.data])
   const alan = veri.data?.alan ?? null
-  const ders = useMemo(() => dersler.find((d) => d.subject === dersAdi) ?? null, [dersler, dersAdi])
-  const unite = useMemo(
-    () => ders?.uniteler.find((u) => `${u.sinav}|${u.ad}` === uniteAnahtari) ?? null,
-    [ders, uniteAnahtari],
-  )
-  const toplam = useMemo(() => dersler.reduce((s, d) => s + d.toplam, 0), [dersler])
+  const ders = dersler.find((d) => d.subject === params.get('ders')) ?? null
+  const uniteNo = ders?.uniteler.findIndex((u) => uniteAnahtari(u) === params.get('unite')) ?? -1
+  const unite = uniteNo >= 0 ? ders!.uniteler[uniteNo] : null
+
+  const git = (d?: string, u?: string) => {
+    setParams({ ...(d && { ders: d }), ...(u && { unite: u }) })
+    window.scrollTo(0, 0)
+  }
 
   const alanSec = async (deger: string) => {
     if (!user || alanYaziliyor) return
-    setAlanYaziliyor(true)
+    setAlanYaziliyor(true); setAlanHatasi(false)
     try {
       const { error } = await supabase.from('profiles').update({ alan: deger }).eq('id', user.id)
-      if (!error) veri.reload()
-    } finally {
-      setAlanYaziliyor(false)
-    }
+      if (error) setAlanHatasi(true); else veri.reload()
+    } finally { setAlanYaziliyor(false) }
   }
 
-  /**
-   * ⚠️ BOŞ KONU TIKLANABİLİR OLMALI — yukarıdaki yorum bunu ZATEN vaat ediyordu ("boş konuya
-   * tıklamak talep kaydı düşürür") ama kod tam tersini yapıyordu: `soruSayisi === 0` daha ilk
-   * satırda `return` ediyor, düğme de `disabled` idi. Yani üretim önceliğini belirlemesi
-   * beklenen sinyal (0028 konu_talep) TAM DA en çok ihtiyaç duyulan yerde — hiç sorusu olmayan
-   * konuda — hiç yazılmıyordu; talep yalnız 0 < soru < 10 aralığında kaydediliyordu.
-   * Sonuç sessizdi: yönetici kapsama ekranında "kimse istemiyor" görüyordu, oysa istek
-   * ekranda yapılıyor ama kaydedilmiyordu.
-   */
-  const coz = (k: KonuOgesi) => {
+  const sec = (k: KonuOgesi) => {
     if (!ders) return
-    if (k.soruSayisi === 0) {
-      setTalepEdilen((s) => new Set(s).add(k.konuId))
-      void apiPost('/questions/ai/konu-talep', { konuId: k.konuId }).catch(() => {})
-      return // gidecek soru yok — çözme ekranını boş açmak yanlış olurdu
-    }
-    if (k.soruSayisi < SEYREK_ESIK) {
-      void apiPost('/questions/ai/konu-talep', { konuId: k.konuId }).catch(() => {})
-    }
-    nav('/coz', {
-      state: { source: 'konu', konuId: k.konuId, subject: ders.subject, title: `${ders.subject} — ${k.ad}` },
-    })
+    if (k.soruSayisi < SEYREK_ESIK) void apiPost('/questions/ai/konu-talep', { konuId: k.konuId }).catch(() => {})
+    if (k.soruSayisi === 0) { setIstenen((s) => new Set(s).add(k.konuId)); return }
+    nav('/coz', { state: { source: 'konu', konuId: k.konuId, subject: ders.subject, title: `${ders.subject}, ${k.ad}` } })
   }
 
-  if (veri.loading && !veri.data) return <PanoIskeleti sutun={1} />
+  if (veri.loading && !veri.data) return <Gok><div className="kn-tek"><p role="status">Adalar yükleniyor…</p></div></Gok>
+  if (veri.error) return (
+    <Gok>
+      <div className="kn-tek">
+        <h1>Konular gelmedi.</h1>
+        <p>Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.</p>
+        <button type="button" className="kn-dugme" onClick={() => veri.reload()}>Yeniden dene</button>
+      </div>
+    </Gok>
+  )
 
-  if (veri.error) {
-    return (
-      <Sayfa>
-        <div
-          className="mx-auto max-w-md rounded-2xl px-6 py-8 text-center"
-          style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
-        >
-          <p className="text-sm" style={{ color: 'var(--metin2)' }}>Konular alınamadı: {veri.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => veri.reload()}>Tekrar dene</GlowButton>
+  if (ders && unite) return (
+    <Gok key="unite" acik>
+      <div className="kn-ikili">
+        <header className="kn-yan">
+          <button type="button" className="kn-yazi" onClick={() => git(ders.subject)}>{kisaAd(ders.subject)} adasına dön</button>
+          <h1>{unite.ad}</h1>
+          <Ilerleme toplam={unite.toplam} cozulen={unite.cozulen} dogru={unite.dogru} />
+          <img src={uniteAdasi(unite, uniteNo)} alt="" />
+        </header>
+        <ul className="kn-konular">
+          {unite.konular.map((k) => {
+            const bos = k.soruSayisi === 0, istendi = istenen.has(k.konuId)
+            return (
+              <li key={k.konuId}>
+                <button type="button" className={cn(bos && 'bos')} disabled={istendi} onClick={() => sec(k)}>
+                  <span>
+                    <strong>{k.ad}</strong>
+                    {bos
+                      ? (istendi ? 'İsteğin alındı, soruları sıraya girdi.' : 'Henüz sorusu yok.')
+                      : [k.kolay && `${k.kolay} kolay`, k.orta && `${k.orta} orta`, k.zor && `${k.zor} zor`].filter(Boolean).join(', ')}
+                  </span>
+                  <em>{bos ? (istendi ? 'İstendi' : 'Soru iste') : k.cozulen ? `${k.cozulen}/${k.soruSayisi} çözüldü` : `${k.soruSayisi} soru`}</em>
+                  {!bos && <i aria-hidden><b style={{ width: `${Math.min(100, (k.cozulen / k.soruSayisi) * 100)}%` }} /></i>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </Gok>
+  )
+
+  if (ders) return (
+    <Gok key="ders" acik>
+      <div className="kn-ikili">
+        <header className="kn-yan">
+          <button type="button" className="kn-yazi" onClick={() => git()}>Bütün derslere dön</button>
+          <h1 title={ders.subject}>{kisaAd(ders.subject)}</h1>
+          <Ilerleme toplam={ders.toplam} cozulen={ders.cozulen} dogru={ders.dogru} />
+          <img src={adaGorseli(ders.subject)} alt="" />
+        </header>
+        <div className="kn-uniteler">
+          {(['TYT', 'AYT'] as const).map((sinav) => {
+            const liste = ders.uniteler.map((u, i) => ({ u, i })).filter(({ u }) => u.sinav === sinav)
+            if (!liste.length) return null
+            return (
+              <section key={sinav} aria-label={`${sinav} üniteleri`}>
+                <h2>{sinav}</h2>
+                <ul>
+                  {liste.map(({ u, i }) => (
+                    <li key={uniteAnahtari(u)}>
+                      <button type="button" className={cn('kn-ada kucuk', !u.toplam && 'bos')} onClick={() => git(ders.subject, uniteAnahtari(u))}>
+                        <img src={uniteAdasi(u, i)} alt="" />
+                        <strong>{u.ad}</strong>
+                        <span>{u.konular.length} konu, {u.toplam ? (u.cozulen ? `${u.cozulen}/${u.toplam} çözüldü` : `${u.toplam} soru`) : 'henüz soru yok'}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+          {!ders.uniteler.length && <p>Bu dersin üniteleri henüz eklenmedi.</p>}
         </div>
-      </Sayfa>
-    )
-  }
+      </div>
+    </Gok>
+  )
 
   return (
-    <Sayfa>
-      {/* KIRINTI YOLU — üç seviyede de nerede olduğunu ve nasıl geri döneceğini gösterir.
-          Seviye state'te tutuluyor (rota değil): geri tuşu uygulamadan çıkarmasın diye
-          değil, aksine bu ekranın tek bir görevi var ve üç adımı da aynı görevin parçası. */}
-      <Reveal>
-        <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px]" aria-label="Konum">
-          <button
-            type="button"
-            onClick={() => { setDersAdi(null); setUniteAnahtari(null) }}
-            className={cn('cursor-pointer font-semibold', !ders && 'pointer-events-none')}
-            style={{ color: ders ? 'var(--yaprak)' : 'var(--metin1)' }}
-          >
-            Konular
-          </button>
-          {ders && (
-            <>
-              <Icon name="chevronRight" size={13} color="var(--metin3)" />
-              <button
-                type="button"
-                onClick={() => setUniteAnahtari(null)}
-                className={cn('cursor-pointer font-semibold', !unite && 'pointer-events-none')}
-                style={{ color: unite ? 'var(--yaprak)' : 'var(--metin1)' }}
-              >
-                {ders.subject}
-              </button>
-            </>
-          )}
-          {unite && (
-            <>
-              <Icon name="chevronRight" size={13} color="var(--metin3)" />
-              <span className="font-semibold" style={{ color: 'var(--metin1)' }}>{unite.ad}</span>
-            </>
-          )}
-        </nav>
-      </Reveal>
-
-      {/* Alan + boş konu anahtarı YALNIZ ders listesinde: alt seviyelerde gürültü olur. */}
-      {!ders && (
-        <Reveal>
-          <div
-            className="mb-5 rounded-2xl px-4 py-3.5"
-            style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)' }}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-semibold" style={{ color: 'var(--metin2)' }}>Alanın:</span>
-              {ALANLAR.map((a) => (
-                <button
-                  key={a.v}
-                  type="button"
-                  disabled={alanYaziliyor}
-                  onClick={() => alanSec(a.v)}
-                  className={cn(
-                    'cursor-pointer rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-all',
-                    alanYaziliyor && 'opacity-60',
-                  )}
-                  style={
-                    alan === a.v
-                      ? {
-                          background: 'color-mix(in srgb, var(--yaprak) 16%, transparent)',
-                          color: 'var(--yaprak)',
-                          border: '1px solid color-mix(in srgb, var(--yaprak) 35%, transparent)',
-                        }
-                      : { background: 'var(--ic)', color: 'var(--metin2)', border: '1px solid transparent' }
-                  }
-                >
-                  {a.etiket}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
-              {alan
-                ? `TYT dersleri herkeste görünür; AYT dersleri alanına göre listelenir. Havuzda ${toplam} soru var.`
-                : 'Alanını seçmedin — şu an yalnız TYT dersleri görünüyor. Seçersen AYT dersleri de eklenir.'}
-            </p>
-          </div>
-        </Reveal>
-      )}
-
-      {/* ═══ SEVİYE 1 — DERSLER ═══ */}
-      {!ders && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {dersler.map((d) => (
-            <Reveal key={d.subject}>
-              <DersKarti ders={d} onSec={() => { setDersAdi(d.subject); setUniteAnahtari(null) }} />
-            </Reveal>
-          ))}
-          {dersler.length === 0 && (
-            <div
-              className="col-span-full rounded-2xl px-6 py-8 text-center"
-              style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)' }}
-            >
-              {/* Liste artık havuza bağlı değil (tüm konular görünür); ders yoksa sebep
-                  kapsamdır — alan seçilmemiş ya da hiçbir ders TYT/alan filtresini geçmiyor. */}
-              <p className="text-sm" style={{ color: 'var(--metin2)' }}>
-                Gösterilecek ders yok. Alanını seçersen AYT dersleri de listelenir.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ═══ SEVİYE 2 — ÜNİTELER ═══ */}
-      {ders && !unite && (
-        <>
-          <h2 className="mb-3 text-[17px] font-bold" style={{ color: 'var(--metin1)' }}>Üniteler</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ders.uniteler.map((u) => (
-              <Reveal key={`${u.sinav}|${u.ad}`}>
-                <UniteKarti unite={u} onSec={() => setUniteAnahtari(`${u.sinav}|${u.ad}`)} />
-              </Reveal>
+    <Gok key="dersler">
+      <ul className="kn-dersler">
+        <li className="kn-soz">
+          <h1>Hangi derse çalışacaksın?</h1>
+          <div className="kn-alan" role="group" aria-label="Alanın">
+            {ALANLAR.map((a) => (
+              <button key={a.v} type="button" disabled={alanYaziliyor} aria-pressed={alan === a.v} onClick={() => alanSec(a.v)}>{a.etiket}</button>
             ))}
-            {ders.uniteler.length === 0 && (
-              <div
-                className="col-span-full rounded-2xl px-6 py-8 text-center"
-                style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)' }}
-              >
-                <p className="text-sm" style={{ color: 'var(--metin2)' }}>
-                  Bu derste henüz çözülebilir soru yok.
-                </p>
-              </div>
-            )}
           </div>
-        </>
-      )}
-
-      {/* ═══ SEVİYE 3 — KONULAR ═══ */}
-      {ders && unite && (
-        <>
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-bold" style={{ color: 'var(--metin1)' }}>{unite.ad}</h2>
-            <span className="text-[12.5px] font-semibold" style={{ color: 'var(--metin3)' }}>
-              {unite.konular.length} konu · {unite.toplam} soru
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            {unite.konular.map((k) => {
-              const bos = k.soruSayisi === 0
-              const talepli = talepEdilen.has(k.konuId)
-              return (
-                <button
-                  key={k.konuId}
-                  type="button"
-                  onClick={() => coz(k)}
-                  className={cn(
-                    'flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors',
-                    'cursor-pointer hover:brightness-[0.98]',
-                  )}
-                  style={{
-                    background: 'var(--cam)',
-                    border: '1px solid var(--cam-kenar)',
-                    opacity: bos ? 0.62 : 1,
-                  }}
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[14px] font-semibold" style={{ color: 'var(--metin1)' }}>
-                      {k.ad}
-                    </span>
-                    {k.soruSayisi > 0 ? (
-                      <span className="mt-0.5 text-[11px]" style={{ color: 'var(--metin3)' }}>
-                        {k.kolay} kolay · {k.orta} orta · {k.zor} zor
-                        {k.cozulen > 0 && ` — ${k.cozulen} çözdün`}
-                      </span>
-                    ) : (
-                      <span className="mt-0.5 text-[11px]" style={{ color: 'var(--metin3)' }}>
-                        {talepli ? 'talebin alındı — üretim sırasına eklendi' : 'dokun, üretim sırasına eklensin'}
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className="shrink-0 text-[12.5px] font-semibold"
-                    style={{ color: bos ? (talepli ? 'var(--yaprak)' : 'var(--metin3)') : 'var(--yaprak)' }}
-                  >
-                    {bos ? (talepli ? 'istendi' : 'yakında') : `${k.soruSayisi} soru`}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-    </Sayfa>
+          <p role={alanHatasi ? 'alert' : undefined}>
+            {alanHatasi ? 'Alanın kaydedilemedi, yeniden dene.'
+              : alan ? 'TYT dersleri herkese açık, AYT dersleri alanına göre gelir.'
+              : 'Alanını seçersen AYT dersleri de gelir. Şimdilik yalnız TYT var.'}
+          </p>
+        </li>
+        {dersler.map((d) => <DersAdasi key={d.subject} ders={d} onSec={() => git(d.subject)} />)}
+      </ul>
+    </Gok>
   )
 }
 
-/** Ders kartı — ünite/konu/soru sayıları ve öğrencinin kendi ilerlemesi. */
-function DersKarti({ ders, onSec }: { ders: KonuDersi; onSec: () => void }) {
-  const tamamlandi = yuzde(ders.cozulen, ders.toplam)
-  const basari = yuzde(ders.dogru, ders.cozulen)
+function DersAdasi({ ders, onSec }: { ders: KonuDersi; onSec: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onSec}
-      className="flex h-full w-full cursor-pointer flex-col rounded-2xl px-4 py-4 text-left transition-transform hover:-translate-y-0.5"
-      style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
-    >
-      <span className="flex items-center gap-2">
-        <span className="text-[15.5px] font-bold" style={{ color: 'var(--metin1)' }}>{ders.subject}</span>
-        {ders.ayt && (
-          <span
-            className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-            style={{ background: 'color-mix(in srgb, var(--yaprak) 14%, transparent)', color: 'var(--yaprak)' }}
-          >
-            AYT
-          </span>
-        )}
-      </span>
-      <span className="mt-2 text-[12px]" style={{ color: 'var(--metin2)' }}>
-        {ders.uniteler.length} Ünite · {ders.konuSayisi} Konu · {ders.toplam} Soru
-      </span>
-      <IlerlemeSeridi tamamlandi={tamamlandi} basari={basari} cozulen={ders.cozulen} />
-    </button>
+    <li>
+      <button type="button" className={cn('kn-ada', !ders.toplam && 'bos')} onClick={onSec} aria-label={`${ders.subject}: ${ders.konuSayisi} konu, ${ders.toplam} soru`}>
+        <img src={adaGorseli(ders.subject)} alt="" />
+        <strong>{kisaAd(ders.subject)}</strong>
+        <span>{ders.toplam ? (ders.cozulen ? `${sayi(ders.cozulen)}/${sayi(ders.toplam)} soru çözüldü` : `${ders.konuSayisi} konu, ${sayi(ders.toplam)} soru`) : `${ders.konuSayisi} konu, henüz soru yok`}</span>
+      </button>
+    </li>
   )
 }
 
-/** Ünite kartı — konu önizlemesi + sayılar + ilerleme. */
-function UniteKarti({ unite, onSec }: { unite: KonuUnitesi; onSec: () => void }) {
-  const bos = unite.toplam === 0
-  const tamamlandi = yuzde(unite.cozulen, unite.toplam)
-  const basari = yuzde(unite.dogru, unite.cozulen)
-  // Açıklama cümlesi yerine ilk konular: bakımsız ve her zaman doğru.
-  const onizleme = unite.konular.slice(0, 4).map((k) => k.ad).join(' · ')
-  const kalan = unite.konular.length - 4
-
-  return (
-    <button
-      type="button"
-      disabled={bos}
-      onClick={onSec}
-      className={cn(
-        'flex h-full w-full flex-col rounded-2xl px-4 py-4 text-left transition-transform',
-        bos ? 'cursor-default' : 'cursor-pointer hover:-translate-y-0.5',
-      )}
-      style={{
-        background: 'var(--cam)',
-        border: '1px solid var(--cam-kenar)',
-        boxShadow: 'var(--golge)',
-        opacity: bos ? 0.55 : 1,
-      }}
-    >
-      <span className="flex items-start justify-between gap-2">
-        <span className="text-[15px] font-bold" style={{ color: 'var(--metin1)' }}>{unite.ad}</span>
-        <span
-          className="shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-bold"
-          style={{ background: 'var(--ic)', color: 'var(--metin3)' }}
-        >
-          {unite.sinav}
-        </span>
-      </span>
-
-      <span className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
-        {onizleme}{kalan > 0 && ` · +${kalan}`}
-      </span>
-
-      <span className="mt-2.5 text-[12px] font-semibold" style={{ color: 'var(--metin2)' }}>
-        {unite.konular.length} Konu · {bos ? 'yakında' : `${unite.toplam} Soru`}
-      </span>
-
-      {!bos && <IlerlemeSeridi tamamlandi={tamamlandi} basari={basari} cozulen={unite.cozulen} />}
-    </button>
-  )
+/** ⚠️ Hiç çözülmemişken başarı GÖSTERİLMEZ: 0/0'dan "yüzde 0" basmak denenmemiş derse başarısız demektir. */
+function Ilerleme({ toplam, cozulen, dogru }: { toplam: number; cozulen: number; dogru: number }) {
+  if (!toplam) return <p>Soruları henüz hazır değil. İstediğin konuyu seç, sıraya girsin.</p>
+  if (!cozulen) return <p>{sayi(toplam)} soru seni bekliyor. Çözdükçe adaların yeşerir.</p>
+  return <p>{sayi(toplam)} sorudan {sayi(cozulen)} tanesini çözdün, yüzde {Math.min(100, Math.round((dogru / cozulen) * 100))} doğru.</p>
 }
 
-/**
- * İLERLEME ŞERİDİ — "%N Tamamlandı · %N Başarı".
- * ⚠️ Hiç çözülmemişken BAŞARI GÖSTERİLMEZ: 0/0'dan "%0 Başarı" basmak, öğrenciye hiç
- * denemediği bir konuda başarısız olduğunu söylemek olurdu.
- */
-function IlerlemeSeridi({ tamamlandi, basari, cozulen }: { tamamlandi: number; basari: number; cozulen: number }) {
-  return (
-    <span className="mt-auto block pt-3">
-      <span className="block h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--ic)' }}>
-        <span
-          className="block h-full rounded-full"
-          style={{ width: `${tamamlandi}%`, background: 'var(--yaprak)' }}
-        />
-      </span>
-      <span className="mt-1.5 flex items-center justify-between text-[11px]" style={{ color: 'var(--metin3)' }}>
-        <span>%{tamamlandi} tamamlandı</span>
-        {cozulen > 0 && <span>%{basari} başarı</span>}
-      </span>
-    </span>
-  )
-}
+const Gok = ({ children, acik }: { children: ReactNode; acik?: boolean }) => (
+  <div className={cn('kn', acik && 'acik')} style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
+    <div className="kn-bulut" aria-hidden><i /><i /><i /><i /></div>
+    {children}
+  </div>
+)
