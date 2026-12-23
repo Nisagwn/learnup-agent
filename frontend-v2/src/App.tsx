@@ -312,10 +312,10 @@ function TopBar() {
   const rol = rolBul(profile)
   const navOgeleri = navListesi(rol, !!profile?.teacher_id)
   const ayrac = NAV_AYRAC[rol]
-  // Öğrencinin Bugün ve Analizler ekranı gökyüzüyle başlar: menü onun üstünde saydam durur, kaydırınca zemin alır.
+  // Öğrencinin Bugün, Konular, Analizler ve Plan ekranları gökyüzüyle başlar: menü onun üstünde saydam durur, kaydırınca zemin alır.
   const yol = useLocation().pathname
   const gece = yol === '/harita' // Analizler her temada gece gökyüzüdür
-  const sahne = rol === 'student' && (yol === '/' || gece)
+  const sahne = rol === 'student' && (yol === '/' || gece || yol === '/konular' || yol === '/rota')
   const [kaydi, setKaydi] = useState(false)
   useEffect(() => {
     if (!sahne) return
@@ -325,7 +325,7 @@ function TopBar() {
     return () => window.removeEventListener('scroll', bak)
   }, [sahne])
   return (
-    <header className={cn('glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0', sahne && 'kb-sahne', sahne && gece && 'gece', sahne && kaydi && 'kaydi')} style={{ height: NAV_H }}>
+    <header className={cn('glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0', sahne && 'kb-sahne', sahne && gece && 'gece', sahne && yol === '/rota' && 'plan', sahne && kaydi && 'kaydi')} style={{ height: NAV_H }}>
       <div className="mx-auto flex h-full max-w-[1400px] items-center gap-4 px-[clamp(14px,4vw,28px)]">
         <KabukStil />
         <Brand />
