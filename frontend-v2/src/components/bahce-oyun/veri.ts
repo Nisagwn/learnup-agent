@@ -10,6 +10,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  */
 
 export const VARLIK = '/bahce-oyun/'
+/** Sürümlü adres: dosya değişmedikçe tarayıcı bir daha indirmez, değişince adres de değişir (vite.config + nginx). */
+export const varlik = (ad: string) => `${VARLIK}${ad}?v=${__VARLIK_SURUM__}`
 
 export type Evre = 'tohum' | 'fidan' | 'ulu' | 'susuz'
 

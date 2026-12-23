@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { useBahce } from './durum'
 import { KALDIR, PARLAYAN, ZAMAN } from './malzeme'
 import type { KademeAyari } from './kademe'
+import { golgeTazele } from './hafif'
 import { saatBul, type Saat } from './saat'
 import { sesGece } from './sesler'
 import { yukseklik, type Harita } from './veri'
@@ -124,7 +125,7 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
     const id = window.setInterval(bak, 30_000)
     return () => clearInterval(id)
   }, [])
-  useEffect(() => { sesGece(hedef.gece) }, [hedef])
+  useEffect(() => { sesGece(hedef.gece); golgeTazele(4) }, [hedef])
 
   useFrame((_, dt) => {
     const k = ilk.current ? 1 : Math.min(1, dt * 1.6)

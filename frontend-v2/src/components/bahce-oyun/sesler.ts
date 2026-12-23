@@ -1,5 +1,5 @@
 import { sesAcikMi, sesToggle } from '../../lib/ses'
-import { VARLIK } from './veri'
+import { varlik } from './veri'
 
 /*
  * OYUN SESLERİ (WebAudio, kütüphane yok).
@@ -67,7 +67,7 @@ function dongu(c: AudioContext, b: AudioBuffer, hedef: AudioNode, bas = 0, son =
   s.start(0, bas + Math.random() * (son - bas))
 }
 
-const indir = (c: AudioContext, ad: string) => fetch(VARLIK + 'ses/' + ad).then((r) => { if (!r.ok) throw new Error(ad); return r.arrayBuffer() }).then((a) => c.decodeAudioData(a))
+const indir = (c: AudioContext, ad: string) => fetch(varlik('ses/' + ad)).then((r) => { if (!r.ok) throw new Error(ad); return r.arrayBuffer() }).then((a) => c.decodeAudioData(a))
 
 /** İlk dokunuşta çağrılır; ses kapalıysa hiçbir şey indirilmez. */
 export function sesBaslat() {
@@ -108,7 +108,7 @@ export function sesBaslat() {
 
   void indir(c, 'kuslar.m4a').then((b) => dongu(c, b, mm.kus, PAY, PAY + 45)).catch(() => {})
   void indir(c, 'cirlak.m4a').then((b) => dongu(c, b, mm.cirlak, PAY, PAY + 20)).catch(() => {})
-  void Promise.all([indir(c, 'efekt.m4a'), fetch(VARLIK + 'ses/efekt.json').then((r) => r.json() as Promise<Motor['harita']>)])
+  void Promise.all([indir(c, 'efekt.m4a'), fetch(varlik('ses/efekt.json')).then((r) => r.json() as Promise<Motor['harita']>)])
     .then(([b, h]) => { mm.sprite = b; mm.harita = h }).catch(() => {})
   if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceSes = mm
   sesGece(gece)

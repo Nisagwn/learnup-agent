@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react'
 import { itemAdi } from '../../lib/katalog'
-import { KARAKTERLER, TUR_AYAR, VARLIK, type Agac, type Dikili, type KarakterId } from './veri'
+import { KARAKTERLER, TUR_AYAR, varlik, type Agac, type Dikili, type KarakterId } from './veri'
 
 /*
  * ARAYÜZ GÖRSELLERİ — hepsi oyunun kendi modellerinden Blender'da render edildi
  * (prototipler/bahce-3d/araclar/arayuz). Yeni tür eklenince kesesi ve portresi de render edilir.
  */
-export const gorsel = (ad: string) => `${VARLIK}arayuz/${ad}.webp`
+export const gorsel = (ad: string) => varlik(`arayuz/${ad}.webp`)
 
 /** Katalog adı; eski bahçeden gelen yetişkin ağaç oyunda süs ağacıdır. */
 export const urunAdi = (id: string) => itemAdi(id).replace('(yetişkin)', '(süs ağacı)')

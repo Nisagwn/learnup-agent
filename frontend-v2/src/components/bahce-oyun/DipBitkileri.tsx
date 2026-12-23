@@ -3,9 +3,10 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useBahce } from './durum'
+import { lambertle } from './hafif'
 import { malzemeDuzelt, salla } from './malzeme'
 import { patlat } from './Parcacik'
-import { VARLIK, yukseklik, type Harita } from './veri'
+import { varlik, yukseklik, type Harita } from './veri'
 
 /*
  * AĞACIN DİBİ — üst üste yanlış yapılan her konu bir devedikeni, çözülen her takılma bir çiçek.
@@ -60,7 +61,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _y = new THREE.Vect
 type Yer = [x: number, z: number, olcek: number, aci: number]
 
 export default function DipBitkileri({ har, azHareket }: { har: Harita; azHareket: boolean }) {
-  const kit = useGLTF(VARLIK + 'ornek-kit.glb')
+  const kit = useGLTF(varlik('ornek-kit.glb'))
   const dikili = useBahce((s) => s.dikili)
   const eskiCicek = useBahce((s) => s.eskiCicek)
   const surum = useBahce((s) => s.surum)
@@ -100,7 +101,7 @@ export default function DipBitkileri({ har, azHareket }: { har: Harita; azHareke
 
   const diken = useMemo(() => ({ g: dikenGeometrisi(), m: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 }) }), [])
   useEffect(() => () => { diken.g.dispose(); diken.m.dispose() }, [diken])
-  const modeller = useMemo(() => ['P_Flower_3_Single', 'P_Flower_4_Single'].map((ad) => {
+  const modeller = useMemo(() => (lambertle(kit.scene), ['P_Flower_3_Single', 'P_Flower_4_Single'].map((ad) => {
     const l: { g: THREE.BufferGeometry; m: THREE.Material; lm: THREE.Matrix4 }[] = [], kalip = kit.scene.getObjectByName(ad)
     kalip?.updateMatrixWorld(true)
     const ters = kalip ? kalip.matrixWorld.clone().invert() : new THREE.Matrix4()
@@ -112,7 +113,7 @@ export default function DipBitkileri({ har, azHareket }: { har: Harita; azHareke
       l.push({ g: m.geometry, m: azHareket ? mat : salla(mat), lm: new THREE.Matrix4().makeScale(olcek, olcek, olcek).multiply(ters).multiply(m.matrixWorld) })
     })
     return l
-  }), [kit, azHareket])
+  })), [kit, azHareket])
 
   return (
     <>

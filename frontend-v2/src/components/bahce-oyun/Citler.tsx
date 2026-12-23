@@ -4,7 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { useBahce } from './durum'
 import { patlat } from './Parcacik'
-import { citCizgisi, VARLIK, yukseklik, type Adacik, type Harita } from './veri'
+import { citCizgisi, varlik, yukseklik, type Adacik, type Harita } from './veri'
 
 /*
  * ÇİTLER VE KİLİTLER — veriye göre kurulur (eskiden Blender sahnesinde üç adacığa gömülüydü).
@@ -72,7 +72,7 @@ function useCitMesh(parcalar: Parca[]) {
 
 /** Asma kilit modeli sahneden (KL_Din) kopyalanır. */
 function useKilit() {
-  const { scene } = useGLTF(VARLIK + 'bahce.glb')
+  const { scene } = useGLTF(varlik('bahce.glb'))
   return useMemo(() => {
     const k = (scene.getObjectByName('KL_Din') ?? new THREE.Group()).clone(true)
     k.position.set(0, 0, 0)

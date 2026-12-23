@@ -5,10 +5,11 @@ import * as THREE from 'three'
 import { StaticCollider } from 'bvhecctrl'
 import { evreHesapla, useBahce } from './durum'
 import { kamera, onizleme, oyuncuKonum } from './kamera'
+import { golgeTazele, lambertle } from './hafif'
 import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
 import { patlat } from './Parcacik'
 import { dikilenleriIsle, izgaraAl, tabanSerbest, zemineIsin } from './yol'
-import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, VARLIK, yukseklik, type Dikili, type Evre, type Harita } from './veri'
+import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, varlik, yukseklik, type Dikili, type Evre, type Harita } from './veri'
 
 /*
  * DİKİM VE YERLEŞTİRME
@@ -133,6 +134,7 @@ function DikiliNesne({ har, d, kaliplar }: { har: Harita; d: Dikili; kaliplar: R
   useFrame((_, dt) => {
     const g = grup.current, b = buyume.current
     if (!g || b.t >= 1) return
+    golgeTazele(0.4)
     b.t = Math.min(1, b.t + Math.min(0.05, dt) / b.sure)
     const p = b.t - 1, k = 1 + 2.2 * p * p * p + 1.2 * p * p
     g.scale.setScalar(Math.max(0.001, b.bas + (1 - b.bas) * k))
@@ -267,8 +269,8 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
 /* ---------------- dikim katmanı ---------------- */
 export default function Dikim({ har }: { har: Harita }) {
   const { gl } = useThree()
-  const kit = useGLTF(VARLIK + 'agac-kit.glb')
-  const kaliplar = useMemo(() => kaliplariKur(kit.scene, Math.min(8, gl.capabilities.getMaxAnisotropy())), [kit, gl])
+  const kit = useGLTF(varlik('agac-kit.glb'))
+  const kaliplar = useMemo(() => { lambertle(kit.scene); return kaliplariKur(kit.scene, Math.min(8, gl.capabilities.getMaxAnisotropy())) }, [kit, gl])
   const dikili = useBahce((s) => s.dikili)
   const yerlestirme = useBahce((s) => s.yerlestirme)
 
@@ -286,4 +288,4 @@ export default function Dikim({ har }: { har: Harita }) {
   )
 }
 
-useGLTF.preload(VARLIK + 'agac-kit.glb')
+useGLTF.preload(varlik('agac-kit.glb'))

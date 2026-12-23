@@ -58,7 +58,7 @@ async function api(yol) {
 }
 
 /* ---------- test ---------- */
-const BUTCE = { zengin: { ucgen: 5e6, cagri: 500 }, dengeli: { ucgen: 2e6, cagri: 350 } }
+const BUTCE = { zengin: { ucgen: 3e6, cagri: 420 }, dengeli: { ucgen: 1.5e6, cagri: 350 }, hafif: { ucgen: 1.1e6, cagri: 340 } }
 const adim = (ad) => console.log(`✓ ${ad}`)
 let tarayici
 try {

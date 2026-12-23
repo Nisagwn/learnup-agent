@@ -1,10 +1,22 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+/** public/bahce-oyun içeriğinin özeti: adreslere ?v= olarak eklenir, nginx o adresleri bir yıl önbellekte tutar. */
+function varlikSurumu(kok = join(import.meta.dirname, 'public/bahce-oyun')) {
+  const h = createHash('sha1')
+  const dosyalar = readdirSync(kok, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name)).sort()
+  for (const d of dosyalar) h.update(d.slice(kok.length)).update(readFileSync(d))
+  return h.digest('hex').slice(0, 10)
+}
 
 // frontend-v2 — YENİ arayüz. Eski `frontend/` ile aynı anda çalışabilsin diye port 5174.
 // '/api' → learnup-brain (Bun, :8080) proxy'lenir → tarayıcı için same-origin, CORS derdi yok.
 export default defineConfig({
   plugins: [react()],
+  define: { __VARLIK_SURUM__: JSON.stringify(varlikSurumu()) },
   build: {
     sourcemap: true,
     rollupOptions: {

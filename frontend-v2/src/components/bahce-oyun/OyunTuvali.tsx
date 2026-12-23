@@ -71,11 +71,13 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   const enYuksek = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, ayar.kalite.dpr)
   const [dpr, setDpr] = useState(enYuksek)
   const [hazir, setHazir] = useState(false)
+  const [derlendi, setDerlendi] = useState(false)
+  const derle = useCallback(() => setDerlendi(true), [])
   const [anahtar, setAnahtar] = useState(0)
   const [baglamKayip, setBaglamKayip] = useState(false)
   const hazirOl = useCallback(() => { setHazir(true); gorselleriHazirla() }, [])
   const kumandaGizli = useBahce((s) => s.secimAcik || s.fotoAcik)
-  const yeniden = () => { setBaglamKayip(false); setHazir(false); setAnahtar((k) => k + 1) }
+  const yeniden = () => { setBaglamKayip(false); setHazir(false); setDerlendi(false); setAnahtar((k) => k + 1) }
 
   return (
     <>
@@ -83,7 +85,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
         <KeyboardControls map={TUSLAR}>
           <Canvas
             shadows="variance"
-            frameloop={durdur && hazir ? 'never' : 'always'}
+            frameloop={(durdur && hazir) || !derlendi ? 'never' : 'always'}
             dpr={dpr}
             camera={{ fov: 42, near: 0.1, far: 1500, position: [0, 8, 24] }}
             gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
@@ -101,7 +103,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
               onIncline={() => setDpr((d) => Math.min(enYuksek, d + 0.25))}
               onFallback={() => setDpr(Math.min(1, enYuksek))}
             />
-            <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} onHazir={hazirOl} />
+            <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} onDerlendi={derle} onHazir={hazirOl} />
             {fpsGoster && <Stats />}
           </Canvas>
         </KeyboardControls>

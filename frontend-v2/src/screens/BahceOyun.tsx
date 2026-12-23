@@ -19,12 +19,13 @@ import { SURPRIZ_METIN, type SurprizTuru } from '../components/bahce-oyun/surpri
 import { cukurlar, uniteKimligi } from '../components/bahce-oyun/cukur'
 import { Kulube } from '../components/bahce-oyun/Kulube'
 import { agacTuru, DOKU, gorsel, kisiGorseli, turGorseli, urunAdi, urunGorsel } from '../components/bahce-oyun/gorsel'
-import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, VARLIK, YER_METIN, type Agac, type Evre, type Harita } from '../components/bahce-oyun/veri'
+import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, varlik, YER_METIN, type Agac, type Evre, type Harita } from '../components/bahce-oyun/veri'
 import type { Ornekler } from '../components/bahce-oyun/Sahne'
 import '../components/bahce-oyun/bahce-oyun.css'
 
 // three + bvhecctrl yalnız bu sayfanın chunk'ında
-const OyunTuvali = lazy(() => import('../components/bahce-oyun/OyunTuvali'))
+const tuvalYukle = () => import('../components/bahce-oyun/OyunTuvali')
+const OyunTuvali = lazy(tuvalYukle)
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BAHÇE OYUNU — öğrenci kendi bahçesinde seçtiği karakterle dolaşır.
@@ -252,6 +253,8 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
 
   useEffect(() => {
     let iptal = false
+    // motor ve modeller, bahçe verisi beklenirken paralel insin
+    if (webgl) void tuvalYukle().catch(() => {})
     useBahce.getState().bosalt()
     // eski Bahçem'in bitkileri yayında ilk girişte çantaya geçer, sonra güncel çanta okunur
     const kendi = async () => {
@@ -263,9 +266,9 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
     }
     const ziyaret = kaynak === 'ziyaret' ? ziyaretDurumu(kod ?? '') : null
     Promise.all([
-      fetch(VARLIK + 'harita.json').then((r) => { if (!r.ok) throw new Error('harita'); return r.json() as Promise<Harita> }),
-      fetch(VARLIK + 'ornekler.json').then((r) => r.json() as Promise<{ turler: Ornekler['turler'] }>),
-      fetch(VARLIK + 'ornekler.bin').then((r) => r.arrayBuffer()),
+      fetch(varlik('harita.json')).then((r) => { if (!r.ok) throw new Error('harita'); return r.json() as Promise<Harita> }),
+      fetch(varlik('ornekler.json')).then((r) => r.json() as Promise<{ turler: Ornekler['turler'] }>),
+      fetch(varlik('ornekler.bin')).then((r) => r.arrayBuffer()),
       // gerçek bahçe: sunucuya ulaşılamazsa (giriş yok, brain kapalı) örnek veriyle açılır
       ziyaret ? null : kaynak === 'bahcem' ? kendi() : kendi().catch(() => null),
       kullaniciKimligi(),
@@ -296,7 +299,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
           : 'Bahçe yüklenemedi. İnternetini kontrol edip yeniden dene.')
       })
     return () => { iptal = true }
-  }, [kaynak, kod, deneme])
+  }, [kaynak, kod, deneme, webgl])
 
   // çantadan bahçeye
   const yerlestirBaslat = useCallback((itemId: string, unite?: AcikUnite) => {

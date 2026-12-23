@@ -42,6 +42,8 @@ const Kaptan = lazy(() => import('./screens/Kaptan').then((mod) => ({ default: m
 const Harita = lazy(() => import('./screens/Harita').then((mod) => ({ default: mod.Harita })))
 const Ben = lazy(() => import('./screens/Ben').then((mod) => ({ default: mod.Ben })))
 const Coz = lazy(() => import('./screens/Coz').then((mod) => ({ default: mod.Coz })))
+/** Bahçem'in üstüne gelince oyunun kodu ve modelleri inmeye başlar. */
+const bahceOnYukle = () => { void import('./screens/BahceKapisi').then((mod) => mod.bahceOnYukle()).catch(() => {}) }
 const BahceKapisi = lazy(() => import('./screens/BahceKapisi').then((mod) => ({ default: mod.BahceKapisi })))
 const BahceZiyareti = lazy(() => import('./screens/BahceKapisi').then((mod) => ({ default: mod.BahceZiyareti })))
 const BahceOyun = lazy(() => import('./screens/BahceOyun').then((mod) => ({ default: mod.BahceOyun })))
@@ -404,6 +406,8 @@ function NavPill({ item }: { item: NavOgesi }) {
     <NavLink
       to={item.to}
       end={item.end}
+      onPointerEnter={ozet?.acik ? bahceOnYukle : undefined}
+      onFocus={ozet?.acik ? bahceOnYukle : undefined}
       className={({ isActive }) => cn(
         'kb-pill relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5',
         'font-display text-[13px] font-semibold no-underline transition-colors duration-150',

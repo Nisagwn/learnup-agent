@@ -42,11 +42,14 @@ export function MiniHarita({ har }: { har: Harita }) {
   }, [har])
 
   useEffect(() => {
-    let iz = 0
+    let iz = 0, son = ''
     const ciz = () => {
       iz = requestAnimationFrame(ciz)
       const cv = ref.current
-      if (!cv) return
+      // oyuncu kıpırdamadıysa harita yeniden çizilmez
+      const hal = `${oyuncuKonum.x.toFixed(1)},${oyuncuKonum.z.toFixed(1)},${oyuncuKonum.yon.toFixed(1)}`
+      if (!cv || hal === son) return
+      son = hal
       const x = cv.getContext('2d')!
       x.clearRect(0, 0, 300, 300)
       x.save(); x.beginPath(); x.arc(150, 150, 148, 0, 7); x.clip(); x.drawImage(zemin.c, 0, 0); x.restore()

@@ -11,6 +11,7 @@ import Yuruyus from './Yuruyus'
 import { Lock } from 'lucide-react'
 import type { KademeAyari } from './kademe'
 import Dikim from './Dikim'
+import { golge, golgeTazele, lambertle, lekeYap } from './hafif'
 import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
 import Citler from './Citler'
@@ -21,7 +22,7 @@ import SurprizSahnesi from './SurprizSahnesi'
 import { surprizKonum } from './surpriz'
 import Parcacik from './Parcacik'
 import { malzemeDuzelt, golUstunuAc, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
-import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, type KarakterId } from './veri'
+import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
  * BAHÇE OYUNU SAHNESİ (R3F).
@@ -155,11 +156,12 @@ function modelDuzelt(kok: THREE.Object3D) {
 
 function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
   const { gl } = useThree()
-  const bahce = useGLTF(VARLIK + 'bahce.glb')
-  const kit = useGLTF(VARLIK + 'ornek-kit.glb')
+  const bahce = useGLTF(varlik('bahce.glb'))
+  const kit = useGLTF(varlik('ornek-kit.glb'))
   const opt = useMemo(() => ({ anizotropi: Math.min(8, gl.capabilities.getMaxAnisotropy()), alfaKapsama: ayar.kalite.alfaKapsama }), [gl, ayar.kalite])
 
   useMemo(() => {
+    lambertle(bahce.scene); lambertle(kit.scene)
     // sahne önbellekte durur: ikinci girişte (kademe değişince) birleştirme yeniden yapılmaz
     if (!bahce.scene.userData.hazir) bahce.scene.traverse((o) => {
       const m = o as THREE.Mesh
@@ -198,7 +200,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       m.material = k
       kuruAgac.yaprak.push(k)
     })
-  }, [bahce, opt])
+  }, [bahce, kit, opt])
 
   const orneklerGrubu = useMemo(() => {
     const grup = new THREE.Group()
@@ -232,7 +234,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
         const b = ofs + i * 12, x = f[b + 3] * t.yer, z = f[b + 11] * t.yer
         if (ot && golde(x, z) < 1.15) continue // suyun içinde ot bitmez
         let k: string
-        if (!cam) { const h = cim ? 8 : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
+        if (!cam) { const h = cim ? ayar.kalite.cimHucre : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
         else {
           // orman: yakın çamlar kare kare, uzak halkalar dilim dilim (az çizim çağrısı)
           const r = Math.hypot(x, z)
@@ -328,14 +330,15 @@ function kovaYap() {
 }
 
 /* ---------------- karakter modeli ---------------- */
-function KarakterModeli({ id, kovaRef, etkilesimRef }: {
+function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
+  golgeCanli: boolean
   id: KarakterId
   kovaRef: React.RefObject<THREE.Group | null>
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
-  const kaynak = useGLTF(`${VARLIK}karakter-${id}.glb`)
-  const genel = useGLTF(VARLIK + 'anim-genel.glb')
-  const hareket = useGLTF(VARLIK + 'anim-hareket.glb')
+  const kaynak = useGLTF(varlik(`karakter-${id}.glb`))
+  const genel = useGLTF(varlik('anim-genel.glb'))
+  const hareket = useGLTF(varlik('anim-hareket.glb'))
   const durum = useAnimationStore((s) => s.animationStatus)
 
   const { sahne, mixer, akt } = useMemo(() => {
@@ -344,7 +347,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef }: {
       const m = n as THREE.Mesh
       if (!m.isMesh) return
       if (/Quiver/.test(m.name)) { m.visible = false; return }
-      m.castShadow = true
+      m.castShadow = golgeCanli
       m.receiveShadow = true
       m.frustumCulled = false
       const mats = Array.isArray(m.material) ? m.material : [m.material]
@@ -365,7 +368,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef }: {
     }
     if (akt.etkilesim) { akt.etkilesim.setLoop(THREE.LoopOnce, 1); akt.etkilesim.stop() }
     return { sahne, mixer, akt }
-  }, [kaynak, genel, hareket])
+  }, [kaynak, genel, hareket, golgeCanli])
 
   // kova sağ ele
   useEffect(() => {
@@ -639,6 +642,9 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const golgeSayac = useRef(0)
+  const golgeHal = useRef({ merkez: new THREE.Vector3(1e9, 0, 0), yon: new THREE.Vector3(), gs: 0 })
+  // bahçede bir şey değişince (dikildi, büyüdü, çit indi) durağan gölge birkaç saniye tazelenir
+  useEffect(() => { golgeTazele(6); return useBahce.subscribe((a, b) => { if (a.dikili !== b.dikili || a.surum !== b.surum || a.anlar !== b.anlar || a.anAsama !== b.anAsama || a.acikUniteler !== b.acikUniteler || a.surpriz !== b.surpriz) golgeTazele(4) }) }, [])
   const { scene } = useThree()
   useEffect(() => {
     const l = isik.current
@@ -718,15 +724,22 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     // güneş gölgesi kamerayı izler
     const l = isik.current
     if (l) {
-      const gs = 20 + yz * 16
+      const h = golgeHal.current, pay = kalite.golgeCanli ? 0 : 6
+      // durağan gölge biraz geniş bir alan için çizilir; o alandan çıkılana dek aynı harita kullanılır
+      const gs = kalite.golgeCanli ? 20 + yz * 16 : Math.ceil((20 + yz * 16) / 9) * 9 + pay
       l.shadow.autoUpdate = false
-      if (golgeSayac.current++ % kalite.golgeAra === 0) l.shadow.needsUpdate = true
+      golge.kalan = Math.max(0, golge.kalan - dt)
+      const kaydi = h.merkez.distanceToSquared(_hedef) > pay * pay || h.gs !== gs || h.yon.distanceToSquared(ISIK.yon) > 1e-5
+      if (kaydi || (golge.kalan > 0 && golgeSayac.current++ % kalite.golgeAra === 0) || (kalite.golgeCanli && golgeSayac.current++ % kalite.golgeAra === 0)) {
+        l.shadow.needsUpdate = true
+        h.merkez.copy(_hedef); h.yon.copy(ISIK.yon); h.gs = gs
+      }
       const sc = l.shadow.camera
       if (sc.right !== gs) { sc.left = -gs; sc.right = gs; sc.top = gs; sc.bottom = -gs; sc.updateProjectionMatrix() }
-      l.position.copy(_hedef).addScaledVector(ISIK.yon, 70)
+      l.position.copy(h.merkez).addScaledVector(h.yon, 70)
+      l.target.position.copy(h.merkez)
       l.color.copy(ISIK.gunes)
       l.intensity = ISIK.guc
-      l.target.position.copy(_hedef)
     }
   })
 
@@ -749,7 +762,8 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
 }
 
 /* ---------------- oyuncu ---------------- */
-function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
+function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
+  golgeCanli: boolean
   azHareket: boolean
   har: Harita
   oyuncuRef: React.RefObject<BVHEcctrlApi | null>
@@ -760,7 +774,8 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
   const sahneVar = useBahce((s) => s.sahne !== null)
   const anVar = useBahce((s) => s.anlar.length > 0)
   const secimAcik = useBahce((s) => s.secimAcik)
-  const kovaNesne = useMemo(() => kovaYap(), [])
+  const kovaNesne = useMemo(() => { const k = kovaYap(); if (!golgeCanli) k.traverse((o) => { o.castShadow = false }); return k }, [golgeCanli])
+  const leke = useMemo(() => (golgeCanli ? null : lekeYap(0.52)), [golgeCanli])
   const kovaRef = useRef<THREE.Group | null>(kovaNesne)
   const baslangic = useMemo(() => {
     const [x, z] = har.baslangic
@@ -807,6 +822,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
     ZAMAN.value += Math.min(0.05, dt)
     const g = oyuncuRef.current?.group
     if (!g) return
+    if (leke) leke.position.set(g.position.x, yukseklik(har.yukseklik, g.position.x, g.position.z) + 0.03, g.position.z)
     // hız (kamera için)
     g.userData.vx = (g.position.x - onceki.current.x) / Math.max(dt, 1e-3)
     g.userData.vz = (g.position.z - onceki.current.z) / Math.max(dt, 1e-3)
@@ -846,16 +862,20 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
         delay={0.3}
         paused={sahneVar || secimAcik || anVar}
       >
-        <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} />
+        <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} golgeCanli={golgeCanli} />
       </BVHEcctrl>
+      {leke && <primitive object={leke} />}
       <SulamaEfekti har={har} kovaRef={kovaRef} azHareket={azHareket} />
     </>
   )
 }
 
 /* ---------------- sahne ---------------- */
-export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, onHazir }: {
-  onHazir?: () => void
+export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, onDerlendi, onHazir }: {
+  /** Gölgelendiriciler hazır: çizim döngüsü başlayabilir. */
+  onDerlendi: () => void
+  /** İlk kareler çizildi: yükleme ekranı kalkabilir. */
+  onHazir: () => void
   har: Harita
   ornekler: Ornekler
   ayar: SahneAyar
@@ -879,8 +899,14 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
     return () => { foto.cek = null }
   }, [gl, scene, camera])
   useEffect(() => { if (import.meta.env.DEV) Object.assign(globalThis, { bahceGl: gl, bahceSahne: scene, bahceKamera: camera }) }, [gl, scene, camera])
-  // Sahne bu noktada askıdan çıkmıştır (bütün glTF'ler yüklendi); bir kare çizilince haber ver
-  useEffect(() => { const id = requestAnimationFrame(() => onHazir?.()); return () => cancelAnimationFrame(id) }, [onHazir])
+  // Gölgelendiriciler ekran kartında arka planda derlenir; bitince ilk kare takılmadan gelir
+  useEffect(() => {
+    let iptal = false
+    void Promise.race([gl.compileAsync(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]).then(() => { if (!iptal) onDerlendi() })
+    return () => { iptal = true }
+  }, [gl, scene, camera, onDerlendi])
+  const kare = useRef(0)
+  useFrame(() => { if (kare.current < 3 && ++kare.current === 3) onHazir() })
   return (
     <>
       <Isik har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
@@ -893,7 +919,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <SurprizSahnesi har={har} azHareket={ayar.azHareket} />
       <AnYonetici azHareket={ayar.azHareket} />
       <Carpisma har={har} />
-      <Oyuncu har={har} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} azHareket={ayar.azHareket} />
+      <Oyuncu har={har} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} azHareket={ayar.azHareket} golgeCanli={ayar.kalite.golgeCanli} />
       <Etiketler har={har} oyuncuRef={oyuncuRef} />
       <Yuruyus har={har} oyuncuRef={oyuncuRef} />
       <Dikim har={har} />
@@ -901,7 +927,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
   )
 }
 
-useGLTF.preload(VARLIK + 'bahce.glb')
-useGLTF.preload(VARLIK + 'ornek-kit.glb')
-useGLTF.preload(VARLIK + 'anim-genel.glb')
-useGLTF.preload(VARLIK + 'anim-hareket.glb')
+useGLTF.preload(varlik('bahce.glb'))
+useGLTF.preload(varlik('ornek-kit.glb'))
+useGLTF.preload(varlik('anim-genel.glb'))
+useGLTF.preload(varlik('anim-hareket.glb'))

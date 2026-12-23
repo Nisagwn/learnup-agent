@@ -43,10 +43,15 @@ export default function Parcacik({ har, azHareket }: { har: Harita; azHareket: b
   const patlama = useRef(Array.from({ length: PATLAMA_SAYISI }, () => ({ t: 9, omur: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Vector3() })))
   const sira = useRef(0)
   const zaman = useRef(0)
+  const bos = useRef(false)
 
   useFrame((_, dtHam) => {
     const dt = Math.min(0.05, dtHam)
     zaman.current += dt
+    // uçuşan ve susamış yoksa hiçbir şey hesaplanmaz
+    const calisiyor = kuyruk.length > 0 || patlama.current.some((d) => d.t <= d.omur + 0.1) || (!azHareket && har.agac.some((a) => a.evre === 'susuz'))
+    if (!calisiyor && bos.current) return
+    bos.current = !calisiyor
     for (let is = kuyruk.shift(); is; is = kuyruk.shift()) {
       if (azHareket) continue
       for (let k = 0; k < is.adet; k++) {

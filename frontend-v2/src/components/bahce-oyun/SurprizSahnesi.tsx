@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { useBahce } from './durum'
+import { lambertle, lekeYap } from './hafif'
 import { ISIK } from './Isik'
 import { oyuncuKonum } from './kamera'
 import { malzemeDuzelt, yaprakTonla, ZAMAN } from './malzeme'
@@ -11,7 +12,7 @@ import { patlat } from './Parcacik'
 import { surprizKonum, surprizYeri } from './surpriz'
 import { sesYagmur } from './sesler'
 import { izgaraAl, tabanSerbest } from './yol'
-import { VARLIK, yukseklik, type Harita } from './veri'
+import { varlik, yukseklik, type Harita } from './veri'
 
 /*
  * GÜNÜN SÜRPRİZİ, sahnedeki hali. Aynı anda yalnız biri vardır; modeli de yalnız o gün iner.
@@ -45,21 +46,20 @@ export default function SurprizSahnesi({ har, azHareket }: { har: Harita; azHare
 
 /* ---------------- tilki ---------------- */
 function Tilki({ har, yer, azHareket }: { har: Harita; yer: [number, number]; azHareket: boolean }) {
-  const kaynak = useGLTF(VARLIK + 'tilki.glb')
-  const { sahne, mixer, akt } = useMemo(() => {
+  const kaynak = useGLTF(varlik('tilki.glb'))
+  const { sahne, mixer, akt, leke } = useMemo(() => {
+    lambertle(kaynak.scene)
     const sahne = iskeletKopyala(kaynak.scene) as THREE.Group
     sahne.traverse((o) => {
       const m = o as THREE.Mesh
       if (!m.isMesh) return
-      m.castShadow = m.receiveShadow = true
+      m.receiveShadow = true
       m.frustumCulled = false
-      const s = m.material as THREE.MeshStandardMaterial
-      s.metalness = 0; s.roughness = 0.9
     })
     sahne.scale.setScalar(0.8 / 78.9) // kulak ucuna 80 cm
     const mixer = new THREE.AnimationMixer(sahne)
     const akt = Object.fromEntries((['Survey', 'Walk'] as const).map((ad) => { const a = mixer.clipAction(kaynak.animations.find((k) => k.name === ad)!); a.play(); a.setEffectiveWeight(ad === 'Survey' ? 1 : 0); return [ad, a] })) as Record<'Survey' | 'Walk', THREE.AnimationAction>
-    return { sahne, mixer, akt }
+    return { sahne, mixer, akt, leke: lekeYap(0.45) }
   }, [kaynak])
   // evinin çevresinde, boş zeminde birkaç durak
   const duraklar = useMemo(() => {
@@ -92,10 +92,11 @@ function Tilki({ har, yer, azHareket }: { har: Harita; yer: [number, number]; az
     if (!azHareket) mixer.update(dt)
     g.position.set(s.x, yukseklik(har.yukseklik, s.x, s.z), s.z)
     g.rotation.y = s.yon
+    leke.position.copy(g.position).y += 0.03
     surprizKonum.x = s.x; surprizKonum.z = s.z
   })
   useEffect(() => { mixer.setTime(0.5) }, [mixer])
-  return <group ref={grup} name="Tilki"><primitive object={sahne} /></group>
+  return <><group ref={grup} name="Tilki"><primitive object={sahne} /></group><primitive object={leke} /></>
 }
 
 /* ---------------- kese ve mantar ---------------- */
@@ -120,8 +121,9 @@ function keseYap() {
 }
 
 function Bulunan({ har, yer, mantar, azHareket }: { har: Harita; yer: [number, number]; mantar: boolean; azHareket: boolean }) {
-  const kit = useGLTF(VARLIK + 'agac-kit.glb')
+  const kit = useGLTF(varlik('agac-kit.glb'))
   const nesne = useMemo(() => {
+    lambertle(kit.scene)
     if (!mantar) return keseYap()
     const o = kit.scene.getObjectByName('D_mantar')!.clone(true)
     o.position.set(0, 0, 0)
