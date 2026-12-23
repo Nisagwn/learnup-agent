@@ -140,7 +140,7 @@
 @media (max-width: 960px) {
   .alt-menu { position: fixed; inset: auto 0 0; z-index: 50; display: flex; justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #17464f; }
   .dark .alt-menu { background: #0a1c31; }
-  .alt-menu a { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255, 246, 230, .74); font: 500 11px/1 Inter, sans-serif; text-decoration: none; }
+  .alt-menu a { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255, 246, 230, .74); font: 500 12px/1 Inter, sans-serif; text-decoration: none; }
   .alt-menu a.active { color: #ffdf85; font-weight: 700; }
   .alt-menulu:has(.bd) { background: #e6ab59; }
   .dark .alt-menulu:has(.bd) { background: #364344; }
@@ -148,4 +148,5 @@
   .alt-menulu header nav { visibility: hidden; }
 }
 .kb-sahne > div { max-width: none; padding-inline: clamp(16px, 4vw, 60px); }
-@media (max-width: 420px) { .alt-menu a { font-size: 10px; letter-spacing: -.01em; } }
+@media (min-width: 961px) { .yalniz-dar { display: none !important; } }
+@media (max-width: 960px) { .kb-menu-satir { min-height: 48px; font-size: 15px; } }

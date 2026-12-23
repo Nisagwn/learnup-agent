@@ -375,12 +375,13 @@ function TopBar() {
 }
 
 /** Telefonda öğrencinin bütün ekranları parmağının altında; geniş ekranda CSS gizler. */
+/** Telefonda alt menü: her gün girilen beş ekran. Kalanlar (ALTTA_YOK) profil menüsünde durur. */
+const ALTTA_YOK = ['/harita', '/odevler', '/ben']
 function AltMenu() {
-  const { profile } = useAuth()
   return (
     <nav className="alt-menu" aria-label="Ekranlar">
-      {navListesi('student', !!profile?.teacher_id).map((o) => (
-        <NavLink key={o.to} to={o.to} end={o.end}><Icon name={o.icon} size={20} color="currentColor" />{o.label}</NavLink>
+      {NAV_ROL.student.filter((o) => !ALTTA_YOK.includes(o.to)).map((o) => (
+        <NavLink key={o.to} to={o.to} end={o.end}><Icon name={o.icon} size={22} color="currentColor" />{o.label}</NavLink>
       ))}
     </nav>
   )
@@ -461,6 +462,7 @@ function ProfileMenu() {
     <div ref={ref} className="relative shrink-0">
       <button
         onClick={() => setOpen((o) => !o)}
+        aria-label={`${ad}, profil menüsü`} aria-expanded={open}
         className="kb-profil glass-solid flex cursor-pointer items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors"
       >
         {/* Avatar + canlı durum halkası. PingDot sayfada TEK (ping bütçesi). */}
@@ -484,7 +486,7 @@ function ProfileMenu() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={azalt ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: azalt ? 0 : 0.16 }}
-            className="glass absolute right-0 top-11 z-60 min-w-48 overflow-hidden rounded-xl shadow-card"
+            className="glass-solid absolute right-0 top-11 z-60 min-w-48 overflow-hidden rounded-xl shadow-card"
           >
             <div className="border-b px-3.5 py-3" style={{ borderColor: 'var(--cam-kenar)' }}>
               <div className="truncate font-display text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</div>
@@ -496,6 +498,10 @@ function ProfileMenu() {
             {/* "Profilim" YALNIZ öğrencide: /ben rozet, lig, günlük görev ve bahçe
                 ekonomisi ekranıdır — yöneticide bu verilerin hiçbiri yok, sekme
                 boş bir öğrenci profiline götürüyordu. */}
+            {/* Analizler ve Ödevler geniş ekranda üst menüde; telefonda alt menüye sığmadığı için burada. */}
+            {rol === 'student' && navListesi(rol, !!profile?.teacher_id).filter((o) => o.to !== '/ben' && ALTTA_YOK.includes(o.to)).map((o) => (
+              <MenuItem key={o.to} icon={o.icon} label={o.label} darEkran onClick={() => { setOpen(false); nav(o.to) }} />
+            ))}
             {rol === 'student' && (
               <MenuItem icon="chart" label="Profilim" onClick={() => { setOpen(false); nav('/ben') }} />
             )}
@@ -507,15 +513,15 @@ function ProfileMenu() {
   )
 }
 
-function MenuItem({ icon, label, onClick, danger }: {
-  icon: IconName; label: string; onClick: () => void; danger?: boolean
+function MenuItem({ icon, label, onClick, danger, darEkran }: {
+  icon: IconName; label: string; onClick: () => void; danger?: boolean; darEkran?: boolean
 }) {
   return (
     <button
       onClick={onClick}
       className={cn(
         'flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors',
-        danger ? 'kb-menu-danger' : 'kb-menu-item',
+        danger ? 'kb-menu-danger' : 'kb-menu-item', 'kb-menu-satir', darEkran && 'yalniz-dar',
       )}
     >
       <Icon name={icon} size={15} color="currentColor" />

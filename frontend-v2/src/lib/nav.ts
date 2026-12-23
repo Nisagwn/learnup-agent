@@ -21,7 +21,7 @@ export const NAV_OGRENCI: NavOgesi[] = [
   { to: '/konular', label: 'Konular', icon: 'book' },
   { to: '/harita', label: 'Analizler', icon: 'scan' },
   { to: '/rota', label: 'Plan', icon: 'route' },
-  { to: '/kaptan', label: 'Koç', icon: 'anchor' },
+  { to: '/kaptan', label: 'Koç', icon: 'chat' },
   { to: '/bahce', label: 'Bahçem', icon: 'sprout' },
   { to: '/ben', label: 'Profil', icon: 'chart' },
 ]
