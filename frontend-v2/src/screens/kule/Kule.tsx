@@ -103,54 +103,53 @@ export function Kule() {
   return (
     <Sayfa>
       <style>{`
-        .yp-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .yp-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
         .yp-baslik { padding: 16px 22px; display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
-        .yp-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .yp-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 540px; }
+        .yp-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .yp-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 540px; }
         .yp-durum { margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
-          font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); white-space: nowrap; }
+          font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); white-space: nowrap; }
         .yp-durum i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
         .yp-statlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
         @media (max-width: 980px) { .yp-statlar { grid-template-columns: repeat(2, 1fr); } }
         .yp-stat { padding: 15px 18px; display: flex; align-items: center; gap: 13px; }
         .yp-stat .icerik { min-width: 0; }
-        .yp-stat .deger { font-family: Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
+        .yp-stat .deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
           color: var(--metin1); display: inline-flex; align-items: baseline; gap: 6px; }
-        .yp-stat .etiket { margin-top: 5px; font-size: 10px; font-weight: 600; letter-spacing: .1em;
-          text-transform: uppercase; color: var(--metin3); }
-        .yp-stat .subalt { margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--metin3); }
-        .yp-delta { font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; }
+        .yp-stat .etiket { margin-top: 5px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); }
+        .yp-stat .subalt { margin-top: 4px; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+        .yp-delta { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; }
         .yp-izgara { display: grid; grid-template-columns: 1.9fr 1fr; gap: 14px; margin-top: 20px; align-items: start; }
         @media (max-width: 1020px) { .yp-izgara { grid-template-columns: 1fr; } }
         .yp-kolon { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
         .yp-uyari-kart { border-color: color-mix(in srgb, var(--uyari) 25%, transparent) !important; padding: 18px 22px; }
-        .yp-uyari-kart h3 { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 700; color: var(--metin1);
+        .yp-uyari-kart h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1);
           display: flex; align-items: center; gap: 7px; }
-        .yp-uyari-kart p { font-size: 12px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
+        .yp-uyari-kart p { font-size: 14px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
         .yp-uyari-kart b { color: var(--metin1); font-weight: 600; }
         .yp-eval-uyari { border-color: color-mix(in srgb, var(--uyari) 25%, transparent) !important; padding: 14px 18px; }
-        .yp-eval-uyari p { font-size: 12.5px; line-height: 1.6; color: var(--uyari); }
+        .yp-eval-uyari p { font-size: 14px; line-height: 1.6; color: var(--uyari); }
         .yp-panel-ic { padding: 18px 22px; }
         .yp-panel-bas { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-        .yp-panel-bas h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1); }
-        .yp-panel-bas .say { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); }
+        .yp-panel-bas h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .yp-panel-bas .say { margin-left: auto; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
         .yp-servis-satir { display: flex; align-items: center; gap: 10px; padding: 9px 0;
-          border-bottom: 1px solid var(--cizgi); font-size: 12.5px; }
+          border-bottom: 1px solid var(--cizgi); font-size: 14px; }
         .yp-servis-satir:last-child { border-bottom: none; }
         .yp-servis-satir .nokta { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
         .yp-servis-satir .ad { font-weight: 600; color: var(--metin1); }
-        .yp-servis-satir .not { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--metin3); }
+        .yp-servis-satir .not { margin-left: auto; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
       `}</style>
 
       {/* ═══ BAŞLIK + son-eval durumu ═══ */}
       <Reveal>
-        <section className="yp-kart yp-baslik">
+        <section className="pn-bas">
           <div>
             <h1>Yönetim</h1>
-            <p className="alt">Havuz, kalite kapıları ve ajan sağlığı — motorun bütün göstergeleri tek ekranda.</p>
+            <p className="alt">Soru havuzu, kalite ölçümleri ve arka plandaki işler.</p>
           </div>
-          <span className="yp-durum">
+          <span className="pn-yan">
             <i style={{ background: durumRengi }} />
             {durumMetin}
           </span>
@@ -158,7 +157,7 @@ export function Kule() {
       </Reveal>
 
       {/* ═══ STAT ŞERİDİ (4) ═══ */}
-      <div className="yp-statlar">
+      <div className="yp-statlar pn-serit">
         <Reveal delay={0.04}>
           <section className="yp-kart yp-stat">
             <OranHalka oran={oran} />
@@ -300,7 +299,7 @@ function OranHalka({ oran }: { oran: number }) {
         />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 14, color: 'var(--metin1)' }}>
+        <span style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontWeight: 800, fontSize: 14, color: 'var(--metin1)' }}>
           %<CanliSayi value={Math.round(oran * 100)} />
         </span>
       </div>

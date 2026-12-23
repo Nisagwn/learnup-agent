@@ -58,34 +58,32 @@ export function SoruHavuzu() {
   return (
     <Sayfa>
       <style>{`
-        .sh-kart { position: relative; background: var(--cam); backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px); border: 1px solid var(--cam-kenar); border-radius: 20px;
+        .sh-kart { position: relative; background: var(--cam); border: 1px solid var(--cam-kenar); border-radius: 20px;
           box-shadow: var(--golge); }
         .sh-baslik { padding: 16px 22px; display: flex; align-items: flex-start; justify-content: space-between;
           gap: 14px; flex-wrap: wrap; }
-        .sh-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px);
+        .sh-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px);
           color: var(--metin1); letter-spacing: -0.01em; }
-        .sh-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 560px; }
-        .sh-durum { flex: 0 0 auto; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+        .sh-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 560px; }
+        .sh-durum { flex: 0 0 auto; font-family: Inter, sans-serif; font-size: 13px;
           color: var(--metin3); white-space: nowrap; }
 
         .sh-statlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
         @media (max-width: 980px) { .sh-statlar { grid-template-columns: repeat(2, 1fr); } }
         .sh-stat { padding: 15px 18px; height: 100%; }
-        .sh-stat .deger { font-family: Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
+        .sh-stat .deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
           color: var(--metin1); display: inline-flex; align-items: baseline; gap: 4px; }
         .sh-stat .deger.toprak { color: var(--toprak); }
-        .sh-stat .etiket { margin-top: 5px; font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
-          text-transform: uppercase; color: var(--metin3); }
-        .sh-stat .alt { margin-top: 4px; font-size: 10.5px; color: var(--metin3); line-height: 1.45; }
+        .sh-stat .etiket { margin-top: 5px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); }
+        .sh-stat .alt { margin-top: 4px; font-size: 13px; color: var(--metin3); line-height: 1.45; }
 
         .sh-ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
         @media (max-width: 900px) { .sh-ikili { grid-template-columns: 1fr; } }
 
         .sh-panel-ic { padding: 18px 22px; }
         .sh-panel-bas { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-        .sh-panel-bas h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1); }
-        .sh-panel-bas .say { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+        .sh-panel-bas h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .sh-panel-bas .say { margin-left: auto; font-family: Inter, sans-serif; font-size: 13px;
           color: var(--metin3); }
 
         /* histogram — dikey çubuklar (adet üstte, kalite 1–5 altta) */
@@ -94,71 +92,71 @@ export function SoruHavuzu() {
         .sh-histo .cubuk { width: 100%; border-radius: 6px 6px 0 0;
           background: linear-gradient(180deg, var(--yaprak), var(--adacayi)); margin-top: auto;
           transform-origin: bottom; }
-        .sh-histo .adet { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--metin2); font-weight: 600; }
-        .sh-histo .etk { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--metin3); }
+        .sh-histo .adet { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin2); font-weight: 600; }
+        .sh-histo .etk { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
         @media (prefers-reduced-motion: no-preference) {
           .sh-histo .cubuk { animation: sh-grow 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
         }
         @keyframes sh-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-        .sh-histo-not { margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+        .sh-histo-not { margin-top: 8px; font-family: Inter, sans-serif; font-size: 13px;
           line-height: 1.5; color: var(--metin3); }
 
         /* zorluk — yatay satırlar (etiket · Meter · adet) */
-        .sh-zor { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+        .sh-zor { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; }
         .sh-zor:last-of-type { margin-bottom: 0; }
         .sh-zor .et { width: 62px; flex: 0 0 auto; color: var(--metin2); font-weight: 600; }
-        .sh-zor .n { width: 54px; flex: 0 0 auto; text-align: right; font-family: 'JetBrains Mono', monospace;
-          font-size: 10.5px; color: var(--metin3); }
+        .sh-zor .n { width: 54px; flex: 0 0 auto; text-align: right; font-family: Inter, sans-serif;
+          font-size: 13px; color: var(--metin3); }
 
         /* ders kapsama tablosu */
-        .sh-ktablo { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .sh-ktablo th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
-          letter-spacing: 0.1em; text-transform: uppercase; color: var(--metin3); font-weight: 500;
+        .sh-ktablo { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .sh-ktablo th { text-align: left; font-family: Inter, sans-serif; font-size: 13px;
+          letter-spacing: 0; color: var(--metin3); font-weight: 500;
           padding: 7px 10px; border-bottom: 1px solid var(--cam-kenar); }
         .sh-ktablo th.sag { text-align: right; }
         .sh-ktablo td { padding: 9px 10px; border-bottom: 1px solid var(--cam-kenar); color: var(--metin2);
           vertical-align: middle; }
         .sh-ktablo tr:last-child td { border-bottom: none; }
         .sh-ktablo .ders { font-weight: 600; color: var(--metin1); }
-        .sh-ktablo .sag { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+        .sh-ktablo .sag { text-align: right; font-family: Inter, sans-serif; font-size: 13px; }
         .sh-ktablo .dusuk { color: var(--uyari); font-weight: 600; }
 
         /* liste (yıl dağılımı · AI ders kırılımı) */
         .sh-liste { display: flex; align-items: center; justify-content: space-between; padding: 6px 0;
-          font-size: 12px; border-bottom: 1px solid var(--cizgi); }
+          font-size: 14px; border-bottom: 1px solid var(--cizgi); }
         .sh-liste:last-child { border-bottom: none; }
-        .sh-liste .k { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3); }
-        .sh-liste .v { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin2); }
+        .sh-liste .k { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+        .sh-liste .v { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin2); }
 
-        .sh-rozet { margin-left: auto; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
+        .sh-rozet { margin-left: auto; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
           background: color-mix(in srgb, var(--uyari) 15%, transparent); color: var(--uyari); white-space: nowrap; }
-        .sh-uyari { font-size: 11px; line-height: 1.55; color: var(--uyari); margin-top: 10px; }
+        .sh-uyari { font-size: 13px; line-height: 1.55; color: var(--uyari); margin-top: 10px; }
 
         /* sekme şeridi (özet ↔ sorular) */
         .sh-sekmeler { display: inline-flex; margin-top: 16px; background: var(--v0);
           border: 1px solid var(--cam-kenar); border-radius: 12px; padding: 3px; gap: 2px; }
         .sh-sekmeler button { display: inline-flex; align-items: center; gap: 6px;
-          font-family: Inter, sans-serif; font-size: 12.5px; font-weight: 600; color: var(--metin3);
+          font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin3);
           background: transparent; border: none; border-radius: 9px; padding: 7px 14px;
           cursor: pointer; min-height: 38px; }
         .sh-sekmeler button.sh-aktif { background: var(--mat); color: var(--vurgu);
           box-shadow: 0 2px 8px rgba(24,49,33,.08); }
-        .sh-sekme-sayi { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 6px;
+        .sh-sekme-sayi { font-family: Inter, sans-serif; font-size: 13px; padding: 1px 6px;
           border-radius: 7px; background: color-mix(in srgb, var(--yanlis) 15%, transparent); color: var(--yanlis); }
       `}</style>
 
       {/* ═══ BAŞLIK ═══ */}
       <Reveal>
-        <section className="sh-kart sh-baslik">
+        <section className="pn-bas">
           <div>
             <h1>Soru Havuzu</h1>
             <p className="alt">
               {sekme === 'ozet'
                 ? 'Hacim, doğrulanmış oranı, kalite dağılımı ve müfredat kapsaması.'
-                : 'Tek tek sorular — görüntüle, etiketini düzelt, bozuk olanı karantinaya al.'}
+                : 'Soruları tek tek incele, etiketini düzelt, bozuk olanı karantinaya al.'}
             </p>
           </div>
-          <span className="sh-durum">
+          <span className="pn-yan">
             son üretim {h.ai.sonUretim ? new Date(h.ai.sonUretim).toLocaleDateString('tr-TR') : '—'}
           </span>
         </section>
@@ -190,11 +188,11 @@ export function SoruHavuzu() {
       ) : (
       <>
       {/* ═══ STAT ŞERİDİ (4) — eşit ağırlık, hero yok ═══ */}
-      <div className="sh-statlar">
+      <div className="sh-statlar pn-serit" style={{ marginTop: 22 }}>
         <Reveal delay={0.04}>
           <section className="sh-kart sh-stat">
             {/* TELİF: ÖSYM sayısı YÖNETİCİ iç operasyonu — nötr TOPRAK tonu, brass/kehribar DEĞİL. */}
-            <div className="deger toprak"><CanliSayi value={h.osym.toplam} /></div>
+            <div className="deger"><CanliSayi value={h.osym.toplam} /></div>
             <div className="etiket">ÖSYM Çıkmış</div>
             <div className="alt">{h.osym.yillar.length} yıl · {h.osym.dersler.length} ders · yalnız iç kaynak (RAG)</div>
           </section>
@@ -276,7 +274,7 @@ export function SoruHavuzu() {
             <div>
               {h.ai.dersler.map((d) => (
                 <div key={d.subject} className="sh-liste">
-                  <SubjectName subject={d.subject} anahtar={dersAnahtar(d.subject)} className="!text-[12px]" />
+                  <SubjectName subject={d.subject} anahtar={dersAnahtar(d.subject)} className="!text-[14px]" />
                   <span className="v">{d.verified}/{d.count}</span>
                 </div>
               ))}

@@ -30,32 +30,31 @@ export function Ayarlar() {
   return (
     <Sayfa>
       <style>{`
-        .ay-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .ay-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
         .ay-baslik { padding: 16px 22px; }
-        .ay-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .ay-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
+        .ay-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .ay-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
 
         .ay-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; align-items: start; }
         @media (max-width: 1020px) { .ay-izgara { grid-template-columns: 1fr; } }
         .ay-kolon { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
         .ay-panel { padding: 18px 22px; }
-        .ay-panel h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1); }
-        .ay-panel .aciklama { font-size: 12px; color: var(--metin3); line-height: 1.55; margin-top: 4px; }
+        .ay-panel h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .ay-panel .aciklama { font-size: 14px; color: var(--metin3); line-height: 1.55; margin-top: 4px; }
         .ay-bolum { margin-top: 15px; }
 
         .ay-alan { display: block; margin-top: 11px; }
-        .ay-alan .etiket { display: block; font-size: 10px; font-weight: 600; letter-spacing: .1em;
-          text-transform: uppercase; color: var(--metin3); margin-bottom: 5px; }
-        .ay-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin1);
+        .ay-alan .etiket { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); margin-bottom: 5px; }
+        .ay-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
           background: var(--v0); border: 1.5px solid var(--cam-kenar); border-radius: 11px;
           padding: 10px 12px; min-height: 44px; outline: none; }
         .ay-alan input:focus { border-color: var(--adacayi); }
         .ay-alan input:disabled { opacity: .6; }
-        .ay-ipucu { font-size: 11px; color: var(--metin3); line-height: 1.5; margin-top: 6px; }
+        .ay-ipucu { font-size: 13px; color: var(--metin3); line-height: 1.5; margin-top: 6px; }
 
-        .ay-btn { font-family: Outfit, sans-serif; font-weight: 600; font-size: 12px; border-radius: 11px;
+        .ay-btn { font-family: Bricolage, Outfit, sans-serif; font-weight: 600; font-size: 14px; border-radius: 11px;
           cursor: pointer; border: none; min-height: 42px; padding: 10px 16px; margin-top: 13px;
           display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .ay-btn:disabled { opacity: .5; cursor: default; }
@@ -68,34 +67,34 @@ export function Ayarlar() {
         .ay-esik-satir { display: flex; align-items: center; gap: 10px; padding: 9px 0;
           border-bottom: 1px solid var(--cam-kenar); }
         .ay-esik-satir:last-child { border-bottom: none; }
-        .ay-esik-satir .ders { flex: 1; min-width: 0; font-size: 12.5px; color: var(--metin1);
+        .ay-esik-satir .ders { flex: 1; min-width: 0; font-size: 14px; color: var(--metin1);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ay-esik-satir .adet { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); }
-        .ay-esik-satir input { width: 74px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+        .ay-esik-satir .adet { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+        .ay-esik-satir input { width: 74px; font-family: Inter, sans-serif; font-size: 14px;
           color: var(--metin1); background: var(--v0); border: 1.5px solid var(--cam-kenar);
           border-radius: 10px; padding: 7px 9px; min-height: 38px; outline: none; text-align: center; }
         .ay-esik-satir input:focus { border-color: var(--adacayi); }
-        .ay-esik-satir .taban { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+        .ay-esik-satir .taban { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); }
-        .ay-esik-kaydet { font-family: Outfit, sans-serif; font-size: 11px; font-weight: 600; cursor: pointer;
+        .ay-esik-kaydet { font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
           border: none; border-radius: 9px; padding: 7px 11px; min-height: 38px; background: var(--cta); color: #F2F7F3; }
         .ay-esik-kaydet:disabled { opacity: .35; cursor: default; }
 
         .ay-uyari { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--uyari) 28%, transparent);
           background: color-mix(in srgb, var(--uyari) 7%, transparent); border-radius: 12px;
-          padding: 10px 12px; font-size: 11.5px; line-height: 1.55; color: var(--uyari); }
+          padding: 10px 12px; font-size: 13px; line-height: 1.55; color: var(--uyari); }
         .ay-ops { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 13px; }
-        .ay-sonuc { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3);
+        .ay-sonuc { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3);
           line-height: 1.6; margin-top: 10px; }
       `}</style>
 
       <Reveal>
-        <section className="ay-kart ay-baslik">
+        <section className="pn-bas"><div>
           <h1>Ayarlar</h1>
           <p className="alt">
-            Kendi hesabın ve sistemin ayar kolları. Eşik değişimleri ile ops eylemleri denetim
-            defterine işlenir.
-          </p>
+            Kendi hesabın ve sistemin ayarları. Eşik değişiklikleri ve sistem işlemleri denetim
+            defterine yazılır.
+          </p></div>
         </section>
       </Reveal>
 
@@ -282,7 +281,7 @@ function EsikPaneli() {
       {!d.kaynakDB && (
         <div className="ay-uyari">
           Eşikler şu an <strong>koddaki varsayılanlardan</strong> okunuyor —
-          <span style={{ fontFamily: "'JetBrains Mono', monospace" }}> ozgunluk_esikleri</span> tablosu boş
+          <span style={{ fontFamily: "Inter, sans-serif" }}> ozgunluk_esikleri</span> tablosu boş
           ya da erişilemiyor (0025 uygulanmamış olabilir). Kaydettiğin değer tablo gelene kadar
           yürürlüğe girmez.
         </div>

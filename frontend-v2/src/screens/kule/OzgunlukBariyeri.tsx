@@ -50,25 +50,24 @@ export function OzgunlukBariyeri() {
   return (
     <Sayfa>
       <style>{`
-        .oz-kart { position: relative; background: var(--cam); backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px); border: 1px solid var(--cam-kenar); border-radius: 20px;
+        .oz-kart { position: relative; background: var(--cam); border: 1px solid var(--cam-kenar); border-radius: 20px;
           box-shadow: var(--golge); }
 
         .oz-baslik { padding: 16px 22px; }
-        .oz-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px);
+        .oz-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px);
           color: var(--metin1); letter-spacing: -0.01em; }
-        .oz-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 560px; }
-        .oz-baslik .durum { float: right; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+        .oz-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 560px; }
+        .oz-baslik .durum { float: right; font-family: Inter, sans-serif; font-size: 13px;
           color: var(--metin3); white-space: nowrap; }
 
         /* hero — tek ışık vurgusu (adaçayı sınır); "ölçüm yok" ≠ "0 kopya" */
         .oz-hero { margin-top: 14px; padding: 28px 26px; text-align: center; border: 1.5px solid var(--adacayi); }
-        .oz-hero .buyuk { font-family: Outfit, sans-serif; font-size: clamp(44px, 6vw, 56px); font-weight: 800;
+        .oz-hero .buyuk { font-family: Bricolage, Outfit, sans-serif; font-size: clamp(44px, 6vw, 56px); font-weight: 800;
           line-height: 1; color: var(--metin1); }
-        .oz-hero .buyuk-yok { font-family: Outfit, sans-serif; font-size: 22px; font-weight: 700; color: var(--metin3); }
-        .oz-hero .etiket { margin-top: 8px; font-family: Outfit, sans-serif; font-size: 13px; font-weight: 700;
-          letter-spacing: 0.14em; text-transform: uppercase; color: var(--metin3); }
-        .oz-hero .aciklama { margin: 10px auto 0; max-width: 520px; font-size: 12.5px; line-height: 1.6; color: var(--metin2); }
+        .oz-hero .buyuk-yok { font-family: Bricolage, Outfit, sans-serif; font-size: 22px; font-weight: 700; color: var(--metin3); }
+        .oz-hero .etiket { margin-top: 8px; font-family: Bricolage, Outfit, sans-serif; font-size: 14px; font-weight: 700;
+          letter-spacing: 0; color: var(--metin3); }
+        .oz-hero .aciklama { margin: 10px auto 0; max-width: 520px; font-size: 14px; line-height: 1.6; color: var(--metin2); }
         .oz-hero .aciklama strong { color: var(--metin1); font-weight: 700; }
 
         .oz-izgara { display: grid; grid-template-columns: 1.9fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
@@ -77,55 +76,55 @@ export function OzgunlukBariyeri() {
 
         .oz-panel-ic { padding: 18px 22px; }
         .oz-panel-bas { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-        .oz-panel-bas h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1);
+        .oz-panel-bas h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1);
           display: inline-flex; align-items: center; gap: 8px; }
 
         /* eşik tablosu (EsikTablosu — components/kule.tsx) */
-        .oz-etablo { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .oz-etablo th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
-          letter-spacing: 0.1em; text-transform: uppercase; color: var(--metin3); font-weight: 500;
+        .oz-etablo { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .oz-etablo th { text-align: left; font-family: Inter, sans-serif; font-size: 13px;
+          letter-spacing: 0; color: var(--metin3); font-weight: 500;
           padding: 7px 10px; border-bottom: 1px solid var(--cam-kenar); }
         .oz-etablo td { padding: 9px 10px; border-bottom: 1px solid var(--cam-kenar); color: var(--metin2);
           vertical-align: middle; }
         .oz-etablo tr:last-child td { border-bottom: none; }
         .oz-etablo .ders { font-weight: 600; color: var(--metin1); }
-        .oz-etablo .esik { font-family: 'JetBrains Mono', monospace; color: var(--vurgu); font-weight: 600; }
-        .oz-etablo .taban { font-family: 'JetBrains Mono', monospace; color: var(--metin3); }
-        .oz-etablo .n { font-family: 'JetBrains Mono', monospace; color: var(--metin2); }
-        .oz-taban-cip { margin-left: 6px; font-family: 'JetBrains Mono', monospace; font-size: 9px;
-          letter-spacing: 0.06em; text-transform: uppercase; color: var(--metin3);
+        .oz-etablo .esik { font-family: Inter, sans-serif; color: var(--vurgu); font-weight: 600; }
+        .oz-etablo .taban { font-family: Inter, sans-serif; color: var(--metin3); }
+        .oz-etablo .n { font-family: Inter, sans-serif; color: var(--metin2); }
+        .oz-taban-cip { margin-left: 6px; font-family: Inter, sans-serif; font-size: 13px;
+          letter-spacing: 0; color: var(--metin3);
           background: color-mix(in srgb, var(--metin3) 12%, transparent); padding: 1px 5px; border-radius: 6px;
           vertical-align: middle; cursor: help; }
         .oz-p90 { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--cam-kenar);
-          display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--metin3); }
-        .oz-p90 b { font-family: 'JetBrains Mono', monospace; color: var(--toprak); }
+          display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--metin3); }
+        .oz-p90 b { font-family: Inter, sans-serif; color: var(--toprak); }
 
         /* Bariyerin Sınırı — dürüst boşluk (uyarı tonlu sınır) */
         .oz-sinir { border-color: color-mix(in srgb, var(--uyari) 25%, transparent); }
-        .oz-sinir p { font-size: 12px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
+        .oz-sinir p { font-size: 14px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
         .oz-sinir strong { color: var(--metin1); font-weight: 600; }
         .oz-olcumyok { margin-top: 12px; padding: 12px; text-align: center; border: 1.5px dashed var(--adacayi);
           border-radius: 12px; }
 
         /* Yöntem — şeffaf ölçüm anlatısı */
         .oz-yontem { list-style: none; }
-        .oz-yontem li { font-size: 12px; line-height: 1.6; color: var(--metin2); margin-bottom: 9px;
+        .oz-yontem li { font-size: 14px; line-height: 1.6; color: var(--metin2); margin-bottom: 9px;
           padding-left: 16px; position: relative; }
         .oz-yontem li:last-child { margin-bottom: 0; }
         .oz-yontem li::before { content: '▸'; position: absolute; left: 0; color: var(--adacayi); }
         .oz-yontem strong { color: var(--metin1); font-weight: 600; }
-        .oz-yontem code { font-family: 'JetBrains Mono', monospace; font-size: 11px;
+        .oz-yontem code { font-family: Inter, sans-serif; font-size: 13px;
           background: var(--v1); padding: 1px 5px; border-radius: 5px; color: var(--vurgu); }
       `}</style>
 
       {/* ═══ BAŞLIK ═══ */}
       <Reveal>
-        <section className="oz-kart oz-baslik">
-          <span className="durum">
+        <section className="pn-bas"><div>
+          <h1>Özgünlük Bariyeri</h1>
+          <p className="alt">{o.not}</p></div>
+          <span className="pn-yan">
             {o.snapshot ? `ölçüm ${new Date(o.snapshot.tarih).toLocaleDateString('tr-TR')}` : 'ölçüm yok'}
           </span>
-          <h1>Özgünlük Bariyeri</h1>
-          <p className="alt">{o.not}</p>
         </section>
       </Reveal>
 
@@ -180,7 +179,7 @@ export function OzgunlukBariyeri() {
                 {o.engel == null ? (
                   <OlcumYok not="bariyerde elenen aday: ölçülmüyor" />
                 ) : (
-                  <span className="font-mono text-[12px]" style={{ color: 'var(--metin2)' }}>
+                  <span className="font-mono text-[14px]" style={{ color: 'var(--metin2)' }}>
                     son 7 gün {o.engel.son7GunElenen} · son 30 gün {o.engel.son30GunElenen}
                   </span>
                 )}
