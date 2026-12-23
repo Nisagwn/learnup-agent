@@ -127,7 +127,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
           <VirtualButton
             id="run"
             label="Koş"
-            buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Grandstander', sans-serif" }}
+            buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Bricolage', sans-serif" }}
             buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: 200, zIndex: 6 }}
           />
         </>

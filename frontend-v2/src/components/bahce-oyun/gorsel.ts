@@ -39,12 +39,12 @@ export function agacTuru(a: Agac, dikili: Dikili[]): string {
 
 /** Kulübe açılınca raflar boş görünmesin: oyun hazır olunca görseller sırayla önceden iner. */
 export function gorselleriHazirla() {
-  const adlar = ['duvar', 'raf', 'tabela', 'tahta_yesil', 'tahta_ham', 'sandik', 'kova_dolu', 'mantar_kirmizi', 'mantar_horoz', 'mantar_bej',
+  const adlar = ['duvar', 'raf', 'tabela', 'tahta_sari', 'tahta_ham', 'sandik', 'kova_dolu', 'mantar_kirmizi', 'mantar_horoz', 'mantar_bej',
     ...Object.keys(TUR_AYAR).flatMap((t) => ['kese_' + t, 'agac_' + t]), ...KARAKTERLER.map((k) => 'kisi_' + k.id)]
   for (const a of adlar) { const r = new Image(); r.decoding = 'async'; r.src = gorsel(a) }
 }
 
 /** CSS'in kullandığı dokular (yol BASE_URL'e göre değişebildiği için değişkenle verilir). */
 export const DOKU = Object.fromEntries(
-  ['duvar', 'raf', 'kutuk', 'cerceve', 'tahta_yesil', 'tahta_ham', 'tabela', 'ip'].map((a) => ['--g-' + a, `url("${gorsel(a)}")`]),
+  ['duvar', 'raf', 'kutuk', 'cerceve', 'tahta_sari', 'tahta_ham', 'tabela', 'ip'].map((a) => ['--g-' + a, `url("${gorsel(a)}")`]),
 ) as CSSProperties
