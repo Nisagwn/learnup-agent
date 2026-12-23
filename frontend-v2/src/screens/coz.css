@@ -98,6 +98,9 @@
 .cz-orta:has(.cz-buyume) { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 1fr auto auto auto auto 1fr; align-items: start; column-gap: 64px; }
 .cz-orta:has(.cz-buyume) > * { grid-column: 1; }
 .cz-orta:has(.cz-buyume) > h1 { grid-row: 2; }
+.cz-orta:has(.cz-buyume) > h1 + p { grid-row: 3; }
+.cz-orta:has(.cz-buyume) > .cz-dokum { grid-row: 4; }
+.cz-orta:has(.cz-buyume) > .cz-eylem { grid-row: 5; }
 .cz-buyume.cz-buyume { grid-column: 2; grid-row: 1 / -1; align-self: center; text-align: center; }
 .cz-buyume .sahne { --kalin: 54px; position: relative; isolation: isolate; height: 440px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--kalin) + 28px); }
 .cz-buyume .sahne::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: var(--kalin); height: 64px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side at 50% 34%, #8cbf62, #6ea34b 78%, #5c8c40); }
