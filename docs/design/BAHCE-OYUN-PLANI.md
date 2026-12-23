@@ -69,7 +69,7 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 - **Ölçüm:** `bahce_gunluk` (öğrenci başına günde bir satır); örnek sorgular 0041'in sonunda
 
 **Yayın sırası**
-1. 0039, 0040, 0041 migration'larını uygula
+1. 0039, 0040, 0041 ve **0042** migration'larını uygula (0042: coin kazanma, tekrar tarihi, sürpriz, tür değişimi)
 2. brain ve frontend-v2'yi dağıt (anahtar kapalı; öğrenciler fark görmez), `/bahce-oyun` ile dene
 3. `BAHCE_OYUNU=on` yapıp brain düğümlerini yeniden başlat
 4. Sorun çıkarsa `off`: eski sayfa anında döner. Çantaya geçmiş bitkiler çantada kalır

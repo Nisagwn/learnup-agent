@@ -1,6 +1,6 @@
 # Bahçe kuralları — Kendi Bahçen
 
-> Durum: kilitlendi, 2026-12-19. Alan bölümü 2026-12-21'de ders adacıklarına göre yenilendi. Sulama 2026-12-22'de coinle alınan suya göre değişti. `AWARDS.md` (yön sözleşmesi) ve `DESIGN.md` (görsel sistem) bahçe mekaniği konusunda bu dosyaya uyar. Çelişki olursa bu dosya geçerlidir.
+> Durum: kilitlendi, 2026-12-19. Alan bölümü 2026-12-21'de ders adacıklarına göre yenilendi. Sulama 2026-12-22'de coinle alınan suya göre değişti. **Oyun döngüsü 2026-12-24'te baştan gözden geçirilip tamamlandı** (aşağıda "Oyun döngüsü, son hali"). `AWARDS.md` (yön sözleşmesi) ve `DESIGN.md` (görsel sistem) bahçe mekaniği konusunda bu dosyaya uyar. Çelişki olursa bu dosya geçerlidir.
 
 ## Üç kural
 
@@ -16,7 +16,52 @@
 4. **Tohumu o dersin adacığına diker.** Adacığın içinde yeri öğrenci seçer.
 5. **Çalıştıkça ağaç büyür.** Ağaç, o ünitenin konularını öğrendikçe tohumdan ulu ağaca büyür.
 6. **Bir süre sonra ağaç susar.** "Bu üniteyi tekrar etme vakti geldi" demektir. Öğrenci kuyudan coinle su alır, kovayı ağaca götürür, ağaç sulanır.
+   Suyu almadan o üniteden soru çözerse de olur: tekrar yapılınca ağaç kendiliğinden yeşerir.
 7. **Biriktirdiği coinle bahçesini süsler.** Mantar, totem, kameriye alır.
+
+## Oyun döngüsü, son hali (2026-12-24)
+
+Gözden geçirmede iki temel açık bulundu ve kapatıldı: coin hiçbir yerde kazanılmıyordu, tekrar tarihi hiç yazılmadığı için ağaçlar susamıyordu.
+
+| Kural | Değer | Nerede |
+|---|---|---|
+| Doğru cevap | kolay 2, orta 3, zor 5 coin | `gamification.ts` → `coinForAnswer` |
+| Daha önce doğru çözülmüş soru | 1 coin | aynı |
+| Yanlış ya da boş | 0 coin, ceza yok | aynı |
+| Hoş geldin | bir kez 20 coin (en ucuz tohumun fiyatı) | `HOS_GELDIN_COIN` |
+| Geçmiş doğrular | bir kez, doğru başına 2, hoş geldinle birlikte en çok 400 | 0042, bölüm B |
+| Tekrar | vaktinde doğru yapınca aralık uzar; yanlışta ertesi gün | `mastery.ts` → `tekrarTakvimi` |
+| Bir kova su | 10 coin, aynı adacıktaki bütün susamış ağaçlara yeter, 3 gün | `/sula` |
+| Susamış ağaç yokken | kuyu su satmaz | `/su-al` |
+| Tür değişimi | çantadaki bir tohumu harcar; boy ve ustalık kalır | 0042, bölüm D |
+
+### Büyüme anı
+
+Test ya da antrenman bitince sonuç ekranında o ünitenin ağacı eski boyundan yeni boyuna uzar. Yalnız gerçekten değişen bir şey varsa çıkar: önce evre atlayan ağaç, sonra yeni açılan tohum, sonra en çok uzayan ağaç. Değişim yoksa ekran sade kalır; ustalık düştüyse bir şey söylenmez. Soru ekranına hiçbir şey eklenmez.
+
+### Günün sürprizi
+
+Ne olduğunu sunucu, öğrenci ve güne göre belirler; sayfa yenilemek değiştirmez. Görev değildir: listesi, sayacı, kaçırma uyarısı yoktur.
+
+| Sürpriz | Olasılık | Ne olur |
+|---|---|---|
+| Tilki | %18 | Yakınında dolaşır, yaklaşınca durup bakar. Selam verince 10 coin |
+| Yağmur | %14 | O gün hiçbir ağaç susamaz |
+| Mantar | %14 | Toplanır, süs olarak çantaya girer |
+| Kelebekler | %14 | Yalnız görüntü |
+| Kayıp tohum kesesi | %10 | Bir ağaç tohumu |
+| Hiçbiri | %30 | Her gün olsaydı sürpriz olmazdı |
+
+### Yabani ot ve çiçek
+
+- Bir konuda üst üste aynı yanlış yapılınca o ünitenin ağacının dibinde devedikeni çıkar. Künyede konunun adı ve "Çalış" düğmesi durur.
+- Konu düzelince (son 3 cevap doğru) ot gider, yerinde çiçek açar ve bahçeye ilk girişte bu an gösterilir.
+- Ot ağacı küçültmez, coin götürmez. En çok 3 ot ve 6 çiçek çizilir.
+- Arkadaş bahçesini gezen ot, çiçek, ünite adı ve ustalık görmez.
+
+### Siteyle uyum
+
+Oyunun yazısı sitenin başlık yazısı Bricolage'dır; ana düğme her yerde sarı (`#f2b93e`) üstüne koyu yeşil yazıdır, oyunda ahşap dokuludur.
 
 ## Birimler
 
@@ -80,9 +125,9 @@ Coinle ağaç büyütmek yasaktır. Su yalnız susamış ağacı canlandırır; 
 
 ## Coin kasmaya karşı
 
-- Coin ödülü zorluğa ve ilk doğru cevaba göre ağırlıklıdır.
-- Aynı soru tekrar çözüldüğünde ödül azalır.
-- Mevcut coin hesaplama kodu Faz 4'ten önce okunup bu iki kurala göre değerlendirilecek.
+- Aynı soru ikinci kez doğru yapılınca 1 coin verir.
+- Coin ve fiyat yalnız sunucuda hesaplanır; kazanç kilitli satırdaki güncel bakiyeye eklenir, aynı anda yapılan alışveriş geri sarılmaz.
+- Sürpriz günde bir kez alınabilir.
 
 ## Oyun mekaniği kararları (2026-12-22)
 
@@ -97,10 +142,12 @@ Kullanıcı oyun mekaniği kararlarını Claude'a bıraktı; aşağıdakiler bu 
 - **Tohum hakkı:** ünitede en az bir doğru cevap. **Adacık kilidi:** derste ilk doğru cevap.
 - **Ders → adacık:** Türk Dili ve Edebiyatı Türkçe adacığına; Mantık, Psikoloji, Sosyoloji Felsefe adacığına; Din Kültürü ve Ahlak Bilgisi Din Kültürü adacığına düşer.
 
-## Açık sorular (sonraki adımlar)
+## Kapanan sorular (2026-12-24)
 
-- **Su fiyatı dengesi:** 10 coin'in soru ödülleriyle dengesi gerçek kullanımda ölçülecek.
-- **Konuların görünürlüğü:** Ağaçta konu başına çiçek fikri önerildi, karar verilmedi. Künye kartının ünitenin konularını listelemesi öneriliyor.
-- **Toplu sulama:** Su kuyudan alınır (karar 2026-12-22). Bütün susamış ağaçlar için tek seferde su alınıp alınamayacağı belirlenmedi. Kameriye satılık dekor olarak kalır.
-- **Alan değişirse:** Öğrenci alanını (ör. sayısaldan EA'ya) değiştirirse adacıklar yeniden boyutlanır; dikili ağaçların yeni yerlerine nasıl taşınacağı belirlenmedi.
-- **Fidanda ara dönüm noktaları:** Model değiştirmeden küçük anlar (ör. bir konu ustalığa ulaşınca fidanda bir çiçek açması) "konuların görünürlüğü" sorusuyla birlikte kararlaştırılacak.
+- **Konuların görünürlüğü ve ara anlar:** konu başına çiçek yerine, düzelen takılma başına çiçek. Künye bütün konuları değil yalnız takılınanları listeler.
+- **Toplu sulama:** bir kova bir adacığa yeter.
+
+## Açık kalanlar
+
+- **Fiyat dengesi:** coin miktarları ve 10 coin'lik su gerçek kullanımda ölçülecek.
+- **Alan değişirse:** öğrenci sayısaldan EA'ya geçerse dikili ağaçların nereye taşınacağı belirlenmedi.
