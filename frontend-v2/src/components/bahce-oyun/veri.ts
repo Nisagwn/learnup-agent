@@ -20,7 +20,15 @@ export interface Agac {
   evre: Evre
   ustalik: number
   p: [number, number]
+  /** Gerçek veride ünitenin dersi (konular.subject); "bu konuyu çalış" bununla açılır. */
+  subject?: string
+  /** Üst üste yanlış yapılan konular: ağacın dibinde birer yabani ot. */
+  otlar?: Ot[]
+  /** Çözülmüş takılmalar: otun yerinde açan çiçekler. */
+  cicek?: number
 }
+
+export interface Ot { konuId: number; konu: string; ipucu: string | null }
 
 export interface Yer {
   id: 'kulube' | 'kuyu' | 'kameriye' | 'gol' | 'geyik'
@@ -78,9 +86,9 @@ export const SU_FIYAT = 10
 export const YER_METIN: Record<Yer['id'], { baslik: string; alt: string }> = {
   kulube: { baslik: 'Tohum kulübesi', alt: 'Açtığın ünitelerin tohumlarını burada coinle alırsın.' },
   kuyu: { baslik: 'Kuyu', alt: 'Susamış ağaçların için buradan coinle su alırsın.' },
-  kameriye: { baslik: 'Kameriye', alt: 'Satın alınmış bir süs. Bahçende dinlenme köşesi.' },
-  gol: { baslik: 'Göl', alt: 'Nilüferli küçük bir göl; süs olarak eklenmiş.' },
-  geyik: { baslik: 'Geyik totemi', alt: 'Bronz geyik heykeli; süs olarak eklenmiş.' },
+  kameriye: { baslik: 'Kameriye', alt: 'Bahçende dinlenme köşesi.' },
+  gol: { baslik: 'Göl', alt: 'Nilüferli küçük bir göl.' },
+  geyik: { baslik: 'Geyik totemi', alt: 'Bahçeni bekleyen bronz geyik.' },
 }
 
 /** Kilitli adacığın çit çizgisi: sınırın biraz içi (kenar taşlarının gerisinde). */

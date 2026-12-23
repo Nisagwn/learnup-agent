@@ -1,7 +1,8 @@
 import { apiGet, apiPost } from '../../lib/api.js'
 import { supabase } from '../../lib/supabase.js'
 import type { BahceYaniti } from '../../lib/types'
-import type { Evre } from './veri'
+import type { Surpriz } from './surpriz'
+import type { Evre, Ot } from './veri'
 
 /*
  * Bahçe oyunu sunucu istemcisi — learnup-brain /api/v1/garden/oyun/* (0039).
@@ -31,6 +32,8 @@ export interface SunucuUnite {
   ustalik: number
   evre: Evre
   agacId: string | null
+  otlar?: Ot[]
+  cicek?: number
 }
 
 export interface OyunDurumu {
@@ -45,6 +48,7 @@ export interface OyunDurumu {
   badges: string[]
   /** Eski Bahçem tablosunda kalan bitki sayısı (yayında ilk girişte çantaya geçer). */
   eskiBitki?: number
+  surpriz?: Surpriz | null
 }
 
 /** Arkadaşın bahçesi: ünite adı, ustalık ve susama bilgisi sunucudan hiç gelmez. */
@@ -62,13 +66,15 @@ export const paylasimKapat = () => apiPost('/garden/oyun/paylasim/kapat') as Pro
 
 export const oyunDurumu = () => apiGet('/garden/oyun') as Promise<OyunDurumu>
 export const suAlIstegi = () => apiPost('/garden/oyun/su-al') as Promise<{ coins: number; kova: number }>
-export const sulaIstegi = (nesneId: string) => apiPost('/garden/oyun/sula', { nesneId }) as Promise<{ sulandiAt: string; kova: number }>
+export const sulaIstegi = (nesneId: string) => apiPost('/garden/oyun/sula', { nesneId }) as Promise<{ sulandiAt: string; kova: number; sulananlar?: string[] }>
 export const dikIstegi = (b: { itemId: string; subject: string; sinav: string; unite: string; x: number; z: number }) =>
   apiPost('/garden/oyun/dik', b) as Promise<{ nesneId: string; kalan: number; evre: Evre; ustalik: number }>
 export const yerlestirIstegi = (b: { itemId: string; x: number; z: number; yon: number }) =>
   apiPost('/garden/oyun/yerlestir', b) as Promise<{ nesneId: string; kalan: number }>
 export const tasiIstegi = (b: { nesneId: string; x: number; z: number; yon: number }) =>
   apiPost('/garden/oyun/tasi', b) as Promise<{ success: boolean }>
+export const surprizAlIstegi = () => apiPost('/garden/oyun/surpriz') as Promise<{ itemId: string | null; coin: number; coins: number; yeniSayi: number }>
+export const turDegistirIstegi = (nesneId: string, itemId: string) => apiPost('/garden/oyun/tur-degistir', { nesneId, itemId }) as Promise<{ itemId: string; kalan: number }>
 export const kaldirIstegi = (nesneId: string) => apiPost('/garden/oyun/kaldir', { nesneId }) as Promise<{ itemId: string; yeniSayi: number }>
 /** Kulübe alışverişi mevcut atomik uçtan (satin_al RPC). */
 export const satinAlIstegi = (itemId: string) => apiPost('/garden/purchase', { itemId }) as Promise<{ coins: number; itemId: string; newCount: number }>

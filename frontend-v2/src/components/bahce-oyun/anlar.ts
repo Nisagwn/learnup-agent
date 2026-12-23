@@ -10,8 +10,10 @@ import type { Dikili, Harita } from './veri'
 export type An =
   | { tur: 'kilit'; adaId: string; ad: string; x: number; z: number }
   | { tur: 'evre'; id: string; unite: string; onceki: number; yeni: number; x: number; z: number }
+  /** Yabani ot gitti, yerinde çiçek açtı (takıldığı konuyu düzeltti). */
+  | { tur: 'cicek'; id: string; unite: string; onceki: number; yeni: number; x: number; z: number }
 
-export interface Gorulen { adaciklar: string[]; agaclar: Record<string, number> }
+export interface Gorulen { adaciklar: string[]; agaclar: Record<string, number>; cicekler?: Record<string, number> }
 
 const EN_COK_AN = 4
 
@@ -32,6 +34,10 @@ export function anlariBul(gorulen: Gorulen | null, har: Harita, dikili: Dikili[]
       if (!d.agac || onceki === undefined || evreSirasi(d.agac.ustalik) <= evreSirasi(onceki)) continue
       anlar.push({ tur: 'evre', id: d.id, unite: d.agac.unite, onceki, yeni: d.agac.ustalik, x: d.x, z: d.z })
     }
+  }
+  for (const d of dikili) {
+    const onceki = gorulen?.cicekler?.[d.id], yeni = d.agac?.cicek ?? 0
+    if (d.agac && onceki !== undefined && yeni > onceki) anlar.push({ tur: 'cicek', id: d.id, unite: d.agac.unite, onceki, yeni, x: d.x, z: d.z })
   }
   return anlar.slice(0, EN_COK_AN)
 }
@@ -61,19 +67,22 @@ function gorulenYaz(g: Gorulen) {
 export function simdikiHaliKaydet(har: Harita, dikili: Dikili[], bekleyen: An[]) {
   const bekleyenAda = new Set(bekleyen.flatMap((a) => (a.tur === 'kilit' ? [a.adaId] : [])))
   const bekleyenAgac = new Map(bekleyen.flatMap((a) => (a.tur === 'evre' ? [[a.id, a.onceki] as const] : [])))
+  const bekleyenCicek = new Map(bekleyen.flatMap((a) => (a.tur === 'cicek' ? [[a.id, a.onceki] as const] : [])))
   gorulenYaz({
     adaciklar: har.adacik.filter((a) => !a.kilitli && !bekleyenAda.has(a.id)).map((a) => a.id),
     agaclar: Object.fromEntries(dikili.flatMap((d) => (d.agac ? [[d.id, bekleyenAgac.get(d.id) ?? d.agac.ustalik]] : []))),
+    cicekler: Object.fromEntries(dikili.flatMap((d) => (d.agac ? [[d.id, bekleyenCicek.get(d.id) ?? d.agac.cicek ?? 0]] : []))),
   })
 }
 
-export function agacGoruldu(id: string, ustalik: number) {
+export function agacGoruldu(id: string, ustalik: number, cicek?: number) {
   const g = gorulenOku()
-  if (g) gorulenYaz({ ...g, agaclar: { ...g.agaclar, [id]: ustalik } })
+  if (g) gorulenYaz({ ...g, agaclar: { ...g.agaclar, [id]: ustalik }, cicekler: cicek === undefined ? g.cicekler : { ...g.cicekler, [id]: cicek } })
 }
 
 export function anGoruldu(an: An) {
   if (an.tur === 'evre') { agacGoruldu(an.id, an.yeni); return }
   const g = gorulenOku()
+  if (an.tur === 'cicek') { if (g) gorulenYaz({ ...g, cicekler: { ...g.cicekler, [an.id]: an.yeni } }); return }
   if (g && !g.adaciklar.includes(an.adaId)) gorulenYaz({ ...g, adaciklar: [...g.adaciklar, an.adaId] })
 }

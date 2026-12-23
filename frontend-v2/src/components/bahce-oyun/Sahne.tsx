@@ -14,6 +14,9 @@ import Dikim from './Dikim'
 import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
 import Citler from './Citler'
+import DipBitkileri from './DipBitkileri'
+import SurprizSahnesi from './SurprizSahnesi'
+import { surprizKonum } from './surpriz'
 import Parcacik from './Parcacik'
 import { malzemeDuzelt, golUstunuAc, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, type KarakterId } from './veri'
@@ -411,6 +414,8 @@ function KarakterModeli({ id, kovaRef, etkilesimRef }: {
 /* ---------------- yakındaki şey (kart için) ---------------- */
 function yakinBul(har: Harita, x: number, z: number): Secim {
   let en: Secim = null, ed = 1e9
+  const sp = useBahce.getState().surpriz
+  if (sp && surprizKonum.var && Math.hypot(surprizKonum.x - x, surprizKonum.z - z) < 2.2) return { tur: 'surpriz', v: sp }
   for (const a of har.agac) { const d = Math.hypot(a.p[0] - x, a.p[1] - z); if (d < 2.4 && d < ed) { ed = d; en = { tur: 'agac', v: a } } }
   if (en) return en
   for (const s of useBahce.getState().dikili) { if (s.tur !== 'sus') continue; const d = Math.hypot(s.x - x, s.z - z); if (d < 1.2 && d < ed) { ed = d; en = { tur: 'sus', v: s } } }
@@ -423,7 +428,7 @@ function yakinBul(har: Harita, x: number, z: number): Secim {
   }
   return null
 }
-const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s.v.evre + s.v.p.join() : s.tur === 'sus' ? s.v.id + s.v.x + s.v.z : s.v.id) : '')
+const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s.v.evre + s.v.p.join() : s.tur === 'sus' ? s.v.id + s.v.x + s.v.z : s.tur === 'surpriz' ? s.v.tur + s.v.alinabilir : s.v.id) : '')
 
 /* ---------------- sulama efekti ---------------- */
 const KURU = new THREE.Color('#b8955a'), TAZE = new THREE.Color('#6fae4c'), KTOP = new THREE.Color('#6e5036'), TTOP = new THREE.Color('#4e3624')
@@ -873,6 +878,8 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Bahce ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
+      <DipBitkileri har={har} azHareket={ayar.azHareket} />
+      <SurprizSahnesi har={har} azHareket={ayar.azHareket} />
       <AnYonetici azHareket={ayar.azHareket} />
       <Carpisma har={har} />
       <Oyuncu har={har} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} azHareket={ayar.azHareket} />

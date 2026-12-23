@@ -69,6 +69,7 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
             ))}
           </div>
           <p className="not">{kademe ? 'Oyun takılırsa Hafif’i seç.' : 'Cihazının gücüne göre ayarlanır.'}</p>
+          <p className="bo-kaynak">Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -80,7 +81,7 @@ const yukle = (src: string) => new Promise<HTMLImageElement>((tamam, hata) => { 
 
 /** Sahne görüntüsünden 4:5 bahçe kartpostalı: kraft kenar, altta tarih ve ağaç sayısı. */
 async function kartpostal(sahne: HTMLCanvasElement, agacSayisi: number, baslik: string): Promise<Blob> {
-  await document.fonts.load("800 40px 'Grandstander'", 'Bahçem ğışö').catch(() => {})
+  await document.fonts.load("800 40px 'Bricolage'", 'Bahçem ğışö').catch(() => {})
   const W = 1200, H = 1500, K = 56, FH = 1180
   const c = document.createElement('canvas')
   c.width = W; c.height = H
@@ -100,9 +101,9 @@ async function kartpostal(sahne: HTMLCanvasElement, agacSayisi: number, baslik: 
   x.strokeStyle = 'rgba(60,34,14,.55)'; x.lineWidth = 3; x.strokeRect(K + 1.5, K + 1.5, fw - 3, FH - 3)
   x.fillStyle = '#2b1a0e'; x.textBaseline = 'alphabetic'
   let punto = 92
-  do x.font = `800 ${punto}px 'Grandstander', sans-serif`; while (x.measureText(baslik).width > W - K * 2 - 220 && (punto -= 4) > 40)
+  do x.font = `800 ${punto}px 'Bricolage', sans-serif`; while (x.measureText(baslik).width > W - K * 2 - 220 && (punto -= 4) > 40)
   x.fillText(baslik, K, H - 142)
-  x.font = "800 38px 'Grandstander', sans-serif"; x.fillStyle = '#5a351d'
+  x.font = "800 38px 'Bricolage', sans-serif"; x.fillStyle = '#5a351d'
   const tarih = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
   x.fillText(agacSayisi ? `${tarih}, ${agacSayisi} ağaç` : tarih, K, H - 78)
   // pul: filiz

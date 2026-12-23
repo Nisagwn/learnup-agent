@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Droplet, X } from 'lucide-react'
+import { CloudRain, Droplet, Flower2, PawPrint, Sparkles, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { urunAdi } from './gorsel'
+import { SURPRIZ_METIN, surprizKonum } from './surpriz'
 import { useBahce } from './durum'
 import { oyuncuKonum, yuruyus } from './kamera'
 import { agacTuru, DOKU, gorsel, turGorseli } from './gorsel'
@@ -86,10 +89,11 @@ export function AnKarti() {
   }, [an, atla])
   const dikili = useBahce((s) => s.dikili)
   if (!an) return null
-  const agac = an.tur === 'evre' ? dikili.find((d) => d.id === an.id)?.agac : undefined
-  const baslik = an.tur === 'kilit' ? `${an.ad} adacığı açıldı` : `${an.unite} ${an.yeni >= 0.8 ? 'ulu ağaç' : 'fidan'} oldu`
+  const agac = an.tur !== 'kilit' ? dikili.find((d) => d.id === an.id)?.agac : undefined
+  const baslik = an.tur === 'kilit' ? `${an.ad} adacığı açıldı` : an.tur === 'cicek' ? 'Dibinde çiçek açtı' : `${an.unite} ${an.yeni >= 0.8 ? 'ulu ağaç' : 'fidan'} oldu`
   const alt = an.tur === 'kilit'
     ? 'Bu derste ilk doğru cevabını verdin. Tohumu açılan üniteleri artık buraya dikebilirsin.'
+    : an.tur === 'cicek' ? `${an.unite} ünitesinde takıldığın bir konuyu çözdün. Yabani ot gitti.`
     : `Bu ünitede ustalığın %${Math.round(an.onceki * 100)} idi, şimdi %${Math.round(an.yeni * 100)}.`
   return (
     <div className="bo-an">
@@ -124,6 +128,18 @@ export function SusuzBildirimi({ har }: { har: Harita }) {
   )
 }
 
+/* ---------------- günün sürprizi ---------------- */
+const HABER_SIMGE = { yagmur: CloudRain, kelebek: Flower2, tilki: PawPrint, tohum: Sparkles, mantar: Sparkles }
+/** Tek satır haber. Basınca oraya yürünür; alınınca kaybolur. Görev listesi değildir. */
+export function SurprizHaberi() {
+  const s = useBahce((d) => d.surpriz)
+  const mesgul = useBahce((d) => d.anlar.length > 0 || d.sahne !== null || d.yerlestirme !== null || d.secimAcik)
+  if (!s || (!s.alinabilir && s.tur !== 'yagmur' && s.tur !== 'kelebek')) return null
+  const Simge = HABER_SIMGE[s.tur], ic = <><Simge size={17} color="#ffe39a" strokeWidth={2.6} aria-hidden />{SURPRIZ_METIN[s.tur].haber}</>
+  if (s.tur === 'yagmur') return <p className="bo-haber-satir">{ic}</p>
+  return <button type="button" className="bo-haber-satir" disabled={mesgul} title="Yanına git" onClick={() => yuruyus.git(surprizKonum.x, surprizKonum.z, true)}>{ic}</button>
+}
+
 /* ---------------- bakiye ve kova ---------------- */
 export function Bakiye({ coinRef }: { coinRef: React.RefObject<HTMLSpanElement | null> }) {
   const coin = useBahce((s) => s.coin)
@@ -156,8 +172,15 @@ export function BuyumeDali({ ustalik, yazisiz }: { ustalik: number; yazisiz?: bo
 }
 
 /* ---------------- künye ---------------- */
-export function KunyePenceresi({ agac, onKapat }: { agac: Agac | null; onKapat: () => void }) {
+export function KunyePenceresi({ agac, onKapat, onTurDegistir }: { agac: Agac | null; onKapat: () => void; onTurDegistir: (nesneId: string, itemId: string) => void }) {
   const dikili = useBahce((s) => s.dikili)
+  const envanter = useBahce((s) => s.envanter)
+  const gercek = useBahce((s) => s.mod === 'gercek')
+  const git = useNavigate()
+  const [yeniTur, setYeniTur] = useState<string | null>(null)
+  useEffect(() => setYeniTur(null), [agac])
+  const nesne = agac ? dikili.find((d) => d.agac === agac) : undefined
+  const tohumlar = nesne && gercek ? Object.entries(envanter).filter(([id, n]) => n > 0 && id.endsWith('_seed') && id !== nesne.itemId).map(([id]) => id) : []
   // susamış ağacın evresi ustalığından okunur (susama evre değildir)
   const sira = agac ? ({ tohum: 0, fidan: 1, ulu: 2, susuz: agac.ustalik >= 0.8 ? 2 : 1 } as const)[agac.evre] : 0
   const resim = agac ? turGorseli(agacTuru(agac, dikili)) : ''
@@ -184,9 +207,33 @@ export function KunyePenceresi({ agac, onKapat }: { agac: Agac | null; onKapat: 
               <p className="durum">
                 <b>Ustalık %{Math.round(agac.ustalik * 100)}</b>
                 <span>{agac.evre === 'susuz'
-                  ? 'Tekrar vakti geldi. Kuyudan aldığın suyla sularsan yeniden yeşerir.'
+                  ? 'Tekrar vakti geldi. Bu üniteden soru çözünce kendiliğinden yeşerir. Kuyu suyu da 3 gün idare eder.'
                   : sira === 0 ? '%25 olunca fidan olacak.' : sira === 1 ? '%80 olunca ulu ağaç olacak.' : 'Tam boyuna ulaştı.'}</span>
               </p>
+              {!!agac.otlar?.length && (
+                <section className="dip">
+                  <h3>Dibindeki yabani otlar</h3>
+                  <p>Her biri üst üste yanlış yaptığın bir konu. Aynı konudan art arda 3 doğru yapınca ot gider, yerine çiçek açar.</p>
+                  <ul>
+                    {agac.otlar.map((o) => (
+                      <li key={o.konuId}>
+                        <div><b>{o.konu}</b>{o.ipucu && <span>{o.ipucu}</span>}</div>
+                        {gercek && <button type="button" className="bo-tahta" onClick={() => git('/coz', { state: { source: 'konu', konuId: o.konuId, subject: agac.subject ?? agac.ders, title: `${agac.subject ?? agac.ders}, ${o.konu}` } })}>Çalış</button>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {tohumlar.length > 0 && nesne && (
+                <section className="dip">
+                  <h3>Türünü değiştir</h3>
+                  <p>Çantandaki bir tohumu kullanır. Ağacın boyu ve ustalığı aynı kalır.</p>
+                  <div className="turler">
+                    {tohumlar.map((id) => <button key={id} type="button" aria-pressed={yeniTur === id} aria-label={urunAdi(id)} title={urunAdi(id)} onClick={() => setYeniTur(id)}><img src={turGorseli(id)} alt="" /></button>)}
+                  </div>
+                  {yeniTur && <button type="button" className="bo-tahta" onClick={() => { onTurDegistir(nesne.id, yeniTur); setYeniTur(null) }}>{urunAdi(yeniTur).replace(/ Tohumu$/i, '')} yap</button>}
+                </section>
+              )}
             </>
           )}
         </Dialog.Content>

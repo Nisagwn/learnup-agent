@@ -1,9 +1,10 @@
 import { create } from 'zustand'
-import type { Agac, Adacik, Dikili, Harita, KarakterId, Yer } from './veri'
+import type { Agac, Adacik, Dikili, Harita, KarakterId, Ot, Yer } from './veri'
 import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
 import type { OyunDurumu, ZiyaretDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
 import { seciliKademe, type Kademe } from './kademe'
+import type { Surpriz } from './surpriz'
 import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
 
 /*
@@ -17,11 +18,12 @@ export type Secim =
   | { tur: 'yer'; v: Yer }
   | { tur: 'ada'; v: Adacik }
   | { tur: 'sus'; v: Dikili }
+  | { tur: 'surpriz'; v: Surpriz }
   | null
 
 export type Sahne =
   | { tur: 'cek'; t: number }
-  | { tur: 'sula'; t: number; agac: Agac }
+  | { tur: 'sula'; t: number; agac: Agac; digerleri: Agac[] }
   | null
 
 /** Yerleştirme modu: ne konuyor, nereye (tohumsa hangi ünite ve ders), taşınıyorsa hangi nesne. */
@@ -37,7 +39,7 @@ export interface Yerlestirme {
 }
 
 /** Tohumu açık, henüz dikilmemiş ünite. */
-export interface AcikUnite { ders: string; unite: string; subject: string; sinav: 'TYT' | 'AYT' }
+export interface AcikUnite { ders: string; unite: string; subject: string; sinav: 'TYT' | 'AYT'; otlar?: Ot[]; cicek?: number }
 
 /** Ustalığa göre evre — sunucudaki kuralın aynası (learnup-brain/src/lib/bahce-oyunu.ts). */
 export function evreHesapla(ustalik: number): 'tohum' | 'fidan' | 'ulu' {
@@ -91,13 +93,19 @@ interface Durum {
   anAsama: 'git' | 'oynat'
   /** Anı bekleyen ağaçlar eski ustalığıyla çizilir (dikili id → ustalık). */
   eskiUstalik: Record<string, number>
+  /** Çiçek anı bekleyen ağaçlar eski çiçek sayısıyla çizilir (yerlerinde ot durur). */
+  eskiCicek: Record<string, number>
+  /** Bugün bahçede olan küçük şey; çoğu gün vardır, yoksa null. */
+  surpriz: Surpriz | null
   setSecim: (s: Secim) => void
   karakterSec: (id: KarakterId) => void
   secimiAc: () => void
   secimiKapat: () => void
   suAl: () => 'tamam' | 'dolu' | 'yetersiz'
   satinAl: (itemId: string, fiyat: number) => 'tamam' | 'yetersiz'
-  sulamaBasla: (a: Agac) => void
+  /** Bir kova, adacığındaki bütün susamış ağaçlara yeter. */
+  sulamaBasla: (a: Agac, digerleri?: Agac[]) => void
+  turDegistir: (id: string, itemId: string, kalan: number) => void
   yerlestirmeBaslat: (y: Yerlestirme) => void
   yerlestirmeIptal: () => void
   setUygun: (tamam: boolean, neden: string) => void
@@ -133,6 +141,8 @@ export const useBahce = create<Durum>((set, get) => ({
   anlar: [],
   anAsama: 'git',
   eskiUstalik: {},
+  eskiCicek: {},
+  surpriz: null,
   envanter: {},
   mod: 'ornek',
   sahip: null,
@@ -199,7 +209,7 @@ export const useBahce = create<Durum>((set, get) => ({
     const dikili: Dikili[] = d.nesneler.map((n) => {
       const u = n.tur === 'agac' ? uniteBul(n) : undefined
       const agac: Agac | undefined = n.tur === 'agac'
-        ? { obj: 'dikili-' + n.id, ders: n.ders ?? u?.ders ?? '', unite: n.unite ?? '', evre: u?.evre ?? 'tohum', ustalik: u?.ustalik ?? 0, p: [n.x, n.z] }
+        ? { obj: 'dikili-' + n.id, ders: n.ders ?? u?.ders ?? '', unite: n.unite ?? '', evre: u?.evre ?? 'tohum', ustalik: u?.ustalik ?? 0, p: [n.x, n.z], subject: n.subject ?? u?.subject, otlar: u?.otlar ?? [], cicek: u?.cicek ?? 0 }
         : undefined
       return { id: n.id, itemId: n.itemId, tur: n.tur, x: n.x, z: n.z, yon: n.yon, agac }
     })
@@ -219,14 +229,15 @@ export const useBahce = create<Durum>((set, get) => ({
       kova: d.kova > 0,
       envanter,
       dikili,
+      surpriz: d.surpriz ?? null,
       dikilenUniteler: [],
       acikUniteler: d.uniteler.filter((u) => u.acik && !u.agacId && d.acikAdaciklar.includes(u.ders))
-        .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav })),
+        .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav, otlar: u.otlar, cicek: u.cicek })),
     })
   },
   bosalt: () => set({
     mod: 'ornek', sahip: null, coin: 340, kova: false, secim: null, sahne: null, envanter: {}, dikili: [], dikilenUniteler: [],
-    yerlestirme: null, anlar: [], eskiUstalik: {}, fotoAcik: false,
+    yerlestirme: null, anlar: [], eskiUstalik: {}, eskiCicek: {}, surpriz: null, fotoAcik: false,
     acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
   }),
   ziyaretYukle: (d, har) => {
@@ -248,14 +259,16 @@ export const useBahce = create<Durum>((set, get) => ({
     anlar,
     anAsama: 'git',
     eskiUstalik: Object.fromEntries(anlar.flatMap((a) => (a.tur === 'evre' ? [[a.id, a.onceki]] : []))),
+    eskiCicek: Object.fromEntries(anlar.flatMap((a) => (a.tur === 'cicek' ? [[a.id, a.onceki]] : []))),
   }),
   anOynat: () => {
-    const { anlar, eskiUstalik } = get()
+    const { anlar, eskiUstalik, eskiCicek } = get()
     const a = anlar[0]
     if (!a) return
-    const kalan = { ...eskiUstalik }
+    const kalan = { ...eskiUstalik }, cicek = { ...eskiCicek }
     if (a.tur === 'evre') delete kalan[a.id]
-    set({ anAsama: 'oynat', eskiUstalik: kalan })
+    if (a.tur === 'cicek') delete cicek[a.id]
+    set({ anAsama: 'oynat', eskiUstalik: kalan, eskiCicek: cicek })
   },
   anBitir: () => {
     const { anlar } = get()
@@ -264,9 +277,14 @@ export const useBahce = create<Durum>((set, get) => ({
   },
   anlariAtla: () => {
     get().anlar.forEach(anGoruldu)
-    set({ anlar: [], anAsama: 'git', eskiUstalik: {} })
+    set({ anlar: [], anAsama: 'git', eskiUstalik: {}, eskiCicek: {} })
   },
-  sulamaBasla: (agac) => set({ sahne: { tur: 'sula', t: 0, agac }, secim: null }),
+  sulamaBasla: (agac, digerleri = []) => set({ sahne: { tur: 'sula', t: 0, agac, digerleri }, secim: null }),
+  turDegistir: (id, itemId, kalan) => set((d) => ({
+    dikili: d.dikili.map((x) => (x.id === id ? { ...x, itemId } : x)),
+    envanter: { ...d.envanter, [itemId]: kalan },
+    surum: d.surum + 1,
+  })),
   sahneIlerle: (dt) => {
     const s = get().sahne
     if (!s) return
@@ -274,7 +292,7 @@ export const useBahce = create<Durum>((set, get) => ({
     if (s.tur === 'cek') { set({ sahne: t > 1.2 ? null : { ...s, t } }); return }
     if (t > 4.6) {
       // örnek sahnedeki susamış ağaç zaten ulu; dikili ağacın evresi ustalığından gelir (tohum susamaz)
-      s.agac.evre = s.agac.obj === 'SusamisAgac' ? 'ulu' : evreHesapla(s.agac.ustalik) === 'tohum' ? 'fidan' : evreHesapla(s.agac.ustalik)
+      for (const a of [s.agac, ...s.digerleri]) a.evre = a.obj === 'SusamisAgac' ? 'ulu' : evreHesapla(a.ustalik) === 'tohum' ? 'fidan' : evreHesapla(a.ustalik)
       set((d) => ({ sahne: null, kova: false, surum: d.surum + 1 }))
       return
     }

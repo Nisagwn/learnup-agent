@@ -36,6 +36,7 @@ interface Motor {
   cirlak: GainNode
   ruzgar: GainNode
   su: GainNode
+  yagmur: GainNode
   sprite: AudioBuffer | null
   harita: Record<string, [number, number]>
   zaman: number
@@ -45,6 +46,7 @@ let m: Motor | null = null
 let ayar = sesAyari()
 let gece = 0
 let icerde = false
+let yagmurVar = false
 
 const yumusak = (p: AudioParam, v: number, t = 0.6) => { if (m) p.setTargetAtTime(v, m.c.currentTime, t) }
 
@@ -85,7 +87,7 @@ export function sesBaslat() {
   const doga = g(ayar.doga, ice)
   m = {
     c, ana, ice, doga, muzik: g(ayar.muzik * 0.5, ana), efekt: g(ayar.efekt, ana),
-    kus: g(0, doga), cirlak: g(0, doga), ruzgar: g(0.05, doga), su: g(0, doga),
+    kus: g(0, doga), cirlak: g(0, doga), ruzgar: g(0.05, doga), su: g(0, doga), yagmur: g(0, doga),
     sprite: null, harita: {}, zaman: 0, sonraki: c.currentTime + 2.5,
   }
   const mm = m
@@ -101,6 +103,8 @@ export function sesBaslat() {
   const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 210; lfo.connect(lg).connect(rz.frequency); lfo.start()
   const sb = c.createBiquadFilter(); sb.type = 'bandpass'; sb.frequency.value = 1500; sb.Q.value = 0.6; sb.connect(mm.su); dongu(c, gr, sb)
   const l2 = c.createOscillator(), l2g = c.createGain(); l2.type = 'triangle'; l2.frequency.value = 2.3; l2g.gain.value = 420; l2.connect(l2g).connect(sb.frequency); l2.start()
+
+  const yb = c.createBiquadFilter(); yb.type = 'highpass'; yb.frequency.value = 900; yb.connect(mm.yagmur); dongu(c, gr, yb)
 
   void indir(c, 'kuslar.m4a').then((b) => dongu(c, b, mm.kus, PAY, PAY + 45)).catch(() => {})
   void indir(c, 'cirlak.m4a').then((b) => dongu(c, b, mm.cirlak, PAY, PAY + 20)).catch(() => {})
@@ -146,9 +150,12 @@ export function sesAyarla(yeni: SesAyari) {
 export function sesGece(k: number) {
   gece = k
   if (!m) return
-  yumusak(m.kus.gain, 1.9 * Math.max(0, 1 - k * 1.6), 1.5)
-  yumusak(m.cirlak.gain, 0.42 * k, 1.5)
+  const kisik = yagmurVar ? 0.2 : 1 // yağmurda kuşlar da böcekler de susar
+  yumusak(m.kus.gain, 1.9 * Math.max(0, 1 - k * 1.6) * kisik, 1.5)
+  yumusak(m.cirlak.gain, 0.42 * k * kisik, 1.5)
+  yumusak(m.yagmur.gain, yagmurVar ? 1.5 : 0, 1)
 }
+export function sesYagmur(v: boolean) { yagmurVar = v; sesGece(gece) }
 export function sesSu(uzaklik: number) { if (m) yumusak(m.su.gain, 1.3 * Math.pow(Math.max(0, 1 - uzaklik / 9), 2), 0.3) }
 export function sesIcerde(k: boolean) {
   icerde = k
