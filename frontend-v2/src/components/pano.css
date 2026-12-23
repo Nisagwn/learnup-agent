@@ -1,0 +1,66 @@
+/* Öğretmen ve yönetici ekranlarının ortak iskeleti: üst menüden devam eden koyu
+   başlık bandı + kartsız sayı şeridi. Ekranların kendi <style> blokları sonra
+   yüklendiği için seçiciler bilerek iki kez yazıldı. */
+.pn-bas.pn-bas { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; margin: -36px 0 22px; padding: 34px 0 32px;
+  background: #1b4a52; color: #f4f8f3; border: 0; border-radius: 0; box-shadow: 0 0 0 100vmax #1b4a52; clip-path: inset(0 -100vmax); }
+.dark .pn-bas.pn-bas { background: #0a1d22; box-shadow: 0 0 0 100vmax #0a1d22; }
+.pn-bas.pn-bas h1 { font-family: 'Bricolage', 'Outfit', sans-serif; font-size: clamp(28px, 3.4vw, 40px); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: #fff6e6; }
+.pn-bas.pn-bas p { margin-top: 8px; max-width: 62ch; font-size: 15px; line-height: 1.55; color: #cfe0da; }
+.pn-bas.pn-bas p strong { color: #fff6e6; }
+.pn-bas > :first-child { flex: 1 1 340px; min-width: 0; }
+.pn-bas.pn-bas .pn-yan { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #cfe0da; }
+.pn-bas .pn-yan i { width: 9px; height: 9px; border-radius: 50%; }
+
+.pn-serit.pn-serit { display: grid; gap: 0; margin: 0 0 22px; padding: 2px 0 22px; border-bottom: 1px solid var(--cizgi); }
+.pn-serit.pn-serit > * { min-width: 0; padding: 0 22px; border-left: 1px solid var(--cizgi); }
+.pn-serit.pn-serit > *:first-child { padding-left: 0; border-left: 0; }
+.pn-serit.pn-serit section, .pn-serit.pn-serit button { background: transparent; border-color: var(--cizgi); border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; padding-block: 0; animation: none; }
+.pn-serit.pn-serit > section:first-child, .pn-serit.pn-serit > button:first-child, .pn-serit.pn-serit > div > section { border: 0; padding-left: 0; }
+.pn-serit.pn-serit > div > section { padding: 0; }
+.pn-serit .deger { font-size: 30px !important; }
+@media (max-width: 980px) {
+  .pn-serit.pn-serit { row-gap: 22px; }
+  .pn-serit.pn-serit > *:nth-child(odd) { padding-left: 0; border-left: 0; }
+}
+
+/* ── Sınıf bahçesi: her öğrenci bir ada ── */
+.sb.sb { display: block; padding-bottom: 26px; }
+.sb-ust { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 18px 40px; }
+.sb-ust > div:first-child { flex: 1 1 420px; }
+.sb-kod { display: flex; align-items: center; gap: 14px; font-size: 14px; color: #cfe0da; }
+.sb-kod b { font-family: 'Bricolage', sans-serif; font-size: 24px; letter-spacing: .08em; color: #fff6e6; user-select: all; }
+.sb-kod button { min-height: 44px; font-size: 14px; font-weight: 600; color: #fff6e6; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.sb-adalar { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px 10px; margin-top: 22px; }
+.sb-ada { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 4px 8px; border-radius: 14px; text-align: center; color: #fff6e6; cursor: pointer; }
+.sb-ada img { width: 92px; height: 92px; object-fit: contain; }
+.sb-ada b { max-width: 100%; margin-top: 4px; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sb-ada span { font-size: 13px; color: #bcd2cb; }
+.sb-ada.bekler span { color: #ffd27a; }
+.sb-ada.yok img { filter: grayscale(.85) brightness(.8); }
+.sb-not { margin-top: 14px !important; font-size: 14px !important; }
+.pn-bas button:focus-visible { outline: 3px solid #f2b93e; outline-offset: 2px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sb-ada img { transition: transform .25s cubic-bezier(.2, .7, .3, 1); }
+  .sb-ada:hover img { transform: translateY(-6px); }
+}
+@media (max-width: 600px) {
+  .pn-bas.pn-bas { padding: 26px 0; }
+  .sp-triaj { flex-wrap: wrap; }
+  .sp-triaj > .min-w-0 { flex-basis: calc(100% - 60px); }
+  .sb-adalar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sb-ada img { width: 78px; height: 78px; }
+}
+
+/* Öğrenci analizi başlığı */
+.pn-bas.pn-ogr > :first-child { flex: 0 0 100%; }
+.pn-geri { display: inline-flex; align-items: center; gap: 4px; width: fit-content; min-height: 32px; font-size: 14px; font-weight: 600; color: #cfe0da; cursor: pointer; }
+.pn-geri:hover { color: #fff6e6; }
+.pn-ogr .or-cta { background: #f2b93e; color: #183121; }
+
+/* Kenarlıksız kartların üstünde form alanları zeminle ayrışsın */
+.pn-govde :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { background-color: var(--ic) !important; }
+.pn-govde > * { min-width: 0; }
+.pn-govde .grid > * { min-width: 0; }
+.pn-govde .sn-ogr { background: var(--v0); }
+.pn-govde .sp-btn-birincil { box-shadow: none; }
+@media (max-width: 1020px) { .pn-govde .oz-izgara { grid-template-columns: minmax(0, 1fr); } }

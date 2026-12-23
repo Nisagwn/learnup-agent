@@ -71,10 +71,10 @@ export function SinifKatilKarti() {
         {d?.kayitli && d.ogretmen ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-display text-[14px] font-semibold text-slate-700 dark:text-slate-200">
+              <p className="font-display text-[15px] font-semibold text-slate-700 dark:text-slate-200">
                 {d.ogretmen.name ?? 'Öğretmenin'}
               </p>
-              <p className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="mt-0.5 flex items-center gap-2 font-mono text-[13px] text-slate-400 dark:text-slate-500">
                 {d.ogretmen.school && <span>{d.ogretmen.school}</span>}
                 {d.ogretmen.classCode && <Badge tone="sky">{d.ogretmen.classCode}</Badge>}
               </p>
@@ -85,7 +85,7 @@ export function SinifKatilKarti() {
           </div>
         ) : (
           <>
-            <p className="text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="text-[14px] leading-relaxed text-slate-500 dark:text-slate-400">
               Öğretmeninin verdiği sınıf kodunu gir; ödevlerin ve ilerlemen onunla paylaşılsın.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ export function SinifKatilKarti() {
                   placeholder="SINIF KODU"
                   aria-label="Sınıf kodu"
                   maxLength={12}
-                  className="w-full bg-transparent font-mono text-[14px] tracking-[0.2em] outline-none placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full bg-transparent font-mono text-[15px] outline-none placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
               <GlowButton size="sm" onClick={katil} disabled={mesgul || !kod.trim()}>

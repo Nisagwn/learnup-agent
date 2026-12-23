@@ -69,7 +69,7 @@ export function Tip({ icerik, children, yan = 'top' }: {
           side={yan}
           sideOffset={7}
           collisionPadding={10}
-          className="glass-solid z-[80] max-w-64 rounded-xl px-3 py-2 text-xs leading-relaxed text-slate-600 shadow-card dark:text-slate-300"
+          className="glass-solid z-[80] max-w-64 rounded-xl px-3 py-2 text-[13px] leading-relaxed text-slate-600 shadow-card dark:text-slate-300"
         >
           {icerik}
           <RTooltip.Arrow className="fill-white/85 dark:fill-ocean-850/90" />
@@ -97,12 +97,12 @@ export function StatTile({ icon, label, children, alt, delta, deltaIyi, classNam
     <div className={cn('glass-solid rounded-2xl px-5 py-4', className)}>
       <div className="flex items-center gap-2">
         <Icon name={icon} size={15} color="currentColor" style={{ opacity: 0.55 }} />
-        <span className="font-display text-[11.5px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+        <span className="font-display text-[13px] font-semibold text-slate-400 dark:text-slate-500">
           {label}
         </span>
         {delta != null && delta !== 0 && (
           <span className={cn(
-            'ml-auto inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold',
+            'ml-auto inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-mono text-[13px] font-semibold',
             olumlu
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
               : 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
@@ -116,7 +116,7 @@ export function StatTile({ icon, label, children, alt, delta, deltaIyi, classNam
       <div className="mt-2.5 flex items-baseline gap-1.5 font-display text-[30px] font-bold leading-none tracking-tight text-slate-800 dark:text-slate-100">
         {children}
       </div>
-      {alt && <div className="mt-2 font-mono text-[10.5px] text-slate-400 dark:text-slate-500">{alt}</div>}
+      {alt && <div className="mt-2 font-mono text-[13px] text-slate-400 dark:text-slate-500">{alt}</div>}
     </div>
   )
 }
@@ -297,7 +297,7 @@ export function Olcer({ deger, esik, min = 0, max = 1, etiket, tersIyi, yuksekli
           style={{ left: `${e}%` }}
         />
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-400 dark:text-slate-500">
+      <div className="mt-1 flex justify-between font-mono text-[13px] text-slate-400 dark:text-slate-500">
         <span>{etiket ?? deger.toFixed(2)}</span>
         <span>eşik {esik.toFixed(2)}</span>
       </div>
@@ -312,7 +312,7 @@ export function PanelBaslik({ icon, children, sag, className }: {
 }) {
   return (
     <div className={cn('mb-3 flex items-center justify-between gap-2', className)}>
-      <span className="inline-flex items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+      <span className="inline-flex items-center gap-1.5 font-display text-[13px] font-semibold text-slate-400 dark:text-slate-500">
         {icon && <Icon name={icon} size={13} color="currentColor" />}
         {children}
       </span>
@@ -333,7 +333,7 @@ export function BosDurum({ gorsel, baslik, aciklama, cta, className }: {
         {gorsel}
         <p className="mt-3 font-display text-[15px] font-bold text-slate-700 dark:text-slate-200">{baslik}</p>
         {aciklama && (
-          <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+          <p className="mx-auto mt-1.5 max-w-xs text-[13px] leading-relaxed text-slate-400 dark:text-slate-500">
             {aciklama}
           </p>
         )}

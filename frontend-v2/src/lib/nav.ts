@@ -90,7 +90,7 @@ const BASLIKLAR: Record<string, string> = {
   '/sinif/odev': 'Ödev Atölyesi',
   '/sinif/karsilastir': 'Öğrenci Karşılaştırma',
   // ── Yönetim ──
-  '/kule': 'Yönetim — Sistem Sağlığı',
+  '/kule': 'Yönetim',
   '/kule/kullanicilar': 'Kullanıcılar',
   '/kule/siniflar': 'Sınıflar',
   '/kule/havuz': 'Soru Havuzu',
@@ -100,7 +100,7 @@ const BASLIKLAR: Record<string, string> = {
 }
 
 /** Dinamik segmentli rotaların (/sinif/ogrenci/:id) statik girdisi olamaz → önek eşleşmesi. */
-const ONEK: Array<[string, string]> = [['/sinif/ogrenci/', 'Öğrenci Röntgeni'], ['/bahce/', 'Arkadaşının bahçesi']]
+const ONEK: Array<[string, string]> = [['/sinif/ogrenci/', 'Öğrenci analizi'], ['/bahce/', 'Arkadaşının bahçesi']]
 
 export function baslikBul(pathname: string): string | undefined {
   return BASLIKLAR[pathname] ?? ONEK.find(([p]) => pathname.startsWith(p))?.[1]

@@ -32,7 +32,7 @@ export function RiskRozeti({ risk }: { risk: OgrenciRisk }) {
 /* ── Öğrenci avatarı — App.tsx:286'daki disk ile aynı ─────────────────────── */
 function Avatar({ ad }: { ad: string | null }) {
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-600 to-cyan-600 font-display text-[12px] font-bold text-white">
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-600 to-cyan-600 font-display text-[14px] font-bold text-white">
       {(ad ?? '?').trim().charAt(0).toUpperCase()}
     </span>
   )
@@ -79,7 +79,7 @@ function CikarOnayi({ ogrenci, onCikar }: {
           <Dialog.Title className="font-display text-[16px] font-bold text-slate-800 dark:text-slate-100">
             Sınıftan çıkarılsın mı?
           </Dialog.Title>
-          <Dialog.Description className="mt-2 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+          <Dialog.Description className="mt-2 text-[14px] leading-relaxed text-slate-500 dark:text-slate-400">
             <strong>{ogrenci.name ?? 'Bu öğrenci'}</strong> sınıf listenden çıkar. Verisi
             silinmez — ustalık, çözüm geçmişi ve rozetleri kendisinde kalır. İstersen
             tekrar ekleyebilirsin.
@@ -157,13 +157,13 @@ export function OgrenciListesi({
           onChange={(e) => onArama(e.target.value)}
           placeholder="Öğrenci ara…"
           aria-label="Öğrenci ara"
-          className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+          className="w-full bg-transparent text-[14px] outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
         />
         {gorunen.length > 0 && (
           <button
             type="button"
             onClick={onHepsi}
-            className="shrink-0 cursor-pointer font-display text-[11px] font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400"
+            className="shrink-0 cursor-pointer font-display text-[13px] font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400"
           >
             {hepsiSecili ? 'Seçimi bırak' : 'Hepsini seç'}
           </button>
@@ -171,7 +171,7 @@ export function OgrenciListesi({
       </div>
 
       {gorunen.length === 0 ? (
-        <p className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
+        <p className="py-8 text-center text-[13px] text-slate-400 dark:text-slate-500">
           {arama ? 'Aramaya uyan öğrenci yok.' : 'Sınıfında henüz öğrenci yok.'}
         </p>
       ) : (
@@ -202,10 +202,10 @@ export function OgrenciListesi({
                 >
                   <Avatar ad={o.name} />
                   <span className="min-w-0">
-                    <span className="block truncate font-display text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="block truncate font-display text-[14px] font-semibold text-slate-700 dark:text-slate-200">
                       {o.name ?? 'İsimsiz öğrenci'}
                     </span>
-                    <span className="block truncate font-mono text-[10.5px] text-slate-400 dark:text-slate-500">
+                    <span className="block truncate font-mono text-[13px] text-slate-400 dark:text-slate-500">
                       {o.grade ? `${o.grade}. sınıf · ` : ''}
                       {o.solved} soru
                       {o.openMisconceptions > 0 && ` · ${o.openMisconceptions} yanılgı`}
@@ -216,15 +216,15 @@ export function OgrenciListesi({
                 <div className="flex shrink-0 items-center gap-3">
                   {/* Ustalık ölçüsü — veri yoksa çubuk YOK, boş çubuk değil. */}
                   {o.avgMastery === null ? (
-                    <span className="hidden w-24 text-right font-mono text-[10.5px] text-slate-300 md:block dark:text-slate-600">
+                    <span className="hidden w-24 text-right font-mono text-[13px] text-slate-300 md:block dark:text-slate-600">
                       ölçüm yok
                     </span>
                   ) : (
-                    <Tip icerik={<>Ortalama ustalık<div className="mt-0.5 font-mono text-[11px]">%{Math.round(o.avgMastery * 100)} · {o.trackedNodes} kazanım · çürüme uygulanmış</div></>}>
+                    <Tip icerik={<>Ortalama ustalık<div className="mt-0.5 font-mono text-[13px]">%{Math.round(o.avgMastery * 100)} · {o.trackedNodes} kazanım · çürüme uygulanmış</div></>}>
                       <span className="hidden w-24 md:block"><Meter oran={o.avgMastery} yukseklik={5} /></span>
                     </Tip>
                   )}
-                  <span className="w-11 text-right font-mono text-[11.5px] text-slate-500 dark:text-slate-400">
+                  <span className="w-11 text-right font-mono text-[13px] text-slate-500 dark:text-slate-400">
                     {o.basariOrani === null ? '—' : <>%<Sayi value={Math.round(o.basariOrani * 100)} /></>}
                   </span>
                   <RiskRozeti risk={o.risk} />
@@ -253,7 +253,7 @@ export function TriajKuyrugu({ dugumler, onSetGonder, onOgrenciler }: {
     <div className="glass-solid rounded-2xl px-5 py-4">
       <PanelBaslik icon="target">Triyaj Kuyruğu</PanelBaslik>
       {dugumler.length === 0 ? (
-        <p className="py-4 text-center text-xs text-slate-400 dark:text-slate-500">
+        <p className="py-4 text-center text-[13px] text-slate-400 dark:text-slate-500">
           Kuyruk temiz — motorun işaretlediği zayıf düğüm yok.
         </p>
       ) : (
@@ -279,11 +279,11 @@ export function TriajKuyrugu({ dugumler, onSetGonder, onOgrenciler }: {
                   onClick={() => onOgrenciler(d)}
                   className="min-w-0 flex-1 cursor-pointer text-left"
                 >
-                  <span className="block truncate font-display text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+                  <span className="block truncate font-display text-[14px] font-semibold text-slate-700 dark:text-slate-200">
                     {d.title}
                   </span>
                   <span className="mt-0.5 flex items-center gap-2">
-                    <SubjectName subject={d.subject} anahtar={dersAnahtar(d.subject)} className="!text-[11px]" />
+                    <SubjectName subject={d.subject} anahtar={dersAnahtar(d.subject)} className="!text-[13px]" />
                     <Badge tone="amber">{d.weakStudentCount} öğrenci</Badge>
                   </span>
                 </button>
@@ -295,7 +295,7 @@ export function TriajKuyrugu({ dugumler, onSetGonder, onOgrenciler }: {
                   // Havuz boşken buton GÖSTERİLMEZ: tıklanınca boş set üreten bir
                   // buton, çalışmayan bir özelliktir.
                   <Tip icerik="Havuzda bu kazanım için doğrulanmış soru yok — üretim hattı doldurunca açılır.">
-                    <span className="shrink-0 cursor-default font-mono text-[10.5px] text-slate-300 dark:text-slate-600">
+                    <span className="shrink-0 cursor-default font-mono text-[13px] text-slate-300 dark:text-slate-600">
                       havuz boş
                     </span>
                   </Tip>
@@ -340,7 +340,7 @@ export function AksiyonMerkezi({ sayaclar, onGit }: {
             <span className="block font-display text-[22px] font-bold leading-none">
               <Sayi value={b.v} />
             </span>
-            <span className="mt-1 block text-[11px]">{b.ad}</span>
+            <span className="mt-1 block text-[13px]">{b.ad}</span>
           </button>
         ))}
       </div>
@@ -376,11 +376,11 @@ export function SinifKodKarti({ kod, onEkle }: {
       <PanelBaslik icon="seal">Sınıfa Kayıt</PanelBaslik>
       {kod && (
         <>
-          <p className="text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="text-[14px] leading-relaxed text-slate-500 dark:text-slate-400">
             Öğrencilerin Profil ekranından bu kodu girmesi yeterli.
           </p>
           <div className="mt-3 flex items-center gap-2">
-            <span className="select-all rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-lg font-bold tracking-[0.25em] text-sky-700 dark:text-sky-300">
+            <span className="select-all rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-1 font-mono text-lg font-bold text-sky-700 dark:text-sky-300">
               {kod}
             </span>
             <button
@@ -400,7 +400,7 @@ export function SinifKodKarti({ kod, onEkle }: {
       )}
 
       <div className="mt-4 border-t border-slate-500/10 pt-3 dark:border-sky-500/10">
-        <p className="text-[12px] text-slate-500 dark:text-slate-400">Ya da e-posta ile doğrudan ekle:</p>
+        <p className="text-[14px] text-slate-500 dark:text-slate-400">Ya da e-posta ile doğrudan ekle:</p>
         <div className="mt-2 flex items-center gap-2">
           <div className="flex flex-1 items-center gap-2 rounded-xl border border-slate-500/10 px-3 py-1.5 dark:border-sky-500/10">
             <Icon name="plus" size={14} color="currentColor" style={{ opacity: 0.5 }} />
@@ -410,7 +410,7 @@ export function SinifKodKarti({ kod, onEkle }: {
               onKeyDown={(e) => { if (e.key === 'Enter') void ekle() }}
               placeholder="ogrenci@eposta.com"
               aria-label="Eklenecek öğrencinin e-postası"
-              className="w-full bg-transparent text-[12.5px] outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full bg-transparent text-[14px] outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
           <GlowButton size="sm" variant="outline" onClick={ekle} disabled={mesgul || !email.trim()}>
@@ -446,7 +446,7 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
   if (!veri.cells.length) {
     return (
       <div className="glass-solid rounded-2xl px-5 py-10 text-center">
-        <p className="text-[13px] text-slate-500 dark:text-slate-400">
+        <p className="text-[14px] text-slate-500 dark:text-slate-400">
           Isı haritası öğrenciler soru çözdükçe belirir.
         </p>
       </div>
@@ -458,7 +458,7 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
 
   return (
     <div className="glass-solid overflow-x-auto rounded-2xl px-5 py-4">
-      <PanelBaslik icon="scan" sag={<span className="font-mono text-[10.5px] text-slate-400">{uniteler.length} ünite</span>}>
+      <PanelBaslik icon="scan" sag={<span className="font-mono text-[13px] text-slate-400">{uniteler.length} ünite</span>}>
         Ders × Ünite
       </PanelBaslik>
       <table className="w-full border-separate" style={{ borderSpacing: '3px' }}>
@@ -466,7 +466,7 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
           <tr>
             <th scope="col" className="sticky left-0 z-10 w-32" style={{ background: 'var(--glass-solid-bg)' }} />
             {uniteler.map((u) => (
-              <th key={u.path} scope="col" className="pb-1 font-mono text-[9.5px] font-normal text-slate-400 dark:text-slate-500">
+              <th key={u.path} scope="col" className="pb-1 font-mono text-[13px] font-normal text-slate-400 dark:text-slate-500">
                 {kisa(u.path)}
               </th>
             ))}
@@ -480,7 +480,7 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
                 className="sticky left-0 z-10 pr-2 text-left font-normal"
                 style={{ background: 'var(--glass-solid-bg)' }}
               >
-                <SubjectName subject={ders} anahtar={dersAnahtar(ders)} className="!text-[11.5px]" />
+                <SubjectName subject={ders} anahtar={dersAnahtar(ders)} className="!text-[13px]" />
               </th>
               {uniteler.map((u, ui) => {
                 const c = hucreler.get(`${ders}|${u.path}`)
@@ -502,11 +502,11 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
                       tip={
                         <>
                           {u.title ?? u.path}
-                          <div className="mt-0.5 font-mono text-[11px]">
+                          <div className="mt-0.5 font-mono text-[13px]">
                             sınıf ort. %{Math.round(c.avgMastery * 100)} · {c.studentCount} öğrenci
                             {c.weakStudentCount > 0 && ` · ${c.weakStudentCount} zayıf`}
                           </div>
-                          <div className="font-mono text-[10px] opacity-70">{c.nodeCount} kazanım · {c.attempts} deneme</div>
+                          <div className="font-mono text-[13px] opacity-70">{c.nodeCount} kazanım · {c.attempts} deneme</div>
                         </>
                       }
                     />
@@ -519,7 +519,7 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
       </table>
 
       {/* Gösterge — TakvimIsi'nin (rontgen.tsx:234) gradyanı, zayıf→usta etiketiyle */}
-      <div className="mt-3 flex items-center justify-end gap-2 font-mono text-[10px] text-slate-400 dark:text-slate-500">
+      <div className="mt-3 flex items-center justify-end gap-2 font-mono text-[13px] text-slate-400 dark:text-slate-500">
         zayıf
         <span
           className="h-2 w-24 rounded-full"
@@ -544,7 +544,7 @@ export function UniteZafiyetSeridi({ unite, hucre, onKapat }: {
       <PanelBaslik
         icon="filter"
         sag={
-          <button type="button" onClick={onKapat} className="cursor-pointer font-display text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+          <button type="button" onClick={onKapat} className="cursor-pointer font-display text-[13px] font-semibold text-sky-600 dark:text-sky-400">
             Seçimi kaldır
           </button>
         }
@@ -581,7 +581,7 @@ export function SecimCubugu({ sayi, onKarsilastir, onTemizle }: {
       transition={{ duration: 0.22, ease: [0.21, 0.65, 0.32, 1] }}
       className="glass fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl px-5 py-3 shadow-card"
     >
-      <span className="font-display text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+      <span className="font-display text-[14px] font-semibold text-slate-700 dark:text-slate-200">
         <Sayi value={sayi} /> öğrenci seçildi
       </span>
       <GlowButton size="sm" variant="outline" onClick={onKarsilastir}>Karşılaştır</GlowButton>
@@ -611,7 +611,7 @@ export function SinifBaslik({ ad, altBilgi, sag }: {
           {ad}
         </h1>
         {altBilgi && (
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-slate-500 dark:text-slate-400">
             {altBilgi}
           </p>
         )}
@@ -643,38 +643,26 @@ export function OgrenciBaslik({ ad, grade, onGeri, sag, altBilgi }: {
 }) {
   return (
     <section
-      className="glass flex flex-wrap items-center gap-4 rounded-[20px] p-[18px] shadow-card"
+      className="pn-bas pn-ogr"
       aria-label="Öğrenci kimliği"
     >
       <button
         type="button"
         onClick={onGeri}
         aria-label="Sınıf panosuna dön"
-        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-[7px] text-[12.5px] font-semibold transition-colors hover:[color:var(--metin1)]"
-        style={{ background: 'var(--v0)', borderColor: 'var(--cam-kenar)', color: 'var(--metin3)' }}
+        className="pn-geri"
       >
-        <Icon name="chevronLeft" size={14} color="currentColor" /> Pano
+        <Icon name="chevronLeft" size={14} color="currentColor" /> Sınıf
       </button>
-      <span
-        className="grid size-[52px] shrink-0 place-items-center rounded-[16px] text-[17px] font-extrabold"
-        style={{ background: 'var(--v2)', color: 'var(--vurgu)', fontFamily: 'Outfit, sans-serif' }}
-        aria-hidden
-      >
-        {basHarfler(ad)}
-      </span>
       <div className="min-w-0">
         <h1
-          className="truncate text-[19px] font-bold leading-tight tracking-tight"
-          style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}
+          className="truncate"
         >
           {ad ?? 'İsimsiz öğrenci'}
         </h1>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px]" style={{ color: 'var(--metin3)' }}>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-[#cfe0da]">
           {grade && (
-            <span
-              className="rounded-[9px] px-2 py-0.5 text-[10.5px] font-semibold"
-              style={{ background: 'var(--v1)', color: 'var(--vurgu)' }}
-            >
+            <span>
               {grade}. sınıf
             </span>
           )}
@@ -739,7 +727,7 @@ export function OgrenciSecici({ ogrenciler, secili, enFazla = 4, onDegis }: {
             aria-pressed={aktif}
             disabled={pasif}
             onClick={() => cevir(o.studentId)}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               background: aktif ? 'var(--v1)' : 'transparent',
               borderColor: aktif ? 'var(--adacayi)' : 'var(--cam-kenar)',
@@ -747,11 +735,11 @@ export function OgrenciSecici({ ogrenciler, secili, enFazla = 4, onDegis }: {
             }}
           >
             <span
-              className="grid size-6 shrink-0 place-items-center rounded-lg text-[9.5px] font-bold"
+              className="grid size-6 shrink-0 place-items-center rounded-lg text-[13px] font-bold"
               style={{
                 background: aktif ? 'var(--yaprak)' : 'var(--v2)',
                 color: aktif ? '#fff' : 'var(--vurgu)',
-                fontFamily: 'Outfit, sans-serif',
+                fontFamily: 'Bricolage, Outfit, sans-serif',
               }}
               aria-hidden
             >
@@ -761,7 +749,7 @@ export function OgrenciSecici({ ogrenciler, secili, enFazla = 4, onDegis }: {
           </button>
         )
       })}
-      <span className="ml-1 font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>
+      <span className="ml-1 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
         {secili.length}/{enFazla}
       </span>
     </div>
@@ -817,13 +805,13 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
         {ogrenciler.map((o) => (
           <span key={o.studentId} className="flex flex-col items-center gap-1 pb-1.5">
             <span
-              className="grid size-8 place-items-center rounded-[10px] text-[11px] font-bold"
-              style={{ background: 'var(--v2)', color: 'var(--vurgu)', fontFamily: 'Outfit, sans-serif' }}
+              className="grid size-8 place-items-center rounded-[10px] text-[13px] font-bold"
+              style={{ background: 'var(--v2)', color: 'var(--vurgu)', fontFamily: 'Bricolage, Outfit, sans-serif' }}
               aria-hidden
             >
               {basHarfler(o.name)}
             </span>
-            <span className="max-w-full truncate text-[12.5px] font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
+            <span className="max-w-full truncate text-[14px] font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
               {ilkAd(o.name)}
             </span>
           </span>
@@ -831,13 +819,13 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
         {ortVar && (
           <span className="flex flex-col items-center gap-1 pb-1.5">
             <span
-              className="grid size-8 place-items-center rounded-[10px] border border-dashed text-[11px] font-bold"
-              style={{ background: 'var(--v1)', color: 'var(--toprak)', borderColor: 'var(--toprak)', fontFamily: 'Outfit, sans-serif' }}
+              className="grid size-8 place-items-center rounded-[10px] border border-dashed text-[13px] font-bold"
+              style={{ background: 'var(--v1)', color: 'var(--toprak)', borderColor: 'var(--toprak)', fontFamily: 'Bricolage, Outfit, sans-serif' }}
               aria-hidden
             >
               Σ
             </span>
-            <span className="text-[12.5px] font-bold" style={{ color: 'var(--toprak)', fontFamily: 'Outfit, sans-serif' }}>
+            <span className="text-[14px] font-bold" style={{ color: 'var(--toprak)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
               Sınıf ort.
             </span>
           </span>
@@ -860,11 +848,11 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
             <Fragment key={m.ad}>
               <span className="col-span-full h-px" style={{ background: 'var(--cizgi)' }} />
               <span
-                className="sticky left-0 z-10 self-center truncate pr-2 text-[12px]"
+                className="sticky left-0 z-10 self-center truncate pr-2 text-[14px]"
                 style={{ ...stickyStil, color: 'var(--metin2)' }}
               >
                 {m.ad}
-                {m.iyiYon === 'dusuk' && <span className="ml-1 text-[10px]" style={{ color: 'var(--metin3)' }}>· az iyi</span>}
+                {m.iyiYon === 'dusuk' && <span className="ml-1 text-[13px]" style={{ color: 'var(--metin3)' }}>· az iyi</span>}
               </span>
               {ogrenciler.map((o, i) => {
                 const d = degerler[i]
@@ -872,7 +860,7 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
                 return (
                   <span key={o.studentId} className="min-w-0">
                     <span
-                      className="flex items-center justify-center gap-1 font-mono text-[12.5px]"
+                      className="flex items-center justify-center gap-1 font-mono text-[14px]"
                       style={{ color: kazanan ? 'var(--dogru)' : 'var(--metin2)', fontWeight: kazanan ? 700 : 400 }}
                     >
                       {m.bicim(d)}
@@ -887,7 +875,7 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
               })}
               {ortVar && (
                 <span className="min-w-0">
-                  <span className="flex items-center justify-center font-mono text-[12.5px]" style={{ color: 'var(--toprak)' }}>
+                  <span className="flex items-center justify-center font-mono text-[14px]" style={{ color: 'var(--toprak)' }}>
                     {m.bicim(ortRaw)}
                   </span>
                   {ortRaw !== null && enBuyuk > 0 && (
@@ -942,24 +930,24 @@ export function SonAktiflikSeridi({ ogrenciler }: { ogrenciler: OgrenciSatiri[] 
               style={i > 0 ? { borderTop: '1px solid var(--cizgi)' } : undefined}
             >
               <span
-                className="grid size-[30px] shrink-0 place-items-center rounded-[9px] text-[10px] font-bold"
-                style={{ background: 'var(--v2)', color: 'var(--vurgu)', fontFamily: 'Outfit, sans-serif' }}
+                className="grid size-[30px] shrink-0 place-items-center rounded-[9px] text-[13px] font-bold"
+                style={{ background: 'var(--v2)', color: 'var(--vurgu)', fontFamily: 'Bricolage, Outfit, sans-serif' }}
                 aria-hidden
               >
                 {basHarfler(o.name)}
               </span>
-              <span className="min-w-[110px] flex-1 truncate text-[12.5px] font-semibold" style={{ color: 'var(--metin1)' }}>
+              <span className="min-w-[110px] flex-1 truncate text-[14px] font-semibold" style={{ color: 'var(--metin1)' }}>
                 {o.name ?? 'İsimsiz'}
               </span>
               {/* GERÇEK sayılar — sıfır çizilmez ilkesi: doğruluk yoksa "veri yok" */}
-              <span className="shrink-0 font-mono text-[11px]" style={{ color: 'var(--metin2)' }}>
+              <span className="shrink-0 font-mono text-[13px]" style={{ color: 'var(--metin2)' }}>
                 {o.solved} soru
               </span>
-              <span className="shrink-0 font-mono text-[11px]" style={{ color: 'var(--metin3)' }}>
+              <span className="shrink-0 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                 {o.basariOrani === null ? 'doğruluk: veri yok' : `%${Math.round(o.basariOrani * 100)} doğru`}
               </span>
               {/* Tazelik: TEK gerçek recency göstergesi (4-ton), kelime + renk birlikte */}
-              <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>
+              <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                 <span className="inline-block size-2.5 rounded-[3px]" style={{ background: t.ton, border: '1px solid var(--cam-kenar)' }} aria-hidden />
                 {t.etiket}
               </span>

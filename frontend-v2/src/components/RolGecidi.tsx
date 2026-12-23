@@ -7,10 +7,11 @@ import { Reveal } from './fx'
 import { SinifSaglayici } from '../lib/sinif'
 import { kapsamOku } from '../lib/sinif-kapsam'
 import { VekilSerit } from './VekilSerit'
+import './pano.css'
 
 /** Ortak sayfa sarmalayıcı — Harita.tsx:281 ile birebir. */
 export function Sayfa({ children }: { children: ReactNode }) {
-  return <div className="mx-auto max-w-7xl px-[clamp(16px,3.5vw,44px)] pb-20 pt-9">{children}</div>
+  return <div className="pn-govde mx-auto max-w-7xl px-[clamp(16px,3.5vw,44px)] pb-20 pt-9">{children}</div>
 }
 
 /**
@@ -38,12 +39,12 @@ export function PanoIskeleti({ sutun = 2 }: { sutun?: 1 | 2 }) {
 /* Yetki reddi stilleri — FİDAN değişkenli, OdevAtolyesi boş-durum diliyle uyumlu (rg- öneki
    çakışmayı önler). Renkler iki temada da --cam/--metin/--v0'dan döner; sabit renk yok. */
 const RG_STIL = `
-  .rg-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  .rg-kart { background: var(--cam);
     border: 1px solid var(--cam-kenar); border-radius: 24px; box-shadow: var(--golge); }
-  .rg-h2 { font-family: Outfit, sans-serif; font-weight: 700; font-size: 20px; color: var(--metin1); }
-  .rg-alt { font-size: 13px; line-height: 1.65; color: var(--metin3); }
+  .rg-h2 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 20px; color: var(--metin1); }
+  .rg-alt { font-size: 14px; line-height: 1.65; color: var(--metin3); }
   .rg-alt strong { color: var(--metin2); font-weight: 600; }
-  .rg-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 12.5px; border-radius: 12px;
+  .rg-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; border-radius: 12px;
     cursor: pointer; min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 7px;
     background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar);
     transition: filter .2s, background .2s, color .2s, border-color .2s; }

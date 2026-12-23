@@ -350,8 +350,8 @@ export function AskiDialog({ kullanici, kendisiMi, onKaydet }: {
           {!askida && (
             <label className="ku-alan" style={{ display: 'block', marginTop: 14 }}>
               <span className="etiket" style={{
-                display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '.1em',
-                textTransform: 'uppercase', color: 'var(--metin3)', marginBottom: 5,
+                display: 'block', fontSize: 12.5, fontWeight: 600, letterSpacing: '.1em',
+                textTransform: '', color: 'var(--metin3)', marginBottom: 5,
               }}>
                 Gerekçe (zorunlu)
               </span>
@@ -439,8 +439,8 @@ export function ProfilDuzeltDialog({ kullanici, onKaydet }: {
             {alanlar.map(([alan, etiket]) => (
               <label key={alan} style={{ display: 'block', marginTop: 10 }}>
                 <span style={{
-                  display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '.1em',
-                  textTransform: 'uppercase', color: 'var(--metin3)', marginBottom: 5,
+                  display: 'block', fontSize: 12.5, fontWeight: 600, letterSpacing: '.1em',
+                  textTransform: '', color: 'var(--metin3)', marginBottom: 5,
                 }}>
                   {etiket}
                 </span>
@@ -499,8 +499,8 @@ export function HesapAcDialog({ onKaydet }: {
   const alan = (etiket: string, deger: string, yaz: (v: string) => void, tur = 'text'): ReactNode => (
     <label style={{ display: 'block', marginTop: 10 }}>
       <span style={{
-        display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '.1em',
-        textTransform: 'uppercase', color: 'var(--metin3)', marginBottom: 5,
+        display: 'block', fontSize: 12.5, fontWeight: 600, letterSpacing: '.1em',
+        textTransform: '', color: 'var(--metin3)', marginBottom: 5,
       }}>
         {etiket}
       </span>
@@ -732,7 +732,7 @@ export function DenetimAkisi({ kayitlar, defterYok }: {
         <div className="ku-panel-bas"><h3>Denetim Defteri</h3></div>
         <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--metin2)' }}>
           Defter tablosu henüz yok —{' '}
-          <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>0020_yonetim_denetim.sql</span>{' '}
+          <span style={{ fontFamily: "Inter, sans-serif" }}>0020_yonetim_denetim.sql</span>{' '}
           uygulanmamış. Bu, "hiç yönetim işlemi yapılmadı" demek <strong>değildir</strong>:
           yapılan işlemler kaydedilmiyor. Migration uygulanana kadar rol değişimleri ve
           sınıf atamaları izsiz kalıyor.
@@ -745,7 +745,7 @@ export function DenetimAkisi({ kayitlar, defterYok }: {
     <section className="ku-kart ku-panel-ic">
       <div className="ku-panel-bas">
         <h3>Denetim Defteri</h3>
-        <span className="sag-mono" style={{ marginLeft: 'auto' }}>append-only</span>
+        <span className="sag-mono" style={{ marginLeft: 'auto' }}>silinemez</span>
       </div>
       {!kayitlar.length ? (
         <p style={{ fontSize: 12, color: 'var(--metin3)' }}>Henüz yönetim işlemi yapılmamış.</p>

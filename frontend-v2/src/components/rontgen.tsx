@@ -51,7 +51,7 @@ function BaslikSatir({ ikon, renk, sag, children }: {
       >
         <Icon name={ikon} size={16} color={renk} strokeWidth={2} />
       </span>
-      <h2 className="text-[17.5px] font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
+      <h2 className="text-[17.5px] font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
         {children}
       </h2>
       {sag != null && <span className="ml-auto flex items-center">{sag}</span>}
@@ -72,10 +72,10 @@ function Segment<T extends string | number>({ secenekler, deger, onDegis }: {
           type="button"
           aria-pressed={deger === v}
           onClick={() => onDegis(v)}
-          className="cursor-pointer rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition-colors"
+          className="cursor-pointer rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors"
           style={deger === v
-            ? { background: 'var(--vurgu)', color: '#fff', fontFamily: 'Outfit, sans-serif' }
-            : { color: 'var(--metin3)', fontFamily: 'Outfit, sans-serif' }}
+            ? { background: 'var(--vurgu)', color: '#fff', fontFamily: 'Bricolage, Outfit, sans-serif' }
+            : { color: 'var(--metin3)', fontFamily: 'Bricolage, Outfit, sans-serif' }}
         >
           {etiket}
         </button>
@@ -93,7 +93,7 @@ function FBtn({ birincil, kucuk, onClick, className, children }: {
       onClick={onClick}
       className={cn(
         'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl font-semibold transition-all',
-        kucuk ? 'px-3 py-1.5 text-[12.5px]' : 'px-4 py-2.5 text-[13.5px]',
+        kucuk ? 'px-3 py-1.5 text-[14px]' : 'px-4 py-2.5 text-[15px]',
         birincil
           ? 'text-white [background:var(--cta)] hover:[box-shadow:var(--parilti)] motion-safe:hover:-translate-y-px'
           : '[color:var(--vurgu)] [background:color-mix(in_srgb,var(--adacayi)_24%,transparent)] hover:[background:color-mix(in_srgb,var(--adacayi)_38%,transparent)]',
@@ -111,7 +111,7 @@ function DeltaRozet({ delta, sozel, birim = '' }: { delta: number; sozel?: strin
   const renk = iyi ? 'var(--dogru)' : 'var(--uyari)'
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[12px] font-semibold"
+      className="inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[14px] font-semibold"
       style={{ background: `color-mix(in srgb, ${renk} 14%, transparent)`, color: renk }}
     >
       {iyi ? '▲' : '▼'} {sozel ? `${sozel} ` : ''}{iyi ? '+' : '−'}{Math.abs(delta)}{birim}
@@ -132,8 +132,8 @@ export function CamTooltip({ active, payload, label, satirlar }: {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <div className="glass-solid rounded-lg px-3 py-2 text-xs shadow-card">
-      <div className="font-semibold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
+    <div className="glass-solid rounded-lg px-3 py-2 text-[13px] shadow-card">
+      <div className="font-semibold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
         {typeof label === 'string' ? gunEtiketi(label) : label}
       </div>
       {satirlar(p).map((s) => (
@@ -211,7 +211,7 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
       </BaslikSatir>
 
       {toplamCozulen === 0 ? (
-        <p className="py-6 text-center text-[13px]" style={{ color: 'var(--metin3)' }}>
+        <p className="py-6 text-center text-[14px]" style={{ color: 'var(--metin3)' }}>
           Bu aralıkta çözüm yok — ilk soruyu çözünce eğri burada belirir.
         </p>
       ) : (
@@ -227,12 +227,12 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
                 </defs>
                 <XAxis
                   dataKey="date" axisLine={false} tickLine={false} interval={tikAralik}
-                  tick={{ fill: 'var(--metin3)', fontSize: 9.5, fontFamily: 'JetBrains Mono, monospace' }}
+                  tick={{ fill: 'var(--metin3)', fontSize: 13, fontFamily: 'Inter, sans-serif' }}
                   tickFormatter={(v: string) => gunEtiketi(v)}
                 />
                 <YAxis
                   yAxisId="acc" domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false}
-                  tick={{ fill: 'var(--metin3)', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}
+                  tick={{ fill: 'var(--metin3)', fontSize: 12.5, fontFamily: 'Inter, sans-serif' }}
                   tickFormatter={(v: number) => `%${v}`}
                 />
                 {/* Gizli hacim ölçeği — dual-axis DEĞİL: çubuklar eksensiz arka katman.
@@ -250,14 +250,14 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
                   <ReferenceLine
                     yAxisId="hacim" y={hedefGunluk}
                     stroke="var(--toprak)" strokeWidth={1.5} strokeDasharray="6 5"
-                    label={{ value: `hedef ${hedefGunluk} soru/gün`, position: 'insideTopRight', fill: 'var(--toprak)', fontSize: 10, fontWeight: 600 }}
+                    label={{ value: `hedef ${hedefGunluk} soru/gün`, position: 'insideTopRight', fill: 'var(--toprak)', fontSize: 12.5, fontWeight: 600 }}
                   />
                 )}
                 {sinifOrt != null && sinifOrt > 0 && (
                   <ReferenceLine
                     yAxisId="acc" y={Math.min(100, sinifOrt)}
                     stroke="var(--toprak)" strokeWidth={1.5} strokeDasharray="6 5"
-                    label={{ value: `sınıf ort. %${Math.round(sinifOrt)}`, position: 'insideTopRight', fill: 'var(--toprak)', fontSize: 10, fontWeight: 600 }}
+                    label={{ value: `sınıf ort. %${Math.round(sinifOrt)}`, position: 'insideTopRight', fill: 'var(--toprak)', fontSize: 12.5, fontWeight: 600 }}
                   />
                 )}
                 <Bar
@@ -274,7 +274,7 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-[10px]" style={{ color: 'var(--metin3)' }}>
+          <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
             <span>çizgi = doğruluk %</span>
             <span>
               çubuklar = günlük çözüm hacmi
@@ -327,14 +327,14 @@ export function TakvimIsi({ trend }: { trend: TrendGunu[] }) {
       <BaslikSatir
         ikon="today"
         renk="var(--toprak)"
-        sag={<span className="text-[13px]" style={{ color: 'var(--metin2)' }}>son 6 hafta</span>}
+        sag={<span className="text-[14px]" style={{ color: 'var(--metin2)' }}>son 6 hafta</span>}
       >
         Çalışma Takvimi
       </BaslikSatir>
       <div className="flex gap-2.5">
         <div className="grid shrink-0 grid-rows-7 gap-1.5 pt-0.5">
           {HAFTA_GUN.map((g, i) => (
-            <span key={i} className="flex h-4 items-center font-mono text-[9px] leading-none" style={{ color: 'var(--metin3)' }}>
+            <span key={i} className="flex h-4 items-center font-mono text-[13px] leading-none" style={{ color: 'var(--metin3)' }}>
               {g}
             </span>
           ))}
@@ -354,10 +354,10 @@ export function TakvimIsi({ trend }: { trend: TrendGunu[] }) {
                     className={g.bugunMu ? 'outline outline-2 outline-offset-1 outline-[var(--yaprak)]' : undefined}
                     tip={
                       <div>
-                        <div className="font-semibold" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                        <div className="font-semibold" style={{ fontFamily: 'Bricolage, Outfit, sans-serif' }}>
                           {gunEtiketi(g.date)}{g.bugunMu ? ' · bugün' : ''}
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px]">
+                        <div className="mt-0.5 font-mono text-[13px]">
                           {g.solved ? `${g.solved} soru · %${Math.round((g.correct / g.solved) * 100)} doğru` : 'çözüm yok'}
                         </div>
                       </div>
@@ -369,7 +369,7 @@ export function TakvimIsi({ trend }: { trend: TrendGunu[] }) {
           ))}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1.5 font-mono text-[10px]" style={{ color: 'var(--metin3)' }}>
+      <div className="mt-3 flex items-center justify-end gap-1.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
         <span>az</span>
         {['var(--v1)', 'var(--v2)', 'var(--v3)', 'var(--v4)'].map((t) => (
           <span key={t} className="h-2.5 w-5 rounded-[4px]" style={{ background: t }} />
@@ -418,7 +418,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
       >
         Ustalık Matrisi
       </BaslikSatir>
-      <p className="mb-2 text-[13px]" style={{ color: 'var(--metin2)' }}>
+      <p className="mb-2 text-[14px]" style={{ color: 'var(--metin2)' }}>
         Hücreye gel: konu ve yüzde · ders satırına tıkla: kazanım detayına in.
       </p>
 
@@ -448,11 +448,11 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                         gecikmeMs={i * 14}
                         tip={
                           <div>
-                            <div className="font-semibold" style={{ fontFamily: 'Outfit, sans-serif' }}>{n.title}</div>
-                            <div className="mt-1 font-mono text-[11px]">
+                            <div className="font-semibold" style={{ fontFamily: 'Bricolage, Outfit, sans-serif' }}>{n.title}</div>
+                            <div className="mt-1 font-mono text-[13px]">
                               ustalık %{Math.round(n.mastery * 100)} · {n.correct}/{n.attempts} doğru
                             </div>
-                            <div className="mt-0.5 font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>
+                            <div className="mt-0.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                               son çalışma {gunFarki(n.updatedAt)} gün önce
                               {tekrarVakti ? ' · tekrar vakti' : ''}
                               {n.openMisconceptions > 0 ? ' · üstünde çalıştığın nokta var' : ''}
@@ -472,7 +472,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                     />
                   ))}
                 </div>
-                <span className="w-11 shrink-0 text-right font-mono text-[12px] font-semibold" style={{ color: 'var(--metin2)' }}>
+                <span className="w-11 shrink-0 text-right font-mono text-[14px] font-semibold" style={{ color: 'var(--metin2)' }}>
                   %{Math.round(g.ortalama * 100)}
                 </span>
                 <Icon
@@ -497,7 +497,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                         <div key={n.kazanimId} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="truncate text-[13px] font-medium" style={{ color: 'var(--metin2)' }} title={n.title}>
+                              <span className="truncate text-[14px] font-medium" style={{ color: 'var(--metin2)' }} title={n.title}>
                                 {n.title}
                               </span>
                               {n.openMisconceptions > 0 && <Badge tone="amber">çalışılıyor</Badge>}
@@ -505,7 +505,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                             </div>
                             <div className="mt-1.5 flex items-center gap-2.5">
                               <Meter oran={n.mastery} className="max-w-44 flex-1" yukseklik={5} />
-                              <span className="font-mono text-[11px]" style={{ color: 'var(--metin3)' }}>
+                              <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                                 %{Math.round(n.mastery * 100)} · {n.correct}/{n.attempts}
                               </span>
                             </div>
@@ -514,7 +514,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                             <FBtn kucuk onClick={() => onCalis(n)}>{calisEtiketi}</FBtn>
                           ) : (
                             <Tip icerik="Havuzda bu kazanım için hazır soru yok — Koç doldurunca açılır.">
-                              <span className="cursor-default font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>havuz boş</span>
+                              <span className="cursor-default font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>havuz boş</span>
                             </Tip>
                           )}
                         </div>
@@ -528,7 +528,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
         })}
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>
+      <div className="mt-3.5 flex flex-wrap items-center gap-1.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
         <span>az</span>
         {['var(--v1)', 'var(--v2)', 'var(--v3)', 'var(--v4)'].map((t) => (
           <span key={t} className="h-2.5 w-5 rounded-[4px]" style={{ background: t }} />
@@ -566,7 +566,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
   // Satırın tamamı buton (≥44px tık hedefi) — sağdaki "Çöz" görsel bir pil,
   // iç içe buton değil. Sayfanın TEK koyu eylemi #1'in pilidir.
   const pil = (birincil: boolean): string => cn(
-    'inline-flex shrink-0 items-center rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-all',
+    'inline-flex shrink-0 items-center rounded-xl px-3.5 py-2 text-[14px] font-semibold transition-all',
     birincil
       ? 'text-white [background:var(--cta)] group-hover:[box-shadow:var(--parilti)]'
       : '[color:var(--vurgu)] [background:color-mix(in_srgb,var(--adacayi)_24%,transparent)] group-hover:[background:color-mix(in_srgb,var(--adacayi)_38%,transparent)]',
@@ -574,10 +574,10 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
 
   return (
     <section className={KART} aria-label="Öncelikli konular">
-      <BaslikSatir ikon="target" renk="var(--yaprak)">Önce Bunlara Çalış</BaslikSatir>
+      <BaslikSatir ikon="target" renk="var(--yaprak)">Öncelikli konular</BaslikSatir>
       {zayiflar.length === 0 && kesfedilmemis.length === 0 ? (
-        <p className="py-4 text-center text-[13px]" style={{ color: 'var(--metin3)' }}>
-          Öncelik listesi temiz — zayıf sinyal yok. Yeni konu keşfetmeye devam.
+        <p className="py-4 text-center text-[14px]" style={{ color: 'var(--metin3)' }}>
+          Zayıf görünen konu yok.
         </p>
       ) : (
         <div className="space-y-2.5">
@@ -596,18 +596,18 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
                 }}
               >
                 <Halka oran={n.mastery} boyut={44} kalinlik={4.5} renk={bir ? 'var(--yaprak)' : 'var(--adacayi)'}>
-                  <span className="font-mono text-[10px] font-semibold" style={{ color: 'var(--metin2)' }}>
+                  <span className="font-mono text-[13px] font-semibold" style={{ color: 'var(--metin2)' }}>
                     %{Math.round(n.mastery * 100)}
                   </span>
                 </Halka>
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="size-2 shrink-0 rounded-full" style={{ background: dersHex(n.subject) }} />
-                    <b className="truncate text-[14px] font-semibold" style={{ color: 'var(--metin1)' }} title={n.title}>
+                    <b className="truncate text-[15px] font-semibold" style={{ color: 'var(--metin1)' }} title={n.title}>
                       {n.title}
                     </b>
                   </span>
-                  <span className="mt-0.5 block truncate text-[12.5px]" style={{ color: 'var(--metin2)' }}>
+                  <span className="mt-0.5 block truncate text-[14px]" style={{ color: 'var(--metin2)' }}>
                     {gerekce(n)}
                   </span>
                 </span>
@@ -633,11 +633,11 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="size-2 shrink-0 rounded-full" style={{ background: dersHex(k.subject) }} />
-                  <b className="truncate text-[14px] font-semibold" style={{ color: 'var(--metin1)' }} title={k.title}>
+                  <b className="truncate text-[15px] font-semibold" style={{ color: 'var(--metin1)' }} title={k.title}>
                     {k.title}
                   </b>
                 </span>
-                <span className="mt-0.5 block truncate text-[12.5px]" style={{ color: 'var(--metin2)' }}>
+                <span className="mt-0.5 block truncate text-[14px]" style={{ color: 'var(--metin2)' }}>
                   yeni konu · henüz hiç dokunmadın
                 </span>
               </span>
@@ -661,9 +661,9 @@ export function TuzakPaneli({ traps, onKir }: {
   if (!traps.length) return null
   return (
     <section className={KART} aria-label="Sık düşülen tuzaklar">
-      <BaslikSatir ikon="bolt" renk="var(--uyari)">Dikkat: Tuzakların</BaslikSatir>
-      <p className="mb-1 text-[13px]" style={{ color: 'var(--metin2)' }}>
-        Aynı çeldiriciye tekrar düşmek bir desendir — görünce kırması kolay.
+      <BaslikSatir ikon="bolt" renk="var(--uyari)">Tekrarlanan yanlışlar</BaslikSatir>
+      <p className="mb-1 text-[14px]" style={{ color: 'var(--metin2)' }}>
+        Aynı yanlış şıkkı birden çok kez seçtiği konular.
       </p>
       <div>
         {traps.map((t, i) => (
@@ -679,17 +679,17 @@ export function TuzakPaneli({ traps, onKir }: {
               <Icon name="bolt" size={16} color="currentColor" strokeWidth={2} />
             </span>
             <div className="min-w-0 flex-1">
-              <b className="block truncate text-[13.5px] font-semibold" style={{ color: 'var(--metin1)' }} title={t.title}>
+              <b className="block truncate text-[15px] font-semibold" style={{ color: 'var(--metin1)' }} title={t.title}>
                 {t.title}
               </b>
-              <span className="block text-[12.5px]" style={{ color: 'var(--metin2)' }}>
-                {t.subject} · hep {t.selectedOption} şıkkına takılıyorsun
+              <span className="block text-[14px]" style={{ color: 'var(--metin2)' }}>
+                {t.subject} · hep {t.selectedOption} şıkkına takılıyor
               </span>
               {onKir && (
                 <button
                   type="button"
                   onClick={() => onKir(t)}
-                  className="mt-0.5 cursor-pointer text-[12.5px] font-semibold hover:underline"
+                  className="mt-0.5 cursor-pointer text-[14px] font-semibold hover:underline"
                   style={{ color: 'var(--vurgu)' }}
                 >
                   Bu tuzağı kır →
@@ -697,7 +697,7 @@ export function TuzakPaneli({ traps, onKir }: {
               )}
             </div>
             <span
-              className="shrink-0 self-start rounded-[9px] px-2 py-0.5 font-mono text-[11px] font-medium"
+              className="shrink-0 self-start rounded-[9px] px-2 py-0.5 font-mono text-[13px] font-medium"
               style={{ background: 'color-mix(in srgb, var(--uyari) 14%, transparent)', color: 'var(--uyari)' }}
             >
               {t.missCount} kez
@@ -711,9 +711,6 @@ export function TuzakPaneli({ traps, onKir }: {
 
 /* ── HIZIN — gradyan çubuklar + hedef imi + kelimeli yorum ─────────────────── */
 
-/** Backend "doğru ama yavaş" kuralının eşiği (>40 sn yarım kredi) — hedef imi
-    GERÇEK ürün kuralına bağlanır, uydurma tempo hedefi yazılmaz. */
-const HIZ_HEDEF_SN = 40
 
 export function HizPaneli({ yavaslar, zorluk }: {
   yavaslar: RontgenNode[]
@@ -721,23 +718,23 @@ export function HizPaneli({ yavaslar, zorluk }: {
 }) {
   const zToplam = zorluk.kolay + zorluk.orta + zorluk.zor
   if (!yavaslar.length && !zToplam) return null
-  const maksSn = Math.max(HIZ_HEDEF_SN, ...yavaslar.map((n) => (n.avgLatencyMs ?? 0) / 1000)) * 1.15
+  const maksSn = Math.max(1, ...yavaslar.map((n) => (n.avgLatencyMs ?? 0) / 1000)) * 1.15
   return (
     <section className={KART} aria-label="Hız analizi">
-      <BaslikSatir ikon="clock" renk="var(--bilgi)">Hızın</BaslikSatir>
+      <BaslikSatir ikon="clock" renk="var(--bilgi)">Yavaş çözdüğü konular</BaslikSatir>
       {yavaslar.length > 0 && (
         <>
           {yavaslar.map((n) => {
             const sn = Math.round((n.avgLatencyMs ?? 0) / 1000)
             return (
               <div key={n.kazanimId} className="mt-3 first:mt-1">
-                <div className="flex items-baseline justify-between gap-2 text-[13px]" style={{ color: 'var(--metin2)' }}>
+                <div className="flex items-baseline justify-between gap-2 text-[14px]" style={{ color: 'var(--metin2)' }}>
                   <span className="min-w-0 truncate" title={n.title}>
                     <span className="mr-1.5 inline-block size-2 rounded-full align-[1px]" style={{ background: dersHex(n.subject) }} />
                     {n.title}
                   </span>
-                  <span className="shrink-0 font-mono text-[11.5px]">
-                    <b style={{ color: 'var(--metin1)' }}>ort {sn} sn</b> · hedef {HIZ_HEDEF_SN} sn
+                  <span className="shrink-0 font-mono text-[13px]">
+                    <b style={{ color: 'var(--metin1)' }}>ort {sn} sn</b>
                   </span>
                 </div>
                 <div className="relative mt-1.5 h-[9px] rounded-full" style={{ background: 'var(--ic)' }}>
@@ -748,17 +745,12 @@ export function HizPaneli({ yavaslar, zorluk }: {
                       background: 'linear-gradient(90deg, var(--toprak), color-mix(in srgb, var(--toprak) 70%, var(--uyari)))',
                     }}
                   />
-                  <span
-                    className="absolute -inset-y-1 w-0.5 rounded"
-                    style={{ left: `${(HIZ_HEDEF_SN / maksSn) * 100}%`, background: 'var(--metin3)' }}
-                  />
                 </div>
               </div>
             )
           })}
-          <p className="mt-3 text-[12.5px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-            Dikey im = hedef tempo ({HIZ_HEDEF_SN} sn). Bu kazanımlarda doğru çözüyorsun
-            ama yavaşsın — pratik arttıkça çubuk ime yaklaşır.
+          <p className="mt-3 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+            Bu konularda doğru çözüyor ama kendi ortalamasından belirgin biçimde yavaş.
           </p>
         </>
       )}
@@ -767,14 +759,14 @@ export function HizPaneli({ yavaslar, zorluk }: {
           className={cn('pt-3', yavaslar.length > 0 && 'mt-3.5 border-t')}
           style={{ borderColor: 'var(--cizgi)' }}
         >
-          <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wide" style={{ color: 'var(--metin3)' }}>
+          <div className="mb-1.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
             son 30 gün · zorluk kırılımı
           </div>
           <div className="flex gap-1.5">
             {([['kolay', zorluk.kolay], ['orta', zorluk.orta], ['zor', zorluk.zor]] as const).map(([ad, n]) => (
               <span key={ad} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1" style={{ background: 'var(--ic)' }}>
-                <span className="text-[11px]" style={{ color: 'var(--metin2)' }}>{ad}</span>
-                <span className="font-mono text-[11.5px] font-semibold" style={{ color: 'var(--metin1)' }}>{n}</span>
+                <span className="text-[13px]" style={{ color: 'var(--metin2)' }}>{ad}</span>
+                <span className="font-mono text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{n}</span>
               </span>
             ))}
           </div>

@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<
             Sayfayı yenile
           </button>
           {import.meta.env.DEV && (
-            <pre className="mt-5 max-h-40 overflow-auto rounded-lg bg-slate-900/90 p-3 text-left font-mono text-[11px] text-rose-300">
+            <pre className="mt-5 max-h-40 overflow-auto rounded-lg bg-slate-900/90 p-3 text-left font-mono text-[13px] text-rose-300">
               {String(this.state.error?.stack ?? this.state.error)}
             </pre>
           )}

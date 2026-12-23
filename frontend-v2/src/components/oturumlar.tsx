@@ -34,36 +34,36 @@ const stil = `
     background: color-mix(in srgb, var(--bilgi) 14%, transparent); }
   .ot-ikon svg { width: 16px; height: 16px; }
   .ot-govde { min-width: 0; flex: 1; }
-  .ot-govde b { display: block; font-size: 13.5px; font-weight: 600; color: var(--metin1);
+  .ot-govde b { display: block; font-size: 15px; font-weight: 600; color: var(--metin1);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ot-govde span { display: block; font-size: 11.5px; color: var(--metin3); margin-top: 2px;
+  .ot-govde span { display: block; font-size: 13px; color: var(--metin3); margin-top: 2px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ot-cip { flex: 0 0 auto; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 11px;
+  .ot-cip { flex: 0 0 auto; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 11px;
     background: color-mix(in srgb, var(--adacayi) 24%, transparent); color: var(--vurgu); }
   .ot-cikar { flex: 0 0 auto; background: transparent; color: var(--metin2); cursor: pointer;
     border: 1px solid var(--cizgi); border-radius: 10px; padding: 6px 12px;
-    font-family: Inter, sans-serif; font-weight: 600; font-size: 12.5px; transition: background .15s, color .15s; }
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; transition: background .15s, color .15s; }
   .ot-cikar:hover { background: color-mix(in srgb, var(--yanlis) 10%, transparent); color: var(--yanlis); }
   .ot-cikar:disabled { opacity: .5; cursor: default; }
-  .ot-not { font-size: 11.5px; color: var(--metin3); line-height: 1.55; }
+  .ot-not { font-size: 13px; color: var(--metin3); line-height: 1.55; }
   .ot-alt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
   .ot-tehlike { background: transparent; color: var(--yanlis); cursor: pointer;
     border: 1px solid color-mix(in srgb, var(--yanlis) 35%, transparent); border-radius: 12px; padding: 7px 13px;
-    font-family: Inter, sans-serif; font-weight: 600; font-size: 13px; transition: background .15s; }
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; transition: background .15s; }
   .ot-tehlike:hover { background: color-mix(in srgb, var(--yanlis) 10%, transparent); }
   .ot-tehlike:disabled { opacity: .55; cursor: default; }
-  .ot-overlay { position: fixed; inset: 0; z-index: 85; backdrop-filter: blur(4px); background: rgba(12,18,14,.45); }
+  .ot-overlay { position: fixed; inset: 0; z-index: 85; background: rgba(12,18,14,.45); }
   .ot-modal { position: fixed; left: 50%; top: 50%; z-index: 86; transform: translate(-50%,-50%);
     width: min(92vw, 400px); padding: 24px; background: var(--cam); border: 1px solid var(--cam-kenar);
-    border-radius: 24px; box-shadow: var(--golge-h); backdrop-filter: blur(16px); }
-  .ot-modal h3 { font-family: Outfit, sans-serif; font-weight: 700; font-size: 16px; color: var(--metin1); }
-  .ot-modal p { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--metin2); }
+    border-radius: 24px; box-shadow: var(--golge-h); }
+  .ot-modal h3 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 16px; color: var(--metin1); }
+  .ot-modal p { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--metin2); }
   .ot-modal .dugmeler { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
   .ot-vazgec { background: transparent; color: var(--vurgu); cursor: pointer; border-radius: 12px; padding: 7px 13px;
     border: 1px solid color-mix(in srgb, var(--vurgu) 35%, transparent);
-    font-family: Inter, sans-serif; font-weight: 600; font-size: 13px; }
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; }
   .ot-onayla { border: none; cursor: pointer; border-radius: 12px; padding: 8px 16px; color: #fff;
-    background: var(--yanlis); font-family: Outfit, sans-serif; font-weight: 700; font-size: 13px; }
+    background: var(--yanlis); font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 14px; }
   .ot-onayla:disabled { opacity: .5; cursor: default; }
 `
 
