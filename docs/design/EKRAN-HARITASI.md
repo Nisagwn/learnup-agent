@@ -79,6 +79,8 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Kapsama kartı:** dokunulan kazanım sayısı / toplam.
 
 ### 5. Çalışma Planı `/rota` — P1
+> **2026-12-23, yeni arayüz:** sınava giden yol. Yedi gün = yedi ada, sonunda YKS kapısı; bugünün feneri yanar.
+> Tamamlanma verisi planda yok, geçmiş güne "yapıldı" denmez.
 - **Özet şerit:** sınava kalan gün · bu haftanın hedefi · SRS'te vadesi gelen tekrar sayısı.
 - **Haftalık plan blokları (gün gün):** her blok = 1 zayıf kazanım + 1 SRS tekrarı + 1 komşu konu;
   blok kartında kazanımlar + tahmini süre + "Başlat".
@@ -91,6 +93,11 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Hızlı çipler:** "Bugün ne çalışayım?" · "Zayıf konularım" · "Bir soru açıkla" (mevcut akışları tetikler).
 - **Geçmiş:** kaydırınca eski mesajlar (history ucu). Kod bloğu/KaTeX render desteği.
 - Dürtmeler kabuktaki zilde yaşar (bu ekranda tekrar edilmez).
+
+### 6b. Konular `/konular`
+> **2026-12-23, yeni arayüz:** gökte yüzen adalar. Ders = ada, ünite = küçük ada (soru yok: çorak, başlanmadı: filiz,
+> yarıdan az: fidan, fazlası: ağaç), konu = dizin. Seviye URL'de (`?ders=&unite=`). Boş konular gizlenmez, istenebilir.
+> Görseller `public/dunya/ada/`, üretim betiği `docs/design/ada-uretimi.py` (Blender, oyunun ağaç kitleri).
 
 ### 7. Çıkmış Sorular `/arsiv` — KALDIRILDI (2026-07-22 telif kararı)
 - **Kullanıcı kararı ("3. yol"):** ÖSYM çıkmış soruları arayüzde YAYINLANMAZ — 6114 sayılı Kanun /
