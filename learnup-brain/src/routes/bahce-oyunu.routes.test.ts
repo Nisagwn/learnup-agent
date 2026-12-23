@@ -16,7 +16,7 @@ function sorgu(tablo: string) {
   const s: Record<string, unknown> = {}
   const zincir = () => s
   Object.assign(s, {
-    select: zincir, eq: zincir, gt: zincir, update: zincir, delete: zincir, upsert: zincir,
+    select: zincir, eq: zincir, neq: zincir, in: zincir, gt: zincir, update: zincir, delete: zincir, upsert: zincir,
     insert: (v: unknown) => { durum.eklenen.push([tablo, v]); return s },
     maybeSingle: async () => ({ data: (durum.tablolar[tablo] ?? [])[0] ?? null, error: null }),
     then: (ok: (v: unknown) => void) => ok({ data: durum.tablolar[tablo] ?? [], error: null }),
@@ -31,12 +31,18 @@ mock.module('../clients/supabase.js', () => ({
   },
 }))
 
+mock.module('../utils/logger.js', () => ({ logger: { warn() {}, info() {}, error() {} } }))
+
 const express = (await import('express')).default
 const { bahceOyunuRouter } = await import('./bahce-oyunu.routes.js')
+const { gununSurprizi } = await import('../lib/bahce-oyunu.js')
+const { todayISO } = await import('../lib/gamification.js')
+// yağmurlu günde hiçbir ağaç susamaz; testler bugün yağmur görmeyen bir öğrenciyle koşar
+const OGRENCI = Array.from({ length: 60 }, (_, i) => 'u' + i).find((id) => gununSurprizi(id, todayISO())?.tur === 'tohum')!
 
 const app = express()
 app.use(express.json())
-app.use((req, _res, next) => { (req as unknown as { userId: string }).userId = 'u1'; next() })
+app.use((req, _res, next) => { (req as unknown as { userId: string }).userId = OGRENCI; next() })
 app.use('/oyun', bahceOyunuRouter)
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => { res.status(500).json({ error: err.message }) })
 const sunucu = app.listen(0)
@@ -92,13 +98,35 @@ describe('POST /oyun/su-al ve /sula', () => {
     durum.tablolar.inventory = [{ count: 1 }]
     expect((await post('/su-al', {})).kod).toBe(409)
   })
+  const susuzBahce = () => {
+    durum.rpc.bahce_unite_durumu = () => ({ data: [CEBIR, { ...CEBIR, unite: 'Sayılar' }], error: null })
+    durum.tablolar.bahce_nesneler = [
+      { id: 'n1', subject: 'Matematik', sinav: 'TYT', unite: 'Cebir', sulandi_at: null },
+      { id: 'n2', subject: 'Matematik', sinav: 'TYT', unite: 'Sayılar', sulandi_at: null },
+    ]
+  }
+  test('susayan ağaç yokken su satılmaz', async () => {
+    durum.rpc.satin_al = () => { throw new Error('çağrılmamalı') }
+    expect((await post('/su-al', {})).kod).toBe(409)
+  })
+  test('bir kova aynı adacıktaki bütün susamışları sular', async () => {
+    susuzBahce()
+    durum.rpc.bahce_sula = () => ({ data: [{ sulandi_at: '2026-01-01T00:00:00Z', kalan_su: 0 }], error: null })
+    expect(((await post('/sula', { nesneId: 'n1' })).govde.sulananlar as string[])).toContain('n2')
+  })
+  test('susamamış ağaca su harcanmaz', async () => {
+    durum.rpc.bahce_sula = () => { throw new Error('çağrılmamalı') }
+    expect((await post('/sula', { nesneId: 'n1' })).kod).toBe(409)
+  })
   test('fiyat sunucudan gider, yetersiz coin 400', async () => {
+    susuzBahce()
     let fiyat: unknown = null
     durum.rpc.satin_al = (p) => { fiyat = p.p_price; return { data: null, error: { message: 'yetersiz_coin' } } }
     expect((await post('/su-al', {})).kod).toBe(400)
     expect(fiyat).toBe(10)
   })
   test('kova boşken sulama 400', async () => {
+    susuzBahce()
     durum.rpc.bahce_sula = () => ({ data: null, error: { message: 'su_yok' } })
     expect((await post('/sula', { nesneId: 'n1' })).kod).toBe(400)
   })
@@ -118,6 +146,29 @@ describe('GET /oyun', () => {
     expect(g.uniteler).toHaveLength(1)
     expect(g.uniteler[0]).toMatchObject({ ders: 'Matematik', evre: 'susuz', agacId: 'n1' })
     expect(g.acikAdaciklar.sort()).toEqual(['Felsefe', 'Matematik'])
+  })
+})
+
+describe('günün sürprizi ve yabani otlar', () => {
+  test('ot ve çiçek kendi ünitesine düşer', async () => {
+    durum.rpc.bahce_unite_durumu = () => ({ data: [CEBIR], error: null })
+    durum.tablolar.user_mastery = [{ node_id: 5, misconceptions: [{ status: 'resolved' }, { status: 'persists', student_facing_hint: 'İşarete bak.' }] }]
+    durum.tablolar.kazanim_konu = [{ kazanim_id: 5, konular: { id: 9, ad: 'Denklemler', subject: 'Matematik', sinav: 'TYT', unite: 'Cebir' } }]
+    const g = await (await fetch(taban)).json() as { uniteler: { otlar: unknown[]; cicek: number }[] }
+    expect(g.uniteler[0]).toMatchObject({ otlar: [{ konuId: 9, konu: 'Denklemler', ipucu: 'İşarete bak.' }], cicek: 1 })
+  })
+  test('sürpriz ikinci kez alınamaz, ne verileceğini sunucu seçer', async () => {
+    let istek: Record<string, unknown> | null = null
+    durum.rpc.bahce_surpriz_al = (p) => { istek = p; return { data: null, error: { message: 'surpriz_alindi' } } }
+    const r = await post('/surpriz', { itemId: 'parilti_seed', coin: 9999 })
+    expect(r.kod).toBe(409)
+    expect((istek as unknown as Record<string, unknown>).p_item_id).toMatch(/^(mavi_cam|egri_agac|dev_agac|burgu)_seed$/)
+    expect((istek as unknown as Record<string, unknown>).p_coin).toBe(0)
+  })
+  test('çantada olmayan tohumla tür değişmez', async () => {
+    durum.rpc.bahce_tur_degistir = () => ({ data: null, error: { message: 'tohum_yok' } })
+    expect((await post('/tur-degistir', { nesneId: 'n1', itemId: 'burgu_seed' })).kod).toBe(400)
+    expect((await post('/tur-degistir', { nesneId: 'n1', itemId: 'decor_mushroom_beige' })).kod).toBe(400)
   })
 })
 
@@ -148,7 +199,7 @@ describe('bahçeni göster', () => {
   test('ilk açılışta 10 haneli kod üretilir, açıkken aynı kod döner', async () => {
     const r = await post('/paylasim', {})
     expect(r.govde.kod).toMatch(/^[a-hjkmnp-z2-9]{10}$/)
-    expect(durum.eklenen).toEqual([['bahce_paylasim', { user_id: 'u1', kod: r.govde.kod }]])
+    expect(durum.eklenen).toEqual([['bahce_paylasim', { user_id: OGRENCI, kod: r.govde.kod }]])
     durum.tablolar.bahce_paylasim = [{ kod: 'abcdefghjk' }]
     expect((await post('/paylasim', {})).govde.kod).toBe('abcdefghjk')
   })

@@ -17,8 +17,8 @@ export const DUNYA_YARICAP = 22.5
 
 /**
  * Müfredat dersi (curriculum_nodes / konular.subject) → bahçe adacığı.
- * Adacıklar sayısal örnek düzenine göre kurulu (9 adacık). TYT ve AYT aynı adacığı paylaşır.
- * Eşlemesi olmayan ders (ör. sözel/EA'ya özgü) şimdilik bahçede yer almaz.
+ * 9 adacık bütün alanları karşılar: EA ve sözelin dersleri de yakın adacığa düşer.
+ * TYT ve AYT aynı adacığı paylaşır. Eşlemesi olmayan ders bahçede yer almaz.
  */
 export const DERS_ADACIK: Record<string, string> = {
   Matematik: 'Matematik',
@@ -62,7 +62,8 @@ export function evreHesapla(ustalik: number): Exclude<Evre, 'susuz'> {
  * ağaç susar — tek kazanım yetseydi ağaçlar hep susamış görünürdü (BAHCE-KURALLARI açık
  * sorusu). Tohum susamaz. Son SULAMA_SURESI_GUN içinde sulandıysa canlı kalır.
  */
-export function susuzMu(u: Pick<UniteSayilari, 'calisilan' | 'vadeli' | 'ustalik'>, sulandiAt: string | null, simdi: Date = new Date()): boolean {
+export function susuzMu(u: Pick<UniteSayilari, 'calisilan' | 'vadeli' | 'ustalik'>, sulandiAt: string | null, simdi: Date = new Date(), yagmur = false): boolean {
+  if (yagmur) return false // yağmurlu günde bütün bahçe sulanmış sayılır
   if (evreHesapla(u.ustalik) === 'tohum') return false
   const esik = Math.max(1, Math.ceil(u.calisilan / 3))
   if (u.vadeli < esik) return false
@@ -81,4 +82,46 @@ export function konumGecerli(x: unknown, z: unknown): x is number {
 /** Açık dersler → kilitsiz adacık adları. */
 export function acikAdaciklar(acikDersler: string[]): string[] {
   return [...new Set(acikDersler.map((d) => DERS_ADACIK[d]).filter((a): a is string => !!a))]
+}
+
+/* ── Günün sürprizi ─────────────────────────────────────────────────────────
+   Öğrenci + gün'den türetilir: kayıt gerekmez, sayfayı yenileyince değişmez, istemci seçemez.
+   Günlerin yaklaşık üçte biri boştur; her gün olsaydı sürpriz olmazdı. */
+export type SurprizTur = 'yagmur' | 'tilki' | 'tohum' | 'mantar' | 'kelebek'
+export interface Surpriz { tur: SurprizTur; sayi: number }
+export interface SurprizOdul { itemId: string | null; kind: string | null; coin: number }
+
+/** FNV-1a + son karıştırma: kısa metinlerde (yalnız günü değişen) düzgün dağılsın. */
+function karma(metin: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < metin.length; i++) h = Math.imul(h ^ metin.charCodeAt(i), 0x01000193)
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+export function gununSurprizi(userId: string, gun: string): Surpriz | null {
+  const h = karma(`${userId}:${gun}`), r = h % 100, sayi = Math.floor(h / 100) % 100_000
+  const tur: SurprizTur | null = r < 14 ? 'yagmur' : r < 32 ? 'tilki' : r < 42 ? 'tohum' : r < 56 ? 'mantar' : r < 70 ? 'kelebek' : null
+  return tur ? { tur, sayi } : null
+}
+
+/** Alınabilir sürprizin karşılığı; yağmur ve kelebek yalnız yaşanır (null). */
+export function surprizOdulu(s: Surpriz): SurprizOdul | null {
+  if (s.tur === 'tilki') return { itemId: null, kind: null, coin: 10 }
+  if (s.tur === 'tohum') return { itemId: ['mavi_cam_seed', 'egri_agac_seed', 'mavi_cam_seed', 'dev_agac_seed', 'burgu_seed'][s.sayi % 5], kind: 'seed', coin: 0 }
+  if (s.tur === 'mantar') return { itemId: ['decor_mushroom_red_sm', 'decor_mushroom_chanterelle_sm', 'decor_mushroom_beige'][s.sayi % 3], kind: 'decor', coin: 0 }
+  return null
+}
+
+/* ── Yabani otlar ve çiçekler ───────────────────────────────────────────────
+   ATLAS'ın teşhis ettiği kavram yanılgısı (user_mastery.misconceptions): düzelmemişse ağacın
+   dibinde yabani ot, düzelmişse çiçek. Ot ağacı yavaşlatmaz, coin düşürmez; yalnız gösterir. */
+export interface YanilgiKaydi { status?: string; student_facing_hint?: string }
+export interface OtBilgisi { konuId: number; konu: string; ipucu: string | null }
+
+export function otVeCicek(kayitlar: YanilgiKaydi[]): { ot: YanilgiKaydi | null; cicek: number } {
+  return {
+    ot: kayitlar.find((m) => m?.status === 'open' || m?.status === 'persists') ?? null,
+    cicek: kayitlar.filter((m) => m?.status === 'resolved').length,
+  }
 }
