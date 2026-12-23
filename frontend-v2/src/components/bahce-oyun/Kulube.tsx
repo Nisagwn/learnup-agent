@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Lock, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -98,6 +99,8 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
   /** Çantadan bahçeye: süs için yalnız itemId, tohum için seçilen ünite ve dersi. */
   onYerlestir: (itemId: string, unite?: AcikUnite) => void
 }) {
+  const git = useNavigate()
+  const hedef = useBahce((s) => s.hedef)
   const [bolum, setBolum] = useState<Bolum>('tohum')
   const [secim, setSecim] = useState<string | null>(null)
   const [uniteSec, setUniteSec] = useState(false)
@@ -151,7 +154,8 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
 
   const al = (id: string, fiyat: number) => {
     if (useBahce.getState().mod !== 'gercek') {
-      if (satinAl(id, fiyat) === 'tamam') { coinSesi(); toast(`${urunAdi(id)} çantana eklendi.`) }
+      if (satinAl(id, fiyat) === 'tamam') { coinSesi(); if (!id.endsWith('_seed')) toast(`${urunAdi(id)} çantana eklendi.`) // tohumda "Dik" düğmesi öne çıkar, üstünü bildirim örtmesin
+      }
       return
     }
     // gerçek: fiyat ve kilit sunucuda doğrulanır (satin_al RPC), bakiye cevaptan güncellenir
@@ -160,12 +164,15 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
       .then((r) => {
         coinSesi()
         useBahce.setState((st) => ({ coin: r.coins, envanter: { ...st.envanter, [r.itemId]: r.newCount } }))
-        toast(`${urunAdi(id)} çantana eklendi.`)
+        if (!id.endsWith('_seed')) toast(`${urunAdi(id)} çantana eklendi.`) // tohumda "Dik" düğmesi öne çıkar, üstünü bildirim örtmesin
       })
       .catch((e) => { efekt('olmaz'); toast(hataMetni(e)) })
       .finally(() => setAliniyor(false))
   }
-  const koy = (id: string) => { if (id.endsWith('_seed')) setUniteSec(true); else onYerlestir(id) }
+  // tek seçenek varsa ya da çukurdan gelindiyse ünite yeniden sorulmaz
+  const tekUnite = hedef?.unite ?? (acikUniteler.length === 1 ? acikUniteler[0] : undefined)
+  const koy = (id: string) => { if (!id.endsWith('_seed')) onYerlestir(id); else if (tekUnite) onYerlestir(id, tekUnite); else setUniteSec(true) }
+  const soruCoz = <button type="button" className="bo-tahta" onClick={() => git('/konular')}>Soru çöz</button>
 
   return (
     <Dialog.Root open={acik} onOpenChange={(a) => { if (!a) { onKapat(); setUniteSec(false) } }}>
@@ -188,8 +195,8 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
               <p className="ku-not">
                 <b>Son adım: ilk ağacın</b>
                 {acikUniteler.length === 0
-                  ? 'Bir ünitede ilk doğru cevabını verince tohumu açılır. O zaman buradan bir kese al, Çantam’dan ünitesine dik.'
-                  : cantadaTohum ? 'Tohumun hazır. Çantam’ı aç, Dik’e bas ve ünitesini seç.' : 'Beğendiğin ağacın kesesini seç ve al. Sonra Çantam’dan ünitesine dikeceksin.'}
+                  ? 'Bir ünitede ilk doğru cevabını verince tohumu açılır. O zaman buradan bir kese alıp dikersin.'
+                  : cantadaTohum ? 'Tohumun hazır. Dik’e basınca yerini göstereceğim.' : 'Beğendiğin ağacın kesesini seç ve al.'}
               </p>
             )}
             {bolum !== 'canta' && !veri
@@ -206,7 +213,7 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
               <div className="metin unite">
                 <h3>Hangi üniteye?</h3>
                 {acikUniteler.length === 0
-                  ? <p>Şu an dikilecek ünite yok. Bir ünitede ilk doğru cevabını verince o ünite burada çıkar.</p>
+                  ? <><p>Şu an dikilecek ünite yok. Bir ünitede ilk doğru cevabını verince o ünite burada çıkar.</p>{soruCoz}</>
                   : <div className="uniteler">{acikUniteler.map((u) => (
                     <button key={u.subject + u.sinav + u.unite} type="button" onClick={() => { setUniteSec(false); onYerlestir(secili.id, u) }}>
                       <i style={{ background: DERS_RENK[u.ders] ?? '#84A98C' }} aria-hidden />
@@ -229,12 +236,13 @@ export function Kulube({ acik, onKapat, har, onYerlestir }: {
                   {bolum !== 'canta' && katalog && secili.fiyat !== undefined && (
                     secili.kilitli
                       ? <p className="kosul"><Lock size={16} strokeWidth={3} aria-hidden />Bu tür bir rozet kazanınca açılır.</p>
-                      : <button type="button" className="bo-tahta" disabled={coin < secili.fiyat || aliniyor} onClick={() => al(secili.id, secili.fiyat!)}>
-                        {aliniyor ? 'Alınıyor…' : coin < secili.fiyat ? `${secili.fiyat - coin} coin eksik` : <>Al <img src={gorsel('sikke')} alt="" />{secili.fiyat}<span className="sr-only">coin</span></>}
+                      : <button type="button" className={'bo-tahta' + (cantada > 0 && (!tohum || acikUniteler.length) ? ' ham' : '')} disabled={coin < secili.fiyat || aliniyor} onClick={() => al(secili.id, secili.fiyat!)}>
+                        {aliniyor ? 'Alınıyor…' : cantada > 0 && coin >= secili.fiyat ? <>Bir daha <img src={gorsel('sikke')} alt="" />{secili.fiyat}<span className="sr-only">coin</span></> : coin < secili.fiyat ? `${secili.fiyat - coin} coin eksik` : <>Al <img src={gorsel('sikke')} alt="" />{secili.fiyat}<span className="sr-only">coin</span></>}
                       </button>
                   )}
-                  {cantada > 0 && <button type="button" className={'bo-tahta' + (bolum === 'canta' ? '' : ' ham')} onClick={() => koy(secili.id)}>{tohum ? 'Dik' : 'Yerleştir'}</button>}
+                  {cantada > 0 && <button type="button" className={'bo-tahta' + (tohum && !acikUniteler.length ? ' ham' : '')} onClick={() => koy(secili.id)}>{tohum ? 'Dik' : 'Yerleştir'}</button>}
                 </div>
+                {bolum !== 'canta' && !secili.kilitli && secili.fiyat !== undefined && coin < secili.fiyat && !cantada && <div className="eksik"><p>Her doğru cevap 2 ile 5 arası coin getirir.</p>{soruCoz}</div>}
               </>
             )}
           </section>

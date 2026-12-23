@@ -14,6 +14,8 @@ import Dikim from './Dikim'
 import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
 import Citler from './Citler'
+import Cukurlar from './Cukurlar'
+import { cukurlar, uniteKimligi } from './cukur'
 import DipBitkileri from './DipBitkileri'
 import SurprizSahnesi from './SurprizSahnesi'
 import { surprizKonum } from './surpriz'
@@ -418,6 +420,8 @@ function yakinBul(har: Harita, x: number, z: number): Secim {
   if (sp && surprizKonum.var && Math.hypot(surprizKonum.x - x, surprizKonum.z - z) < 2.2) return { tur: 'surpriz', v: sp }
   for (const a of har.agac) { const d = Math.hypot(a.p[0] - x, a.p[1] - z); if (d < 2.4 && d < ed) { ed = d; en = { tur: 'agac', v: a } } }
   if (en) return en
+  for (const c of cukurlar.liste) { const d = Math.hypot(c.x - x, c.z - z); if (d < 1.5 && d < ed) { ed = d; en = { tur: 'cukur', v: c } } }
+  if (en) return en
   for (const s of useBahce.getState().dikili) { if (s.tur !== 'sus') continue; const d = Math.hypot(s.x - x, s.z - z); if (d < 1.2 && d < ed) { ed = d; en = { tur: 'sus', v: s } } }
   if (en) return en
   for (const y of har.yer) { const d = Math.hypot(y.p[0] - x, y.p[1] - z); if (d < y.r && d < ed) { ed = d; en = { tur: 'yer', v: y } } }
@@ -428,7 +432,7 @@ function yakinBul(har: Harita, x: number, z: number): Secim {
   }
   return null
 }
-const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s.v.evre + s.v.p.join() : s.tur === 'sus' ? s.v.id + s.v.x + s.v.z : s.tur === 'surpriz' ? s.v.tur + s.v.alinabilir : s.v.id) : '')
+const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s.v.evre + s.v.p.join() : s.tur === 'sus' ? s.v.id + s.v.x + s.v.z : s.tur === 'surpriz' ? s.v.tur + s.v.alinabilir : s.tur === 'cukur' ? uniteKimligi(s.v.unite) + s.v.x : s.v.id) : '')
 
 /* ---------------- sulama efekti ---------------- */
 const KURU = new THREE.Color('#b8955a'), TAZE = new THREE.Color('#6fae4c'), KTOP = new THREE.Color('#6e5036'), TTOP = new THREE.Color('#4e3624')
@@ -571,7 +575,7 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
   const t = useRef(0)
   const once = useRef<{ zoom: number } | null>(null)
   useEffect(() => () => { kamera.odak = null }, [])
-  useFrame((_, dt) => {
+  useFrame(({ size }, dt) => {
     const d = useBahce.getState(), an = d.anlar[0]
     if (!an || d.secimAcik) {
       if (!an && once.current) { kamera.odak = null; kamera.zoomH = once.current.zoom; once.current = null }
@@ -582,7 +586,7 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
     if (!azHareket) {
       once.current ??= { zoom: Math.max(-0.3, kamera.zoomH) }
       kamera.odak = { x: an.x, z: an.z }
-      kamera.zoomH = an.tur === 'kilit' ? 0.08 : -0.3
+      kamera.zoomH = an.tur === 'kilit' ? (size.width < size.height ? 0.3 : 0.12) : -0.3
     }
     t.current += Math.min(0.05, dt)
     if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat(); if (an.tur === 'kilit') efekt('kilit'); sevincSesi() }
@@ -631,7 +635,7 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
 const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
 function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
-  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0 })
+  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0 })
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const golgeSayac = useRef(0)
@@ -684,9 +688,15 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     if (s.odakK > 0.001) ayak.lerp(s.odak, s.odakK)
     const ss = gz * gz * (3 - 2 * gz)
     const mes = (9 + yz * 42) * (1 - ss) + 0.05 * ss
-    const pit = (0.86 + yz * 0.44) * (1 - ss) + 0.1 * ss
+    const duz = (0.86 + yz * 0.44) * (1 - ss) + 0.1 * ss, pit = duz + s.egim
     const mrk = yz * yz
     _hedef.set(ayak.x * (1 - mrk), ayak.y + 0.8 * (1 - yz) + 0.42 * ss, ayak.z * (1 - mrk) + yz * 3.5)
+    // arkada yapı varsa (kulübenin kapısı) kamera yakına girmek yerine çatının üstünden bakar
+    if (ss < 0.5) {
+      const ax = Math.sin(s.yaw) * Math.cos(duz) * mes, az = Math.cos(s.yaw) * Math.cos(duz) * mes
+      const kapali = kameraEngeli(yapilar, _hedef, _hedef.x + ax, _hedef.y + Math.sin(duz) * mes, _hedef.z + az) < 0.9
+      s.egim += ((kapali ? Math.max(0, 1.24 - duz) : 0) - s.egim) * Math.min(1, dt * 3.5)
+    } else s.egim = 0
     const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
     if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
     let cx = _hedef.x - fx * mes, cz = _hedef.z - fz * mes
@@ -808,7 +818,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
     const yol = Math.hypot(g.userData.vx, g.userData.vz) * dt
     if (yol < 0.6 && !useBahce.getState().secimAcik) {
       adim.current += yol
-      const kos = yol / Math.max(dt, 1e-3) > 3.4
+      const kos = yol / Math.max(dt, 1e-3) > 4.4
       if (adim.current > (kos ? 1.15 : 0.72)) {
         adim.current = 0
         adimSesi(har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21, kos)
@@ -829,8 +839,8 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket }: {
         position={baslangic}
         colliderCapsuleArgs={[0.3, 0.7, 4, 8]}
         floatHeight={0.2}
-        maxWalkSpeed={2.5}
-        maxRunSpeed={4.6}
+        maxWalkSpeed={3.2}
+        maxRunSpeed={6}
         jumpVel={4}
         turnSpeed={12}
         delay={0.3}
@@ -878,6 +888,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Bahce ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
+      <Cukurlar har={har} />
       <DipBitkileri har={har} azHareket={ayar.azHareket} />
       <SurprizSahnesi har={har} azHareket={ayar.azHareket} />
       <AnYonetici azHareket={ayar.azHareket} />

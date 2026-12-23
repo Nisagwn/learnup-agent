@@ -22,6 +22,7 @@ export interface Agac {
   p: [number, number]
   /** Gerçek veride ünitenin dersi (konular.subject); "bu konuyu çalış" bununla açılır. */
   subject?: string
+  sinav?: 'TYT' | 'AYT'
   /** Üst üste yanlış yapılan konular: ağacın dibinde birer yabani ot. */
   otlar?: Ot[]
   /** Çözülmüş takılmalar: otun yerinde açan çiçekler. */

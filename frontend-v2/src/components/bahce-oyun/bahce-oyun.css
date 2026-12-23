@@ -53,7 +53,7 @@
 }
 .bo-haber-satir { color: #fff1c9; }
 p.bo-haber-satir { cursor: default; }
-.bo-susuz + .bo-haber-satir { margin-top: -10px; }
+.bo-haber > * + .bo-haber-satir { margin-top: -10px; }
 .bo-haber-satir svg { filter: drop-shadow(0 0 1.5px #2b1a0e) drop-shadow(0 2px 0 #2b1a0e); }
 button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 .bo-susuz svg { filter: drop-shadow(0 0 1.5px #0c3143) drop-shadow(0 2px 0 #0c3143); }
@@ -158,6 +158,11 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 .bo-kunye .durum { margin: 12px 0 0; font-size: 15px; line-height: 1.45; }
 .bo-kunye .durum b { display: block; font: 800 20px/1.2 var(--tabela); }
 
+/* çalışmaya götüren ana düğme */
+.bo-kunye .calis { width: 100%; margin-top: 14px; }
+.ku-tezgah .eksik { display: grid; gap: 10px; margin-top: 12px; grid-column: 1 / -1; }
+.ku-tezgah .unite > .bo-tahta { margin-top: 12px; }
+
 /* ağacın dibi (yabani otlar) ve tür değişimi */
 .bo-kunye .dip { margin-top: 18px; padding-top: 14px; border-top: 2px dashed rgba(75, 45, 20, 0.45); }
 .bo-kunye .dip h3 { margin: 0; font: 800 19px/1.2 var(--tabela); }
@@ -260,6 +265,8 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
   .bo-haber { left: 6px; top: 106px; }
   .bo-dugmeler { right: 8px; top: 8px; }
   .bo-dugmeler button { width: 50px; height: 50px; }
+  /* telefonda sağda dört düğme: kamera parmakla da döner, karakter ayarlardan değişir */
+  .bo-dugmeler :is(.sol, .genis, .kisi) { display: none; }
   .bo-dugmeler .kisi img { left: 8px; bottom: 8px; width: 34px; height: 46px; }
   .bo-kart, .bo-an, .bo-yerlestir { padding: 12px 14px 12px 40px; gap: 10px; bottom: 12px; }
   .bo-kart .portre, .bo-an .portre { width: 66px; height: 116px; margin-top: -30px; }
@@ -339,6 +346,7 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 .bo-tur kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin: 0 1px; border-radius: 4px; background: #c08c55; color: #fff8e6; font: 800 13px/1 var(--tabela); box-shadow: 0 2px 0 #7a4f2b; }
 .bo-tur .sira { display: flex; gap: 8px; margin-top: 12px; }
 .bo-tur .sira .bo-tahta { flex: 1; font-size: 16px; }
+.bo-tur b { padding-right: 52px; text-wrap: balance; }
 .bo-tur .nokta { position: absolute; right: 16px; top: 24px; display: flex; gap: 5px; }
 .bo-tur .nokta i { width: 11px; height: 11px; border-radius: 50% 0 50% 50%; background: rgba(75, 45, 20, 0.25); }
 .bo-tur .nokta i.on { background: #2f6b38; }

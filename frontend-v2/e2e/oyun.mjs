@@ -163,7 +163,7 @@ try {
     await bas(s, '.bo-yerlestir button', 'Dik')
   }
   await bas(s, '.ku-tezgah .islem button', 'Dik')
-  await bas(s, '.uniteler button', 'Paragraf')
+  assert.equal(await s.evaluate(() => durum.getState().yerlestirme?.unite), 'Paragraf') // tek ünite varsa yeniden sorulmaz
   await dik()
   await bekle(s, () => !durum.getState().yerlestirme && durum.getState().dikili.length === 1 && durum.getState().envanter.sogut_seed === 1)
   adim('sunucu reddedince dikim geri alındı, tohum çantaya döndü')

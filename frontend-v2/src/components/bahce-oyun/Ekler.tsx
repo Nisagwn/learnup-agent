@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Camera, Download, Share2, UserRound, Volume2, VolumeX, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { sesAcikMi } from '../../lib/ses'
 import { useBahce } from './durum'
-import { DOKU, gorsel } from './gorsel'
+import { kisiGorseli, DOKU, gorsel } from './gorsel'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import { iyelik } from './iyelik'
 import { KADEME_AD, KADEMELER, kademeSec } from './kademe'
@@ -33,7 +34,8 @@ function SaatSecici() {
 }
 
 /* ---------------- ayar tabelası ---------------- */
-export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () => void }) {
+export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; onKapat: () => void; onKarakter: () => void }) {
+  const karakter = useBahce((s) => s.karakter)
   const kademe = useBahce((s) => s.kademe)
   const [ses, setSes] = useState(sesAcikMi)
   const [a, setA] = useState<SesAyari>(sesAyari)
@@ -46,6 +48,7 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
           <span className="delik" aria-hidden />
           <Dialog.Close className="bo-kapat" aria-label="Kapat"><X size={22} strokeWidth={3} /></Dialog.Close>
           <Dialog.Title className="baslik">Bahçe ayarları</Dialog.Title>
+          <button type="button" className="bo-tahta ham" onClick={() => { onKapat(); onKarakter() }}><img src={kisiGorseli(karakter)} alt="" />Karakterini değiştir</button>
           <button type="button" className={'bo-tahta' + (ses ? ' ham' : '')} aria-pressed={ses} onClick={() => { const y = sesAcKapa(); setSes(y); if (y) efekt('tahta') }}>
             {ses ? <><Volume2 size={20} strokeWidth={2.8} aria-hidden />Sesi kapat</> : <><VolumeX size={20} strokeWidth={2.8} aria-hidden />Sesi aç</>}
           </button>
@@ -69,7 +72,7 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
             ))}
           </div>
           <p className="not">{kademe ? 'Oyun takılırsa Hafif’i seç.' : 'Cihazının gücüne göre ayarlanır.'}</p>
-          <p className="bo-kaynak">Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
+          <p className="bo-kaynak">Karakterler: KayKit Adventurers, Kay Lousberg (CC0). Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -189,6 +192,8 @@ export function IlkTur({ har, dokunmatik }: { har: Harita; dokunmatik: boolean }
   const gec = useBahce((s) => s.turGec)
   const mesgul = useBahce((s) => s.secimAcik || s.anlar.length > 0 || s.fotoAcik || s.yerlestirme !== null || s.sahne !== null)
   // telefonda not, seçim kartıyla aynı yerde durur; kart çıkınca yerini ona bırakır
+  const soruLazim = useBahce((s) => s.mod === 'gercek' && !s.acikUniteler.length && !s.dikili.length)
+  const git = useNavigate()
   const kartVar = useBahce((s) => dokunmatik && s.secim !== null)
   useEffect(() => {
     if (tur !== 1 || mesgul) return
@@ -198,15 +203,19 @@ export function IlkTur({ har, dokunmatik }: { har: Harita; dokunmatik: boolean }
   }, [tur, mesgul, gec])
   if ((tur !== 1 && tur !== 2) || mesgul || kartVar) return null
   const kulube = har.yer.find((y) => y.id === 'kulube')
+  // hiç doğru cevabı olmayan öğrenciyi alamayacağı tohuma yollamanın anlamı yok
+  const once = tur === 2 && soruLazim
   return (
     <div className="bo-tur" role="status">
       <div className="nokta" aria-label={`3 adımdan ${tur}.`}>{[1, 2, 3].map((n) => <i key={n} className={n <= tur ? 'on' : ''} />)}</div>
       {tur === 1
         ? <p><b>Bahçende yürü</b>{dokunmatik ? 'Gitmek istediğin yere dokun ya da soldaki kütüğü sürükle.' : <>Bir yere tıkla ya da <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tuşlarını kullan.</>}</p>
+        : once ? <p><b>İlk ağacın bir doğru cevap uzakta</b>Bir dersten ilk doğrunu yapınca o dersin çiti kalkar, ünitenin tohumu açılır. İlk 20 coin de bizden.</p>
         : <p><b>Tohum kulübesine git</b>Ağaçlarının tohumları orada. Yanına varınca “Kulübeye gir” düğmesi çıkar.</p>}
       <div className="sira">
-        {tur === 2 && kulube && <button type="button" className="bo-tahta" onClick={() => yuruyus.git(kulube.p[0], kulube.p[1])}>Beni götür</button>}
-        <button type="button" className="bo-tahta ham" onClick={() => gec(null)}>Turu geç</button>
+        {once && <button type="button" className="bo-tahta" onClick={() => git('/konular')}>Soru çöz</button>}
+        {tur === 2 && !once && kulube && <button type="button" className="bo-tahta" onClick={() => yuruyus.git(kulube.p[0], kulube.p[1])}>Beni götür</button>}
+        <button type="button" className="bo-tahta ham" onClick={() => gec(null)}>{once ? 'Önce gezeyim' : 'Turu geç'}</button>
       </div>
     </div>
   )

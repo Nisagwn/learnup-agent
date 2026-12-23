@@ -4,7 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { StaticCollider } from 'bvhecctrl'
 import { evreHesapla, useBahce } from './durum'
-import { onizleme, oyuncuKonum } from './kamera'
+import { kamera, onizleme, oyuncuKonum } from './kamera'
 import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
 import { patlat } from './Parcacik'
 import { dikilenleriIsle, izgaraAl, tabanSerbest, zemineIsin } from './yol'
@@ -208,6 +208,7 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
     const tasinan = y.tasiId ? useBahce.getState().dikili.find((d) => d.id === y.tasiId) : undefined
     if (tasinan) { onizleme.x = tasinan.x; onizleme.z = tasinan.z; onizleme.yon = tasinan.yon; return }
     onizleme.yon = 0
+    if (y.yer) { [onizleme.x, onizleme.z] = y.yer; return }
     const ileri = 1.6
     onizleme.x = oyuncuKonum.x + Math.sin(oyuncuKonum.yon) * ileri
     onizleme.z = oyuncuKonum.z + Math.cos(oyuncuKonum.yon) * ileri
@@ -238,6 +239,14 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
     el.addEventListener('pointerup', up)
     return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up) }
   }, [y, gl, camera, har])
+
+  // çukuru uzaktaysa kamera önden oraya gider; dikilince yeni ağaç görülsün diye biraz kalır
+  useEffect(() => {
+    if (!y?.yer || Math.hypot(y.yer[0] - oyuncuKonum.x, y.yer[1] - oyuncuKonum.z) < 5) return
+    const odak = { x: y.yer[0], z: y.yer[1] }
+    kamera.odak = odak
+    return () => { window.setTimeout(() => { if (kamera.odak === odak) kamera.odak = null }, 2600) }
+  }, [y])
 
   const sayac = useRef(0)
   useFrame(() => {

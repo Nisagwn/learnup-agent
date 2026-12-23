@@ -4,6 +4,7 @@ import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
 import type { OyunDurumu, ZiyaretDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
 import { seciliKademe, type Kademe } from './kademe'
+import type { Cukur } from './cukur'
 import type { Surpriz } from './surpriz'
 import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
 
@@ -19,6 +20,7 @@ export type Secim =
   | { tur: 'ada'; v: Adacik }
   | { tur: 'sus'; v: Dikili }
   | { tur: 'surpriz'; v: Surpriz }
+  | { tur: 'cukur'; v: Cukur }
   | null
 
 export type Sahne =
@@ -36,6 +38,8 @@ export interface Yerlestirme {
   subject?: string
   sinav?: 'TYT' | 'AYT'
   tasiId?: string
+  /** Önizlemenin başlayacağı yer (çukurdan dikerken). */
+  yer?: [number, number]
 }
 
 /** Tohumu açık, henüz dikilmemiş ünite. */
@@ -71,6 +75,10 @@ interface Durum {
   /** Gezilen bahçenin sahibi (yalnız ziyaret). */
   sahip: string | null
   acikUniteler: AcikUnite[]
+  /** Çukurdan "tohum al" deyip kulübeye gidilen ünite: kulübede yeniden sorulmaz. */
+  hedef: Cukur | null
+  /** Adacık adı → soru çözülecek ders ve o derste ünite sayısı (kart metni ve "çalış" düğmesi). */
+  dersler: Record<string, { subject: string; unite: number }>
   dikili: Dikili[]
   /** Dikilmiş üniteler (açık ünite listesinden düşer). */
   dikilenUniteler: string[]
@@ -147,6 +155,8 @@ export const useBahce = create<Durum>((set, get) => ({
   mod: 'ornek',
   sahip: null,
   acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
+  hedef: null,
+  dersler: {},
   dikili: [],
   dikilenUniteler: [],
   yerlestirme: null,
@@ -209,7 +219,7 @@ export const useBahce = create<Durum>((set, get) => ({
     const dikili: Dikili[] = d.nesneler.map((n) => {
       const u = n.tur === 'agac' ? uniteBul(n) : undefined
       const agac: Agac | undefined = n.tur === 'agac'
-        ? { obj: 'dikili-' + n.id, ders: n.ders ?? u?.ders ?? '', unite: n.unite ?? '', evre: u?.evre ?? 'tohum', ustalik: u?.ustalik ?? 0, p: [n.x, n.z], subject: n.subject ?? u?.subject, otlar: u?.otlar ?? [], cicek: u?.cicek ?? 0 }
+        ? { obj: 'dikili-' + n.id, ders: n.ders ?? u?.ders ?? '', unite: n.unite ?? '', evre: u?.evre ?? 'tohum', ustalik: u?.ustalik ?? 0, p: [n.x, n.z], subject: n.subject ?? u?.subject, sinav: n.sinav ?? u?.sinav, otlar: u?.otlar ?? [], cicek: u?.cicek ?? 0 }
         : undefined
       return { id: n.id, itemId: n.itemId, tur: n.tur, x: n.x, z: n.z, yon: n.yon, agac }
     })
@@ -230,6 +240,8 @@ export const useBahce = create<Durum>((set, get) => ({
       envanter,
       dikili,
       surpriz: d.surpriz ?? null,
+      hedef: null,
+      dersler: Object.fromEntries([...d.uniteler].reverse().map((u) => [u.ders, { subject: d.uniteler.find((x) => x.ders === u.ders && x.subject === u.ders)?.subject ?? u.subject, unite: d.uniteler.filter((x) => x.ders === u.ders).length }])),
       dikilenUniteler: [],
       acikUniteler: d.uniteler.filter((u) => u.acik && !u.agacId && d.acikAdaciklar.includes(u.ders))
         .map((u) => ({ ders: u.ders, unite: u.unite, subject: u.subject, sinav: u.sinav, otlar: u.otlar, cicek: u.cicek })),
@@ -237,7 +249,7 @@ export const useBahce = create<Durum>((set, get) => ({
   },
   bosalt: () => set({
     mod: 'ornek', sahip: null, coin: 340, kova: false, secim: null, sahne: null, envanter: {}, dikili: [], dikilenUniteler: [],
-    yerlestirme: null, anlar: [], eskiUstalik: {}, eskiCicek: {}, surpriz: null, fotoAcik: false,
+    yerlestirme: null, anlar: [], eskiUstalik: {}, eskiCicek: {}, surpriz: null, hedef: null, dersler: {}, fotoAcik: false,
     acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
   }),
   ziyaretYukle: (d, har) => {
