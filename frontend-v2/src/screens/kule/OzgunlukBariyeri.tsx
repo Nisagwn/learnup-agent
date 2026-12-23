@@ -21,7 +21,7 @@ const ondalik = (n: number, basamak: number): string =>
  * ⚠️ MOCK YOK. Tek gerçek uç: GET /admin/ozgunluk. İKİ İMZA DÜRÜSTLÜK ÖĞESİ:
  *  1. "ölçüm yok" ≠ "0 kopya": eval koşmadıysa hero "Ölçüm yok" der; 0 kopya ile
  *     ölçülmemiş ASLA aynı gösterilmez (null ≠ 0).
- *  2. "Bariyerin Sınırı": bariyerde elenen aday ÖLÇÜLMÜYOR (bellekte eleniyor);
+ *  2. "Bu sayfa neyi göstermez?": bariyerde elenen aday ÖLÇÜLMÜYOR (bellekte eleniyor);
  *     hayatta kalanlardan türetmek uydurma olurdu → OlcumYok. (Üretim hunisi
  *     dürüst-boşluğunun ikizi.)
  */
@@ -37,7 +37,7 @@ export function OzgunlukBariyeri() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Bariyer verisi alınamadı: {oz.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => oz.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => oz.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -99,7 +99,7 @@ export function OzgunlukBariyeri() {
           display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--metin3); }
         .oz-p90 b { font-family: Inter, sans-serif; color: var(--toprak); }
 
-        /* Bariyerin Sınırı — dürüst boşluk (uyarı tonlu sınır) */
+        /* Bu sayfa neyi göstermez? — dürüst boşluk (uyarı tonlu sınır) */
         .oz-sinir { border-color: color-mix(in srgb, var(--uyari) 25%, transparent); }
         .oz-sinir p { font-size: 14px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
         .oz-sinir strong { color: var(--metin1); font-weight: 600; }
@@ -120,38 +120,30 @@ export function OzgunlukBariyeri() {
       {/* ═══ BAŞLIK ═══ */}
       <Reveal>
         <section className="pn-bas"><div>
-          <h1>Özgünlük Bariyeri</h1>
-          <p className="alt">{o.not}</p></div>
+          <h1>{kopya == null ? 'Kopya kontrolü henüz yapılmadı.' : kopya === 0 ? 'Kopya soru yok.' : `${kopya} soru başka bir soruya çok benziyor.`}</h1>
+          <p className="alt">
+            {kopya === 0 && `Havuzdaki ${havuzToplam} sorunun hiçbiri kendi dersindeki eşiği aşmıyor. `}{o.not}
+            {o.snapshot?.nnP90 != null && ` Sorular arası benzerlik ${ondalik(o.snapshot.nnP90, 2)}.`}
+          </p></div>
           <span className="pn-yan">
             {o.snapshot ? `ölçüm ${new Date(o.snapshot.tarih).toLocaleDateString('tr-TR')}` : 'ölçüm yok'}
           </span>
-        </section>
+<img className="pn-resim" src="/dunya/raf/solved_500.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ═══ HERO — tek ışık vurgusu · "ölçüm yok" ≠ "0 kopya" (imza dürüstlük) ═══ */}
-      <Reveal delay={0.05}>
-        <section className="oz-kart oz-hero">
-          {kopya == null ? (
-            <>
+      {kopya == null && (
+        <Reveal delay={0.05}>
+          <section className="oz-kart oz-hero">
               {/* "0 kopya" ile "ölçülmedi" ASLA aynı şey gibi gösterilmez. */}
               <div className="buyuk-yok">Ölçüm yok</div>
               <p className="aciklama">
-                Eval hiç koşmadığı için en-yakın-komşu kopya sayısı bilinmiyor.
-                Bu, "kopya yok" demek <strong>değildir</strong> — ölçülmedi demektir.
+                Henüz ölçüm yapılmadığı için kopya sayısı bilinmiyor.
+                Bu, "kopya yok" demek <strong>değildir</strong>, ölçülmedi demektir.
               </p>
-            </>
-          ) : (
-            <>
-              <div className="buyuk"><CanliSayi value={kopya} /></div>
-              <div className="etiket">Eşiği aşan kopya</div>
-              <p className="aciklama">
-                Havuzdaki {havuzToplam} AI sorusunun hiçbiri kendi dersindeki eşiği aşmadı.
-                {o.snapshot?.nnP90 != null && ` En yakın komşu p90 değeri ${ondalik(o.snapshot.nnP90, 3)}.`}
-              </p>
-            </>
-          )}
-        </section>
-      </Reveal>
+          </section>
+        </Reveal>
+      )}
 
       {/* ═══ EŞİK TABLOSU (1.9fr) + SINIR/YÖNTEM (1fr) ═══ */}
       <div className="oz-izgara">
@@ -164,23 +156,18 @@ export function OzgunlukBariyeri() {
             <section className="oz-kart oz-panel-ic oz-sinir">
               <div className="oz-panel-bas">
                 {/* kelime + ikon birlikte (asla yalnız renk) — uyarı tonlu */}
-                <h3><Icon name="shield" size={15} color="var(--uyari)" /><span>Bariyerin Sınırı</span></h3>
+                <h3><Icon name="shield" size={15} color="var(--uyari)" /><span>Bu sayfa neyi göstermez?</span></h3>
               </div>
               <p>
-                Bu sayfa havuza <strong>girmiş</strong> soruları ölçer. Bariyerde kaç adayın
-                elendiği burada <strong>görünmez</strong>: elenen aday üretim döngüsünde
-                bellekte eleniyor ve hiçbir yere yazılmıyor.
-              </p>
-              <p>
-                Eleme sayısını hayatta kalanlardan türetmek uydurma olurdu; bu yüzden
-                aşağıdaki alan boş bırakıldı.
+                Buradaki sayılar yalnız havuza <strong>girmiş</strong> soruları anlatır. Üretim sırasında
+                elenenler {o.engel == null ? 'sayılmıyor' : 'aşağıda ayrıca yazıyor'}.
               </p>
               <div className="oz-olcumyok">
                 {o.engel == null ? (
-                  <OlcumYok not="bariyerde elenen aday: ölçülmüyor" />
+                  <OlcumYok not="elenen soru sayısı ölçülmüyor" />
                 ) : (
                   <span className="font-mono text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    son 7 gün {o.engel.son7GunElenen} · son 30 gün {o.engel.son30GunElenen}
+                    Son 7 günde {o.engel.son7GunElenen}, son 30 günde {o.engel.son30GunElenen} soru elendi
                   </span>
                 )}
               </div>
@@ -192,7 +179,7 @@ export function OzgunlukBariyeri() {
               <div className="oz-panel-bas"><h3>Yöntem</h3></div>
               <ul className="oz-yontem">
                 <li>
-                  <strong>{o.shingle} karakterlik</strong> shingle kümeleri — kelime değil
+                  <strong>{o.shingle} karakterlik</strong> parçalar karşılaştırılır, kelime değil
                   karakter, çünkü Türkçe sondan eklemeli bir dil.
                 </li>
                 <li>
@@ -200,7 +187,7 @@ export function OzgunlukBariyeri() {
                   yazılırsa yine yakalanır.
                 </li>
                 <li>
-                  Kalıp ifadeler ("aşağıdakilerden hangisi" vb.) temizlenir — yoksa her soru
+                  Kalıp ifadeler ("aşağıdakilerden hangisi" vb.) temizlenir, yoksa her soru
                   birbirine benzer çıkardı.
                 </li>
                 <li>

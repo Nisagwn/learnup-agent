@@ -100,7 +100,7 @@ const STIL = `
     cursor: pointer; border: none; min-height: 44px; padding: 0 16px;
     transition: filter .2s, background .2s, color .2s, border-color .2s; }
   .oa-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-  .oa-btn-birincil { background: var(--cta); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--cta) 25%, transparent);
+  .oa-btn-birincil { background: var(--cta); color: var(--cta-yazi);
     display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
   .oa-btn-birincil:hover:not(:disabled) { filter: brightness(1.12); box-shadow: var(--parilti); }
   .oa-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
@@ -233,7 +233,7 @@ export function OdevAtolyesi() {
   const isi = useAsync<IsiHaritasiYaniti>((signal) => tGet('/teacher/sinif/isi-haritasi', {}, { signal }), [])
   const dersler = isi.data?.subjects ?? []
 
-  // Geçmiş Ödevler (GOREV-037) — GERÇEK uç, mock yok: GET /teacher/odevler (teacher.routes.ts:534).
+  // Geçmiş ödevler (GOREV-037) — GERÇEK uç, mock yok: GET /teacher/odevler (teacher.routes.ts:534).
   const gecmis = useAsync<GecmisYaniti>((signal) => tGet('/teacher/odevler', {}, { signal }), [])
 
   // ⚠️ Bağımlılıklar İLKEL: useAsync deps'i effect dizisine yayar (useAsync.ts:19),
@@ -314,7 +314,7 @@ export function OdevAtolyesi() {
     if (hedefKilitli) {
       toast.error(
         sinifYukleniyor
-          ? 'Öğrenci listesi henüz yüklenmedi — bir saniye.'
+          ? 'Öğrenci listesi henüz yüklenmedi, bir saniye.'
           : 'Seçili öğrenci listede bulunamadı. Sayfayı yenile ya da hedefi yeniden seç.',
       )
       return
@@ -354,7 +354,7 @@ export function OdevAtolyesi() {
           // gönderirsek UTC gece yarısı (TSİ 03:00) olur ve son gün baştan kapanırdı.
           ...(sonTarih ? { dueDate: sonTarih } : {}),
         })
-        toast.success(`Ödev yayınlandı — ${y.bulunan} soru sınıfa gitti`)
+        toast.success(`Ödev yayınlandı, ${y.bulunan} soru sınıfa gitti`)
         if (y.uyari) toast.warning(y.uyari)
       }
       nav('/sinif')
@@ -383,7 +383,7 @@ export function OdevAtolyesi() {
     setSonTarih('')
     if (kazanimId || onDolguOgrenci || onDolguDers) nav('/sinif/odev', { replace: true })
     window.scrollTo({ top: 0, behavior: azalt ? 'auto' : 'smooth' })
-    toast.success('Şablon yüklendi — yayınlamadan önce gözden geçir')
+    toast.success('Şablon yüklendi, yayınlamadan önce gözden geçir')
   }
 
   /* ── Ödev yaşam döngüsü (kapat / sil) ─────────────────────────────────────
@@ -399,7 +399,7 @@ export function OdevAtolyesi() {
     setOdevIsleniyor(true)
     try {
       await tPatch(`/teacher/odev/${o.id}`, { status: 'archived' })
-      toast.success('Ödev kapatıldı — yeni gönderim alınmaz')
+      toast.success('Ödev kapatıldı, yeni gönderim alınmaz')
       gecmis.reload()
     } catch (e: any) {
       toast.error(e?.message ?? 'Ödev kapatılamadı')
@@ -418,7 +418,7 @@ export function OdevAtolyesi() {
       toast.success(
         y.silindi
           ? 'Ödev silindi'
-          : `Ödev arşivlendi — ${y.gonderimSayisi} gönderim olduğu için silinmedi`,
+          : `Ödev arşivlendi, ${y.gonderimSayisi} gönderim olduğu için silinmedi`,
       )
       setSilinecek(null)
       gecmis.reload()
@@ -439,14 +439,14 @@ export function OdevAtolyesi() {
       <Reveal>
         <section className="pn-bas">
           <div>
-            <h1>Ödev Atölyesi</h1>
+            <h1>Yeni bir ödev hazırla.</h1>
             <p>Havuzdan soru derle, sınıfa ya da tek öğrenciye gönder.</p>
           </div>
           <div className="pn-yan">
             <i className="oa-nokta" aria-hidden />
             {havuz.loading ? 'havuz taranıyor…' : `${havuzToplam} doğrulanmış soru`}
           </div>
-        </section>
+<img className="pn-resim" src="/dunya/raf/solved_25.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
@@ -510,7 +510,7 @@ export function OdevAtolyesi() {
 
               {kazanimId && (
                 <div className="mt-4 flex items-center gap-1.5">
-                  <span className="oa-kazanim-cip">ğŸ¯ Tek kazanıma odaklı (#{kazanimId})</span>
+                  <span className="oa-kazanim-cip">Yalnız seçtiğin konudan</span>
                   <button
                     type="button"
                     onClick={() => nav('/sinif/odev', { replace: true })}
@@ -566,7 +566,7 @@ export function OdevAtolyesi() {
                   <p className="mt-1">
                     {araGecikmeli
                       ? 'Arama terimini kısaltmayı dene.'
-                      : "Havuz bu kazanımda henüz boş. Zorluk filtresini 'Hepsi' yap ya da başka ders dene."}
+                      : "Havuz bu konuda henüz boş. Zorluk filtresini 'Hepsi' yap ya da başka ders dene."}
                   </p>
                 </div>
               ) : (
@@ -615,7 +615,7 @@ export function OdevAtolyesi() {
                         disabled={sayfa >= sonSayfa}
                         onClick={() => setSayfa((s) => Math.min(sonSayfa, s + 1))}
                       >
-                        Sonraki →
+                        Sonraki
                       </button>
                     </div>
                   )}
@@ -630,7 +630,7 @@ export function OdevAtolyesi() {
           <Reveal delay={0.1}>
             <div className="sticky" style={{ top: NAV_H + 24 }}>
               <section className="oa-sepet-ic">
-                <h3 className="oa-h3 mb-3.5">Set Özeti</h3>
+                <h3 className="oa-h3 mb-3.5">Ödevin özeti</h3>
 
                 <label htmlFor="oa-hedef" className="oa-etiket">Kime</label>
                 <select
@@ -662,7 +662,7 @@ export function OdevAtolyesi() {
                 {hedefBulunamadi && (
                   <p className="oa-hata mt-2">
                     Öğrenci listesi yüklenemedi{sinifHatasi ? `: ${sinifHatasi}` : ''}. Hedefli set
-                    gönderilemez — <b>sınıfa yayın yapılmaz</b>. Sayfayı yenile ya da hedefi
+                    gönderilemez, <b>sınıfa yayın yapılmaz</b>. Sayfayı yenile ya da hedefi
                     "Tüm sınıf" olarak yeniden seç.
                   </p>
                 )}
@@ -679,7 +679,7 @@ export function OdevAtolyesi() {
                 <p className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>
                   {sonTarih
                     ? 'O günün sonuna kadar gönderilebilir.'
-                    : 'Boş bırakılırsa süresiz — istediğin zaman "Kapat" ile bitirebilirsin.'}
+                    : 'Boş bırakılırsa süresiz, istediğin zaman "Kapat" ile bitirebilirsin.'}
                 </p>
 
                 <div>
@@ -702,7 +702,7 @@ export function OdevAtolyesi() {
                     onClick={() => setSecili([])}
                     className="oa-btn oa-btn-mini mt-2 w-full"
                   >
-                    Seçimi temizle — filtreye dön
+                    Seçimi temizle, filtreye dön
                   </button>
                 )}
 
@@ -714,10 +714,10 @@ export function OdevAtolyesi() {
                     {!kapsamVar
                       ? 'ders seçilmedi'
                       : secili.length > 0
-                        ? 'soru gidecek — elle seçildi'
+                        ? 'soru gidecek, elle seçildi'
                         : yeterli
                           ? 'soru gidecek'
-                          : `soru gidecek · ${adet} istendi`}
+                          : `soru gidecek, ${adet} istendi`}
                   </span>
                 </div>
 
@@ -725,7 +725,7 @@ export function OdevAtolyesi() {
                 {kapsamVar && !yeterli && havuzToplam > 0 && (
                   <p className="oa-eksik-not">
                     Havuzda bu kriterlerde {havuzToplam} soru var; set o kadarıyla
-                    oluşacak. <b>Soru uydurulmaz — eksik olduğu gibi görünür.</b>
+                    oluşacak. <b>Soru uydurulmaz, eksik olduğu gibi görünür.</b>
                   </p>
                 )}
 
@@ -748,7 +748,7 @@ export function OdevAtolyesi() {
                 {hedefOgrenci && (
                   <p className="mt-2.5 text-center text-[13px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
                     Hedefli set, <strong style={{ color: 'var(--metin2)' }}>{hedefOgrenci.name}</strong> için
-                    zayıf kazanımlarından derlenir.
+                    zayıf konularından derlenir.
                   </p>
                 )}
               </section>
@@ -761,7 +761,7 @@ export function OdevAtolyesi() {
       <Reveal delay={0.18}>
         <section className="oa-kart mt-3.5 px-[22px] py-[18px]">
           <div className="mb-2 flex items-center gap-2">
-            <h3 className="oa-h3">Geçmiş Ödevler</h3>
+            <h3 className="oa-h3">Geçmiş ödevler</h3>
             <span className="oa-monoduz ml-auto">
               {/* Önizlemedeki "son 30 gün" ibaresi uç gerçeğiyle eşleşmiyor (uç son kayıtları döner) —
                   yerine GERÇEK toplam yazılır. */}
@@ -774,19 +774,19 @@ export function OdevAtolyesi() {
           ) : gecmis.error ? (
             <div className="oa-hata">
               Geçmiş ödevler yüklenemedi: {gecmis.error}{' '}
-              <button type="button" className="oa-btn oa-btn-mini ml-2" onClick={gecmis.reload}>Tekrar dene</button>
+              <button type="button" className="oa-btn oa-btn-mini ml-2" onClick={gecmis.reload}>Yeniden dene</button>
             </div>
           ) : (gecmis.data?.assignments.length ?? 0) === 0 ? (
-            <p className="oa-bos">Henüz ödev göndermedin — ilk seti yukarıdan derle.</p>
+            <p className="oa-bos">Henüz ödev göndermedin, ilk seti yukarıdan derle.</p>
           ) : (
             gecmis.data!.assignments.map((o) => {
               const acik = o.status === 'active'
               const ogrenciSayisi = gecmis.data!.ogrenciSayisi
-              const baslikMetni = [o.subject, o.topic].filter(Boolean).join(' · ') || 'Ödev'
+              const baslikMetni = [o.subject, o.topic].filter(Boolean).join(', ') || 'Ödev'
               return (
                 <div key={o.id} className="oa-odev-satir">
                   <b>{baslikMetni}</b>
-                  <span className="oa-odev-meta">{o.soruSayisi} soru · {goreceliGun(o.createdAt, simdi)}</span>
+                  <span className="oa-odev-meta">{o.soruSayisi} soru, {goreceliGun(o.createdAt, simdi)}</span>
                   {/* KELİMELİ durum — renk tek başına bilgi taşımaz */}
                   <span className={cn('oa-durum', acik ? 'oa-durum-acik' : 'oa-durum-kapandi')}>
                     {acik ? 'açık' : 'kapandı'}
@@ -841,8 +841,8 @@ export function OdevAtolyesi() {
               Ödev kaldırılsın mı?
             </Dialog.Title>
             <Dialog.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              <b>{[silinecek?.subject, silinecek?.topic].filter(Boolean).join(' · ') || 'Ödev'}</b> öğrenci
-              listelerinden kalkar. Gönderim yapılmışsa ödev <b>silinmez, arşivlenir</b> — öğrencilerin
+              <b>{[silinecek?.subject, silinecek?.topic].filter(Boolean).join(', ') || 'Ödev'}</b> öğrenci
+              listelerinden kalkar. Gönderim yapılmışsa ödev <b>silinmez, arşivlenir</b>, öğrencilerin
               verdiği cevaplar ve aldıkları puanlar korunur.
             </Dialog.Description>
             <div className="mt-5 flex justify-end gap-2.5">

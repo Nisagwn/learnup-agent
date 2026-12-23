@@ -103,7 +103,7 @@ export function Kullanicilar() {
    */
   const izUyar = (yazildi: boolean): void => {
     if (!yazildi) {
-      toast.warning('İşlem tamam ama denetim defterine yazılamadı — 0020 migration uygulanmamış olabilir.', {
+      toast.warning('İşlem tamam ama denetim defterine yazılamadı.', {
         duration: 9000,
       })
     }
@@ -126,7 +126,7 @@ export function Kullanicilar() {
       // Serbest bırakılan öğrenci sayısı SESSİZ KALMAMALI: bu, geri gelmeyen bir sonuç.
       toast.success(
         y.serbestBirakilanOgrenci > 0
-          ? `Rol değişti — ${y.serbestBirakilanOgrenci} öğrencinin sınıf bağı koptu`
+          ? `Rol değişti, ${y.serbestBirakilanOgrenci} öğrencinin sınıf bağı koptu`
           : `Rol değişti: ${y.oncekiRol} → ${y.yeniRol}`,
         { duration: y.serbestBirakilanOgrenci > 0 ? 8000 : 4000 },
       )
@@ -191,8 +191,8 @@ export function Kullanicilar() {
       const y: AskiYanit = await apiPost(`/admin/kullanici/${id}/aski`, { askida, neden })
       toast.success(
         askida
-          ? `Hesap askıya alındı — tüm ekranlar anında kapandı${y.kapatilanOturum > 0 ? `, ${y.kapatilanOturum} oturum kapatıldı` : ''}`
-          : 'Askı kaldırıldı — hesap yeniden çalışıyor (yeniden giriş gerekir)',
+          ? `Hesap askıya alındı, tüm ekranlar anında kapandı${y.kapatilanOturum > 0 ? `, ${y.kapatilanOturum} oturum kapatıldı` : ''}`
+          : 'Askı kaldırıldı, hesap yeniden çalışıyor (yeniden giriş gerekir)',
       )
       izUyar(y.denetimYazildi)
       setOturumNonce((n) => n + 1)
@@ -215,7 +215,7 @@ export function Kullanicilar() {
       toast.success(
         y.kapatilan > 0
           ? `${ad ?? 'Kullanıcı'} ${y.kapatilan} cihazdan çıkarıldı`
-          : `${ad ?? 'Kullanıcı'} için defterde açık oturum yoktu — kesim damgası yine de yazıldı`,
+          : `${ad ?? 'Kullanıcı'} için defterde açık oturum yoktu, yine de tüm girişler geçersiz sayıldı`,
       )
       izUyar(y.denetimYazildi)
       setOturumNonce((n) => n + 1)
@@ -228,7 +228,7 @@ export function Kullanicilar() {
   const basvuruReddet = async (id: string): Promise<void> => {
     try {
       const y: BasvuruReddetYanit = await apiPost(`/admin/basvuru/${id}/reddet`, {})
-      toast.success('Başvuru reddedildi — rol değişmedi')
+      toast.success('Başvuru reddedildi, rol değişmedi')
       izUyar(y.denetimYazildi)
       tazele()
     } catch (e: any) {
@@ -246,7 +246,7 @@ export function Kullanicilar() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Kullanıcılar alınamadı: {liste.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -259,7 +259,7 @@ export function Kullanicilar() {
     d.bekleyenOnay > 0 ? `${d.bekleyenOnay} öğretmen onay bekliyor` : null,
     d.bekleyenBasvuru > 0 ? `${d.bekleyenBasvuru} başvuru bekliyor` : null,
     d.askidaSayisi > 0 ? `${d.askidaSayisi} hesap askıda` : null,
-  ].filter(Boolean).join(' · ') || `${d.total} hesap · bekleyen yok`
+  ].filter(Boolean).join(', ') || `${d.total} hesap, bekleyen yok`
   const durumSakin = d.bekleyenOnay === 0 && d.bekleyenBasvuru === 0 && d.askidaSayisi === 0
 
   return (
@@ -338,7 +338,7 @@ export function Kullanicilar() {
         .ku-r-askida { background: color-mix(in srgb, var(--yanlis) 15%, transparent); color: var(--yanlis); }
 
         /* Satır-içi onay */
-        .ku-mini-onay { background: var(--cta); color: #F2F7F3; border: none; border-radius: 9px; padding: 6px 12px;
+        .ku-mini-onay { background: var(--cta); color: var(--cta-yazi); border: none; border-radius: 9px; padding: 6px 12px;
           font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 34px; }
         .ku-mini-onay:disabled { opacity: .5; cursor: default; }
         .ku-mini-kaldir { background: transparent; color: var(--metin3); border: none; border-radius: 9px; padding: 6px 10px;
@@ -387,7 +387,7 @@ export function Kullanicilar() {
           border: none; min-height: 40px; padding: 9px 15px; display: inline-flex; align-items: center; justify-content: center;
           gap: 6px; transition: box-shadow .15s, color .15s, border-color .15s; }
         .ku-btn:disabled { opacity: .5; cursor: default; }
-        .ku-btn-birincil { background: var(--cta); color: #F2F7F3; }
+        .ku-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
         .ku-btn-birincil:not(:disabled):hover { box-shadow: var(--parilti); }
         .ku-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
         .ku-btn-soluk:not(:disabled):hover { color: var(--metin1); border-color: var(--adacayi); }
@@ -437,10 +437,10 @@ export function Kullanicilar() {
       {/* ═══ BAŞLIK + bekleyen durumu ═══ */}
       <Reveal>
         <section className="pn-bas"><div>
-          <h1>Kullanıcılar</h1>
+          <h1>{d.bekleyenOnay + d.bekleyenBasvuru > 0 ? `${d.bekleyenOnay + d.bekleyenBasvuru} kişi onayını bekliyor.` : 'Bekleyen kimse yok.'}</h1>
           <p className="alt">Hesaplar, roller ve sınıf bağları.</p></div>
           <span className={cn('pn-yan', durumSakin && 'ku-sakin')}>{durumMetin}</span>
-        </section>
+<img className="pn-resim" src="/dunya/raf/streak_7.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ═══ STAT ŞERİDİ (4) — tek neon = onay bekleyen (tıkla→filtrele) ═══ */}
@@ -455,26 +455,26 @@ export function Kullanicilar() {
                 setBekleyen(true); setBasvuruBekleyen(false); setAskidakiler(false); setRol('hepsi'); setSayfa(0)
               }}
             >
-              <div className="etiket">Onay Bekleyen</div>
+              <div className="etiket">Onay bekleyen</div>
               <div className="deger uyari"><CanliSayi value={d.bekleyenOnay} /></div>
-              <div className="alt">öğretmen panele giremiyor — filtrelemek için tıkla</div>
+              <div className="alt">öğretmen panele giremiyor, görmek için tıkla</div>
             </button>
           ) : (
             <section className="ku-kart ku-stat">
-              <div className="etiket">Onay Bekleyen</div>
+              <div className="etiket">Onay bekleyen</div>
               <div className="deger"><CanliSayi value={0} /></div>
               <div className="alt">tüm öğretmenler panelde</div>
             </section>
           )}
 
           <section className="ku-kart ku-stat">
-            <div className="etiket">Toplam Hesap</div>
+            <div className="etiket">Toplam hesap</div>
             <div className="deger"><CanliSayi value={d.total} /></div>
             <div className="alt">filtresiz</div>
           </section>
 
           <section className="ku-kart ku-stat">
-            <div className="etiket">Bu Sayfada</div>
+            <div className="etiket">Bu sayfada</div>
             <div className="deger"><CanliSayi value={d.users.length} /></div>
             <div className="alt">{sayfa + 1}/{sayfaSayisi}. sayfa</div>
           </section>
@@ -492,7 +492,7 @@ export function Kullanicilar() {
             >
               <div className="etiket">Askıda</div>
               <div className="deger uyari"><CanliSayi value={d.askidaSayisi} /></div>
-              <div className="alt">hiçbir ekranı açamıyor — filtrelemek için tıkla</div>
+              <div className="alt">hiçbir ekranı açamıyor, görmek için tıkla</div>
             </button>
           ) : (
             <section className="ku-kart ku-stat">
@@ -709,13 +709,13 @@ function KullaniciDetay({
         <div className="etiket">Sınıf</div>
         {k.role === 'teacher' ? (
           <p className="metin">
-            Kod <span style={{ fontFamily: "Inter, sans-serif" }}>{k.classCode ?? '—'}</span> ·{' '}
+            Kod <span style={{ fontFamily: "Inter, sans-serif" }}>{k.classCode ?? '—'}</span>,{' '}
             <Sayi value={detay.sinif?.ogrenciSayisi ?? 0} /> öğrenci
           </p>
         ) : k.role === 'student' ? (
           <p className="metin">
             {detay.ogretmen
-              ? <>{detay.ogretmen.name ?? 'İsimsiz öğretmen'} · <span style={{ fontFamily: "Inter, sans-serif" }}>{detay.ogretmen.classCode ?? '—'}</span></>
+              ? <>{detay.ogretmen.name ?? 'İsimsiz öğretmen'}, <span style={{ fontFamily: "Inter, sans-serif" }}>{detay.ogretmen.classCode ?? '—'}</span></>
               : <span className="silik">Sınıfa kayıtlı değil</span>}
           </p>
         ) : (
@@ -727,12 +727,12 @@ function KullaniciDetay({
       <div className="ku-bolum">
         <div className="etiket">Etkinlik</div>
         {!detay.etkinlik ? (
-          <p className="silik">Hiç soru çözmemiş — ölçülecek veri yok.</p>
+          <p className="silik">Hiç soru çözmemiş, ölçülecek veri yok.</p>
         ) : (
           <div className="ku-aktif-izgara">
             <div className="s"><span>Toplam cevap</span><span><Sayi value={detay.etkinlik.toplamCevap} /></span></div>
             <div className="s"><span>Son 7 gün</span><span><Sayi value={detay.etkinlik.son7Gun} /></span></div>
-            <div className="s"><span>Takip kazanım</span><span><Sayi value={detay.etkinlik.takipEdilenKazanim} /></span></div>
+            <div className="s"><span>Çalıştığı konu</span><span><Sayi value={detay.etkinlik.takipEdilenKazanim} /></span></div>
             <div className="s">
               <span>Son görülme</span>
               <span>{detay.etkinlik.sonGorulme ? new Date(detay.etkinlik.sonGorulme).toLocaleDateString('tr-TR') : '—'}</span>
@@ -788,7 +788,7 @@ function KullaniciDetay({
         <div className="ku-bolum ku-mini-liste">
           <div className="etiket">Bu hesapta yapılanlar</div>
           {detay.denetim.slice(0, 5).map((x) => (
-            <p key={x.id}>{new Date(x.createdAt).toLocaleDateString('tr-TR')} · {x.eylem} · {x.adminAdi ?? 'yönetici'}</p>
+            <p key={x.id}>{new Date(x.createdAt).toLocaleDateString('tr-TR')}, {x.eylem}, {x.adminAdi ?? 'yönetici'}</p>
           ))}
         </div>
       )}

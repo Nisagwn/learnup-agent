@@ -168,7 +168,7 @@ const STIL = `
 
   .si-cta { width: 100%; margin-top: 16px; min-height: 44px; border: none; cursor: pointer;
     border-radius: 12px; padding: 11px 20px; font-family: var(--font-sans); font-size: 14px;
-    font-weight: 600; background: var(--cta); color: #F2F7F3;
+    font-weight: 600; background: var(--cta); color: var(--cta-yazi);
     box-shadow: 0 6px 16px rgba(30, 70, 32, .25); transition: box-shadow .2s, transform .15s; }
   .si-cta:hover { box-shadow: var(--parilti); }
   .si-cta:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
@@ -223,6 +223,12 @@ export function SinifIsi() {
           ort: hucreler.reduce((t, c) => t + c.avgMastery, 0) / hucreler.length,
         }
       })
+  }, [veri, ders])
+
+  /** Başlıktaki ünite: sınıf ortalaması zayıf eşiğinin altındakilerin en düşüğü; yoksa başlık sade kalır. */
+  const enZayif = useMemo(() => {
+    const alt = (veri?.cells ?? []).filter((c) => (!ders || c.subject === ders) && c.avgMastery < (veri?.esik.zayif ?? 0))
+    return alt.length ? alt.reduce((a, b) => (b.avgMastery < a.avgMastery ? b : a)) : null
   }, [veri, ders])
 
   const seciliHucre = useMemo(() => {
@@ -311,13 +317,13 @@ export function SinifIsi() {
             style={{ width: 'auto', marginTop: 14 }}
             onClick={() => isi.reload()}
           >
-            Tekrar dene
+            Yeniden dene
           </button>
         </div>
       ) : veri ? (
         <>
           {/* ── Başlık + ders çipleri (URL) + lejant ── */}
-          <div className="pn-bas"><div><h1>Isı haritası</h1><p>Her kutu bir ünite. Koyu renk, sınıfın o ünitede daha iyi olduğunu gösterir.</p></div></div>
+          <div className="pn-bas"><div><h1>{enZayif ? `Sınıfın en zayıf ünitesi ${enZayif.unitTitle ?? enZayif.unitPath}.` : 'Isı haritası'}</h1><p>Her kutu bir ünite. Koyu renk, sınıfın o ünitede daha iyi olduğunu gösterir.</p></div><img className="pn-resim" src="/dunya/raf/mastery_80.webp?v=1" alt="" width={150} height={150} /></div>
           <Reveal>
             <div className="si-arac">
               <button
@@ -365,7 +371,7 @@ export function SinifIsi() {
                         : 'Sınıf henüz ölçüm üretmedi.'}
                     </p>
                     <p className="alt">
-                      Öğrencilerin soru çözdükçe sınıf haritası burada belirir — sahte hücre çizilmez.
+                      Öğrencilerin soru çözdükçe sınıf haritası burada belirir.
                     </p>
                   </div>
                 ) : (
@@ -375,7 +381,7 @@ export function SinifIsi() {
                         <div className="si-blok-baslik">
                           <h3>{dersBaslik(b.ders)}</h3>
                           <span className="ort">
-                            ders ort. %{yuzde(b.ort)} · {b.hucreler.length} ünite
+                            ders ort. %{yuzde(b.ort)}, {b.hucreler.length} ünite
                           </span>
                           <span className="cizgi" aria-hidden />
                         </div>
@@ -388,12 +394,12 @@ export function SinifIsi() {
                                 type="button"
                                 className={`si-hucre t${ton(c.avgMastery, veri.esik.zayif)}${seciliMi ? ' secili' : ''}`}
                                 aria-pressed={seciliMi}
-                                aria-label={`${dersBaslik(b.ders)} — ${c.unitTitle ?? c.unitPath}: sınıf ortalaması yüzde ${yuzde(c.avgMastery)}, ${c.studentCount} öğrenci ölçüldü`}
+                                aria-label={`${dersBaslik(b.ders)}, ${c.unitTitle ?? c.unitPath}: sınıf ortalaması yüzde ${yuzde(c.avgMastery)}, ${c.studentCount} öğrenci ölçüldü`}
                                 onClick={() => hucreSec(c.unitPath, seciliMi)}
                               >
                                 <span className="ad">{c.unitTitle ?? c.unitPath}</span>
                                 <span className="deger">
-                                  %{yuzde(c.avgMastery)} · {c.studentCount} öğr.
+                                  %{yuzde(c.avgMastery)}, {c.studentCount} öğr.
                                 </span>
                               </button>
                             )
@@ -407,7 +413,7 @@ export function SinifIsi() {
                         gösterdiğini sanıyordu. İki sayı birlikte söylenir. */}
                     <p className="si-dipnot">
                       {veri.ogrenciSayisi} öğrencinin {veri.olculenOgrenci}'i
-                      ölçüldü · zayıf eşiği %{yuzde(veri.esik.zayif)}
+                      ölçüldü. %{yuzde(veri.esik.zayif)} altı zayıf sayılır.
                     </p>
                   </>
                 )}
@@ -422,7 +428,7 @@ export function SinifIsi() {
                     <>
                       <span className="si-mono">Seçili ünite</span>
                       <p className="si-ipucu">
-                        Matristen bir hücre seç — ünitenin sınıf dağılımı ve zayıf kazanımları
+                        Matristen bir hücre seç, ünitenin sınıf dağılımı ve zayıf konuları
                         burada açılır.
                       </p>
                     </>
@@ -441,7 +447,7 @@ export function SinifIsi() {
                       </div>
                       <h2>{seciliHucre.unitTitle ?? seciliHucre.unitPath}</h2>
                       <span className="si-ders-cip">
-                        {dersBaslik(seciliHucre.subject)} · sınıf ort. %{yuzde(seciliHucre.avgMastery)} ·{' '}
+                        {dersBaslik(seciliHucre.subject)}, sınıf ort. %{yuzde(seciliHucre.avgMastery)},{' '}
                         {seciliHucre.studentCount} öğrenci ölçüldü
                       </span>
 
@@ -449,12 +455,12 @@ export function SinifIsi() {
                           4'lü bant (başlangıç/gelişiyor/oturuyor/güçlü) BACKEND işi ister. */}
                       <div className="si-dagilim">
                         <DagSatir
-                          etiket="zayıf — eşik altı"
+                          etiket="zorlanan"
                           adet={seciliHucre.weakStudentCount}
                           toplam={seciliHucre.studentCount}
                         />
                         <DagSatir
-                          etiket="eşik üstü"
+                          etiket="iyi giden"
                           adet={Math.max(0, seciliHucre.studentCount - seciliHucre.weakStudentCount)}
                           toplam={seciliHucre.studentCount}
                         />
@@ -464,7 +470,7 @@ export function SinifIsi() {
                           satırlara açar; her satır Karşılaştır'a köprü. Sunucu sırası (en
                           zayıf başta) KORUNUR; liste uzunluğu = weakStudentCount (değişmez). */}
                       <div className="si-ogr-liste">
-                        <h4>Bu ünitede eşik altı öğrenciler</h4>
+                        <h4>Bu ünitede zorlananlar</h4>
                         {kirilim.loading || (!kirilim.error && !kirilimData) ? (
                           <Skeleton className="h-24" />
                         ) : kirilim.error ? (
@@ -476,7 +482,7 @@ export function SinifIsi() {
                           </p>
                         ) : kirilimData!.ogrenciler.length === 0 ? (
                           <p className="si-not">
-                            Bu ünitede eşik altı öğrenci yok — ölçüm eşiğini aşan öğrenci
+                            Bu ünitede eşik altı öğrenci yok, ölçüm eşiğini aşan öğrenci
                             olmadıkça satır uydurulmaz.
                           </p>
                         ) : (
@@ -487,7 +493,7 @@ export function SinifIsi() {
                                 key={o.studentId}
                                 type="button"
                                 className="si-ogr"
-                                aria-label={`${ad} — ünite ustalığı yüzde ${yuzde(o.mastery)}, ${o.attempts} deneme. Röntgeni aç.`}
+                                aria-label={`${ad}, ünite ustalığı yüzde ${yuzde(o.mastery)}, ${o.attempts} deneme. Analizini aç.`}
                                 /**
                                  * ⚠️ RÖNTGEN, KARŞILAŞTIRMA DEĞİL. Satır tek öğrenciyle
                                  * `/sinif/karsilastir?ogrenci=<id>` açıyordu; Karşılaştır ise
@@ -501,7 +507,7 @@ export function SinifIsi() {
                                 <span className="kim">
                                   <span className="ad">{ad}</span>
                                   <span className="alt">
-                                    %{yuzde(o.mastery)} ustalık · {o.attempts} deneme
+                                    %{yuzde(o.mastery)} ustalık, {o.attempts} deneme
                                   </span>
                                 </span>
                                 {/* ⚠️ ETİKET HEDEFLE AYNI ŞEYİ SÖYLER. Satırın gittiği yer
@@ -520,19 +526,19 @@ export function SinifIsi() {
                       </div>
 
                       <div className="si-kaz-liste">
-                        <h4>Sınıf zayıf listesinde bu üniteden kazanımlar</h4>
+                        <h4>Bu ünitede sınıfın zorlandığı konular</h4>
                         {zayif.loading ? (
                           <Skeleton className="h-16" />
                         ) : zayif.error ? (
                           <p className="si-not">
-                            Zayıf kazanım listesi alınamadı: {zayif.error}{' '}
+                            Zayıf konu listesi alınamadı: {zayif.error}{' '}
                             <button type="button" className="si-baglanti" onClick={() => zayif.reload()}>
                               tekrar dene
                             </button>
                           </p>
                         ) : uniteKazanimlari.length === 0 ? (
                           <p className="si-not">
-                            Bu üniteden sınıf zayıf listesine düşen kazanım yok — ölçüm eşiği
+                            Bu üniteden sınıf zayıf listesine düşen konu yok, ölçüm eşiği
                             aşılmadıysa satır uydurulmaz.
                           </p>
                         ) : (
@@ -548,8 +554,8 @@ export function SinifIsi() {
                               >
                                 <span className="baslik">{k.title}</span>
                                 <span className="alt">
-                                  {k.code ? `${k.code} · ` : ''}%{yuzde(k.avgWrongRate)} yanlış ·{' '}
-                                  {k.weakStudentCount} zayıf öğrenci · havuzda {k.havuzdaSoru.ai} soru
+                                  {k.code ? `${k.code}, ` : ''}%{yuzde(k.avgWrongRate)} yanlış,{' '}
+                                  {k.weakStudentCount} zayıf öğrenci, havuzda {k.havuzdaSoru.ai} soru
                                 </span>
                               </button>
                             )
@@ -566,11 +572,11 @@ export function SinifIsi() {
                             disabled={seciliKazanim.havuzdaSoru.ai === 0}
                             onClick={odevDerle}
                           >
-                            Bu kazanımdan ödev derle
+                            Bu konudan ödev derle
                           </button>
                           {seciliKazanim.havuzdaSoru.ai === 0 && (
                             <p className="si-not">
-                              Havuzda bu kazanım için doğrulanmış soru yok — ödev derlenemez.
+                              Havuzda bu konu için doğrulanmış soru yok, ödev derlenemez.
                             </p>
                           )}
                         </>

@@ -63,21 +63,21 @@ export function Karsilastir() {
         <section className="pn-bas">
           <div className="min-w-0">
             <h1>
-              Öğrenci Karşılaştırma
+              {secilenler.length < 2 ? 'Kimi karşılaştıralım?' : secilenler.map((o) => (o.name ?? 'İsimsiz').split(' ')[0]).join(secilenler.length === 2 ? ' ve ' : ', ')}
             </h1>
             <p>
               Öğrencileri aynı ölçütlerle yan yana gör.
             </p>
           </div>
           <span className="pn-yan">{secilenler.length}/{EN_FAZLA} seçili</span>
-        </section>
+<img className="pn-resim" src="/dunya/raf/level_5.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ── Seçici ── */}
       <Reveal delay={0.05}>
         <section className="glass mt-3.5 rounded-[20px] p-[22px] shadow-card">
           <span className="mb-2.5 block text-[13px] font-semibold" style={{ color: 'var(--metin3)' }}>
-            Öğrenci seç · en fazla {EN_FAZLA}
+            Öğrenci seç, en fazla {EN_FAZLA}
           </span>
           {loading && roster.length === 0 ? (
             <p className="text-[14px]" style={{ color: 'var(--metin3)' }}>Sınıf mevcudu yükleniyor…</p>

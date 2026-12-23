@@ -24,9 +24,9 @@ import { OgrenciBaslik, OgrenciGezinme } from '../../components/sinif'
 
    Paneller rontgen.tsx'ten AYNEN gelir; fark eylem fiili ("Set gönder") ve
    teşhis dökümünün açık olması. Ekrana özgü GERÇEK-uç panelleri:
-   · Cevap Logları — GET /teacher/ogrenci/:id/loglar (sayfalı; yanıtta doğru
+   · Son cevaplar — GET /teacher/ogrenci/:id/loglar (sayfalı; yanıtta doğru
      şık alanı YOK → doğru şık GÖSTERİLMEZ, uydurma yasak)
-   · Ödev Geçmişi — GET /teacher/ogrenci/:id `sonOdevler` (öğrenci-bazlı,
+   · Geçmiş ödevleri — GET /teacher/ogrenci/:id `sonOdevler` (öğrenci-bazlı,
      sunucuda süzülmüş; soru-bazlı ilerleme uçta yok → yalnız puan çizilir)
    · Trend'e sınıf ortalaması referansı — sınıf sağlayıcısının ZATEN çektiği
      /teacher/ozet trend'inden türetilir (yeni istek yok).
@@ -253,6 +253,7 @@ export function OgrenciRontgeni() {
     <OgrenciBaslik
       ad={rontgen.data?.student.name ?? satir?.name ?? null}
       grade={rontgen.data?.student.grade ?? satir?.grade ?? null}
+      ustalik={ctaGoster ? satir?.avgMastery ?? undefined : undefined}
       onGeri={() => nav('/sinif')}
       altBilgi={
         <>
@@ -285,7 +286,7 @@ export function OgrenciRontgeni() {
         <OrStil />
         <div className="glass mx-auto max-w-md rounded-[20px] px-6 py-8 text-center shadow-card">
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Öğrenci verisi yüklenemedi: {rontgen.error}</p>
-          <button className="or-dis mt-4" onClick={() => rontgen.reload()}>Tekrar dene</button>
+          <button className="or-dis mt-4" onClick={() => rontgen.reload()}>Yeniden dene</button>
         </div>
       </Sayfa>
     )
@@ -307,7 +308,7 @@ export function OgrenciRontgeni() {
               Bu öğrenci için henüz ölçüm yok
             </h2>
             <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              Harita, öğrenci soru çözdükçe belirir: her cevap, kazanım başına ustalık
+              Harita, öğrenci soru çözdükçe belirir: her cevap, konu başına ustalık
               ölçümünü günceller. Bir tanışma seti yeterli.
             </p>
             <button className="or-cta mt-6" onClick={() => nav(`/sinif/odev?ogrenci=${ogrenciId}`)}>
@@ -336,7 +337,7 @@ export function OgrenciRontgeni() {
               </span>
             </Halka>
             <div className="min-w-0">
-              <div className="or-etiket">Genel Ustalık</div>
+              <div className="or-etiket">Genel ustalık</div>
               <div className="or-alt">{nodes.length} konu üzerinden</div>
             </div>
           </section>
@@ -368,7 +369,7 @@ export function OgrenciRontgeni() {
                   </span>
                 )}
               </div>
-              <div className="or-etiket">7 Gün Doğruluk</div>
+              <div className="or-etiket">7 günlük doğruluk</div>
               <div className="or-alt">{dogruluk.n7} soru, önceki haftaya göre</div>
             </div>
             <Sparkline veri={kivilcim} genislik={64} yukseklik={22} />
@@ -379,7 +380,7 @@ export function OgrenciRontgeni() {
           <section className="glass flex items-center rounded-[20px] p-4 shadow-card" aria-label="Açık yanılgı">
             <div className="min-w-0">
               <div className="or-deger"><CanliSayi value={yanilgilar.length} /></div>
-              <div className="or-etiket">Açık Yanılgı</div>
+              <div className="or-etiket">Açık yanılgı</div>
               <div className="or-alt">{zayiflar.length} konu öncelikli</div>
             </div>
           </section>
@@ -455,7 +456,7 @@ function OrStil() {
     <style>{`
       .or-cta { border: none; cursor: pointer; border-radius: 12px; padding: 11px 18px;
         font-family: Inter, sans-serif; font-weight: 600; font-size: 14px;
-        display: inline-flex; align-items: center; gap: 7px; background: var(--cta); color: #fff;
+        display: inline-flex; align-items: center; gap: 7px; background: var(--cta); color: var(--cta-yazi);
         transition: box-shadow .2s, transform .15s; }
       .or-cta:hover { box-shadow: var(--parilti); transform: translateY(-1px); }
       .or-dis { border: 1px solid color-mix(in srgb, var(--vurgu) 35%, transparent); cursor: pointer;
@@ -483,7 +484,7 @@ function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
   return (
     <section className="glass rounded-[20px] p-[22px] shadow-card" aria-label="Yanılgı teşhisi">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="or-h3">Yanılgı Teşhisi</h3>
+        <h3 className="or-h3">Yanılgıları</h3>
         <span
           className="rounded-[9px] px-2.5 py-1 text-[13px] font-bold"
           style={{ background: 'color-mix(in srgb, var(--uyari) 16%, transparent)', color: 'var(--uyari)' }}
@@ -587,7 +588,7 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
     return (
       <section className="glass-solid rounded-[20px] p-[22px] text-center shadow-card">
         <p className="text-[14px]" style={{ color: 'var(--metin2)' }}>Cevap kayıtları yüklenemedi: {hata}</p>
-        <button className="or-dis mt-3" onClick={tekrar}>Tekrar dene</button>
+        <button className="or-dis mt-3" onClick={tekrar}>Yeniden dene</button>
       </section>
     )
   }
@@ -602,9 +603,9 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
   return (
     <section className="glass-solid rounded-[20px] p-[22px] shadow-card" aria-label="Cevap logları">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="or-h3">Cevap Logları</h3>
+        <h3 className="or-h3">Son cevaplar</h3>
         <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-          {veri.total} kayıt · son {veri.gunAraligi} gün · sayfa {sayfa + 1}/{toplamSayfa}
+          {veri.total} kayıt, son {veri.gunAraligi} gün, sayfa {sayfa + 1}/{toplamSayfa}
         </span>
       </div>
       <div className={yukleniyor ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
@@ -612,7 +613,7 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
           <table className="or-tablo w-full border-collapse">
             <thead>
               <tr>
-                {['Tarih', 'Kazanım', 'Sonuç', 'Süre', 'Seçilen'].map((b) => (
+                {['Tarih', 'Konu', 'Sonuç', 'Süre', 'Seçilen'].map((b) => (
                   <th key={b} className="or-th" scope="col">{b}</th>
                 ))}
               </tr>
@@ -627,7 +628,7 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
                       {ad
                         ? <b className="font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</b>
                         : <span style={{ color: 'var(--metin3)' }}>—</span>}
-                      {l.subject && <span> · {l.subject}</span>}
+                      {l.subject && <span>, {l.subject}</span>}
                     </td>
                     <td className="or-td"><SonucRozeti isCorrect={l.isCorrect} isSkipped={l.isSkipped} /></td>
                     <td className="or-td whitespace-nowrap">{sureEtiketi(l.durationMs)}</td>
@@ -697,13 +698,13 @@ function OdevGecmisi({ odevler, yukleniyor }: {
   }
   return (
     <section className="glass rounded-[20px] p-[22px] shadow-card" aria-label="Ödev geçmişi">
-      <h3 className="or-h3 mb-2">Ödev Geçmişi</h3>
+      <h3 className="or-h3 mb-2">Geçmiş ödevleri</h3>
       <div>
         {odevler.map((o, i) => {
           const bitti = o.submittedAt != null
           // Soru-bazlı ilerleme (7/10) uçta YOK — yalnız gerçek puan çizilir.
           const oran = o.score != null && o.maxScore
-            ? `${o.score}/${o.maxScore} · %${Math.round((o.score / o.maxScore) * 100)}`
+            ? `${o.score}/${o.maxScore}, %${Math.round((o.score / o.maxScore) * 100)}`
             : null
           return (
             <div

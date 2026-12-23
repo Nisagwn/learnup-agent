@@ -68,7 +68,7 @@ export function Siniflar() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sınıflar alınamadı: {liste.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -128,12 +128,12 @@ export function Siniflar() {
 
       <Reveal>
         <section className="pn-bas"><div>
-          <h1>Sınıflar</h1>
+          <h1>Kimin sınıfına bakalım?</h1>
           <p className="alt">
             Bir öğretmen seç, sınıfını onun gözüyle aç. Görüntüleme iz bırakmaz; ödev atamak ya da
             öğrenci eklemek/çıkarmak denetim defterine <strong>o öğretmenin adına</strong> işlenir.
           </p></div>
-        </section>
+<img className="pn-resim" src="/dunya/raf/bloom_80.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       <Reveal delay={0.04}>
@@ -144,12 +144,12 @@ export function Siniflar() {
             <div className="alt">toplam hesap</div>
           </section>
           <section className="sn-kart sn-stat">
-            <div className="etiket">Sınıftaki Öğrenci</div>
+            <div className="etiket">Sınıftaki öğrenci</div>
             <div className="deger"><CanliSayi value={toplamOgrenci} /></div>
             <div className="alt">bu sayfadaki sınıfların toplamı</div>
           </section>
           <section className="sn-kart sn-stat">
-            <div className="etiket">Boş Sınıf</div>
+            <div className="etiket">Boş sınıf</div>
             <div className={cn('deger', bosSinif > 0 && 'uyari')}><CanliSayi value={bosSinif} /></div>
             <div className="alt">onaylı ama hiç öğrencisi yok</div>
           </section>
@@ -216,7 +216,7 @@ export function Siniflar() {
                       <p className="sn-not">
                         {o.askidaMi
                           ? 'Hesap askıda; askı kalkmadan sınıfı açılamaz.'
-                          : 'Öğretmen onaylanmadan sınıfı açılamaz — Kullanıcılar ekranından onayla.'}
+                          : 'Öğretmen onaylanmadan sınıfı açılamaz, Kullanıcılar ekranından onayla.'}
                       </p>
                     )}
                   </button>

@@ -155,7 +155,7 @@ const STIL = `
   .sp-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; border-radius: 12px;
     cursor: pointer; border: none; min-height: 44px; padding: 0 16px; transition: filter .2s, background .2s, color .2s, border-color .2s; }
   .sp-btn:disabled { opacity: .55; cursor: not-allowed; }
-  .sp-btn-birincil { background: var(--cta); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--cta) 25%, transparent); }
+  .sp-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
   .sp-btn-birincil:hover:not(:disabled) { filter: brightness(1.12); box-shadow: var(--parilti); }
   .sp-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
   .sp-btn-soluk:hover:not(:disabled) { color: var(--metin1); border-color: var(--adacayi); }
@@ -358,7 +358,7 @@ export function SinifPanosu() {
         <style>{STIL}</style>
         <div className="sp-kart mx-auto max-w-md px-6 py-8 text-center">
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sınıf verisi alınamadı: {error}</p>
-          <button className="sp-btn sp-btn-soluk mt-4" onClick={reload}>Tekrar dene</button>
+          <button className="sp-btn sp-btn-soluk mt-4" onClick={reload}>Yeniden dene</button>
         </div>
       </Sayfa>
     )
@@ -409,7 +409,7 @@ export function SinifPanosu() {
       await navigator.clipboard.writeText(kod)
       toast.success('Sınıf kodu kopyalandı')
     } catch {
-      toast.error('Kopyalanamadı — kodu elle seçebilirsin')
+      toast.error('Kopyalanamadı, kodu elle seçebilirsin')
     }
   }
 
@@ -512,7 +512,7 @@ export function SinifPanosu() {
             <h2 className="sp-h2 text-[18px]">Sınıfın henüz boş</h2>
             <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
               Öğrencilerin aşağıdaki kodla katıldığında pano canlanır: aktivite, risk işaretleri
-              ve zayıf kazanımlar burada belirir.
+              ve zayıf konular burada belirir.
             </p>
             {kod ? (
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -558,7 +558,7 @@ export function SinifPanosu() {
                 </div>
               )}
             </div>
-            <div className="sb-adalar">
+            <div className={`sb-adalar${bahce.length > 14 ? ' cok' : ''}`}>
               {bahce.map((og, i) => {
                 const neden = triaj.find((t) => t.og.studentId === og.studentId)
                 const u = og.avgMastery
@@ -606,7 +606,7 @@ export function SinifPanosu() {
                     ))}
                     {triaj.length > triajGoster.length && (
                       <p className="sp-alt pt-1">
-                        +{triaj.length - triajGoster.length} öğrenci daha — tabloda risk sıralamasıyla görebilirsin.
+                        +{triaj.length - triajGoster.length} öğrenci daha, tabloda risk sıralamasıyla görebilirsin.
                       </p>
                     )}
                   </div>
@@ -615,25 +615,25 @@ export function SinifPanosu() {
             </Reveal>
 
             <Reveal delay={0.14}>
-              <section className="sp-kart px-6 py-5" aria-label="Sınıfın zayıf kazanımları">
+              <section className="sp-kart px-6 py-5" aria-label="Sınıfın zayıf konuları">
                 <h2 className="sp-h2">Sınıfın zorlandığı konular</h2>
                 <p className="sp-alt mb-3 mt-0.5">Birini seç, o konudan ödev hazırla.</p>
                 {zayif.loading ? (
                   <div className="h-40 animate-pulse rounded-xl" style={{ background: 'var(--ic)' }} />
                 ) : zayif.error ? (
                   <div className="text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    Zayıf kazanımlar alınamadı: {zayif.error}
+                    Zayıf konular alınamadı: {zayif.error}
                     <div className="mt-2.5">
-                      <button className="sp-btn sp-btn-soluk" onClick={zayif.reload}>Tekrar dene</button>
+                      <button className="sp-btn sp-btn-soluk" onClick={zayif.reload}>Yeniden dene</button>
                     </div>
                   </div>
                 ) : kazanimlar.length === 0 ? (
                   <p className="py-3 text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    Sınıf geneli zayıflık ölçülecek kadar veri yok — öğrenciler çözdükçe burada belirir.
+                    Sınıf geneli zayıflık ölçülecek kadar veri yok, öğrenciler çözdükçe burada belirir.
                   </p>
                 ) : (
                   <>
-                    <div role="radiogroup" aria-label="Ödev derlenecek kazanım seçimi">
+                    <div role="radiogroup" aria-label="Ödev derlenecek konu seçimi">
                       {kazanimlar.map((k) => {
                         const secili = seciliKazanim?.kazanimId === k.kazanimId
                         return (
@@ -656,7 +656,7 @@ export function SinifPanosu() {
                     </div>
                     {havuzBos && (
                       <p className="sp-alt mt-2">
-                        Seçili kazanım için havuzda soru yok — ödev derlenemez, önce havuz dolmalı.
+                        Seçili konu için havuzda soru yok, ödev derlenemez, önce havuz dolmalı.
                       </p>
                     )}
                     {/* Sayfanın TEK birincil eylemi (FİDAN §9.1) */}
@@ -665,7 +665,7 @@ export function SinifPanosu() {
                       onClick={odevDerle}
                       disabled={!seciliKazanim || havuzBos}
                     >
-                      Seçili kazanımdan ödev derle
+                      Seçili konudan ödev hazırla
                     </button>
                   </>
                 )}
@@ -758,7 +758,7 @@ export function SinifPanosu() {
                               rontgeneGit(og.studentId)
                             }
                           }}
-                          aria-label={`${og.name ?? 'İsimsiz öğrenci'} — analizini aç`}
+                          aria-label={`${og.name ?? 'İsimsiz öğrenci'}, analizini aç`}
                         >
                           <td>
                             <span className="flex items-center gap-2.5 font-semibold">
@@ -811,7 +811,7 @@ export function SinifPanosu() {
                     <div className="text-[14px]" style={{ color: 'var(--metin2)' }}>
                       Ödev verisi alınamadı: {odevler.error}
                       <div className="mt-2.5">
-                        <button className="sp-btn sp-btn-soluk" onClick={odevler.reload}>Tekrar dene</button>
+                        <button className="sp-btn sp-btn-soluk" onClick={odevler.reload}>Yeniden dene</button>
                       </div>
                     </div>
                   ) : (
@@ -850,7 +850,7 @@ export function SinifPanosu() {
                       <h3 className="text-[14px] font-semibold" style={{ color: 'var(--metin1)' }}>
                         Hedefli setler
                       </h3>
-                      <p className="sp-alt mb-2 mt-0.5">Tek öğrenciye gönderilenler — son {hedefliSetler.length}</p>
+                      <p className="sp-alt mb-2 mt-0.5">Tek öğrenciye gönderilenler, son {hedefliSetler.length}</p>
                       {hedefliSetler.map((h) => {
                         const bitti = h.status === 'completed'
                         return (
@@ -922,7 +922,7 @@ export function SinifPanosu() {
                 </form>
                 {ekleHata && <div className="sp-hata mt-3">{ekleHata}</div>}
                 <p className="sp-alt mt-3">
-                  Öğrenci çıkarmak için tablodaki satırda "Çıkar"a bas — onay diyaloğu açılır;
+                  Öğrenci çıkarmak için tablodaki satırda "Çıkar"a bas, onay diyaloğu açılır;
                   kayıtlı veri silinmez, yalnız sınıf bağı kalkar.
                 </p>
               </section>
@@ -939,7 +939,7 @@ export function SinifPanosu() {
       >
         <Dialog.Portal>
           <Dialog.Overlay
-            className="fixed inset-0 z-[85] backdrop-blur-sm"
+            className="fixed inset-0 z-[85]"
             style={{ background: 'rgba(12, 18, 14, 0.45)' }}
           />
           <Dialog.Content className="sp-kart fixed left-1/2 top-1/2 z-[86] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 p-6">
@@ -948,7 +948,7 @@ export function SinifPanosu() {
               Öğrenciyi sınıftan çıkar?
             </Dialog.Title>
             <Dialog.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              {cikarilacak?.name ?? 'Öğrenci'} sınıftan çıkarılacak. Kayıtlı verisi silinmez —
+              {cikarilacak?.name ?? 'Öğrenci'} sınıftan çıkarılacak. Kayıtlı verisi silinmez,
               yalnız sınıf bağı kalkar; istediğinde kodla yeniden katılabilir.
             </Dialog.Description>
             <div className="mt-5 flex justify-end gap-2.5">

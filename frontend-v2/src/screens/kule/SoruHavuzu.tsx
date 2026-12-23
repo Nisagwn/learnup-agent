@@ -40,7 +40,7 @@ export function SoruHavuzu() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Havuz verisi alınamadı: {havuz.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => havuz.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => havuz.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -149,7 +149,7 @@ export function SoruHavuzu() {
       <Reveal>
         <section className="pn-bas">
           <div>
-            <h1>Soru Havuzu</h1>
+            <h1>Havuzda {(h.ai.toplam + h.osym.toplam).toLocaleString('tr-TR')} soru var.</h1>
             <p className="alt">
               {sekme === 'ozet'
                 ? 'Hacim, doğrulanmış oranı, kalite dağılımı ve müfredat kapsaması.'
@@ -159,7 +159,7 @@ export function SoruHavuzu() {
           <span className="pn-yan">
             son üretim {h.ai.sonUretim ? new Date(h.ai.sonUretim).toLocaleDateString('tr-TR') : '—'}
           </span>
-        </section>
+<img className="pn-resim" src="/dunya/raf/solved_100.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ═══ SEKME — ÖZET (ölçüm) ↔ SORULAR (müdahale) ═══
@@ -193,15 +193,15 @@ export function SoruHavuzu() {
           <section className="sh-kart sh-stat">
             {/* TELİF: ÖSYM sayısı YÖNETİCİ iç operasyonu — nötr TOPRAK tonu, brass/kehribar DEĞİL. */}
             <div className="deger"><CanliSayi value={h.osym.toplam} /></div>
-            <div className="etiket">ÖSYM Çıkmış</div>
-            <div className="alt">{h.osym.yillar.length} yıl · {h.osym.dersler.length} ders · yalnız iç kaynak (RAG)</div>
+            <div className="etiket">Çıkmış soru</div>
+            <div className="alt">{h.osym.yillar.length} yıl, {h.osym.dersler.length} ders, yalnız iç kaynak</div>
           </section>
         </Reveal>
 
         <Reveal delay={0.08}>
           <section className="sh-kart sh-stat">
             <div className="deger"><CanliSayi value={h.ai.toplam} /></div>
-            <div className="etiket">AI Üretimi</div>
+            <div className="etiket">Üretilen soru</div>
             <div className="alt">doğrulanmış %{Math.round(h.ai.verifiedOrani * 100)}</div>
           </section>
         </Reveal>
@@ -214,16 +214,16 @@ export function SoruHavuzu() {
                 ? <OlcumYok />
                 : <Sayi value={h.ai.ortKalite} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} />}
             </div>
-            <div className="etiket">Ortalama Kalite</div>
-            <div className="alt">hakem ÖSYM-üslup skoru (1–5)</div>
+            <div className="etiket">Ortalama kalite</div>
+            <div className="alt">5 üzerinden, ÖSYM üslubuna yakınlık</div>
           </section>
         </Reveal>
 
         <Reveal delay={0.16}>
           <section className="sh-kart sh-stat">
             <div className="deger"><CanliSayi value={h.kapsama.herhangiKapsanan} /></div>
-            <div className="etiket">Kapsanan Kazanım</div>
-            <div className="alt">{kapsanmayan} kazanımda HİÇ soru yok</div>
+            <div className="etiket">Kapsanan konu</div>
+            <div className="alt">{kapsanmayan} konuda hiç soru yok</div>
           </section>
         </Reveal>
       </div>
@@ -246,9 +246,9 @@ export function SoruHavuzu() {
         <Reveal delay={0.2}>
           <section className="sh-kart sh-panel-ic">
             <div className="sh-panel-bas">
-              <h3>ÖSYM Yıl Dağılımı</h3>
+              <h3>Yıllara göre çıkmış soru</h3>
               {/* TELİF: kaynak etiketi — yalnız iç RAG, kehribar mühür yok. */}
-              <span className="say">yalnız RAG kaynağı</span>
+              <span className="say">yalnız iç kaynak</span>
             </div>
             {h.osym.yillar.length === 0 ? (
               <OlcumYok />
@@ -268,8 +268,8 @@ export function SoruHavuzu() {
         <Reveal delay={0.24}>
           <section className="sh-kart sh-panel-ic">
             <div className="sh-panel-bas">
-              <h3>AI Havuzu — Ders Kırılımı</h3>
-              {h.ai.kazanimsiz > 0 && <span className="sh-rozet">{h.ai.kazanimsiz} kazanımsız</span>}
+              <h3>Derslere göre üretilen soru</h3>
+              {h.ai.kazanimsiz > 0 && <span className="sh-rozet">{h.ai.kazanimsiz} konusuz</span>}
             </div>
             <div>
               {h.ai.dersler.map((d) => (
@@ -282,7 +282,7 @@ export function SoruHavuzu() {
             {/* DÜRÜST STOK: kazanıma bağlanmamış AI soruları servis edilemez — açıkça "ölü stok". */}
             {h.ai.kazanimsiz > 0 && (
               <p className="sh-uyari">
-                Kazanıma bağlanmamış sorular konu listesine giremez — pratik akışında
+                Konuya bağlanmamış sorular konu listesine giremez, pratik akışında
                 servis edilemeyen ölü stoktur.
               </p>
             )}
@@ -290,7 +290,7 @@ export function SoruHavuzu() {
                 havuzu olduğundan büyük gösterirdi. */}
             {h.ai.karantinada > 0 && (
               <p className="sh-uyari">
-                {h.ai.karantinada} soru karantinada — doğrulamayı geçmiş ama yönetici düşürdüğü
+                {h.ai.karantinada} soru karantinada, doğrulamayı geçmiş ama yönetici düşürdüğü
                 için servis edilmiyor. Yukarıdaki sayımlara dahil değil.
               </p>
             )}

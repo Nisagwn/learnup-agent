@@ -43,12 +43,12 @@ export function Kule() {
       const y: GorevYenidenYanit = await apiPost(`/admin/gorev/${id}/yeniden`, {})
       toast.success(
         y.akisaItildi
-          ? 'Görev kuyruğa alındı — worker birazdan devralacak.'
-          : 'Görev PENDING yapıldı. Redis kapalı olduğu için bekçi 5 dk içinde toplayacak.',
+          ? 'İş yeniden sıraya alındı.'
+          : 'İş sıraya alındı, en geç 5 dakika içinde başlar.',
         { duration: y.akisaItildi ? 4000 : 8000 },
       )
       if (!y.denetimYazildi) {
-        toast.warning('İşlem tamam ama denetim defterine yazılamadı — 0020 uygulanmamış olabilir.', { duration: 9000 })
+        toast.warning('İşlem tamam ama denetim defterine yazılamadı.', { duration: 9000 })
       }
       gorev.reload()
     } catch (e: any) {
@@ -66,7 +66,7 @@ export function Kule() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sistem verisi alınamadı: {havuz.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => havuz.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => havuz.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -86,10 +86,14 @@ export function Kule() {
     ? 'var(--metin3)'
     : evalBayat || !saglikIyi ? 'var(--uyari)' : 'var(--dogru)'
   const durumMetin = ev.error
-    ? 'eval durumu okunamadı'
+    ? 'kalite ölçümü okunamadı'
     : evalKosmadi
-      ? 'eval hiç koşmadı'
-      : `son eval ${Math.round(yasSaat ?? 0)} saat önce`
+      ? 'kalite hiç ölçülmedi'
+      : `kalite ${Math.round(yasSaat ?? 0)} saat önce ölçüldü`
+
+  // Başlık durumu söyler; ölçülmeyen şeye "iyi" denmez.
+  const takilan = gorev.data?.takilanlar.length ?? 0
+  const baslik = !gorev.data ? 'Yönetim' : takilan > 0 ? `${takilan} iş takılmış.` : saglikIyi ? 'Her şey çalışıyor.' : 'Bakman gereken bir şey var.'
 
   // ── Şık sızıntısı: değer + DELTA (ters ölçüt: ▲ = kötü). Delta gerçek trendden
   // türetilir; iki ölçüm yoksa gösterilmez (uydurma yön çizilmez). ──
@@ -146,14 +150,14 @@ export function Kule() {
       <Reveal>
         <section className="pn-bas">
           <div>
-            <h1>Yönetim</h1>
+            <h1>{baslik}</h1>
             <p className="alt">Soru havuzu, kalite ölçümleri ve arka plandaki işler.</p>
           </div>
           <span className="pn-yan">
             <i style={{ background: durumRengi }} />
             {durumMetin}
           </span>
-        </section>
+<img className="pn-resim" src="/dunya/raf/streak_30.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ═══ STAT ŞERİDİ (4) ═══ */}
@@ -162,8 +166,8 @@ export function Kule() {
           <section className="yp-kart yp-stat">
             <OranHalka oran={oran} />
             <div className="icerik">
-              <div className="etiket">Doğrulanmış Oran</div>
-              <div className="subalt">{dogrulanmis}/{toplamHavuz} soru kapılardan geçti</div>
+              <div className="etiket">Doğrulanan soru</div>
+              <div className="subalt">{dogrulanmis}/{toplamHavuz} soru kontrolden geçti</div>
             </div>
           </section>
         </Reveal>
@@ -172,9 +176,9 @@ export function Kule() {
           <section className="yp-kart yp-stat">
             <div className="icerik">
               <div className="deger"><CanliSayi value={toplamHavuz} /></div>
-              <div className="etiket">Havuz Hacmi</div>
+              <div className="etiket">Havuzdaki soru</div>
               {/* Telif (§18): ÖSYM sayısı YÖNETİCİ iç operasyonudur — öğrenci/öğretmen yüzüne yayın yok. */}
-              <div className="subalt">ÖSYM {h.osym.toplam} · AI {h.ai.toplam}</div>
+              <div className="subalt">ÖSYM {h.osym.toplam}, AI {h.ai.toplam}</div>
             </div>
           </section>
         </Reveal>
@@ -183,8 +187,8 @@ export function Kule() {
           <section className="yp-kart yp-stat">
             <div className="icerik">
               <div className="deger">%<CanliSayi value={Math.round(h.kapsama.kapsamaOrani * 100)} /></div>
-              <div className="etiket">Müfredat Kapsaması</div>
-              <div className="subalt">{h.kapsama.herhangiKapsanan}/{h.kapsama.kazanimToplam} kazanımda soru var</div>
+              <div className="etiket">Müfredatın kapsanan kısmı</div>
+              <div className="subalt">{h.kapsama.herhangiKapsanan}/{h.kapsama.kazanimToplam} konuda soru var</div>
             </div>
           </section>
         </Reveal>
@@ -205,8 +209,8 @@ export function Kule() {
                   </span>
                 )}
               </div>
-              <div className="etiket">Şık Uzunluk Sızıntısı</div>
-              <div className="subalt">{ev.data?.sonuncu ? `son eval · n=${ev.data.sonuncu.ai.n}` : 'eval koşmadı'}</div>
+              <div className="etiket">Uzunluğundan belli olan şık</div>
+              <div className="subalt">{ev.data?.sonuncu ? `son ölçümde ${ev.data.sonuncu.ai.n} soru incelendi` : 'henüz ölçülmedi'}</div>
             </div>
           </section>
         </Reveal>
@@ -223,14 +227,10 @@ export function Kule() {
             <section className="yp-kart yp-uyari-kart">
               <h3>
                 <UyariUcgen />
-                Üretim hunisi henüz ölçülmüyor
+                Elenen sorular henüz sayılmıyor
               </h3>
               <p>
-                "Kaç aday üretildi, hangi kapı kaçını eledi, kaç onarım tuttu" sorusu şu an
-                yanıtsız: elenen adaylar üretim döngüsünde bellekte eleniyor ve hiçbir yere
-                yazılmıyor. Bu sayıları eval anlıklarından türetmek uydurma olurdu — eval
-                yalnız <b>havuza girmiş</b> soruları ölçer, elenenleri tanım gereği göremez.
-                Huni, üretim hattına telemetri eklendiğinde burada belirecek.
+                Üretim sırasında elenen soru adayları kaydedilmediği için kaçının neden elendiğini gösteremiyoruz. Bu panodaki sayılar yalnız <b>havuza girmiş</b> soruları anlatır.
               </p>
             </section>
           </Reveal>
@@ -338,7 +338,7 @@ function ServisSagligi({ havuzVar, gorev, gorevHata }: {
   const workerKelime = workerYok
     ? null
     : takilanN > 0
-      ? `takılma var · ${takilanN} görev`
+      ? `takılma var, ${takilanN} görev`
       : gorev!.saglik === 'iyi' ? 'çalışıyor' : gorev!.saglik === 'uyari' ? 'gecikmeli' : 'takılma var'
   const workerNokta = workerYok
     ? 'var(--metin3)'
@@ -348,7 +348,7 @@ function ServisSagligi({ havuzVar, gorev, gorevHata }: {
     <section className="yp-kart yp-panel-ic">
       <div className="yp-panel-bas">
         <Icon name="pulse" size={14} color="var(--vurgu)" />
-        <h3>Servis Sağlığı</h3>
+        <h3>Servisler</h3>
       </div>
 
       <div className="yp-servis-satir">
@@ -359,21 +359,21 @@ function ServisSagligi({ havuzVar, gorev, gorevHata }: {
 
       <div className="yp-servis-satir">
         <span className="nokta" style={{ background: havuzVar ? 'var(--dogru)' : 'var(--metin3)' }} />
-        <span className="ad">Supabase</span>
+        <span className="ad">Veritabanı</span>
         <span className="not">{havuzVar ? 'bağlı' : 'okunamadı'}</span>
       </div>
 
       <div className="yp-servis-satir">
         <span className="nokta" style={{ background: workerNokta }} />
-        <span className="ad">Worker</span>
+        <span className="ad">Arka plan işçisi</span>
         <span className="not">{workerKelime ?? <OlcumYok />}</span>
       </div>
 
       <div className="yp-servis-satir">
         <span className="nokta" style={{ background: 'var(--metin3)' }} />
-        <span className="ad">Redis</span>
+        <span className="ad">Kuyruk</span>
         {/* Anlık durum ölçülmez (3 uçta yok). Reaktif: görev kuyruklarken görünür; kapalıysa bekçi modu. */}
-        <span className="not"><OlcumYok not="ölçüm yok · yeniden kuyruklarken görünür" /></span>
+        <span className="not"><OlcumYok not="ölçüm yok" /></span>
       </div>
     </section>
   )

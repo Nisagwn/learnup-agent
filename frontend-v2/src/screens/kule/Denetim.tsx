@@ -101,7 +101,7 @@ export function Denetim() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Defter alınamadı: {defter.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => defter.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => defter.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -159,11 +159,11 @@ export function Denetim() {
 
       <Reveal>
         <section className="pn-bas"><div>
-          <h1>Denetim Defteri</h1>
+          <h1>{d && !d.defterYok ? `${d.total.toLocaleString('tr-TR')} işlem kayıtlı.` : 'Denetim defteri'}</h1>
           <p className="alt">
             Her yönetim işleminin kalıcı kaydı. Satırlar <strong>değiştirilemez ve silinemez</strong>.
           </p></div>
-        </section>
+<img className="pn-resim" src="/dunya/raf/streak_3.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {d?.defterYok ? (
@@ -184,7 +184,7 @@ export function Denetim() {
             <div className="dn-statlar pn-serit" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', }}>
               <section className="dn-kart" style={{ padding: '15px 18px' }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--metin3)' }}>
-                  {filtreVar ? 'Filtreye Uyan' : 'Toplam Kayıt'}
+                  {filtreVar ? 'Filtreye Uyan' : 'Toplam kayıt'}
                 </div>
                 <div style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 23, fontWeight: 800, marginTop: 5, color: 'var(--metin1)' }}>
                   <CanliSayi value={d?.total ?? 0} />
