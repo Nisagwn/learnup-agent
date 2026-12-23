@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
 
 /**
  * Odak Zamanlayıcısı — FİDAN, FRONTEND-ONLY (backend ucu YOK; localStorage seans sayacı).
- * 25 dk odak seansı; halka dolarak azalır, tamamlanınca günün seans sayacı + odak süresi artar.
+ * 25 dk odak seansı; çizgi dolar, tamamlanınca günün seans sayacı + odak süresi artar.
  * Bugün KPI'sı `bugunkuOdakDk()` ile bugünkü toplam odak dakikasını okur.
- * Nabız noktası yalnız `prefers-reduced-motion: no-preference` altında atar.
  */
 
 const SEANS_SN = 25 * 60
@@ -33,7 +31,6 @@ export function OdakZamanlayici() {
   const [kalan, setKalan] = useState(SEANS_SN)
   const [calisiyor, setCalisiyor] = useState(false)
   const [seans, setSeans] = useState(() => bugunkuOdakSeans())
-  const azalt = useReducedMotion()
 
   // Saniye tik'i — çalışırken kalanı azalt + bugünkü odak saniyesini biriktir.
   useEffect(() => {
@@ -56,47 +53,21 @@ export function OdakZamanlayici() {
 
   const dk = String(Math.floor(kalan / 60)).padStart(2, '0')
   const sn = String(kalan % 60).padStart(2, '0')
-  const circ = 270
-  const offset = circ * (kalan / SEANS_SN)
 
   return (
     <div>
       <style>{`
-        @media (prefers-reduced-motion: no-preference) {
-          .oz-nokta { animation: oz-tik 2s ease-in-out infinite; }
-          @keyframes oz-tik { 0%,100% { opacity: 0.5 } 50% { opacity: 1 } }
-        }
-        .oz-btn { border: 1px solid var(--cam-kenar); color: var(--metin2); background: transparent; }
-        .oz-btn:hover { background: var(--ic); }
+        .oz-sure { font: 700 76px/1 Bricolage, Outfit, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 14px 0 8px; }
+        .oz-cizgi { height: 5px; border-radius: 9px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden; margin-bottom: 18px; }
+        .oz-cizgi i { display: block; height: 100%; background: currentColor; border-radius: 9px; transform-origin: 0 50%; }
       `}</style>
-
-      <svg viewBox="0 0 100 100" className="mx-auto mt-2 block size-26">
-        <circle cx="50" cy="50" r="43" fill="none" stroke="var(--ic)" strokeWidth="8" />
-        <circle
-          cx="50" cy="50" r="43" fill="none" stroke="var(--toprak)" strokeWidth="8"
-          strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset}
-          transform="rotate(-90 50 50)"
-          style={{ transition: azalt ? undefined : 'stroke-dashoffset 0.9s linear' }}
-        />
-        {calisiyor && <circle className="oz-nokta" cx="50" cy="7" r="3.5" fill="var(--toprak)" />}
-      </svg>
-
-      <div className="my-2.5 text-center font-display text-[38px] font-extrabold tracking-wide" style={{ color: 'var(--metin1)' }}>
-        {dk}:{sn}
+      <div className="oz-sure" role="timer">{dk}:{sn}</div>
+      <div className="oz-cizgi" aria-hidden><i style={{ transform: `scaleX(${1 - kalan / SEANS_SN})` }} /></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+        <button type="button" onClick={() => setCalisiyor((c) => !c)} className="bd-koyu">{calisiyor ? 'Duraklat' : 'Başlat'}</button>
+        {kalan < SEANS_SN && <button type="button" onClick={() => { setCalisiyor(false); setKalan(SEANS_SN) }} className="bd-ikinci">Sıfırla</button>}
       </div>
-
-      <div className="flex justify-center gap-2">
-        <button type="button" onClick={() => setCalisiyor((c) => !c)} className="oz-btn cursor-pointer rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors">
-          {calisiyor ? 'Duraklat' : 'Başlat'}
-        </button>
-        <button type="button" onClick={() => { setCalisiyor(false); setKalan(SEANS_SN) }} className="oz-btn cursor-pointer rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors">
-          Sıfırla
-        </button>
-      </div>
-
-      <p className="mt-2.5 text-center text-[13px]" style={{ color: 'var(--metin2)' }}>
-        {seans > 0 ? `Bugün ${seans} odak seansı` : 'İlk odak seansını başlat'} · her seans bahçene su 🌱
-      </p>
+      <p style={{ marginTop: 14 }}>{seans > 0 ? `Bugün ${seans} seans tamamladın.` : 'Bir seans 25 dakika sürer.'}</p>
     </div>
   )
 }
