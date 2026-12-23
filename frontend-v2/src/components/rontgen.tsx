@@ -95,7 +95,7 @@ function FBtn({ birincil, kucuk, onClick, className, children }: {
         'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl font-semibold transition-all',
         kucuk ? 'px-3 py-1.5 text-[14px]' : 'px-4 py-2.5 text-[15px]',
         birincil
-          ? 'text-white [background:var(--cta)] hover:[box-shadow:var(--parilti)] motion-safe:hover:-translate-y-px'
+          ? '[color:var(--cta-yazi)] [background:var(--cta)] hover:[box-shadow:var(--parilti)] motion-safe:hover:-translate-y-px'
           : '[color:var(--vurgu)] [background:color-mix(in_srgb,var(--adacayi)_24%,transparent)] hover:[background:color-mix(in_srgb,var(--adacayi)_38%,transparent)]',
         className,
       )}
@@ -207,12 +207,12 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
             ? <DeltaRozet delta={delta} sozel={`${aralik} günde`} birim=" puan" />
             : undefined}
       >
-        Doğruluk Trendi
+        Doğruluk
       </BaslikSatir>
 
       {toplamCozulen === 0 ? (
         <p className="py-6 text-center text-[14px]" style={{ color: 'var(--metin3)' }}>
-          Bu aralıkta çözüm yok — ilk soruyu çözünce eğri burada belirir.
+          Bu aralıkta çözüm yok, ilk soruyu çözünce eğri burada belirir.
         </p>
       ) : (
         <>
@@ -278,8 +278,8 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
             <span>çizgi = doğruluk %</span>
             <span>
               çubuklar = günlük çözüm hacmi
-              {hedefGunluk ? ' · kesikli çizgi = günlük hedef' : ''}
-              {sinifOrt != null && sinifOrt > 0 ? ' · kesikli çizgi = sınıf ortalaması' : ''}
+              {hedefGunluk ? ', kesikli çizgi = günlük hedef' : ''}
+              {sinifOrt != null && sinifOrt > 0 ? ', kesikli çizgi = sınıf ortalaması' : ''}
             </span>
           </div>
         </>
@@ -329,7 +329,7 @@ export function TakvimIsi({ trend }: { trend: TrendGunu[] }) {
         renk="var(--toprak)"
         sag={<span className="text-[14px]" style={{ color: 'var(--metin2)' }}>son 6 hafta</span>}
       >
-        Çalışma Takvimi
+        Çalışma takvimi
       </BaslikSatir>
       <div className="flex gap-2.5">
         <div className="grid shrink-0 grid-rows-7 gap-1.5 pt-0.5">
@@ -355,10 +355,10 @@ export function TakvimIsi({ trend }: { trend: TrendGunu[] }) {
                     tip={
                       <div>
                         <div className="font-semibold" style={{ fontFamily: 'Bricolage, Outfit, sans-serif' }}>
-                          {gunEtiketi(g.date)}{g.bugunMu ? ' · bugün' : ''}
+                          {gunEtiketi(g.date)}{g.bugunMu ? ', bugün' : ''}
                         </div>
                         <div className="mt-0.5 font-mono text-[13px]">
-                          {g.solved ? `${g.solved} soru · %${Math.round((g.correct / g.solved) * 100)} doğru` : 'çözüm yok'}
+                          {g.solved ? `${g.solved} soru, %${Math.round((g.correct / g.solved) * 100)} doğru` : 'çözüm yok'}
                         </div>
                       </div>
                     }
@@ -416,10 +416,10 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
         renk="var(--yaprak)"
         sag={<Segment secenekler={[['hacim', 'hacme göre'], ['ustalik', 'zayıftan']] as const} deger={siralama} onDegis={setSiralama} />}
       >
-        Ustalık Matrisi
+        Ustalık haritası
       </BaslikSatir>
       <p className="mb-2 text-[14px]" style={{ color: 'var(--metin2)' }}>
-        Hücreye gel: konu ve yüzde · ders satırına tıkla: kazanım detayına in.
+        Kutunun üstüne gel, konuyu gör. Derse tıkla, konularını aç.
       </p>
 
       <div className="space-y-1">
@@ -450,12 +450,12 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                           <div>
                             <div className="font-semibold" style={{ fontFamily: 'Bricolage, Outfit, sans-serif' }}>{n.title}</div>
                             <div className="mt-1 font-mono text-[13px]">
-                              ustalık %{Math.round(n.mastery * 100)} · {n.correct}/{n.attempts} doğru
+                              ustalık %{Math.round(n.mastery * 100)}, {n.correct}/{n.attempts} doğru
                             </div>
                             <div className="mt-0.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                               son çalışma {gunFarki(n.updatedAt)} gün önce
-                              {tekrarVakti ? ' · tekrar vakti' : ''}
-                              {n.openMisconceptions > 0 ? ' · üstünde çalıştığın nokta var' : ''}
+                              {tekrarVakti ? ', tekrar vakti' : ''}
+                              {n.openMisconceptions > 0 ? ', üstünde çalıştığın nokta var' : ''}
                             </div>
                           </div>
                         }
@@ -468,7 +468,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                       boyut={22}
                       deger={0}
                       olcumYok
-                      tip={<span>ölçüm yok — bu dersten {yok} konuya henüz dokunulmadı</span>}
+                      tip={<span>ölçüm yok, bu dersten {yok} konuya henüz dokunulmadı</span>}
                     />
                   ))}
                 </div>
@@ -506,14 +506,14 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                             <div className="mt-1.5 flex items-center gap-2.5">
                               <Meter oran={n.mastery} className="max-w-44 flex-1" yukseklik={5} />
                               <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-                                %{Math.round(n.mastery * 100)} · {n.correct}/{n.attempts}
+                                %{Math.round(n.mastery * 100)}, {n.correct}/{n.attempts}
                               </span>
                             </div>
                           </div>
                           {havuzVar ? (
                             <FBtn kucuk onClick={() => onCalis(n)}>{calisEtiketi}</FBtn>
                           ) : (
-                            <Tip icerik="Havuzda bu kazanım için hazır soru yok — Koç doldurunca açılır.">
+                            <Tip icerik="Havuzda bu konu için hazır soru yok, Koç doldurunca açılır.">
                               <span className="cursor-default font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>havuz boş</span>
                             </Tip>
                           )}
@@ -534,10 +534,10 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
           <span key={t} className="h-2.5 w-5 rounded-[4px]" style={{ background: t }} />
         ))}
         <span>çok</span>
-        <span className="mx-1">·</span>
+        <span className="mx-1.5" />
         <span className="inline-block size-3 rounded-[4px] border border-dashed" style={{ background: 'var(--v0)', borderColor: 'var(--cam-kenar)' }} />
         <span>ölçüm yok</span>
-        <span className="mx-1">·</span>
+        <span className="mx-1.5" />
         <span>sağdaki sayı = ders ortalaması</span>
       </div>
     </section>
@@ -560,7 +560,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
     const par: string[] = ['ustalık düşük']
     if (n.openMisconceptions > 0) par.push('açık yanılgı var')
     if (gunFarki(n.updatedAt) >= 14) par.push('uzun süredir tekrar yok')
-    return par.join(' · ')
+    return par.join(', ')
   }
 
   // Satırın tamamı buton (≥44px tık hedefi) — sağdaki "Çöz" görsel bir pil,
@@ -568,7 +568,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
   const pil = (birincil: boolean): string => cn(
     'inline-flex shrink-0 items-center rounded-xl px-3.5 py-2 text-[14px] font-semibold transition-all',
     birincil
-      ? 'text-white [background:var(--cta)] group-hover:[box-shadow:var(--parilti)]'
+      ? '[color:var(--cta-yazi)] [background:var(--cta)] group-hover:[box-shadow:var(--parilti)]'
       : '[color:var(--vurgu)] [background:color-mix(in_srgb,var(--adacayi)_24%,transparent)] group-hover:[background:color-mix(in_srgb,var(--adacayi)_38%,transparent)]',
   )
 
@@ -588,7 +588,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
                 key={n.kazanimId}
                 type="button"
                 onClick={() => onCalis(n)}
-                aria-label={`${n.title} — ${calisEtiketi}`}
+                aria-label={`${n.title}, ${calisEtiketi}`}
                 className="group flex w-full cursor-pointer items-center gap-3 rounded-[14px] p-3 text-left transition-transform motion-safe:hover:translate-x-1"
                 style={{
                   background: bir ? 'color-mix(in srgb, var(--yaprak) 7%, var(--ic))' : 'var(--ic)',
@@ -620,7 +620,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
               key={k.kazanimId}
               type="button"
               onClick={() => onKesfet(k)}
-              aria-label={`${k.title} — ${calisEtiketi}`}
+              aria-label={`${k.title}, ${calisEtiketi}`}
               className="group flex w-full cursor-pointer items-center gap-3 rounded-[14px] p-3 text-left transition-transform motion-safe:hover:translate-x-1"
               style={{ background: 'var(--ic)', border: '1px solid transparent' }}
             >
@@ -638,7 +638,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
                   </b>
                 </span>
                 <span className="mt-0.5 block truncate text-[14px]" style={{ color: 'var(--metin2)' }}>
-                  yeni konu · henüz hiç dokunmadın
+                  yeni konu, henüz hiç dokunmadın
                 </span>
               </span>
               <span className={pil(false)}>{calisEtiketi}</span>
@@ -654,7 +654,7 @@ export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, cali
 
 export function TuzakPaneli({ traps, onKir }: {
   traps: Tuzak[]
-  /** Verilirse "Bu tuzağı kır →" köprüsü çizilir (o kazanımdan pratik başlatır).
+  /** Verilirse "Bu konuyu çöz →" köprüsü çizilir (o kazanımdan pratik başlatır).
       Öğretmen yüzeyi vermeden çağırır (geriye-uyumlu). */
   onKir?: (t: Tuzak) => void
 }) {
@@ -683,7 +683,7 @@ export function TuzakPaneli({ traps, onKir }: {
                 {t.title}
               </b>
               <span className="block text-[14px]" style={{ color: 'var(--metin2)' }}>
-                {t.subject} · hep {t.selectedOption} şıkkına takılıyor
+                {t.subject}, hep {t.selectedOption} şıkkına takılıyor
               </span>
               {onKir && (
                 <button
@@ -692,7 +692,7 @@ export function TuzakPaneli({ traps, onKir }: {
                   className="mt-0.5 cursor-pointer text-[14px] font-semibold hover:underline"
                   style={{ color: 'var(--vurgu)' }}
                 >
-                  Bu tuzağı kır →
+                  Bu konuyu çöz
                 </button>
               )}
             </div>
@@ -760,7 +760,7 @@ export function HizPaneli({ yavaslar, zorluk }: {
           style={{ borderColor: 'var(--cizgi)' }}
         >
           <div className="mb-1.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-            son 30 gün · zorluk kırılımı
+            Son 30 günde zorluğa göre
           </div>
           <div className="flex gap-1.5">
             {([['kolay', zorluk.kolay], ['orta', zorluk.orta], ['zor', zorluk.zor]] as const).map(([ad, n]) => (

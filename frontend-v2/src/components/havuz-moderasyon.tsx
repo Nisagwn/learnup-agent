@@ -50,10 +50,10 @@ export function KapsamaSekmesi() {
   return (
     <div className="hm-kapsama">
       <div className="hm-sayfalama" style={{ marginBottom: 10 }}>
-        <span>{d.toplamSoru} soru · {d.toplamKonu} konu</span>
+        <span>{d.toplamSoru} soru, {d.toplamKonu} konu</span>
         <span>{d.bosKonu} konu BOŞ</span>
         {d.eslenmemisSoru > 0 && (
-          <span style={{ color: 'var(--yanlis)' }} title="Kazanımı hiçbir konuya eşlenmemiş sorular — öğrencinin konu listesinde görünmezler. bun run etiketle-konu -- --yaz">
+          <span style={{ color: 'var(--yanlis)' }} title="Hiçbir konuya bağlanmamış sorular. Öğrencinin konu listesinde görünmezler.">
             {d.eslenmemisSoru} soru konusuz (görünmüyor)
           </span>
         )}
@@ -97,7 +97,7 @@ export function KapsamaSekmesi() {
                       </span>
                       {konu.toplam > 0 && (
                         <span className="hm-etiket">
-                          {konu.kolay}K · {konu.orta}O · {konu.zor}Z
+                          {konu.kolay}K, {konu.orta}O, {konu.zor}Z
                         </span>
                       )}
                       {konu.talep > 0 && (
@@ -161,7 +161,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
 
   const izUyar = (yazildi: boolean): void => {
     if (!yazildi) {
-      toast.warning('İşlem tamam ama denetim defterine yazılamadı — 0020 migration uygulanmamış olabilir.', {
+      toast.warning('İşlem tamam ama denetim defterine yazılamadı.', {
         duration: 9000,
       })
     }
@@ -181,7 +181,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
   const karantina = async (id: string, deger: boolean, neden: string | null): Promise<void> => {
     try {
       const y: SoruMudahaleYanit = await apiPost(`/admin/havuz/soru/${id}/karantina`, { karantina: deger, neden })
-      toast.success(deger ? 'Soru karantinaya alındı — artık servis edilmiyor' : 'Soru karantinadan çıkarıldı')
+      toast.success(deger ? 'Soru karantinaya alındı, artık servis edilmiyor' : 'Soru karantinadan çıkarıldı')
       izUyar(y.denetimYazildi)
       tazele()
     } catch (e: any) {
@@ -348,7 +348,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
         ) : !d?.sorular.length ? (
           <p className="hm-bos">
             {durum === 'karantina'
-              ? 'Karantinada soru yok — havuzdan hiçbir soru düşürülmemiş.'
+              ? 'Karantinada soru yok, havuzdan hiçbir soru düşürülmemiş.'
               : 'Bu filtrelere uyan soru yok.'}
           </p>
         ) : (
@@ -368,7 +368,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
                       {s.difficulty && <span className="hm-etiket">{s.difficulty}</span>}
                       {s.kazanimBaslik
                         ? <span className="hm-etiket">{s.kazanimBaslik.slice(0, 40)}</span>
-                        : <span className="hm-etiket">kazanımsız</span>}
+                        : <span className="hm-etiket">konusuz</span>}
                       {s.karantina && <span className="hm-etiket hm-karantina">karantina</span>}
                       {!s.verified && <span className="hm-etiket hm-dogrulanmamis">doğrulanmamış</span>}
                       {/* AMPİRİK KANIT — zorluk düzeltmesi artık sezgiyle değil sayıyla verilir.
@@ -378,7 +378,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
                         <span className="hm-etiket">
                           {s.dogruOrani == null
                             ? `${s.cozulme} çözüm`
-                            : `${s.cozulme} çözüm · %${Math.round(s.dogruOrani * 100)} doğru`}
+                            : `${s.cozulme} çözüm, %${Math.round(s.dogruOrani * 100)} doğru`}
                         </span>
                       )}
                       {/* Etiket ↔ ampirik çelişkisi: triyajın asıl avı. */}
@@ -403,8 +403,8 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
                 className="hm-btn"
                 onClick={() => { setSirala((s) => (s === 'risk' ? 'yeni' : 'risk')); setSayfa(0) }}
                 title={sirala === 'risk'
-                  ? 'Şu an en riskli önce — kronolojik sıraya geç'
-                  : 'Şu an en yeni önce — triyaj sırasına geç'}
+                  ? 'Şu an en riskli önce, yeniye göre sırala'
+                  : 'Şu an en yeni önce, riske göre sırala'}
               >
                 {sirala === 'risk' ? 'Sıra: riskli önce' : 'Sıra: yeni önce'}
               </button>
@@ -529,7 +529,7 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                   {detay.ozgunluk.esikAsildi && (
                     <p style={{ fontSize: 13, color: 'var(--yanlis)', lineHeight: 1.55, marginTop: 8 }}>
                       Bu soru aynı dersteki bir komşusuna eşiğin üstünde benziyor. Havuza girdikten SONRA
-                      eşik düşürülmüş olabilir — karantinaya almayı değerlendir.
+                      eşik düşürülmüş olabilir, karantinaya almayı değerlendir.
                     </p>
                   )}
                 </div>
@@ -545,11 +545,11 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                     </select>
                   </div>
                   <div className="hm-alan">
-                    <span className="etiket">Kazanım id</span>
+                    <span className="etiket">Konu id</span>
                     <input
                       value={kazanim}
                       onChange={(e) => setKazanim(e.target.value.replace(/[^\d]/g, ''))}
-                      placeholder={detay.soru.kazanimBaslik ?? 'kazanımsız'}
+                      placeholder={detay.soru.kazanimBaslik ?? 'konusuz'}
                       inputMode="numeric"
                     />
                   </div>
@@ -573,7 +573,7 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                   </button>
                   <p style={{ fontSize: 12.5, color: 'var(--metin3)', lineHeight: 1.55, marginTop: 9 }}>
                     Soru metni ve şıklar panelden düzenlenemez: elle değiştirilen gövde, tekrar-üretim
-                    kontrolünü (content_hash) ve eval ölçümünü yanıltır. Bozuk soru karantinaya alınır.
+                    kontrolünü ve kalite ölçümünü yanıltır. Bozuk soru karantinaya alınır.
                   </p>
                 </div>
 
@@ -582,7 +582,7 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                     <div className="baslik">Bu soruda yapılanlar</div>
                     {detay.denetim.slice(0, 6).map((x) => (
                       <p key={x.id} style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: 'var(--metin3)', marginTop: 4 }}>
-                        {new Date(x.createdAt).toLocaleDateString('tr-TR')} · {x.eylem} · {x.adminAdi ?? 'yönetici'}
+                        {new Date(x.createdAt).toLocaleDateString('tr-TR')}, {x.eylem}, {x.adminAdi ?? 'yönetici'}
                       </p>
                     ))}
                   </div>
@@ -608,7 +608,7 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                   baslik={detay.soru.verified ? 'Doğrulamayı geri al' : 'Havuza al'}
                   aciklama={
                     detay.soru.verified
-                      ? 'Soru doğrulanmamış sayılır ve servis dışı kalır. Bu, hattın kalite oranını da etkiler — insan müdahalesi için KARANTİNA daha doğru araçtır.'
+                      ? 'Soru doğrulanmamış sayılır ve servis dışı kalır. Kalite oranını da düşürür. Tek bir soruyu kaldırmak için karantinayı kullan.'
                       : 'Doğrulama hattının elediği bu soruyu elle havuza alıyorsun.'
                   }
                   nedenGerekli={false}

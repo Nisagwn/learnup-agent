@@ -102,8 +102,8 @@ export function KaliteHistogrami({ veri }: { veri: AdminHavuzYaniti['ai'] }) {
   return (
     <section className="sh-kart sh-panel-ic">
       <div className="sh-panel-bas">
-        <h3>Kalite Dağılımı</h3>
-        <span className="say">AI · hakem skoru</span>
+        <h3>Kalite dağılımı</h3>
+        <span className="say">1 ile 5 arası</span>
       </div>
       {enBuyuk === 0 ? (
         <OlcumYok />
@@ -119,7 +119,7 @@ export function KaliteHistogrami({ veri }: { veri: AdminHavuzYaniti['ai'] }) {
           ))}
         </div>
       )}
-      <p className="sh-histo-not">hakemin ÖSYM-üslup skoru (1–5) · kabul eşiği ≥4</p>
+      <p className="sh-histo-not">ÖSYM üslubuna yakınlık puanı. 4 ve üstü kabul edilir.</p>
     </section>
   )
 }
@@ -147,7 +147,7 @@ export function ZorlukDagilimi({ zorluk }: { zorluk: AdminHavuzYaniti['ai']['zor
   return (
     <section className="sh-kart sh-panel-ic">
       <div className="sh-panel-bas">
-        <h3>Zorluk Dağılımı</h3>
+        <h3>Zorluk dağılımı</h3>
         <span className="say">AI havuzu</span>
       </div>
       {toplam === 0 ? (
@@ -165,7 +165,7 @@ export function ZorlukDagilimi({ zorluk }: { zorluk: AdminHavuzYaniti['ai']['zor
       )}
       {zorluk.zor === 0 && toplam > 0 && (
         <p className="sh-uyari">
-          Havuzda hiç "zor" soru yok — [TASARIM] kapısı hiçbir adayı zor olarak
+          Havuzda hiç "zor" soru yok, tasarım kontrolü hiçbir adayı zor olarak
           doğrulamamış demektir.
         </p>
       )}
@@ -185,8 +185,8 @@ export function DersKapsamaTablosu({ satirlar, soruSayisi }: {
   return (
     <section className="sh-kart sh-panel-ic overflow-x-auto">
       <div className="sh-panel-bas">
-        <h3>Ders Bazlı Kapsama</h3>
-        <span className="say">doğrulanmış / müfredat kazanımı</span>
+        <h3>Derslere göre kapsama</h3>
+        <span className="say">doğrulanan / müfredattaki konu</span>
       </div>
       <table className="sh-ktablo">
         <thead>
@@ -293,7 +293,7 @@ export function AjanSagligi({ veri, onYeniden }: {
                 id={t.id}
                 tur={t.kind}
                 ton="takildi"
-                durumKelime={`takıldı · ${t.yasDk} dk · ${t.attempts} deneme`}
+                durumKelime={`${t.yasDk} dakikadır takılı, ${t.attempts} deneme`}
                 onYeniden={onYeniden}
               />
             ))}
@@ -316,7 +316,7 @@ export function AjanSagligi({ veri, onYeniden }: {
                 id={t.id}
                 tur={t.kind}
                 ton="basarisiz"
-                durumKelime={`başarısız · ${t.attempts} deneme`}
+                durumKelime={`başarısız, ${t.attempts} deneme`}
                 ek={t.error ?? 'hata metni yok'}
                 onYeniden={onYeniden}
               />
@@ -400,14 +400,14 @@ export function EvalTrendi({ trend }: { trend: EvalAnlik[] }) {
     <section style={{ ...KART, padding: '18px 22px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 14 }}>
         <Icon name="trend" size={14} color="var(--vurgu)" />
-        <h3 style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--metin1)' }}>Eval Trendi</h3>
+        <h3 style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--metin1)' }}>Kalite ölçümleri</h3>
         <span style={{ marginLeft: 'auto', fontFamily: "Inter, sans-serif", fontSize: 13, color: 'var(--metin3)' }}>
-          son {trend.length} koşu · drift %
+          son {trend.length} ölçüm
         </span>
       </div>
       {veri.length < 2 ? (
         <p style={{ padding: '16px 0', textAlign: 'center', fontSize: 12, color: 'var(--metin3)' }}>
-          Trend için en az iki eval koşumu gerekiyor. Şu an {veri.length} var.
+          Grafik için en az iki ölçüm gerekiyor. Şu an {veri.length} var.
         </p>
       ) : (
         <div style={{ height: 160 }}>
@@ -419,7 +419,7 @@ export function EvalTrendi({ trend }: { trend: EvalAnlik[] }) {
               <Tooltip
                 content={<KuleTooltip birimler={{
                   sizinti: 'şık uzunluk sızıntısı %',
-                  nnP90: 'en yakın komşu p90 %',
+                  nnP90: 'en benzer soruya yakınlık %',
                 }} />}
               />
               {/* Sızıntı ters ölçüt (yükseliş kötü) → uyarı tonu; nnP90 → veri tonu. İkisi de tema ile döner. */}
@@ -450,7 +450,7 @@ export function EsikTablosu({ esikler, tabanEsik, p90 }: {
 }) {
   return (
     <section className="oz-kart oz-panel-ic overflow-x-auto">
-      <div className="oz-panel-bas"><h3>Ders Bazlı Eşikler</h3></div>
+      <div className="oz-panel-bas"><h3>Derslere göre eşikler</h3></div>
       <table className="oz-etablo">
         <thead>
           <tr>
@@ -471,7 +471,7 @@ export function EsikTablosu({ esikler, tabanEsik, p90 }: {
               <td className={e.taban ? 'taban' : 'esik'}>
                 {ondalik(e.esik, 2)}
                 {e.taban && (
-                  <Tip icerik="Bu ders için ayrı ölçüm yok — taban eşik uygulanıyor.">
+                  <Tip icerik="Bu ders için ayrı ölçüm yok, taban eşik uygulanıyor.">
                     <span className="oz-taban-cip">taban</span>
                   </Tip>
                 )}
@@ -482,11 +482,11 @@ export function EsikTablosu({ esikler, tabanEsik, p90 }: {
           ))}
         </tbody>
       </table>
-      {/* Havuz geneli en-yakın-komşu p90 — TEK satır. Eval koşmadıysa 0 gösterilmez. */}
+      {/* Havuz genelinde benzerlik — TEK satır. Eval koşmadıysa 0 gösterilmez. */}
       <div className="oz-p90">
-        <span>Havuz geneli en-yakın-komşu p90</span>
+        <span>Havuz genelinde benzerlik</span>
         {p90 == null
-          ? <OlcumYok not="p90 ölçülmedi — eval koşmadı" />
+          ? <OlcumYok not="henüz ölçülmedi" />
           : <b>{ondalik(p90, 3)}</b>}
       </div>
     </section>

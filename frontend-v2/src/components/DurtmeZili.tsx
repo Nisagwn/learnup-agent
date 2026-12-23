@@ -45,14 +45,14 @@ export function DurtmeZili() {
         <Dropdown.Content
           align="end"
           sideOffset={8}
-          className="glass z-[70] w-[min(92vw,340px)] overflow-hidden rounded-2xl shadow-card"
+          className="kb-acilir z-[70] w-[min(92vw,340px)] overflow-hidden rounded-2xl shadow-card"
         >
           <div className="border-b border-slate-500/10 px-4 py-3 dark:border-sky-500/10">
-            <span className="font-display text-[14px] font-bold text-slate-700 dark:text-slate-200">Koç'un Mesajları</span>
+            <span className="font-display text-[14px] font-bold text-slate-700 dark:text-slate-200">Koç’un mesajları</span>
           </div>
           {liste.length === 0 ? (
             <p className="px-4 py-6 text-center text-[13px] text-slate-400 dark:text-slate-500">
-              Yeni mesaj yok — Koç seni izliyor, gerekince seslenir.
+              Yeni mesaj yok. Koç gerektiğinde buradan seslenir.
             </p>
           ) : (
             <div className="max-h-72 overflow-y-auto">

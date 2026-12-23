@@ -64,3 +64,47 @@
 .pn-govde .sn-ogr { background: var(--v0); }
 .pn-govde .sp-btn-birincil { box-shadow: none; }
 @media (max-width: 1020px) { .pn-govde .oz-izgara { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Başlık bandı: gökyüzünden toprağa inen bir renk, kenarında duran bir eşya ── */
+.pn-bas.pn-bas { min-height: 168px; background: linear-gradient(#1b4a52, #25616a); box-shadow: none; clip-path: none; isolation: isolate; }
+.pn-bas.pn-bas::before { content: ''; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; background: linear-gradient(#1b4a52, #25616a); }
+.dark .pn-bas.pn-bas { background: none; box-shadow: none; }
+.dark .pn-bas.pn-bas::before { background: linear-gradient(#0a1d22, #12343c); }
+.pn-resim { align-self: flex-end; width: 132px; height: 132px; margin: -20px 0 -36px; object-fit: contain; object-position: bottom; }
+.sb.sb::before { background: linear-gradient(#1b4a52, #246571 55%, #2f7780) !important; }
+.dark .sb.sb::before { background: linear-gradient(#0a1d22, #14323f 60%, #1f4350) !important; }
+.sb-adalar { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px 8px; margin-top: 34px; }
+.sb-ada img { max-width: none; width: 204px; height: 204px; margin: -34px 0 -6px; }
+.sb-ada b { font-size: 15px; }
+.sb-ada:nth-child(even) { margin-top: 22px; }
+.sb-adalar.cok { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.sb-adalar.cok img { width: 144px; height: 144px; margin: -22px 0 -5px; }
+.sb-ada span { color: #d3e5df; }
+@media (prefers-reduced-motion: no-preference) {
+  .sb-ada { animation: sb-suzul 7s ease-in-out infinite alternate; }
+  .sb-ada:nth-child(3n) { animation-duration: 9s; animation-delay: -3s; }
+  .sb-ada:nth-child(3n + 1) { animation-duration: 8s; animation-delay: -5s; }
+  @keyframes sb-suzul { to { translate: 0 -7px; } }
+}
+@media (max-width: 600px) {
+  .pn-bas.pn-bas { min-height: 0; }
+  .pn-resim { position: absolute; right: -6px; bottom: 0; width: 84px; height: 84px; margin: 0; }
+  .pn-bas:has(.pn-resim) > :first-child { flex-basis: 100%; padding-right: 74px; }
+  .sb-adalar, .sb-adalar.cok { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sb-ada img, .sb-adalar.cok img { width: 140px; height: 140px; margin: -22px 0 -5px; }
+}
+
+/* Arama alanı: zemin kutunun tamamında, içteki girdi saydam */
+.pn-govde :is(.sn-ara, .ku-ara, .hm-ara, .oa-ara) { background: var(--ic); }
+.pn-govde :is(.sn-ara, .ku-ara, .hm-ara, .oa-ara) input { background-color: transparent !important; }
+
+@media (min-width: 961px) and (max-width: 1240px) {
+  .kb-sahne .kb-pill { padding-inline: 8px; }
+  .kb-sahne .kb-profil > span:nth-child(2) { display: none; }
+}
+
+.sb-ada { overflow: visible; }
+.sb-ada img { pointer-events: none; }
+
+.pn-ada { width: 190px; height: 190px; margin: -90px 20px -40px auto; object-fit: contain; }
+@media (max-width: 700px) { .pn-ada { position: absolute; right: -14px; top: 0; width: 130px; height: 130px; margin: 0; } }

@@ -67,7 +67,7 @@ export function GlassCard({
 
 const BTN = {
   primary:
-    'bg-sky-600 text-white font-bold shadow-glow-sky hover:bg-sky-500 active:translate-y-px dark:bg-sky-500 dark:text-ocean-950 dark:hover:bg-sky-400',
+    'bg-[var(--cta)] text-[var(--cta-yazi)] font-bold hover:brightness-105 active:translate-y-px',
   outline:
     'border border-sky-600/25 text-sky-700 hover:bg-sky-500/10 dark:border-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-400/10',
   ghost:

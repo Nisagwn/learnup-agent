@@ -91,7 +91,7 @@
     --metin1: #183121;
     --metin2: #3f5a4c;
     --metin3: #55705f;
-    --cta: #1E4620;                            /* orman/700 — TEK birincil eylem */
+    --cta: #f2b93e; --cta-yazi: #183121;                            /* orman/700 — TEK birincil eylem */
     --vurgu: #2A5A3B;                          /* orman/600 */
     --adacayi: #84A98C;
     --yaprak: #4FA56F;                         /* canliyaprak */
@@ -134,7 +134,7 @@
     --metin1: #edf4ef;
     --metin2: #bed1ca;
     --metin3: #9db5ad;
-    --cta: #2E6B47;
+    --cta: #f2b93e; --cta-yazi: #183121;
     --vurgu: #7FC79C;
     --adacayi: #8FB49A;
     --yaprak: #5CB781;

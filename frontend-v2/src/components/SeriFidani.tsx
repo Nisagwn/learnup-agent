@@ -69,7 +69,7 @@ export function SeriFidani({ seri, className }: { seri: number; className?: stri
   return (
     <div
       role="group"
-      aria-label={`Seri fidanı: ${seri} gün — ${aktifAd}`}
+      aria-label={`Seri fidanı: ${seri} gün, ${aktifAd}`}
       className={cn('sf-kademeler', className)}
     >
       <style>{`

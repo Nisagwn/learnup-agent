@@ -112,7 +112,7 @@ function ipEki(ip: string | null | undefined): string {
   if (!ham) return ''
   // Express IPv4'ü IPv6'ya eşlenmiş biçimde verebilir: "::ffff:172.18.0.1"
   const a = ham.toLowerCase().replace(/^::ffff:/, '')
-  const yerel = ' · Yerel ağ'
+  const yerel = ', Yerel ağ'
 
   if (a === '::1') return yerel                                  // IPv6 loopback
   if (a.startsWith('fe80:')) return yerel                        // IPv6 link-local
@@ -127,7 +127,7 @@ function ipEki(ip: string | null | undefined): string {
     if (o1 === 172 && o2 >= 16 && o2 <= 31) return yerel         // 172.16/12 — Docker buraya düşer
     if (o1 === 169 && o2 === 254) return yerel                   // link-local
   }
-  return ` · ${ham}`
+  return `, ${ham}`
 }
 
 function DefterKapali() {
@@ -197,7 +197,7 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
                   <span>
                     {gecenSure(o.sonGorulme)}
                     {ipEki(o.ip)}
-                    {o.oturumSayisi > 1 && ` · ${o.oturumSayisi} giriş`}
+                    {o.oturumSayisi > 1 && `, ${o.oturumSayisi} giriş`}
                   </span>
                 </div>
                 {o.buCihaz ? (
@@ -264,7 +264,7 @@ function HepsindenCikDialog({ adet, onOnay }: { adet: number; onOnay: () => Prom
           <Dialog.Title asChild><h3>Tüm cihazlardan çıkılsın mı?</h3></Dialog.Title>
           <Dialog.Description asChild>
             <p>
-              {adet > 1 ? `${adet} cihazdaki` : 'Açık'} oturumun kapatılır — <b>şu an kullandığın cihaz dahil</b>.
+              {adet > 1 ? `${adet} cihazdaki` : 'Açık'} oturumun kapatılır, <b>şu an kullandığın cihaz dahil</b>.
               Devam etmek için tekrar giriş yapman gerekir. Çözdüğün sorular, serin ve ilerlemen etkilenmez.
             </p>
           </Dialog.Description>
@@ -314,7 +314,7 @@ export function AdminOturumBolumu({ userId, nonce }: { userId: string; nonce: nu
       {veri.error && <p className="silik">Cihaz listesi alınamadı: {veri.error}</p>}
       {!veri.loading && !veri.error && !veri.data?.katmanAcik && (
         <p className="silik">
-          Oturum defteri kapalı (SESSION_REDIS_URL yok) — bu hesabın nerelerde açık olduğu ölçülemiyor.
+          Oturum kaydı kapalı, bu hesabın nerelerde açık olduğu ölçülemiyor.
         </p>
       )}
       {!veri.error && veri.data?.katmanAcik && oturumlar.length === 0 && (
@@ -329,7 +329,7 @@ export function AdminOturumBolumu({ userId, nonce }: { userId: string; nonce: nu
                 <b>{cihazAdi(o)}</b>
                 <span>
                   {gecenSure(o.sonGorulme)}{ipEki(o.ip)}
-                  {o.oturumSayisi > 1 && ` · ${o.oturumSayisi} giriş`}
+                  {o.oturumSayisi > 1 && `, ${o.oturumSayisi} giriş`}
                 </span>
               </div>
             </div>
@@ -365,7 +365,7 @@ export function OturumKapatDialog({ ad, onKapat }: {
           <Dialog.Description asChild>
             <p>
               <b>{ad ?? 'Bu kullanıcı'}</b> tüm cihazlarından çıkarılır ve yeniden giriş yapması gerekir.
-              Hesap <b>askıya alınmaz</b> — verisi, sınıf bağı ve ilerlemesi olduğu gibi kalır,
+              Hesap <b>askıya alınmaz</b>, verisi, sınıf bağı ve ilerlemesi olduğu gibi kalır,
               kullanıcı hemen tekrar girebilir. İşlem denetim defterine yazılır.
             </p>
           </Dialog.Description>

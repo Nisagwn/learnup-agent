@@ -20,7 +20,7 @@ const SAYFALAR: Array<{ to: string; ad: string; icon: IconName }> = [
   { to: '/rota', ad: 'Plan', icon: 'route' },
   { to: '/kaptan', ad: 'Koç', icon: 'anchor' },
   { to: '/bahce', ad: 'Bahçem', icon: 'sprout' },
-  { to: '/bahce-oyun', ad: 'Bahçe oyunu — bahçende gez', icon: 'sprout' },
+  { to: '/bahce-oyun', ad: 'Bahçe oyunu, bahçende gez', icon: 'sprout' },
   { to: '/ben', ad: 'Profil', icon: 'chart' },
 ]
 
@@ -72,9 +72,9 @@ export function CommandPalette() {
       onOpenChange={setAcik}
       label="Komut paleti"
       className="fixed left-1/2 top-[18vh] z-[95] w-[min(92vw,560px)] -translate-x-1/2"
-      overlayClassName="fixed inset-0 z-[94] bg-ocean-950/45 backdrop-blur-sm"
+      overlayClassName="fixed inset-0 z-[94] bg-[#0a1d22]/70"
     >
-      <div className="glass overflow-hidden rounded-2xl shadow-card">
+      <div className="kb-acilir overflow-hidden rounded-2xl shadow-card">
         <div className="flex items-center gap-2.5 border-b border-slate-500/10 px-4 dark:border-sky-500/10">
           <Icon name="search" size={16} color="currentColor" style={{ opacity: 0.5 }} />
           <Command.Input
@@ -83,9 +83,9 @@ export function CommandPalette() {
           />
           <kbd className="shrink-0 rounded-md border border-slate-300/50 px-1.5 py-0.5 font-mono text-[13px] text-slate-400 dark:border-ocean-700">esc</kbd>
         </div>
-        <Command.List className="max-h-[46vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[13px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]: [&_[cmdk-group-heading]]:text-slate-400">
+        <Command.List className="max-h-[46vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[13px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-slate-400">
           <Command.Empty className="py-8 text-center text-[14px] text-slate-400">
-            Sonuç yok — başka bir şey dene.
+            Sonuç yok, başka bir şey dene.
           </Command.Empty>
 
           {/* Rol grupları ÖNCE: öğretmen/admin en çok bunları arar.

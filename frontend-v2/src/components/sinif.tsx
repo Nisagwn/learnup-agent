@@ -74,14 +74,14 @@ function CikarOnayi({ ogrenci, onCikar }: {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[85] bg-ocean-950/50 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-[85] bg-ocean-950/50" />
         <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[86] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6 shadow-card">
           <Dialog.Title className="font-display text-[16px] font-bold text-slate-800 dark:text-slate-100">
             Sınıftan çıkarılsın mı?
           </Dialog.Title>
           <Dialog.Description className="mt-2 text-[14px] leading-relaxed text-slate-500 dark:text-slate-400">
             <strong>{ogrenci.name ?? 'Bu öğrenci'}</strong> sınıf listenden çıkar. Verisi
-            silinmez — ustalık, çözüm geçmişi ve rozetleri kendisinde kalır. İstersen
+            silinmez, ustalık, çözüm geçmişi ve rozetleri kendisinde kalır. İstersen
             tekrar ekleyebilirsin.
           </Dialog.Description>
           <div className="mt-5 flex justify-end gap-2">
@@ -206,9 +206,9 @@ export function OgrenciListesi({
                       {o.name ?? 'İsimsiz öğrenci'}
                     </span>
                     <span className="block truncate font-mono text-[13px] text-slate-400 dark:text-slate-500">
-                      {o.grade ? `${o.grade}. sınıf · ` : ''}
+                      {o.grade ? `${o.grade}. sınıf, ` : ''}
                       {o.solved} soru
-                      {o.openMisconceptions > 0 && ` · ${o.openMisconceptions} yanılgı`}
+                      {o.openMisconceptions > 0 && `, ${o.openMisconceptions} yanılgı`}
                     </span>
                   </span>
                 </button>
@@ -220,7 +220,7 @@ export function OgrenciListesi({
                       ölçüm yok
                     </span>
                   ) : (
-                    <Tip icerik={<>Ortalama ustalık<div className="mt-0.5 font-mono text-[13px]">%{Math.round(o.avgMastery * 100)} · {o.trackedNodes} kazanım · çürüme uygulanmış</div></>}>
+                    <Tip icerik={<>Ortalama ustalık<div className="mt-0.5 font-mono text-[13px]">%{Math.round(o.avgMastery * 100)}, {o.trackedNodes} konu</div></>}>
                       <span className="hidden w-24 md:block"><Meter oran={o.avgMastery} yukseklik={5} /></span>
                     </Tip>
                   )}
@@ -254,7 +254,7 @@ export function TriajKuyrugu({ dugumler, onSetGonder, onOgrenciler }: {
       <PanelBaslik icon="target">Triyaj Kuyruğu</PanelBaslik>
       {dugumler.length === 0 ? (
         <p className="py-4 text-center text-[13px] text-slate-400 dark:text-slate-500">
-          Kuyruk temiz — motorun işaretlediği zayıf düğüm yok.
+          Zayıf görünen konu yok.
         </p>
       ) : (
         <ul className="space-y-1">
@@ -294,7 +294,7 @@ export function TriajKuyrugu({ dugumler, onSetGonder, onOgrenciler }: {
                 ) : (
                   // Havuz boşken buton GÖSTERİLMEZ: tıklanınca boş set üreten bir
                   // buton, çalışmayan bir özelliktir.
-                  <Tip icerik="Havuzda bu kazanım için doğrulanmış soru yok — üretim hattı doldurunca açılır.">
+                  <Tip icerik="Havuzda bu konu için doğrulanmış soru yok, yeni soru gelince açılır.">
                     <span className="shrink-0 cursor-default font-mono text-[13px] text-slate-300 dark:text-slate-600">
                       havuz boş
                     </span>
@@ -503,10 +503,10 @@ export function SinifIsiMatrisi({ veri, seciliUnite, onHucre }: {
                         <>
                           {u.title ?? u.path}
                           <div className="mt-0.5 font-mono text-[13px]">
-                            sınıf ort. %{Math.round(c.avgMastery * 100)} · {c.studentCount} öğrenci
-                            {c.weakStudentCount > 0 && ` · ${c.weakStudentCount} zayıf`}
+                            sınıf ort. %{Math.round(c.avgMastery * 100)}, {c.studentCount} öğrenci
+                            {c.weakStudentCount > 0 && `, ${c.weakStudentCount} zayıf`}
                           </div>
-                          <div className="font-mono text-[13px] opacity-70">{c.nodeCount} kazanım · {c.attempts} deneme</div>
+                          <div className="font-mono text-[13px] opacity-70">{c.nodeCount} konu, {c.attempts} deneme</div>
                         </>
                       }
                     />
@@ -556,7 +556,7 @@ export function UniteZafiyetSeridi({ unite, hucre, onKapat }: {
         <Chip tone={hucre.weakStudentCount > 0 ? 'rose' : 'emerald'} icon="target">
           {hucre.weakStudentCount} zayıf
         </Chip>
-        <Chip tone="slate" icon="scan">{hucre.nodeCount} kazanım</Chip>
+        <Chip tone="slate" icon="scan">{hucre.nodeCount} konu</Chip>
         <Chip tone="slate" icon="bolt">{hucre.attempts} deneme</Chip>
         <span className="ml-auto font-display text-[22px] font-bold text-slate-700 dark:text-slate-200">
           %<CanliSayi value={Math.round(hucre.avgMastery * 100)} />
@@ -633,13 +633,15 @@ const basHarfler = (ad: string | null): string => {
  * docs/design/onizleme/ogrenci-rontgeni.html). Tek cam kart: ← Pano · avatar ·
  * ad + sınıf çipi + altBilgi · sağ slot (gezinme + ekranın TEK birincil eylemi).
  */
-export function OgrenciBaslik({ ad, grade, onGeri, sag, altBilgi }: {
+export function OgrenciBaslik({ ad, grade, onGeri, sag, altBilgi, ustalik }: {
   ad: string | null
   grade: string | null
   onGeri: () => void
   sag?: ReactNode
   /** Sınıf çipinin yanına satır içi ek bilgi (son aktivite, hafta hacmi…) — yalnız GERÇEK veri. */
   altBilgi?: ReactNode
+  /** 0–1; verilirse öğrencinin adası çizilir (sınıf bahçesiyle aynı evreler). */
+  ustalik?: number
 }) {
   return (
     <section
@@ -669,6 +671,7 @@ export function OgrenciBaslik({ ad, grade, onGeri, sag, altBilgi }: {
           {altBilgi}
         </div>
       </div>
+      {ustalik != null && <img className="pn-ada" src={`/dunya/ada/u0${ustalik < 0.25 ? 0 : ustalik < 0.45 ? 1 : ustalik < 0.65 ? 2 : 3}.webp?v=1`} alt="" width={190} height={190} />}
       {sag && <div className="ml-auto flex flex-wrap items-center gap-2">{sag}</div>}
     </section>
   )
@@ -749,9 +752,6 @@ export function OgrenciSecici({ ogrenciler, secili, enFazla = 4, onDegis }: {
           </button>
         )
       })}
-      <span className="ml-1 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-        {secili.length}/{enFazla}
-      </span>
     </div>
   )
 }
@@ -770,7 +770,7 @@ export const OLCUTLER: Olcut[] = [
   { ad: 'Ortalama ustalık', deger: (o) => o.avgMastery, bicim: (n) => (n === null ? 'ölçüm yok' : `%${Math.round(n * 100)}`), iyiYon: 'yuksek' },
   { ad: 'Doğruluk', deger: (o) => o.basariOrani, bicim: (n) => (n === null ? 'veri yok' : `%${Math.round(n * 100)}`), iyiYon: 'yuksek' },
   { ad: 'Çözülen soru', deger: (o) => o.solved, bicim: (n) => String(n ?? 0), iyiYon: 'yuksek' },
-  { ad: 'Takip edilen kazanım', deger: (o) => o.trackedNodes, bicim: (n) => String(n ?? 0), iyiYon: 'yuksek' },
+  { ad: 'Takip edilen konu', deger: (o) => o.trackedNodes, bicim: (n) => String(n ?? 0), iyiYon: 'yuksek' },
   { ad: 'Açık yanılgı', deger: (o) => o.openMisconceptions, bicim: (n) => String(n ?? 0), iyiYon: 'dusuk' },
   { ad: 'XP', deger: (o) => o.xp, bicim: (n) => String(n ?? 0), iyiYon: 'yuksek' },
 ]
@@ -798,7 +798,7 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
 
   return (
     <div className="glass-solid overflow-x-auto rounded-[20px] px-6 py-5 shadow-card">
-      <PanelBaslik icon="gauge">Ölçüt Karşılaştırması</PanelBaslik>
+      <PanelBaslik icon="gauge">Ölçütler</PanelBaslik>
       <div className="grid items-center gap-x-3.5 gap-y-2" style={{ gridTemplateColumns: kolonlar, minWidth: 480 }}>
         {/* Başlık satırı */}
         <span className="sticky left-0 z-10" style={stickyStil} />
@@ -852,7 +852,7 @@ export function KarsilastirmaIzgarasi({ ogrenciler, olcutler = OLCUTLER, sinifOr
                 style={{ ...stickyStil, color: 'var(--metin2)' }}
               >
                 {m.ad}
-                {m.iyiYon === 'dusuk' && <span className="ml-1 text-[13px]" style={{ color: 'var(--metin3)' }}>· az iyi</span>}
+                {m.iyiYon === 'dusuk' && <span className="ml-1 text-[13px]" style={{ color: 'var(--metin3)' }}>(az olan iyi)</span>}
               </span>
               {ogrenciler.map((o, i) => {
                 const d = degerler[i]
@@ -919,7 +919,7 @@ function tazelik(lastActive: string | null): { ton: string; etiket: string } {
 export function SonAktiflikSeridi({ ogrenciler }: { ogrenciler: OgrenciSatiri[] }) {
   return (
     <div className="glass-solid rounded-[20px] px-6 py-5 shadow-card">
-      <PanelBaslik icon="pulse">Etkinlik Özeti</PanelBaslik>
+      <PanelBaslik icon="pulse">Son çalışmalar</PanelBaslik>
       <ul>
         {ogrenciler.map((o, i) => {
           const t = tazelik(o.lastActive)
