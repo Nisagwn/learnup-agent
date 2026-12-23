@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { m, useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from 'framer-motion'
 import { toast } from 'sonner'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Drawer } from 'vaul'
-import { Icon, type IconName } from '../ui'
+import { Icon } from '../ui'
 import { cn } from '../lib/cn'
 import { NAV_H } from '../lib/layout'
 import { useAsync } from '../lib/useAsync'
@@ -12,11 +12,15 @@ import { useIsDesktop } from '../lib/responsive'
 import { apiGet, apiDelete, streamChat } from '../lib/api.js'
 import type { SohbetGecmisi, SohbetOzeti, EylemTarifi, TestOzeti } from '../lib/types'
 import { useAgentTaskStatus } from '../lib/useAgentTaskStatus'
+import { kayitliKarakter } from '../components/bahce-oyun/durum'
 import { MathMarkdown } from '../components/MathMarkdown'
+import './koc.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   KOÇ — sohbet ekranı (onaylı önizleme: docs/design/onizleme/koc.html — GOREV-014).
-   Inline FİDAN deseni (GOREV-007 emsali) — ui.tsx'e yazılmaz.
+   KOÇ — akşam göğünde tek başına Koç, elinde fener (stil: koc.css). Görünüşü öğrencinin
+   bahçede seçtiği karakterdir; dinlerken bekler, düşünürken elini çenesine götürür,
+   anlatırken kolunu açar. Koç'un sözü balonsuz, doğrudan göğe
+   yazılır; öğrencininki kâğıttadır. Eski sohbetler solda, telefonda çekmecede.
    KORUNAN DAVRANIŞLAR (sunum değişti, davranış değişmedi):
    · SÜREKLİLİK: açılışta son oturum yüklenir (GET /chat/history); "yeni sohbet"
      temiz sessionId açar.
@@ -48,13 +52,13 @@ import { MathMarkdown } from '../components/MathMarkdown'
  *  değil davranışsal: tur bitince durum satırları düşer, araç satırları KALIR
  *  (öğrencinin gördüğü "ne yapıldı" kaydı odur). */
 type AdimTuru = 'durum' | 'arac'
-interface Adim { anahtar: string; etiket: string; ikon: IconName; tur: AdimTuru; bitti: boolean }
+interface Adim { anahtar: string; etiket: string; tur: AdimTuru; bitti: boolean }
 
-const DURUM_ADIMI: Record<string, { etiket: string; ikon: IconName }> = {
-  analiz: { etiket: 'Mesajın inceleniyor', ikon: 'scan' },
-  veri: { etiket: 'Verilerin okunuyor', ikon: 'search' },
-  model: { etiket: 'Koç düşünüyor', ikon: 'sparkle' },
-  yanit: { etiket: 'Yanıt hazırlanıyor', ikon: 'edit' },
+const DURUM_ADIMI: Record<string, { etiket: string }> = {
+  analiz: { etiket: 'Mesajın inceleniyor' },
+  veri: { etiket: 'Verilerin okunuyor' },
+  model: { etiket: 'Koç düşünüyor' },
+  yanit: { etiket: 'Yanıt hazırlanıyor' },
 }
 
 /**
@@ -62,22 +66,23 @@ const DURUM_ADIMI: Record<string, { etiket: string; ikon: IconName }> = {
  * ham adı basıyordu ve öğrenci sohbetinde "oneri_ver…" gibi iç isimler görünüyordu —
  * backend'e yeni araç eklendiğinde arayüz sızdırmasın.
  */
-const ARAC_ADIMI: Record<string, { etiket: string; ikon: IconName }> = {
-  get_student_snapshot: { etiket: 'Verilerine bakıyor', ikon: 'chart' },
-  generate_practice: { etiket: 'Sorular hazırlanıyor', ikon: 'target' },
-  search_curriculum: { etiket: 'Müfredatı tarıyor', ikon: 'book' },
-  save_to_canvas: { etiket: 'Nota işliyor', ikon: 'edit' },
-  load_from_canvas: { etiket: 'Notlarını okuyor', ikon: 'book' },
-  recall_memory: { etiket: 'Geçmişi hatırlıyor', ikon: 'history' },
-  request_plan_update: { etiket: 'Planın güncelleniyor', ikon: 'route' },
-  eylem_oner: { etiket: 'Kısayol hazırlanıyor', ikon: 'bolt' },
-  oneri_ver: { etiket: 'Takip önerileri hazırlanıyor', ikon: 'lightbulb' },
+/** `bitti`: cevabın üstünde kalan geçmiş zamanlı not; boşsa iş bitince satır düşer. */
+const ARAC_ADIMI: Record<string, { etiket: string; bitti: string }> = {
+  get_student_snapshot: { etiket: 'Verilerine bakıyor', bitti: 'Verilerine baktı' },
+  generate_practice: { etiket: 'Sorular hazırlanıyor', bitti: 'Sorularını hazırladı' },
+  search_curriculum: { etiket: 'Müfredatı tarıyor', bitti: 'Müfredatı taradı' },
+  save_to_canvas: { etiket: 'Nota işliyor', bitti: 'Not aldı' },
+  load_from_canvas: { etiket: 'Notlarını okuyor', bitti: 'Notlarını okudu' },
+  recall_memory: { etiket: 'Geçmişi hatırlıyor', bitti: 'Önceki konuşmalarınıza baktı' },
+  request_plan_update: { etiket: 'Planın güncelleniyor', bitti: 'Planını yeniletti' },
+  eylem_oner: { etiket: 'Kısayol hazırlanıyor', bitti: '' },
+  oneri_ver: { etiket: 'Takip önerileri hazırlanıyor', bitti: '' },
 }
 
 function adimYap(anahtar: string, tur: AdimTuru): Adim | null {
   const kaynak = tur === 'durum' ? DURUM_ADIMI : ARAC_ADIMI
   const tarif = kaynak[anahtar]
-  return tarif ? { anahtar, etiket: tarif.etiket, ikon: tarif.ikon, tur, bitti: false } : null
+  return tarif ? { anahtar, etiket: tarif.etiket, tur, bitti: false } : null
 }
 
 /**
@@ -101,7 +106,8 @@ function adimEkle(mevcut: Adim[] | undefined, yeni: Adim | null): Adim[] {
  * "Sorular hazırlanıyor ✓" ise kalıcı bilgidir (mevcut davranış da buydu).
  */
 function adimlariKapat(mevcut: Adim[] | undefined): Adim[] {
-  return (mevcut ?? []).filter((a) => a.tur === 'arac').map((a) => ({ ...a, bitti: true }))
+  return (mevcut ?? []).filter((a) => a.tur === 'arac' && ARAC_ADIMI[a.anahtar]?.bitti)
+    .map((a) => ({ ...a, bitti: true, etiket: ARAC_ADIMI[a.anahtar].bitti }))
 }
 
 interface Msg {
@@ -132,24 +138,14 @@ const ANALIZ_METNI = 'Çözdüklerimi analiz eder misin?'
 function TestKarti({ ozet, onAnaliz, onKapat }: {
   ozet: TestOzeti; onAnaliz: () => void; onKapat: () => void
 }) {
-  const yuzde = ozet.toplam ? Math.round((ozet.dogru / ozet.toplam) * 100) : 0
   return (
-    <div className="kc-test-kart">
-      <div className="min-w-0 flex-1">
-        <div className="kc-test-baslik">
-          Test bitti — <b>{ozet.dogru}/{ozet.toplam}</b> doğru (%{yuzde})
-        </div>
-        <div className="kc-test-alt">
-          {ozet.yanlislar.length
-            ? `${ozet.yanlislar.length} yanlış · Koç neyi kaçırdığını çıkarabilir`
-            : "Hatasız — sırada ne var, Koç'a soralım"}
-        </div>
-      </div>
-      <button type="button" className="kc-aksiyon kc-aksiyon-vurgu flex-none" onClick={onAnaliz}>
-        <Icon name="chart" size={14} color="currentColor" />
-        Analiz et
-      </button>
-      <button type="button" className="kc-test-kapat" onClick={onKapat} aria-label="Test özetini kapat">×</button>
+    <div className="kc-test">
+      <p>
+        <strong>{ozet.toplam} soruda {ozet.dogru} doğru.</strong>
+        {ozet.yanlislar.length ? 'Yanlışlarına birlikte bakalım mı?' : 'Hepsi doğru. Sırada ne olduğuna bakalım mı?'}
+      </p>
+      <button type="button" className="kc-dugme" onClick={onAnaliz}>Birlikte bakalım</button>
+      <button type="button" className="kc-yazi" onClick={onKapat}>Şimdi değil</button>
     </div>
   )
 }
@@ -163,11 +159,6 @@ function TestKarti({ ozet, onAnaliz, onKapat }: {
    Metinden parse etseydik arayüz modelin kelime seçimine bağlanırdı: model bir gün
    "aralıklı tekrar" derse buton sessizce kaybolurdu.
    ─────────────────────────────────────────────────────────────────────────── */
-
-const EYLEM_IKON: Record<string, IconName> = {
-  coz: 'target', tekrar: 'history', antrenman: 'bolt',
-  rota: 'route', konular: 'book', plan_bekle: 'route',
-}
 
 /**
  * Eylemi gezinme hedefine çevirir. `null` → bu tür bu istemcide bilinmiyor, buton çizilmez
@@ -212,26 +203,9 @@ function PlanBekleButonu({ eylem, git }: { eylem: EylemTarifi; git: () => void }
   const hazir = gorev.durum === 'COMPLETED'
   const patladi = gorev.durum === 'FAILED'
 
-  if (patladi) {
-    return (
-      <span className="kc-aksiyon-not" role="status">
-        Plan hazırlanamadı — birazdan tekrar isteyebilirsin.
-      </span>
-    )
-  }
-  if (!hazir) {
-    return (
-      <span className="kc-aksiyon-not" role="status" aria-live="polite">
-        <span className="kc-aksiyon-spin" aria-hidden>◌</span> Planın hazırlanıyor…
-      </span>
-    )
-  }
-  return (
-    <button type="button" className="kc-aksiyon kc-aksiyon-vurgu" onClick={git}>
-      <Icon name="route" size={14} color="currentColor" />
-      {eylem.etiket}
-    </button>
-  )
+  if (patladi) return <span role="status">Plan hazırlanamadı. Birazdan yeniden isteyebilirsin.</span>
+  if (!hazir) return <div className="kc-adimlar"><span className="suruyor" role="status">Planın hazırlanıyor…</span></div>
+  return <button type="button" className="kc-dugme" onClick={git}>{eylem.etiket}</button>
 }
 
 /** Bir mesajın altındaki buton şeridi. Bilinmeyen türler sessizce atlanır. */
@@ -241,7 +215,7 @@ function EylemSeridi({ eylemler, sessionId }: { eylemler: EylemTarifi[]; session
   if (!cizilecek.length) return null
 
   return (
-    <div className="kc-aksiyonlar">
+    <div className="kc-eylemler">
       {cizilecek.map((e, i) => {
         const hedef = eylemHedefi(e)!
         // ⚠️ /coz'e giderken BULUNDUĞUMUZ SOHBETİN kimliği taşınır. Test bitince
@@ -256,10 +230,7 @@ function EylemSeridi({ eylemler, sessionId }: { eylemler: EylemTarifi[]; session
           return <PlanBekleButonu key={`${e.tur}-${i}`} eylem={e} git={git} />
         }
         return (
-          <button key={`${e.tur}-${i}`} type="button" className="kc-aksiyon" onClick={git}>
-            <Icon name={EYLEM_IKON[e.tur] ?? 'sparkle'} size={14} color="currentColor" />
-            {e.etiket}
-          </button>
+          <button key={`${e.tur}-${i}`} type="button" className={i === 0 ? 'kc-dugme' : 'kc-yazi'} onClick={git}>{e.etiket}</button>
         )
       })}
     </div>
@@ -289,45 +260,23 @@ function tarihKumesi(iso: string): string {
 
 const KUME_SIRA = ['Bugün', 'Dün', 'Son 7 gün', 'Son 30 gün', 'Daha eski']
 
-/** Satır sağındaki kısa zaman ("14:32" bugünse, yoksa "9 Ağu"). */
-function kisaZaman(iso: string): string {
-  const t = new Date(iso)
-  const bugun = new Date()
-  const ayniGun = t.toDateString() === bugun.toDateString()
-  return ayniGun
-    ? t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-    : t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
-}
-
 /** Silme onayı — Radix Dialog (proje kuralı: yıkıcı eylem asla window.confirm). */
 function SilOnay({ baslik, onSil }: { baslik: string; onSil: () => void }) {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <button
-          type="button"
-          className="kc-gec-sil"
-          aria-label={`"${baslik}" sohbetini sil`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Icon name="close" size={13} color="currentColor" />
+        <button type="button" className="kc-gec-sil" aria-label={`"${baslik}" sohbetini sil`}>
+          <Icon name="close" size={15} color="currentColor" />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="kc-overlay" />
+        <Dialog.Overlay className="kc-overlay ust" />
         <Dialog.Content className="kc-modal" aria-describedby="kc-sil-aciklama">
-          <Dialog.Title className="kc-modal-baslik">Sohbeti sil?</Dialog.Title>
-          <Dialog.Description id="kc-sil-aciklama" className="kc-modal-metin">
-            “{baslik}” kalıcı olarak silinir. Koç'un seni tanıması etkilenmez — yalnız bu
-            konuşmanın dökümü kaldırılır.
-          </Dialog.Description>
-          <div className="kc-modal-aksiyon">
-            <Dialog.Close asChild>
-              <button type="button" className="kc-modal-btn">Vazgeç</button>
-            </Dialog.Close>
-            <Dialog.Close asChild>
-              <button type="button" className="kc-modal-btn kc-modal-tehlike" onClick={onSil}>Sil</button>
-            </Dialog.Close>
+          <Dialog.Title asChild><h2>Bu sohbeti siliyorsun</h2></Dialog.Title>
+          <Dialog.Description id="kc-sil-aciklama">“{baslik}” geri getirilemez. Koç'un seni tanıması değişmez.</Dialog.Description>
+          <div>
+            <Dialog.Close asChild><button type="button" className="kc-dugme">Kalsın</button></Dialog.Close>
+            <Dialog.Close asChild><button type="button" className="kc-yazi" onClick={onSil}>Sil</button></Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -359,61 +308,35 @@ function GecmisPanel({ oturumlar, aktifId, yukleniyor, onSec, onYeni, onSil }: P
 
   return (
     <div className="kc-gecmis">
-      <div className="kc-gec-ust">
-        <button type="button" className="kc-gec-yeni" onClick={onYeni}>
-          <Icon name="plus" size={14} color="currentColor" />
-          Yeni sohbet
-        </button>
-      </div>
-
+      <button type="button" className="kc-yazi" onClick={onYeni}>Yeni sohbet</button>
       <div className="kc-gec-liste">
-        {yukleniyor && <p className="kc-gec-bos">Yükleniyor…</p>}
-
-        {/* ⚠️ "Henüz sohbet yok" YALNIZ yükleme bittiğinde. Yükleme sırasında göstermek,
-            geçmişi olan öğrenciye bir an "hiç konuşmamışsın" demek olurdu. */}
-        {!yukleniyor && oturumlar.length === 0 && (
-          <p className="kc-gec-bos">
-            Henüz kayıtlı sohbet yok. Koç'a bir şey sor — konuşma buraya düşer.
-          </p>
-        )}
-
+        {yukleniyor && <p>Yükleniyor…</p>}
+        {/* ⚠️ "Henüz yok" YALNIZ yükleme bitince: geçmişi olana bir an "hiç konuşmamışsın" demesin. */}
+        {!yukleniyor && oturumlar.length === 0 && <p>Konuştukların burada saklanır.</p>}
         {kumeler.map(([kume, liste]) => (
-          <div key={kume} className="kc-gec-kume">
-            <h3 className="kc-gec-kume-ad">{kume}</h3>
+          <section key={kume}>
+            <h3>{kume}</h3>
             {liste.map((o) => (
-              <div
-                key={o.session_id}
-                className={cn('kc-gec-satir', o.session_id === aktifId && 'kc-gec-aktif')}
-                role="button"
-                tabIndex={0}
-                aria-current={o.session_id === aktifId ? 'true' : undefined}
-                onClick={() => onSec(o.session_id)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSec(o.session_id) } }}
-              >
-                <span className="kc-gec-baslik">{o.baslik}</span>
-                <span className="kc-gec-meta">
-                  {kisaZaman(o.son_mesaj_at)} · {o.mesaj_sayisi} mesaj
-                </span>
+              <div key={o.session_id} className={cn('kc-gec-satir', o.session_id === aktifId && 'acik')}>
+                <button type="button" aria-current={o.session_id === aktifId ? 'true' : undefined} onClick={() => onSec(o.session_id)}><span>{o.baslik}</span></button>
                 <SilOnay baslik={o.baslik} onSil={() => onSil(o.session_id)} />
               </div>
             ))}
-          </div>
+          </section>
         ))}
       </div>
     </div>
   )
 }
 
-const HOSGELDIN = {
-  baslik: 'Merhaba, ben Koç!',
-  metin: 'Çalışma verilerini görebilirim — ne çalışacağını, nerede zorlandığını birlikte bulalım. Planını çıkarabilir, zayıf konularından soru hazırlayabilir ya da sadece moral verebilirim.',
-}
-
-const HIZLI_EYLEMLER: Array<{ icon: IconName; ad: string; mesaj: string }> = [
-  { icon: 'route', ad: 'Planımı çıkar', mesaj: 'Bugünkü çalışma planımı çıkarır mısın?' },
-  { icon: 'target', ad: 'Zayıf konudan soru', mesaj: 'Zayıf konumdan 5 soru hazırla.' },
-  { icon: 'history', ad: 'Dünü özetle', mesaj: 'Dünkü çalışmamı özetler misin?' },
-  { icon: 'flame', ad: 'Moral ver', mesaj: 'Moralim bozuk, biraz moral verir misin?' },
+/** Karşılamadaki başlangıçlar. İlki gerçek sinyalden: zayıf konu biliniyorsa adıyla. */
+const baslangiclar = (zayifKonu: string | null): Array<{ ad: string; mesaj: string }> => [
+  zayifKonu
+    ? { ad: `${zayifKonu} için 5 soru hazırla`, mesaj: `${zayifKonu} konusundan 5 soru hazırla.` }
+    : { ad: 'Zayıf konumdan 5 soru hazırla', mesaj: 'Zayıf konumdan 5 soru hazırla.' },
+  { ad: 'Bugünkü planımı çıkar', mesaj: 'Bugünkü çalışma planımı çıkarır mısın?' },
+  { ad: 'Dünkü çalışmamı özetle', mesaj: 'Dünkü çalışmamı özetler misin?' },
+  { ad: 'Moralim bozuk, konuşalım', mesaj: 'Moralim bozuk, biraz konuşabilir miyiz?' },
 ]
 
 export function Kaptan() {
@@ -423,7 +346,6 @@ export function Kaptan() {
   const [input, setInput] = useState('')
   const [gonderiliyor, setGonderiliyor] = useState(false)
   const [gecmisYuklendi, setGecmisYuklendi] = useState(false)
-  const [gecmisVar, setGecmisVar] = useState(false)
   const [baglam, setBaglam] = useState<SoruBaglami | null>(() => {
     const b = (location.state as { soruBaglami?: Partial<SoruBaglami> } | null)?.soruBaglami
     return b?.ozet && b?.istem ? { ozet: String(b.ozet), istem: String(b.istem) } : null
@@ -484,16 +406,11 @@ export function Kaptan() {
   const cipler = useMemo(() => {
     if (turOnerileri.length) return turOnerileri
 
-    // Sohbet başlamadı → gerçek sinyalden başlangıç çipleri (eski davranış korunur).
-    if (msgs.length === 0) {
-      const liste = ['Bugünkü planım', 'Dünü özetle', 'Moralim bozuk']
-      liste.unshift(zayifKonu ? `${zayifKonu} konusundan 5 soru` : 'Zayıf konudan 5 soru')
-      return liste
-    }
+    if (msgs.length === 0) return [] // karşılamada başlangıçlar zaten ekranda
     // Sohbet sürüyor ama model öneri vermedi → konuşmayı sürdüren genel takipler.
     // "Bugünkü planım" burada YANLIŞ olurdu: konuyu değiştirir, sürdürmez.
     return ['Bunu daha basit anlat', 'Bir örnek çöz', 'Neden böyle?']
-  }, [turOnerileri, msgs.length, zayifKonu])
+  }, [turOnerileri, msgs.length])
 
   /** Sunucu mesajlarını balon modeline çevirir (hem ilk yükleme hem oturum geçişi kullanır). */
   const mesajlariBas = useCallback((g: SohbetGecmisi) => {
@@ -533,7 +450,6 @@ export function Kaptan() {
         if (!alive || !g?.sessionId) return
         sessionId.current = g.sessionId
         setAktifId(g.sessionId)
-        setGecmisVar(true)
         mesajlariBas(g)
       })
       .catch(() => { /* açılamazsa temiz sohbette kal — ekran ölmez */ })
@@ -554,7 +470,6 @@ export function Kaptan() {
       const g: SohbetGecmisi = await apiGet('/chat/history', { sessionId: hedef })
       sessionId.current = hedef
       setAktifId(hedef)
-      setGecmisVar(true)
       mesajlariBas(g)
       // Çipler tura özgüdür ve geçmişe yazılmaz → başka sohbete geçince yedeğe düşülür.
       setTurOnerileri([])
@@ -573,7 +488,6 @@ export function Kaptan() {
         sessionId.current = globalThis.crypto?.randomUUID?.() ?? String(Date.now())
         setAktifId('')
         setMsgs([])
-        setGecmisVar(false)
       }
       toast('Sohbet silindi')
     } catch (err: any) {
@@ -651,16 +565,16 @@ export function Kaptan() {
               // mesajının yanında hâlâ çalışıyormuş gibi görünen bir gösterge.
               ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar),
               text: msg.text
-                ? `${msg.text}\n\n_Bağlantı koptu — devamı gelmedi. Son mesajını yeniden gönderebilirsin._`
-                : `Bağlantı koptu — son mesajını yeniden gönderebilirsin.${detay ? ` (${detay})` : ''}`,
+                ? `${msg.text}\n\n_Bağlantı koptu, devamı gelmedi. Son mesajını yeniden gönderebilirsin._`
+                : `Bağlantı koptu. Son mesajını yeniden gönderebilirsin.${detay ? ` (${detay})` : ''}`,
             }))
           }
         },
         abortRef.current.signal,
       )
-      guncelle((msg) => ({ ...msg, streaming: false, text: msg.text || 'Yanıt alınamadı — yeniden dener misin?', adimlar: adimlariKapat(msg.adimlar) }))
+      guncelle((msg) => ({ ...msg, streaming: false, text: msg.text || 'Yanıt gelmedi. Yeniden dener misin?', adimlar: adimlariKapat(msg.adimlar) }))
     } catch (err: any) {
-      if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text || `Koç'a şu an ulaşılamadı${err?.message ? ` (${err.message})` : ''} — birazdan yeniden deneyebilirsin.` }))
+      if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text || `Koç'a şu an ulaşılamadı${err?.message ? ` (${err.message})` : ''}. Birazdan yeniden dene.` }))
     } finally {
       setGonderiliyor(false)
       // Liste tazelensin: YENİ sohbetin ilk mesajıydıysa panelde henüz satırı yok, ve her
@@ -675,16 +589,14 @@ export function Kaptan() {
     sessionId.current = globalThis.crypto?.randomUUID?.() ?? String(Date.now())
     setAktifId('')
     setMsgs([])
-    setGecmisVar(false)
     setPanelAcik(false)
     setTurOnerileri([])   // yeni sohbet → başlangıç çiplerine dön
-    // ⚠️ Artık "önceki konuşma güvende" demek YETMİYOR — nerede olduğunu da söylüyoruz.
-    // Eskiden bu cümle teknik olarak doğru ama pratikte yanlıştı: konuşma duruyordu,
-    // ona giden hiçbir yol yoktu.
-    toast('Yeni sohbet açıldı', { description: 'Öncekiler soldaki geçmiş listesinde duruyor.' })
   }
 
   const salt = msgs.length === 0 && gecmisYuklendi
+
+  const sonSoz = msgs[msgs.length - 1]
+  const durus: Durus = !sonSoz || input.trim() ? 'dinle' : sonSoz.streaming && !sonSoz.text ? 'dusun' : 'anlat'
 
   const panel = (
     <GecmisPanel
@@ -698,301 +610,80 @@ export function Kaptan() {
   )
 
   return (
-    /* Masaüstü: kalıcı sol panel + sohbet (iki sütun). Mobil: tek sütun, panel çekmecede.
-       Yapışkanlık gerekmez — panel salt okuma, sohbetin kendi durumu ayrı. */
-    <div className="flex" style={{ height: `calc(100vh - ${NAV_H}px)` }}>
-      {masaustu && <aside className="kc-gec-sabit">{panel}</aside>}
-      <div className="flex min-w-0 flex-1 flex-col">
-      <style>{`
-        .kc-avatar { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
-          font-size: 20px; flex: none; position: relative;
-          background: linear-gradient(135deg, var(--adacayi), var(--yaprak)); }
-        .kc-avatar::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px;
-          border-radius: 50%; background: var(--yaprak); border: 2.5px solid var(--grad-a); }
-        .kc-avatar-buyuk { width: 64px; height: 64px; border-radius: 20px; font-size: 30px; }
-        .kc-mini { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
-          font-size: 14px; flex: none; margin-top: 2px;
-          background: linear-gradient(135deg, var(--adacayi), var(--yaprak)); }
-        .kc-balon { padding: 11px 15px; border-radius: 16px; font-size: 13.5px; line-height: 1.6; color: var(--metin1); }
-        .kc-koc { background: var(--mat); border: 1px solid var(--cam-kenar); border-top-left-radius: 6px; }
-        .kc-ben { background: #DDEBE0; border-top-right-radius: 6px; }
-        .dark .kc-ben { background: #23402C; }
-        /* Akış adımları — Koç çalışırken düşen ilerleme satırları (tek kart, tek şerit). */
-        .kc-akis { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px;
-          padding: 8px 11px; border-radius: 13px; background: var(--v0);
-          border: 1px solid var(--cam-kenar); width: max-content; max-width: 100%; }
-        .kc-adim { display: flex; align-items: center; gap: 8px; min-width: 0;
-          font-size: 11.5px; font-weight: 600; line-height: 1.5; color: var(--vurgu); }
-        /* Biten satır geri çekilir: canlı olan HANGİSİ sorusu tek bakışta yanıtlanmalı. */
-        .kc-adim-bitti { color: var(--metin3); font-weight: 500; }
-        .kc-adim-ikon { display: grid; place-items: center; width: 19px; height: 19px; flex: none;
-          border-radius: 7px; background: var(--v1); }
-        .kc-adim-bitti .kc-adim-ikon { background: transparent; }
-        .kc-adim-nokta { display: inline-flex; gap: 3px; flex: none; }
-        .kc-adim-nokta i { width: 3px; height: 3px; border-radius: 50%; background: var(--yaprak); opacity: .45; }
-        .kc-baglam { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
-          color: #8A6134; background: rgba(212, 163, 115, .20); padding: 5px 12px; border-radius: 12px; width: max-content; }
-        .dark .kc-baglam { color: #DDB27F; }
-        .kc-nokta { display: inline-flex; gap: 5px; padding: 3px 0; vertical-align: middle; }
-        .kc-nokta i { width: 7px; height: 7px; border-radius: 50%; background: var(--adacayi); opacity: .6; }
-        .kc-imlec { display: inline-block; width: 2px; height: 16px; margin-left: 2px; border-radius: 2px;
-          background: currentColor; vertical-align: text-bottom; }
-        .kc-cip { font-size: 12px; font-weight: 600; color: var(--vurgu); background: transparent;
-          border: 1.5px dashed var(--adacayi); border-radius: 12px; padding: 7px 14px; cursor: pointer;
-          transition: background .2s; white-space: nowrap; flex: none; }
-        .kc-cip:hover:not(:disabled) { background: var(--v1); }
-        .kc-cip:disabled { opacity: .5; cursor: default; }
-        /* Mesaj altı eylem butonları (kc-eylem'den AYRI: o karşılama ekranının dikey
-           kartı, bu balon altındaki sarmalanan yatay şerit). */
-        /* ── Sohbet geçmişi paneli ── */
-        .kc-gec-sabit { width: 268px; flex: none; height: 100%; border-right: 1px solid var(--cam-kenar);
-          background: var(--v0); }
-        .kc-gecmis { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-        .kc-gec-ust { padding: 12px; border-bottom: 1px solid var(--cam-kenar); flex: none; }
-        .kc-gec-yeni { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%;
-          min-height: 42px; border-radius: 12px; border: 1.5px dashed var(--adacayi); background: transparent;
-          color: var(--vurgu); font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s; }
-        .kc-gec-yeni:hover { background: var(--v1); }
-        /* Liste KENDİ İÇİNDE kayar (min-height:0 şart — flex çocuk yoksa taşar ve
-           sayfanın tamamı kaydırılabilir hale gelir, giriş kutusu ekrandan çıkardı). */
-        .kc-gec-liste { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; }
-        .kc-gec-kume { margin-bottom: 10px; }
-        .kc-gec-kume-ad { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-          color: var(--metin3); padding: 6px 8px 4px; margin: 0; }
-        .kc-gec-satir { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 9px 34px 9px 10px;
-          border-radius: 11px; cursor: pointer; transition: background .15s; }
-        .kc-gec-satir:hover { background: var(--v1); }
-        .kc-gec-satir:focus-visible { outline: 2px solid var(--yaprak); outline-offset: -2px; }
-        /* Aktif satır: dolu zemin + sol şerit. Yalnız renkle ayırmak yetmez (kontrast/renk körlüğü). */
-        .kc-gec-aktif { background: var(--v1); }
-        .kc-gec-aktif::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
-          border-radius: 3px; background: var(--yaprak); }
-        .kc-gec-baslik { font-size: 12.5px; font-weight: 600; color: var(--metin1); line-height: 1.35;
-          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .kc-gec-meta { font-size: 10.5px; color: var(--metin3); }
-        .kc-gec-sil { position: absolute; right: 6px; top: 8px; display: grid; place-items: center;
-          width: 24px; height: 24px; border-radius: 8px; border: none; background: transparent;
-          color: var(--metin3); cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
-        .kc-gec-satir:hover .kc-gec-sil, .kc-gec-sil:focus-visible { opacity: 1; }
-        .kc-gec-sil:hover { background: rgba(200, 80, 70, .14); color: #C85046; }
-        /* Dokunmatikte hover yok → silme düğmesi ulaşılamaz olurdu; orada hep görünür. */
-        @media (hover: none) { .kc-gec-sil { opacity: .6; } }
-        .kc-gec-bos { font-size: 12px; color: var(--metin3); padding: 14px 10px; line-height: 1.5; }
-
-        /* Mobil çekmece */
-        .kc-cekmece { position: fixed; inset-inline: 0; bottom: 0; z-index: 86; display: flex; flex-direction: column;
-          max-height: 82vh; border-top-left-radius: 24px; border-top-right-radius: 24px;
-          background: var(--grad-a); border: 1px solid var(--cam-kenar); border-bottom: 0; }
-        .kc-cekmece-tut { width: 40px; height: 4px; border-radius: 3px; background: var(--adacayi);
-          margin: 10px auto 4px; flex: none; opacity: .6; }
-        .kc-cekmece-baslik { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700;
-          color: var(--metin1); text-align: center; padding: 4px 0 8px; margin: 0; flex: none; }
-
-        /* Silme onayı */
-        .kc-overlay { position: fixed; inset: 0; z-index: 90; backdrop-filter: blur(3px);
-          background: rgba(12, 18, 14, .5); }
-        .kc-modal { position: fixed; z-index: 91; left: 50%; top: 50%; transform: translate(-50%, -50%);
-          width: min(420px, calc(100vw - 32px)); background: var(--grad-a); border: 1px solid var(--cam-kenar);
-          border-radius: 18px; padding: 20px; }
-        .kc-modal-baslik { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 700;
-          color: var(--metin1); margin: 0 0 8px; }
-        .kc-modal-metin { font-size: 13px; line-height: 1.55; color: var(--metin2); margin: 0 0 18px; }
-        .kc-modal-aksiyon { display: flex; justify-content: flex-end; gap: 10px; }
-        .kc-modal-btn { min-height: 40px; padding: 0 18px; border-radius: 11px; font-size: 13px; font-weight: 600;
-          cursor: pointer; border: 1.5px solid var(--adacayi); background: transparent; color: var(--metin2); }
-        .kc-modal-btn:hover { background: var(--v1); }
-        .kc-modal-tehlike { background: #C85046; border-color: transparent; color: #FFF; }
-        .kc-modal-tehlike:hover { background: #B84438; border-color: transparent; }
-
-        /* Test sonucu kartı (Çöz → Koç dönüşü) */
-        .kc-test-kart { display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
-          padding: 11px 13px; border-radius: 14px; background: var(--v1);
-          border: 1.5px solid var(--adacayi); position: relative; }
-        .kc-test-baslik { font-size: 13px; font-weight: 600; color: var(--metin1); }
-        .kc-test-alt { font-size: 11.5px; color: var(--metin3); margin-top: 2px; }
-        .kc-test-kapat { position: absolute; right: 6px; top: 4px; border: none; background: transparent;
-          color: var(--metin3); font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 5px; }
-        .kc-test-kapat:hover { color: var(--metin1); }
-
-        .kc-aksiyonlar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-        .kc-aksiyon { display: inline-flex; align-items: center; gap: 7px; min-height: 40px;
-          padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--adacayi);
-          background: var(--ic); color: var(--vurgu); font-size: 12.5px; font-weight: 600;
-          cursor: pointer; transition: background .2s, border-color .2s; }
-        .kc-aksiyon:hover { background: var(--v1); border-color: var(--yaprak); }
-        .kc-aksiyon:focus-visible { outline: 2px solid var(--yaprak); outline-offset: 2px; }
-        /* Vurgulu: beklenen bir şey HAZIR olduğunda (plan bitti) — dolu zemin, dikkat çeker. */
-        .kc-aksiyon-vurgu { background: var(--cta); color: #F2F7F3; border-color: transparent; }
-        .kc-aksiyon-vurgu:hover { background: var(--cta); border-color: transparent; filter: brightness(1.06); }
-        .kc-aksiyon-not { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px;
-          font-size: 12px; color: var(--metin3); }
-        .kc-aksiyon-spin { display: inline-block; animation: kc-donsun 1.4s linear infinite; }
-        @keyframes kc-donsun { to { transform: rotate(360deg); } }
-        @media (prefers-reduced-motion: reduce) { .kc-aksiyon-spin { animation: none; } }
-        .kc-eylem { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px;
-          border: 1.5px dashed var(--adacayi); border-radius: 12px; background: transparent; color: var(--vurgu);
-          font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left; transition: background .2s; }
-        .kc-eylem:hover { background: var(--v1); }
-        .kc-eylem-ikon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px;
-          background: var(--v1); flex: none; }
-        .kc-kutu { flex: 1; min-width: 0; font-size: 13.5px; color: var(--metin1); background: var(--ic);
-          border: 1.5px solid var(--cam-kenar); border-radius: 14px; padding: 12px 16px; outline: none;
-          transition: border-color .2s, box-shadow .2s; }
-        .kc-kutu:focus { border-color: var(--yaprak); box-shadow: 0 0 0 3px rgba(79, 165, 111, .15); outline: none; }
-        .kc-kutu::placeholder { color: var(--metin3); }
-        .kc-kutu:disabled { opacity: .6; }
-        .kc-gonder { font-weight: 600; font-size: 13.5px; background: var(--cta); color: #F2F7F3; border: none;
-          border-radius: 12px; padding: 12px 22px; min-height: 44px; cursor: pointer; flex: none;
-          display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 6px 16px rgba(30, 70, 32, .25); transition: filter .2s; }
-        .kc-gonder:hover:not(:disabled) { filter: brightness(1.12); }
-        .kc-gonder:disabled { background: var(--ic); color: var(--metin3); box-shadow: none; cursor: default; }
-        .kc-not { margin-left: auto; font-size: 11.5px; color: var(--metin3); background: var(--v0);
-          padding: 5px 11px; border-radius: 12px; white-space: nowrap; }
-        @media (prefers-reduced-motion: no-preference) {
-          .kc-nokta i { animation: kc-zipla 1.2s ease-in-out infinite; }
-          .kc-nokta i:nth-child(2) { animation-delay: .15s; }
-          .kc-nokta i:nth-child(3) { animation-delay: .3s; }
-          @keyframes kc-zipla { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
-          /* Çalışan adımın üç noktası — sırayla parlar. Duran bir satırla çalışan satır
-             arasındaki farkı yalnız RENK taşısaydı, akış kilitlendiğinde de aynı görünürdü. */
-          .kc-adim-nokta i { animation: kc-parla 1.2s ease-in-out infinite; }
-          .kc-adim-nokta i:nth-child(2) { animation-delay: .18s; }
-          .kc-adim-nokta i:nth-child(3) { animation-delay: .36s; }
-          @keyframes kc-parla { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-          .kc-imlec { animation: kc-yanip 1s step-end infinite; }
-          @keyframes kc-yanip { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-        }
-      `}</style>
-
-      {/* ── Başlık — FİDAN koç avatarı + tanım + geçmiş notu ── */}
-      <div className="glass rounded-none border-x-0 border-t-0">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          {/* Mobilde geçmiş çekmecesinin tek kapısı. Masaüstünde panel zaten görünür. */}
-          {!masaustu && (
-            <button
-              onClick={() => setPanelAcik(true)}
-              title="Sohbet geçmişi"
-              aria-label={`Sohbet geçmişi${oturumlar.length ? ` — ${oturumlar.length} sohbet` : ''}`}
-              className="grid size-11 flex-none cursor-pointer place-items-center rounded-xl transition-colors"
-              style={{ background: 'var(--v0)', border: '1px solid var(--cam-kenar)', color: 'var(--metin2)' }}
-            >
-              <Icon name="history" size={16} color="currentColor" />
-            </button>
-          )}
-          <span className="kc-avatar" aria-hidden>🌿</span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[15.5px] font-bold" style={{ fontFamily: 'Outfit, sans-serif', color: 'var(--metin1)' }}>Koç</div>
-            <div className="truncate text-[12px]" style={{ color: 'var(--metin3)' }}>Çalışma verilerini görebilen kişisel rehberin</div>
-          </div>
-          {gecmisVar && msgs.length > 0 && <span className="kc-not">↑ yukarı kaydır: eski mesajlar</span>}
-          <button
-            onClick={yeniSohbet}
-            title="Yeni sohbet"
-            aria-label="Yeni sohbet"
-            className="grid size-11 flex-none cursor-pointer place-items-center rounded-xl transition-colors"
-            style={{ background: 'var(--v0)', border: '1px solid var(--cam-kenar)', color: 'var(--metin2)' }}
-          >
-            <Icon name="edit" size={16} color="currentColor" />
-          </button>
+    <div className="kc" style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
+      {masaustu && (
+        <aside className="kc-yan" aria-label="Eski sohbetler">
+          {panel}
+          {!salt && <KocFigur durus={durus} />}
+        </aside>
+      )}
+      <div className={cn('kc-ana', salt && 'salt')}>
+        <div className="kc-ust">
+          <button type="button" className="kc-yazi" onClick={() => setPanelAcik(true)}>Eski sohbetler</button>
+          {!salt && !masaustu && <KocFigur durus={durus} />}
+          {!salt && <button type="button" className="kc-yazi" onClick={yeniSohbet}>Yeni sohbet</button>}
         </div>
-      </div>
 
-      {/* ── Mesajlar ── */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-3.5 px-4 py-5">
-          {msgs.map((msg) => <Balon key={msg.id} msg={msg} sessionId={aktifId || sessionId.current} />)}
-
-          {/* Geçmiş boş: karşılama görünümü (sahte konuşma render edilmez — null≠0) */}
-          {salt && (
-            <m.div
-              initial={azalt ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: azalt ? 0 : 0.1 }}
-              className="flex flex-col items-center px-4 pt-8 text-center"
-            >
-              <span className="kc-avatar kc-avatar-buyuk" aria-hidden>🌿</span>
-              <h2 className="mt-3 text-[17px] font-bold" style={{ fontFamily: 'Outfit, sans-serif', color: 'var(--metin1)' }}>
-                {HOSGELDIN.baslik}
-              </h2>
-              <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-                {HOSGELDIN.metin}
-              </p>
-              <div className="mt-5 grid w-full max-w-md grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {HIZLI_EYLEMLER.map((e) => (
-                  <button key={e.ad} onClick={() => send(e.mesaj)} className="kc-eylem">
-                    <span className="kc-eylem-ikon"><Icon name={e.icon} size={15} color="currentColor" /></span>
-                    {e.ad}
-                  </button>
-                ))}
+        <div className="kc-akan">
+          {salt ? (
+            <div className="kc-bos">
+              <div>
+                <h1>Otur, biraz konuşalım.</h1>
+                <p>Çalışmalarını görebiliyorum. Plan çıkarabilir, soru hazırlayabilir ya da takıldığın yeri anlatabilirim.</p>
+                <ul>
+                  {baslangiclar(zayifKonu).map((b) => (
+                    <li key={b.ad}><button type="button" className="kc-yazi" onClick={() => void send(b.mesaj)}>{b.ad}</button></li>
+                  ))}
+                </ul>
               </div>
-            </m.div>
+              <KocFigur durus={durus} />
+            </div>
+          ) : (
+            <div className="kc-sozler">
+              {msgs.map((msg) => <Soz key={msg.id} msg={msg} sessionId={aktifId || sessionId.current} />)}
+              <div ref={endRef} />
+            </div>
           )}
-          <div ref={endRef} />
         </div>
-      </div>
 
-      {/* ── Giriş alanı — öneri çipleri (dinamik) + soru bağlamı çipi + yaz satırı ── */}
-      <div className="glass rounded-none border-x-0 border-b-0">
-        <div className="mx-auto max-w-3xl px-4 pb-4 pt-3">
-          {/* Test sonucu kartı — analiz İSTEĞE BAĞLI (otomatik LLM çağrısı yok). */}
+        <div className="kc-giris">
+          {/* Test sonucu: analiz İSTEĞE BAĞLI (otomatik LLM çağrısı yok). */}
           {testOzeti && (
             <TestKarti
               ozet={testOzeti}
               onKapat={() => setTestOzeti(null)}
               onAnaliz={() => {
                 const veri = testOzeti
-                setTestOzeti(null)   // kart tek kullanımlık: analiz istendi, iş bitti
+                setTestOzeti(null)   // tek kullanımlık
                 // Görünen: kısa cümle. Modele giden: `veri` → sunucuda system yönergesi.
                 void send(ANALIZ_METNI, veri)
               }}
             />
           )}
           {baglam && (
-            <div className="mb-2.5 flex items-center gap-2">
-              <span className="kc-baglam">📎 Soru bağlamı: {baglam.ozet}</span>
-              <button
-                onClick={() => setBaglam(null)}
-                aria-label="Soru bağlamını kaldır"
-                className="cursor-pointer rounded-lg px-1.5 text-[14px] leading-none"
-                style={{ color: 'var(--metin3)' }}
-              >
-                ×
-              </button>
+            <div className="kc-ek">
+              <span>Şu soruyu soruyorsun: {baglam.ozet}</span>
+              <button type="button" className="kc-yazi" onClick={() => setBaglam(null)}>Kaldır</button>
             </div>
           )}
-          <div className="mb-2.5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-            {cipler.map((c) => (
-              <button key={c} onClick={() => send(c)} disabled={gonderiliyor} className="kc-cip">
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2.5">
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(input) } }}
-              disabled={gonderiliyor}
-              placeholder="Koç'a yaz… (matematik yazımı desteklenir)"
-              className="kc-kutu"
-            />
-            {/* Sayfanın TEK birincil eylemi */}
-            <button onClick={() => send(input)} disabled={!input.trim() || gonderiliyor} className="kc-gonder">
-              Gönder <Icon name="send" size={15} color="currentColor" />
-            </button>
-          </div>
+          {cipler.length > 0 && (
+            <div className="kc-oneri">
+              {cipler.map((c) => <button key={c} type="button" className="kc-yazi" disabled={gonderiliyor} onClick={() => void send(c)}>{c}</button>)}
+            </div>
+          )}
+          <form className="kc-satir" onSubmit={(e) => { e.preventDefault(); void send(input) }}>
+            <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Koç'a mesaj" placeholder="Koç'a yaz" autoComplete="off" />
+            <button type="submit" className="kc-dugme" disabled={!input.trim() || gonderiliyor}>Gönder</button>
+          </form>
         </div>
       </div>
-      </div>
 
-      {/* Mobil: aynı panel vaul çekmecesinde (Bahçe'deki desenle aynı). */}
       {!masaustu && (
         <Drawer.Root open={panelAcik} onOpenChange={setPanelAcik}>
           <Drawer.Portal>
-            <Drawer.Overlay className="fixed inset-0 z-[85] backdrop-blur-sm" style={{ background: 'rgba(12, 18, 14, 0.5)' }} />
-            <Drawer.Content className="kc-cekmece">
-              <div className="kc-cekmece-tut" aria-hidden />
-              <Drawer.Title className="kc-cekmece-baslik">Sohbet geçmişi</Drawer.Title>
+            <Drawer.Overlay className="kc-overlay" />
+            <Drawer.Content className="kc-cekmece" aria-describedby={undefined}>
+              <Drawer.Title asChild><h2>Eski sohbetler</h2></Drawer.Title>
               {panel}
             </Drawer.Content>
           </Drawer.Portal>
@@ -1002,86 +693,45 @@ export function Kaptan() {
   )
 }
 
-/**
- * Akış adımları kartı — Koç yanıt üretirken sohbete düşen ilerleme satırları.
- *
- * `aria-live="polite"`: ekran okuyucu her yeni adımı duyurur ama okumayı kesmez.
- * `aria-busy`: satır bitmemişse "çalışıyor" bilgisi görsel nabza değil, öznitelike bağlı.
- */
-function AkisAdimlari({ adimlar }: { adimlar: Adim[] }) {
+type Durus = 'dinle' | 'dusun' | 'anlat'
+
+/** Koç. Üç duruş üst üste durur, etkin olan görünür: geçişte resim yüklenmesi beklenmez. */
+function KocFigur({ durus }: { durus: Durus }) {
+  const kim = kayitliKarakter() ?? 'ranger' // seçim yoksa oyunun varsayılanı
   return (
-    <div className="kc-akis" role="status" aria-live="polite">
-      {adimlar.map((a, i) => (
-        <div key={`${a.anahtar}-${i}`} className={cn('kc-adim', a.bitti && 'kc-adim-bitti')} aria-busy={!a.bitti}>
-          <span className="kc-adim-ikon">
-            <Icon name={a.bitti ? 'check' : a.ikon} size={11} color="currentColor" strokeWidth={a.bitti ? 2.4 : 1.9} />
-          </span>
-          <span className="min-w-0 truncate">{a.etiket}</span>
-          {!a.bitti && <span className="kc-adim-nokta" aria-hidden><i /><i /><i /></span>}
-        </div>
-      ))}
+    <div className={cn('kc-figur', durus)} aria-hidden>
+      {(['dinle', 'dusun', 'anlat'] as const).map((d) => <img key={d} className={d === durus ? 'acik' : undefined} src={`/dunya/koc/${kim}-${d}.webp?v=1`} alt="" />)}
     </div>
   )
 }
 
-function Balon({ msg, sessionId }: { msg: Msg; sessionId: string }) {
-  const azalt = useReducedMotion()
-
+function Soz({ msg, sessionId }: { msg: Msg; sessionId: string }) {
   const kopyala = async () => {
-    try {
-      await navigator.clipboard.writeText(msg.text)
-      toast('Kopyalandı')
-    } catch { toast.error('Kopyalanamadı') }
+    try { await navigator.clipboard.writeText(msg.text); toast('Kopyalandı') } catch { toast.error('Kopyalanamadı') }
   }
 
-  if (msg.role === 'user') {
-    return (
-      <m.div initial={azalt ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-end gap-1.5">
-        {msg.baglamOzet && <span className="kc-baglam">📎 Soru bağlamı: {msg.baglamOzet}</span>}
-        <div className="kc-balon kc-ben max-w-[78%] whitespace-pre-wrap">{msg.text}</div>
-      </m.div>
-    )
-  }
+  if (msg.role === 'user') return (
+    <div className="kc-ben">
+      {msg.baglamOzet && <small>{msg.baglamOzet}</small>}
+      <div><span className="sr-only">Sen: </span>{msg.text}</div>
+    </div>
+  )
 
+  // Adım yoksa ve metin de gelmediyse (yedek yol) boş durmasın.
+  const adimlar = msg.adimlar?.length ? msg.adimlar : msg.streaming && !msg.text ? [adimYap('yanit', 'durum')!] : []
   return (
-    <m.div initial={azalt ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="group flex items-start gap-2.5">
-      <span className="kc-mini" aria-hidden>🌿</span>
-      <div className="min-w-0 max-w-[78%]">
-        {/* İlerleme bildirimleri — akış sürerken boru hattının adımları, bitince yalnız
-            çalışmış araçlar (adimlariKapat). Balonun ÜSTÜNDE: yanıt metni akmaya
-            başladığında satırlar cevabın altında kalıp yerini kaydırmasın. */}
-        {!!msg.adimlar?.length && <AkisAdimlari adimlar={msg.adimlar} />}
-        {/* ⚠️ METİN YOKKEN VE ADIM KARTI VARKEN BALON ÇİZİLMEZ. İkisi birlikte çizilseydi
-            adım kartının hemen altında boş bir balon dururdu — üstelik "Koç yazıyor"
-            noktaları kartın söylediğini üçüncü kez tekrar ederdi. Adım yoksa (yedek yol)
-            eski davranış aynen sürer: boş balon + zıplayan noktalar. */}
-        {(msg.text || !msg.adimlar?.length) && (
-          <div className="kc-balon kc-koc">
-            {/* Akış sırasında HAM METİN — yarım formül her token'da yeniden ayrıştırılırsa
-                KaTeX görünür titreme yapar. Akış bitince tam metin bir kez render edilir. */}
-            {msg.text && (msg.streaming
-              ? <span className="whitespace-pre-wrap">{msg.text}</span>
-              : <MathMarkdown>{msg.text}</MathMarkdown>
-            )}
-            {msg.streaming && !msg.text && (
-              <span className="kc-nokta" role="status" aria-label="Koç yazıyor"><i /><i /><i /></span>
-            )}
-            {msg.streaming && msg.text && <span className="kc-imlec" aria-hidden />}
-          </div>
-        )}
-        {/* Eylem butonları — akış BİTİNCE. Akış sırasında çizmek, model konuşmayı
-            sürdürürken tıklanabilir bir hedef göstermek olurdu (yarım öneri). */}
-        {!msg.streaming && !!msg.eylemler?.length && <EylemSeridi eylemler={msg.eylemler} sessionId={sessionId} />}
-        {!msg.streaming && msg.text && (
-          <button
-            onClick={kopyala}
-            className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px] opacity-0 transition-opacity group-hover:opacity-100"
-            style={{ color: 'var(--metin3)' }}
-          >
-            <Icon name="copy" size={11} color="currentColor" />kopyala
-          </button>
-        )}
-      </div>
-    </m.div>
+    <div className="kc-koc">
+      <span className="sr-only">Koç: </span>
+      {adimlar.length > 0 && (
+        <div className="kc-adimlar" role="status" aria-live="polite">
+          {adimlar.map((a, i) => <span key={`${a.anahtar}-${i}`} className={a.bitti ? undefined : 'suruyor'}>{a.etiket}{!a.bitti && '…'}</span>)}
+        </div>
+      )}
+      {/* Akış sırasında HAM METİN: yarım formül her parçada yeniden ayrıştırılırsa KaTeX titrer. */}
+      {msg.text && (msg.streaming ? <span className="ham">{msg.text}</span> : <MathMarkdown>{msg.text}</MathMarkdown>)}
+      {/* Eylemler akış BİTİNCE: Koç konuşurken yarım öneri tıklanmasın. */}
+      {!msg.streaming && !!msg.eylemler?.length && <EylemSeridi eylemler={msg.eylemler} sessionId={sessionId} />}
+      {!msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
+    </div>
   )
 }

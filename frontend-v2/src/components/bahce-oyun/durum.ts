@@ -48,7 +48,7 @@ const KAYIT = 'bahcem_karakter'
 const TUR_KAYIT = 'bahce_turu'
 function turGoruldu() { try { return localStorage.getItem(TUR_KAYIT) === '1' } catch { return true } }
 
-function kayitliKarakter(): KarakterId | null {
+export function kayitliKarakter(): KarakterId | null {
   try {
     const k = localStorage.getItem(KAYIT)
     return KARAKTERLER.some((c) => c.id === k) ? (k as KarakterId) : null
