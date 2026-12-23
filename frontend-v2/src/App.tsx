@@ -14,7 +14,7 @@ import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
-import { PingDot, Chip } from './components/ui'
+import { PingDot } from './components/ui'
 import { RolGecidi, PanoIskeleti } from './components/RolGecidi'
 import { OtomatikKatilim } from './components/OtomatikKatilim'
 import { TipProvider } from './components/cekirdek'
@@ -214,10 +214,7 @@ function AnaKapi() {
 function Splash() {
   return (
     <div className="grid min-h-screen place-items-center" style={{ background: 'var(--page-bg)' }}>
-      <div
-        className="size-11 rounded-full border-[3px] motion-safe:animate-spin"
-        style={{ borderColor: 'color-mix(in srgb, var(--yaprak) 22%, transparent)', borderTopColor: 'var(--yaprak)' }}
-      />
+      <img src="/ikon/ikon-192.png?v=1" alt="Yükleniyor" width={84} height={84} className="rounded-[22px] motion-safe:animate-pulse" />
     </div>
   )
 }
@@ -242,7 +239,7 @@ function Shell() {
   const rol = rolBul(profile)
   const [tur, setTur] = useState(turGerekli)
   // Oyun alt kenarı kendisi kullanıyor; orada üst menü kalır.
-  const altMenu = !profilYukleniyor && rol === 'student' && !/^\/bahce/.test(loc.pathname)
+  const altMenu = !profilYukleniyor && !/^\/bahce/.test(loc.pathname)
   const azalt = useReducedMotion()
   const hareketSerbest =
     typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -255,7 +252,7 @@ function Shell() {
           <Suspense fallback={null}><Ambiyans /></Suspense>
         )}
         <TopBar />
-        {altMenu && <AltMenu />}
+        {altMenu && <AltMenu rol={rol} />}
         <main style={{ paddingTop: NAV_H }}>
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
@@ -315,7 +312,7 @@ function TopBar() {
   // Öğrencinin Bugün, Konular, Analizler, Plan, Koç, Profil ve Ödevler ekranları kendi zeminiyle başlar: menü onun üstünde saydam durur, kaydırınca zemin alır.
   const yol = useLocation().pathname
   const gece = yol === '/harita' // Analizler her temada gece gökyüzüdür
-  const sahne = rol === 'student' && (yol === '/' || gece || yol === '/konular' || yol === '/rota' || yol === '/kaptan' || yol === '/ben' || yol === '/odevler')
+  const sahne = yol === '/ben' || rol === 'student' && (yol === '/' || gece || yol === '/konular' || yol === '/rota' || yol === '/kaptan' || yol === '/odevler')
   const [kaydi, setKaydi] = useState(false)
   useEffect(() => {
     if (!sahne) return
@@ -325,15 +322,12 @@ function TopBar() {
     return () => window.removeEventListener('scroll', bak)
   }, [sahne])
   return (
-    <header className={cn('glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0', sahne && 'kb-sahne', sahne && gece && 'gece', sahne && yol === '/rota' && 'plan', sahne && yol === '/kaptan' && 'aksam', sahne && yol === '/ben' && 'duvar', sahne && yol === '/odevler' && 'mercan', sahne && kaydi && 'kaydi')} style={{ height: NAV_H }}>
+    <header className={cn('glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0', 'kb-sahne', !sahne && 'pano', sahne && gece && 'gece', sahne && yol === '/rota' && 'plan', sahne && yol === '/kaptan' && 'aksam', sahne && yol === '/ben' && 'duvar', sahne && yol === '/odevler' && 'mercan', sahne && kaydi && 'kaydi')} style={{ height: NAV_H }}>
       <div className="mx-auto flex h-full max-w-[1400px] items-center gap-4 px-[clamp(14px,4vw,28px)]">
         <KabukStil />
         <Brand />
-        {/* Rol rozeti (teacher/admin) — ui.tsx Chip tonları; FİDAN'a taşınması ui.tsx konsolidasyon kartında. */}
         {rol !== 'student' && (
-          <Chip tone={rol === 'admin' ? 'teal' : 'sky'} className="lu-hide-narrow shrink-0">
-            {ROL_ADI[rol]}
-          </Chip>
+          <span className="hidden shrink-0 text-[13px] font-semibold text-[#ffd27a] min-[1360px]:inline">{ROL_ADI[rol]}</span>
         )}
         {/* Dar ekranda pill'ler yatay kayar; kenar fade'i taşmayı yumuşatır */}
         <nav
@@ -376,12 +370,12 @@ function TopBar() {
 
 /** Telefonda öğrencinin bütün ekranları parmağının altında; geniş ekranda CSS gizler. */
 /** Telefonda alt menü: her gün girilen beş ekran. Kalanlar (ALTTA_YOK) profil menüsünde durur. */
-const ALTTA_YOK = ['/harita', '/odevler', '/ben']
-function AltMenu() {
+const ALTTA_YOK = ['/harita', '/odevler', '/ben', '/kule/ozgunluk', '/kule/denetim']
+function AltMenu({ rol }: { rol: Rol }) {
   return (
     <nav className="alt-menu" aria-label="Ekranlar">
-      {NAV_ROL.student.filter((o) => !ALTTA_YOK.includes(o.to)).map((o) => (
-        <NavLink key={o.to} to={o.to} end={o.end}><Icon name={o.icon} size={22} color="currentColor" />{o.label}</NavLink>
+      {NAV_ROL[rol].filter((o) => rol === 'teacher' || !ALTTA_YOK.includes(o.to)).map((o) => (
+        <NavLink key={o.to} to={o.to} end={o.end}><Icon name={o.icon} size={22} color="currentColor" />{o.label === 'Ödev Atölyesi' ? 'Ödev' : o.label}</NavLink>
       ))}
     </nav>
   )
@@ -492,14 +486,14 @@ function ProfileMenu() {
               <div className="truncate font-display text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</div>
               <div className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--metin3)' }}>{user?.email}</div>
               {rol !== 'student' && (
-                <div className="mt-1.5"><Chip tone={rol === 'admin' ? 'teal' : 'sky'}>{ROL_ADI[rol]}</Chip></div>
+                <div className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>{ROL_ADI[rol]}</div>
               )}
             </div>
             {/* "Profilim" YALNIZ öğrencide: /ben rozet, lig, günlük görev ve bahçe
                 ekonomisi ekranıdır — yöneticide bu verilerin hiçbiri yok, sekme
                 boş bir öğrenci profiline götürüyordu. */}
             {/* Analizler ve Ödevler geniş ekranda üst menüde; telefonda alt menüye sığmadığı için burada. */}
-            {rol === 'student' && navListesi(rol, !!profile?.teacher_id).filter((o) => o.to !== '/ben' && ALTTA_YOK.includes(o.to)).map((o) => (
+            {rol !== 'teacher' && navListesi(rol, !!profile?.teacher_id).filter((o) => o.to !== '/ben' && ALTTA_YOK.includes(o.to)).map((o) => (
               <MenuItem key={o.to} icon={o.icon} label={o.label} darEkran onClick={() => { setOpen(false); nav(o.to) }} />
             ))}
             {rol === 'student' && (

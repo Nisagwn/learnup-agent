@@ -117,6 +117,8 @@
 
 /* ── üst menü bu sahnenin üstündeyken ── */
 .kb-sahne { background: transparent !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: background .25s; }
+.kb-sahne.pano { background: #1b4a52 !important; }
+.dark .kb-sahne.pano { background: #0a1d22 !important; }
 .kb-sahne.kaydi { background: #1b525d !important; }
 .kb-sahne.plan.kaydi { background: #34507a !important; }
 .dark .kb-sahne.plan.kaydi { background: #10182f !important; }
