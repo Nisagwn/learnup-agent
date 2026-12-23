@@ -19,7 +19,7 @@ export function turGerekli(): boolean {
 const DURAKLAR: Array<{ icon: IconName; baslik: string; metin: string }> = [
   {
     icon: 'today',
-    baslik: 'Genel Bakış — bugünün özeti',
+    baslik: 'Bugün: ağacın ve planın',
     metin: 'Bugünün planı, serin, günlük hedefin ve yarıda kalan bloğun tek ekranda. Her sabah buradan başla.',
   },
   {

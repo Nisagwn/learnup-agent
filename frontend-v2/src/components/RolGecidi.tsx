@@ -76,7 +76,7 @@ export function YetkiYok({ rol }: { rol: Rol }) {
             görünüyor. Yanlış olduğunu düşünüyorsan okul yöneticinle görüş.
           </p>
           <button type="button" className="rg-btn mx-auto mt-6" onClick={() => nav('/')}>
-            Genel Bakış'a dön
+            Bugün’e dön
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8"
                 strokeLinecap="round" strokeLinejoin="round" />

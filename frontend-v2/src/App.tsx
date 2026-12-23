@@ -9,7 +9,7 @@ import { useTheme } from './lib/theme'
 import { NAV_H } from './lib/layout'
 import { cn } from './lib/cn'
 import { useIsDesktop } from './lib/responsive'
-import { rolBul, ROL_ADI, ROL_ANA_YOL } from './lib/rol'
+import { rolBul, ROL_ADI, ROL_ANA_YOL, type Rol } from './lib/rol'
 import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
@@ -24,6 +24,7 @@ import { CommandPalette } from './components/CommandPalette'
 import { DurtmeZili } from './components/DurtmeZili'
 import { NotFound } from './screens/NotFound'
 import Login from './screens/Login'
+import './screens/bugun.css' // menü stilleri de burada; ekranla birlikte geç yüklenirse menü yanıp söner
 
 // Ambiyans yaprakları — kendi chunk'ında (lazy); yalnız masaüstü + hareket-serbest ortamda yüklenir.
 const Ambiyans = lazy(() => import('./components/Ambiyans'))
@@ -89,7 +90,7 @@ export default function App() {
   // baslikBul: /sinif/ogrenci/:id gibi dinamik rotalar önek eşleşmesiyle çözülür.
   useEffect(() => {
     // Kimliksiz yüzeyde (Tanıtım/Giriş) rota başlığı basılmaz: ziyaretçi "/"ta
-    // "Genel Bakış" gibi uygulama-içi bir ad değil, nötr ürün başlığını görür.
+    // "Bugün" gibi uygulama-içi bir ad değil, nötr ürün başlığını görür.
     const sayfa = session ? baslikBul(loc.pathname) : undefined
     document.title = sayfa ? `${sayfa} · LearnUp` : 'LearnUp — YKS Hazırlık'
   }, [loc.pathname, session])
@@ -240,18 +241,21 @@ function Shell() {
   const { profile, profilYukleniyor } = useAuth()
   const rol = rolBul(profile)
   const [tur, setTur] = useState(turGerekli)
+  // Oyun ve Koç ekranı alt kenarı kendisi kullanıyor; orada üst menü kalır.
+  const altMenu = !profilYukleniyor && rol === 'student' && !/^\/(bahce|kaptan)/.test(loc.pathname)
   const azalt = useReducedMotion()
   const hareketSerbest =
     typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   return (
     <MotionRoot>
       <TipProvider>
-      <div className="min-h-screen font-sans" style={{ color: 'var(--metin1)' }}>
+      <div className={cn('min-h-screen font-sans', altMenu && 'alt-menulu')} style={{ color: 'var(--metin1)' }}>
         <YakamozBackdrop />
         {isDesktop && hareketSerbest && (
           <Suspense fallback={null}><Ambiyans /></Suspense>
         )}
         <TopBar />
+        {altMenu && <AltMenu />}
         <main style={{ paddingTop: NAV_H }}>
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
@@ -291,24 +295,35 @@ function Shell() {
   )
 }
 
+/** Rolün sekmeleri. Ödevler yalnız öğretmeni atanmış ÖĞRENCİDE görünür (teacher_id rol değildir)
+    ve Profil'den önce gelir; Profil hep sondadır. */
+function navListesi(rol: Rol, ogretmeniVar: boolean): NavOgesi[] {
+  const taban = NAV_ROL[rol]
+  return rol === 'student' && ogretmeniVar
+    ? [...taban.slice(0, -1), { to: '/odevler', label: 'Ödevler', icon: 'book' }, ...taban.slice(-1)]
+    : taban
+}
+
 // ── Üst navigasyon (FİDAN cam kabuk) ────────────────────────────────────────
 function TopBar() {
   const { theme, toggle } = useTheme()
   const azalt = useReducedMotion()
   const { profile } = useAuth()
   const rol = rolBul(profile)
-  const taban = NAV_ROL[rol]
-  // Ödevler yalnız ÖĞRENCİDE ve öğretmeni atanmışsa görünür (koşullu modül).
-  // teacher_id ROL DEĞİL — öğrencinin atanmış öğretmenidir; bu yüzden rol koşulu açık.
-  // Profil'den ÖNCE eklenir (slice(-1) = Profil hep son) — nav uzunluğundan bağımsız
-  // (GOREV-015 sonrası taban 6 sekme; sabit indeks kırılgandı).
-  const navOgeleri: NavOgesi[] =
-    rol === 'student' && profile?.teacher_id
-      ? [...taban.slice(0, -1), { to: '/odevler', label: 'Ödevler', icon: 'book' as IconName }, ...taban.slice(-1)]
-      : taban
+  const navOgeleri = navListesi(rol, !!profile?.teacher_id)
   const ayrac = NAV_AYRAC[rol]
+  // Öğrencinin Bugün ekranı gökyüzüyle başlar: menü onun üstünde saydam durur, kaydırınca zemin alır.
+  const sahne = useLocation().pathname === '/' && rol === 'student'
+  const [kaydi, setKaydi] = useState(false)
+  useEffect(() => {
+    if (!sahne) return
+    const bak = () => setKaydi(window.scrollY > 24)
+    bak()
+    window.addEventListener('scroll', bak, { passive: true })
+    return () => window.removeEventListener('scroll', bak)
+  }, [sahne])
   return (
-    <header className="glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0" style={{ height: NAV_H }}>
+    <header className={cn('glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0', sahne && 'kb-sahne', sahne && kaydi && 'kaydi')} style={{ height: NAV_H }}>
       <div className="mx-auto flex h-full max-w-[1400px] items-center gap-4 px-[clamp(14px,4vw,28px)]">
         <KabukStil />
         <Brand />
@@ -357,18 +372,25 @@ function TopBar() {
   )
 }
 
+/** Telefonda öğrencinin bütün ekranları parmağının altında; geniş ekranda CSS gizler. */
+function AltMenu() {
+  const { profile } = useAuth()
+  return (
+    <nav className="alt-menu" aria-label="Ekranlar">
+      {navListesi('student', !!profile?.teacher_id).map((o) => (
+        <NavLink key={o.to} to={o.to} end={o.end}><Icon name={o.icon} size={20} color="currentColor" />{o.label}</NavLink>
+      ))}
+    </nav>
+  )
+}
+
 function Brand() {
   return (
     <NavLink to="/" className="flex shrink-0 items-center gap-2.5 no-underline">
-      <span
-        className="grid size-8 shrink-0 place-items-center rounded-lg"
-        style={{ background: 'linear-gradient(135deg, var(--cta), var(--yaprak))' }}
-      >
-        <Icon name="sprout" size={17} color="#FFFFFF" />
-      </span>
+      <img src="/ikon/ikon-192.png?v=1" alt="" width={34} height={34} className="shrink-0 rounded-[9px]" />
       {/* FİDAN marka gradyanı — orman→yaprak; bg-clip-text + text-transparent harfleri maskeler. */}
       <span
-        className="lu-hide-narrow bg-clip-text font-display text-lg font-bold tracking-tight text-transparent"
+        className="kb-ad lu-hide-narrow bg-clip-text font-display text-lg font-bold tracking-tight text-transparent"
         style={{ backgroundImage: 'linear-gradient(90deg, var(--vurgu), var(--yaprak))' }}
       >
         LearnUp

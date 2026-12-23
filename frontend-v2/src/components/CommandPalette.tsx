@@ -15,9 +15,9 @@ import { NAV_OGRETMEN, NAV_YONETIM } from '../lib/nav'
 interface Konu { kazanimId: number; title: string; subject: string }
 
 const SAYFALAR: Array<{ to: string; ad: string; icon: IconName }> = [
-  { to: '/', ad: 'Genel Bakış', icon: 'today' },
+  { to: '/', ad: 'Bugün', icon: 'today' },
   { to: '/harita', ad: 'Analiz — Bilişsel Röntgen', icon: 'scan' },
-  { to: '/rota', ad: 'Çalışma Planı', icon: 'route' },
+  { to: '/rota', ad: 'Plan', icon: 'route' },
   { to: '/kaptan', ad: 'Koç', icon: 'anchor' },
   { to: '/bahce', ad: 'Bahçem', icon: 'sprout' },
   { to: '/bahce-oyun', ad: 'Bahçe oyunu — bahçende gez', icon: 'sprout' },
