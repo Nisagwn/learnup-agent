@@ -93,3 +93,30 @@
   .cz-dokum > div { grid-template-columns: minmax(0, 1fr) auto auto; }
   .cz-dokum .cz-yol { display: none; }
 }
+
+/* ── Büyüme anı: sonuç ekranında ünitenin ağacı ── */
+.cz-orta:has(.cz-buyume) { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 1fr auto auto auto auto 1fr; align-items: start; column-gap: 64px; }
+.cz-orta:has(.cz-buyume) > * { grid-column: 1; }
+.cz-orta:has(.cz-buyume) > h1 { grid-row: 2; }
+.cz-buyume.cz-buyume { grid-column: 2; grid-row: 1 / -1; align-self: center; text-align: center; }
+.cz-buyume .sahne { --kalin: 54px; position: relative; isolation: isolate; height: 440px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--kalin) + 28px); }
+.cz-buyume .sahne::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: var(--kalin); height: 64px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side at 50% 34%, #8cbf62, #6ea34b 78%, #5c8c40); }
+.cz-buyume .sahne::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: calc(var(--kalin) + 32px); z-index: -2; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(#4c3626, #7a573a 45%, #8f6a48); }
+.dark .cz-buyume .sahne::before { background: radial-gradient(closest-side at 50% 34%, #5f9150, #457545 78%, #365f3a); }
+.cz-buyume .agac { position: relative; width: auto; transition: height 1.5s cubic-bezier(.3, 1.35, .5, 1); }
+.cz-buyume i { position: absolute; left: 50%; bottom: 46%; width: 13px; height: 9px; border-radius: 0 80% 0 80%; background: #7cc35a; opacity: 0; animation: cz-yaprak 1.7s calc(.35s + var(--i) * 60ms) ease-out both; --a: calc(var(--i) * 45deg); }
+.cz-buyume i:nth-of-type(3n) { background: var(--bal); }
+@keyframes cz-yaprak { 0% { opacity: 0; transform: rotate(var(--a)) translateX(20px); } 18% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(150px) rotate(200deg) scale(.6); } }
+.cz-buyume h2 { margin-top: 20px; font: 700 26px/1.15 var(--baslik); letter-spacing: -.02em; text-wrap: balance; }
+.cz-buyume p { margin: 8px 0 6px; font-size: 16px; line-height: 1.5; color: var(--soluk); }
+.cz-buyume a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 860px) {
+  .cz-orta:has(.cz-buyume) { display: flex; }
+  .cz-buyume.cz-buyume { order: -1; align-self: stretch; display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 18px; margin-bottom: 30px; text-align: left; }
+  .cz-buyume .sahne { --kalin: 20px; height: 170px; padding-bottom: calc(var(--kalin) + 11px); }
+  .cz-buyume .sahne::before { height: 25px; }
+  .cz-buyume .sahne::after { height: calc(var(--kalin) + 12px); }
+  .cz-buyume h2 { margin-top: 0; font-size: 21px; }
+  @keyframes cz-yaprak { 0% { opacity: 0; transform: rotate(var(--a)) translateX(10px); } 18% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(70px); } }
+}
+@media (prefers-reduced-motion: reduce) { .cz-buyume .agac { transition: none; } .cz-buyume i { display: none; } }

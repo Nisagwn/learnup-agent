@@ -6,6 +6,9 @@ import { Icon } from '../ui'
 import { MathMarkdown } from '../components/MathMarkdown'
 import { apiGet, apiPost } from '../lib/api.js'
 import { sesAcikMi, sesToggle, sesDogru, sesYanlis, sesFanfar } from '../lib/ses'
+import { bahceOzetiYenile } from '../lib/bahceOzet'
+import { buyumeBul, ustalikOku, type Buyume } from '../lib/bahceBuyume'
+import { BuyumeAni } from '../components/BuyumeAni'
 import './coz.css'
 import type { CevapSonucu, CozKaynak, CozSpec, HavuzSoru, TestOzeti, TestYanlis } from '../lib/types'
 
@@ -37,6 +40,23 @@ export function Coz() {
 }
 
 const Kabuk = ({ children }: { children: ReactNode }) => <div className="cz">{children}</div>
+
+/** Set başlarken ustalığın fotoğrafını çeker; bitince karşılaştırıp büyüyen ağacı verir. */
+function useBuyume(bitti: boolean): Buyume | null {
+  const once = useRef<ReturnType<typeof ustalikOku> | null>(null)
+  const [b, setB] = useState<Buyume | null>(null)
+  useEffect(() => { once.current ??= ustalikOku() }, [])
+  useEffect(() => {
+    if (!bitti || !once.current) return
+    let iptal = false
+    const simdi = ustalikOku()
+    void Promise.all([once.current, simdi]).then(([o, s]) => { if (!iptal) setB(buyumeBul(o, s)) })
+    once.current = simdi // aynı set yeniden çözülürse yeni başlangıç burası
+    bahceOzetiYenile()   // tekrar yapıldıysa menüdeki susamış ağaç sayısı düşer
+    return () => { iptal = true }
+  }, [bitti])
+  return bitti ? b : null
+}
 
 /* ═══ ORTAK PARÇALAR ═════════════════════════════════════════════════════════ */
 
@@ -145,7 +165,8 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
   const [kontrolEdiliyor, setKontrolEdiliyor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState('')
   const [cikisAcik, setCikisAcik] = useState(false)
-  const [istatistik, setIstatistik] = useState({ dogru: 0, toplam: 0, xp: 0 })
+  const [istatistik, setIstatistik] = useState({ dogru: 0, toplam: 0, xp: 0, coin: 0 })
+  const buyume = useBuyume(sorular.length > 0 && idx >= sorular.length)
   const [sonXp, setSonXp] = useState(0)
   const [sesli, setSesli] = useState(sesAcikMi)
   const basladi = useRef(Date.now())
@@ -309,7 +330,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
 
     const dogru = r.isCorrect === true
     setIstatistik((s) => ({
-      ...s, dogru: s.dogru + (dogru ? 1 : 0), toplam: s.toplam + 1, xp: s.xp + (r.xpGained || 0),
+      ...s, dogru: s.dogru + (dogru ? 1 : 0), toplam: s.toplam + 1, xp: s.xp + (r.xpGained || 0), coin: s.coin + (r.coinGained || 0),
     }))
     dersEkle(soru, dogru)
     if (!dogru) {
@@ -389,11 +410,12 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
     return (
       <Ozet
         istatistik={istatistik}
+        buyume={buyume}
         kaynak={kaynak}
         dokum={[...dersDurum.current.entries()].map(([subject, s]) => ({ subject, ...s }))}
         onTekrar={() => {
           setIdx(0); setSecili(null); setAsama('soru')
-          setIstatistik({ dogru: 0, toplam: 0, xp: 0 })
+          setIstatistik({ dogru: 0, toplam: 0, xp: 0, coin: 0 })
           dersDurum.current = new Map()
           yanlislar.current = []   // ⚠️ yoksa ikinci turun yanlışları birincininkilere eklenir
           basladi.current = Date.now()
@@ -489,7 +511,9 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
   const [secili, setSecili] = useState<number | null>(null)
   const [asama, setAsama] = useState<'yukleniyor' | 'soru' | 'geri'>('yukleniyor')
   const [dogruMu, setDogruMu] = useState(false)
-  const [istatistik, setIstatistik] = useState({ dogru: 0, toplam: 0 })
+  const [istatistik, setIstatistik] = useState({ dogru: 0, toplam: 0, xp: 0, coin: 0 })
+  const [bitti, setBitti] = useState(false)
+  const buyume = useBuyume(bitti)
   const [hata, setHata] = useState('')
   // Geri bildirim malzemesi SUNUCUDAN (soru artık cevabı taşımıyor)
   const [dogruSik, setDogruSik] = useState<string | null>(null)
@@ -576,7 +600,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
     setDogruMu(dogru)
     setDogruSik(r.correctOption)
     setCozum(r.solution)
-    setIstatistik((s) => ({ dogru: s.dogru + (dogru ? 1 : 0), toplam: s.toplam + 1 }))
+    setIstatistik((s) => ({ dogru: s.dogru + (dogru ? 1 : 0), toplam: s.toplam + 1, xp: s.xp + (r.xpGained || 0), coin: s.coin + (r.coinGained || 0) }))
     if (dogru) sesDogru(); else sesYanlis()
     // Sıradaki soru + ipucu (yanlışta) arka planda gelir; "geri" aşaması gösterilir
     void getir({ isCorrect: dogru, givenAnswer: String(verilen) })
@@ -598,6 +622,11 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
       </Merkez>
     )
   }
+
+  if (bitti) return (
+    <Ozet istatistik={istatistik} buyume={buyume} kaynak="antrenman" onBitir={cikis}
+      dokum={[{ subject: aktifSoru?.subject ?? subject, dogru: istatistik.dogru, toplam: istatistik.toplam }]} />
+  )
 
   const geri = asama === 'geri'
   // Cevap gönderilip sıradaki soru beklenirken ekran boşalmasın: çözülen soru yerinde kalır.
@@ -638,11 +667,11 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
           </button>
         ) : havuzBitti ? (
           // Sıradaki soru YOK: "Devam" göstermek yalanı sürdürürdü; tek dürüst eylem çıkıştır.
-          <button type="button" className="cz-dugme" onClick={cikis}>Bitir</button>
+          <button type="button" className="cz-dugme" onClick={() => setBitti(true)}>Bitir</button>
         ) : (
           <>
             <button type="button" className="cz-dugme" onClick={devamEt}>Sonraki soru</button>
-            <button type="button" className="cz-yazi" onClick={cikis}>Bitir</button>
+            <button type="button" className="cz-yazi" onClick={() => setBitti(true)}>Bitir</button>
           </>
         )}
       </div></footer>
@@ -653,16 +682,18 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
 /* ═══ SONUÇ ══════════════════════════════════════════════════════════════════ */
 
 const KAYNAK_ETIKET: Record<string, string> = {
-  ai: 'Koç pratiği', osym: 'ÖSYM çıkmış soru', review: 'Tekrar seti', tanisma: 'Tanışma sınavı',
+  ai: 'Koç pratiği', osym: 'ÖSYM çıkmış soru', review: 'Tekrar seti', tanisma: 'Tanışma sınavı', antrenman: 'Antrenman',
 }
 
-function Ozet({ istatistik, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKoca }: {
-  istatistik: { dogru: number; toplam: number; xp: number }
+function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKoca }: {
+  istatistik: { dogru: number; toplam: number; xp: number; coin: number }
+  /** Bu sette büyüyen ağaç; değişim yoksa null ve hiçbir şey çizilmez. */
+  buyume: Buyume | null
   kaynak: string
   dokum: { subject: string; dogru: number; toplam: number }[]
-  onTekrar: () => void
+  onTekrar?: () => void
   onBitir: () => void
-  onDersTekrar: (subject: string) => void
+  onDersTekrar?: (subject: string) => void
   /** Sohbetten gelindiyse dolu; yoksa "Koç'a dön" butonu HİÇ çizilmez. */
   onKoca?: () => void
 }) {
@@ -683,7 +714,7 @@ function Ozet({ istatistik, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKo
     <Merkez>
       <h1>{istatistik.toplam} soruda {istatistik.dogru} doğru.</h1>
       <p>
-        {KAYNAK_ETIKET[kaynak] ?? 'Pratik'} bitti{istatistik.xp > 0 ? `, ${istatistik.xp} XP kazandın` : ''}.
+        {KAYNAK_ETIKET[kaynak] ?? 'Pratik'} bitti{istatistik.xp > 0 ? `, ${istatistik.xp} XP${istatistik.coin > 0 ? ` ve ${istatistik.coin} coin` : ''} kazandın` : ''}.
         {kaynak === 'tanisma' && ' Cevapların Analizler ekranına işlendi; nereden başlayacağını orada görürsün.'}
       </p>
 
@@ -694,7 +725,7 @@ function Ozet({ istatistik, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKo
               <b>{d.subject}</b>
               <Yol toplam={d.toplam} biten={d.dogru} />
               <span>{d.dogru}/{d.toplam} doğru</span>
-              {d.dogru / d.toplam < 0.7
+              {onDersTekrar && d.dogru / d.toplam < 0.7
                 ? <button type="button" className="cz-yazi" onClick={() => onDersTekrar(d.subject)}>Tekrar et</button>
                 : <span />}
             </div>
@@ -707,10 +738,11 @@ function Ozet({ istatistik, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKo
       <div className="cz-eylem">
         {onKoca && <button type="button" className="cz-dugme" onClick={onKoca}>Koç'a dön</button>}
         <button type="button" className={onKoca ? 'cz-yazi' : 'cz-dugme'} onClick={onBitir}>
-          {kaynak === 'tanisma' ? 'Analizler’e git' : kaynak === 'osym' ? 'Çıkmış sorulara dön' : 'Bugün’e dön'}
+          {kaynak === 'tanisma' ? 'Analizler’e git' : kaynak === 'osym' ? 'Çıkmış sorulara dön' : kaynak === 'antrenman' ? 'Plana dön' : 'Bugün’e dön'}
         </button>
-        {kaynak !== 'tanisma' && <button type="button" className="cz-yazi" onClick={onTekrar}>Aynı soruları yeniden çöz</button>}
+        {onTekrar && kaynak !== 'tanisma' && <button type="button" className="cz-yazi" onClick={onTekrar}>Aynı soruları yeniden çöz</button>}
       </div>
+      {buyume && <BuyumeAni b={buyume} />}
     </Merkez>
   )
 }
