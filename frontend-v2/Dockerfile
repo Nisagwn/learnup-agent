@@ -22,6 +22,8 @@ ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
 
 COPY . .
 RUN bun run build          # → /app/dist (statik HTML/CSS/JS)
+# nginx gzip_static bunları hazır verir (istek başına sıkıştırma yok)
+RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' -o -name '*.bin' -o -name '*.glb' \) -size +1k -exec gzip -9 -k {} +
 
 # ── 2) Servis aşaması (nginx) ───────────────────────────────────────
 FROM nginx:1.27-alpine AS runtime
