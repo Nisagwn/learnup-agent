@@ -43,6 +43,8 @@ export interface Gamification {
   totalSolved: number
   correctAnswers: number
   coins: number
+  /** Coin öncesi emeğin karşılığı verildi mi (0042). */
+  coinDevri?: boolean
   subjects: Record<string, SubjectStats>
   streak: Streak
   league: League
@@ -71,6 +73,24 @@ export interface LeagueEntry {
 
 // ─── XP ─────────────────────────────────────────────────────────────────────
 export const XP = { CORRECT: 10, FIRST_TRY_BONUS: 5, WRONG: 2, SKIP: 0 }
+
+/**
+ * COIN — bahçenin parası (docs/design/BAHCE-KURALLARI.md, "Coin nereden gelir").
+ * Yalnız doğru cevap kazandırır; zor soru daha çok. Daha önce çözülmüş soru 1 coin:
+ * tekrar değerlidir ama aynı soruyla coin biriktirilemez (aynı gün tekrarı zaten hiç puanlanmaz).
+ */
+export const HOS_GELDIN_COIN = 20   // en ucuz tohum: ilk doğru cevap ilk ağacı diktirir
+const COIN_ZORLUK: Record<string, number> = { kolay: 2, orta: 3, zor: 5, easy: 2, medium: 3, hard: 5 }
+export function coinForAnswer({ isCorrect, isSkipped, difficulty, onceCozuldu }:
+  { isCorrect: boolean; isSkipped: boolean; difficulty: string | null; onceCozuldu: boolean }): number {
+  if (!isCorrect || isSkipped) return 0
+  if (onceCozuldu) return 1
+  return COIN_ZORLUK[String(difficulty ?? '').toLocaleLowerCase('tr')] ?? 3
+}
+/** Coin kazanma başlamadan önceki emek: bir kez, 0042'deki formülle aynı. 0 = devir yapılmış. */
+export function coinDevri(g: { correctAnswers?: number; coinDevri?: boolean }): number {
+  return g.coinDevri ? 0 : Math.min(400, HOS_GELDIN_COIN + 2 * (g.correctAnswers || 0))
+}
 
 export function xpForAnswer({ isCorrect, isSkipped, attemptNumber }:
   { isCorrect: boolean; isSkipped: boolean; attemptNumber: number }): number {
