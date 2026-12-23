@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '../lib/cn'
 import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/useAsync'
@@ -49,6 +50,7 @@ function sonTarihMetni(iso: string): string | null {
 const kalanYaz = (g: number) => (g < 0 ? 'Süresi geçti' : g === 0 ? 'Son gün bugün' : g === 1 ? 'Son gün yarın' : `${g} gün kaldı`)
 
 export function Odevler() {
+  const git = useNavigate()
   const liste = useAsync<OdevListesi>(() => apiGet('/assignments'), [])
   const { profile } = useAuth()
   const [aktif, setAktif] = useState<Aktif | null>(null)
@@ -127,7 +129,7 @@ export function Odevler() {
           <>
             {kagitlar.length
               ? <Soz baslik={kagitlar.length === 1 ? 'Bir ödevin var.' : `${kagitlar.length} ödevin var.`} metin={`${ogretmenAdi ? `${ogretmenAdi} gönderdi. ` : ''}Her ödevi bir kez gönderebilirsin, puanı hemen görürsün.`} />
-              : <Soz baslik={gecmis.length ? 'Bütün ödevlerin tamam.' : 'Henüz ödevin yok.'} metin="Öğretmenin yeni bir ödev gönderince burada asılı durur." />}
+              : <Soz baslik={gecmis.length ? 'Bütün ödevlerin tamam.' : 'Henüz ödevin yok.'} metin="Öğretmenin yeni bir ödev gönderince burada asılı durur."><button type="button" className="od-dugme" onClick={() => git('/konular')}>Kendin bir konu seç</button></Soz>}
             {kagitlar.length > 0 && (
               <ul className="od-ip">
                 {kagitlar.map((k, i) => (

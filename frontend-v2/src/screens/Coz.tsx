@@ -424,12 +424,14 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         onDersTekrar={(subject) => nav('/coz', { state: { source: 'ai', subject, title: subject } })}
         /**
          * Koç'a dönüş — YALNIZ sohbetten gelindiyse (spec.donusSession dolu).
+         * Yoksa ve yanlışı varsa düğme "Yanlışlarını Koç'a sor" olur, yeni sohbet açılır.
          * Başka yerden (Arşiv, Rota, komut paleti) gelen öğrenciye "Koç'a dön" demek,
          * hiç açılmamış bir konuşmaya "dön" demek olurdu.
          */
-        onKoca={spec?.donusSession ? () => nav('/kaptan', {
+        sohbetten={!!spec?.donusSession}
+        onKoca={spec?.donusSession || (yanlislar.current.length > 0 && kaynak !== 'tanisma') ? () => nav('/kaptan', {
           state: {
-            donusSession: spec.donusSession,
+            donusSession: spec?.donusSession,
             testOzeti: {
               kaynak,
               baslik: spec?.title,
@@ -685,7 +687,7 @@ const KAYNAK_ETIKET: Record<string, string> = {
   ai: 'Koç pratiği', osym: 'ÖSYM çıkmış soru', review: 'Tekrar seti', tanisma: 'Tanışma sınavı', antrenman: 'Antrenman',
 }
 
-function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKoca }: {
+function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onDersTekrar, onKoca, sohbetten }: {
   istatistik: { dogru: number; toplam: number; xp: number; coin: number }
   /** Bu sette büyüyen ağaç; değişim yoksa null ve hiçbir şey çizilmez. */
   buyume: Buyume | null
@@ -696,6 +698,7 @@ function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onDersTekr
   onDersTekrar?: (subject: string) => void
   /** Sohbetten gelindiyse dolu; yoksa "Koç'a dön" butonu HİÇ çizilmez. */
   onKoca?: () => void
+  sohbetten?: boolean
 }) {
   const yuzde = istatistik.toplam ? Math.round((istatistik.dogru / istatistik.toplam) * 100) : 0
 
@@ -736,10 +739,11 @@ function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onDersTekr
       {/* Tek birincil eylem. Sohbetten gelindiyse o "Koç'a dön" olur: testi öneren Koç
           sonucu öğrenmezse konuşma yarım kalır. */}
       <div className="cz-eylem">
-        {onKoca && <button type="button" className="cz-dugme" onClick={onKoca}>Koç'a dön</button>}
-        <button type="button" className={onKoca ? 'cz-yazi' : 'cz-dugme'} onClick={onBitir}>
+        {onKoca && sohbetten && <button type="button" className="cz-dugme" onClick={onKoca}>Koç'a dön</button>}
+        <button type="button" className={onKoca && sohbetten ? 'cz-yazi' : 'cz-dugme'} onClick={onBitir}>
           {kaynak === 'tanisma' ? 'Analizler’e git' : kaynak === 'osym' ? 'Çıkmış sorulara dön' : kaynak === 'antrenman' ? 'Plana dön' : 'Bugün’e dön'}
         </button>
+        {onKoca && !sohbetten && <button type="button" className="cz-yazi" onClick={onKoca}>Yanlışlarını Koç’a sor</button>}
         {onTekrar && kaynak !== 'tanisma' && <button type="button" className="cz-yazi" onClick={onTekrar}>Aynı soruları yeniden çöz</button>}
       </div>
       {buyume && <BuyumeAni b={buyume} />}
