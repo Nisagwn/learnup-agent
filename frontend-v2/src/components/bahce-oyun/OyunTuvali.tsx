@@ -49,7 +49,7 @@ class HataSiniri extends Component<{ children: ReactNode; onYeniden: () => void 
       <div className="bo-yukle" role="alert">
         <div className="bo-yukle-ic">
           <span>Bahçe açılamadı.</span>
-          <button type="button" className="bo-tahta" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Tekrar dene</button>
+          <button type="button" className="bo-tahta" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Yeniden dene</button>
         </div>
       </div>
     )

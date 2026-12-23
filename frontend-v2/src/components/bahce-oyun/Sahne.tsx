@@ -15,7 +15,7 @@ import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
 import Citler from './Citler'
 import Parcacik from './Parcacik'
-import { malzemeDuzelt, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
+import { malzemeDuzelt, golUstunuAc, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, VARLIK, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
@@ -125,6 +125,29 @@ function statikBirlestir(kok: THREE.Object3D) {
 }
 
 /* ---------------- bahçe modeli ve örnekler ---------------- */
+/** Suyun elipsi (GL_su): 1'den küçük = suyun içi. */
+const GOL = { x: 7.324, z: 18.072, a: 2.29, b: 1.35 }
+const golde = (x: number, z: number) => Math.hypot((x - GOL.x) / GOL.a, (z - GOL.z) / GOL.b)
+
+/** Modeldeki iki kusur: gölün ön kıyısında zemin suyun üstüne çıkıyor; yuvarlak camın ön yüzü çerçevesiyle aynı düzlemde. */
+function modelDuzelt(kok: THREE.Object3D) {
+  const cam = kok.getObjectByName('K_pencere')
+  if (cam) { cam.position.z += 0.012; cam.updateMatrixWorld(true) }
+  const zemin = kok.getObjectByName('Zemin') as THREE.Mesh | undefined
+  if (!zemin?.isMesh) return
+  const g = floataAc(zemin.geometry), ters = zemin.matrixWorld.clone().invert(), v = new THREE.Vector3()
+  const poz = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < poz.count; i++) {
+    v.fromBufferAttribute(poz, i).applyMatrix4(zemin.matrixWorld)
+    const e = golde(v.x, v.z)
+    if (e > 1.12 || v.y < -0.22) continue
+    v.y = THREE.MathUtils.lerp(-0.22, v.y, THREE.MathUtils.smoothstep(e, 0.94, 1.12))
+    v.applyMatrix4(ters)
+    poz.setXYZ(i, v.x, v.y, v.z)
+  }
+  zemin.geometry = g
+}
+
 function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
   const { gl } = useThree()
   const bahce = useGLTF(VARLIK + 'bahce.glb')
@@ -141,12 +164,14 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       const ad = (mats[0] as THREE.MeshStandardMaterial).name || ''
       m.receiveShadow = true
       m.castShadow = !/^(zemin_mat|tepe_|dag|gol_su)/.test(ad)
+      if (ad === 'tepe_yakin' && !mats[0].userData.gol) { mats[0].userData.gol = 1; golUstunuAc(mats[0], GOL) }
       if (/^(tepe_|dag)/.test(ad)) m.castShadow = m.receiveShadow = false
       if ((mats[0] as THREE.MeshStandardMaterial).alphaTest > 0) m.receiveShadow = false
       if (ad === 'kuru_toprak') kuruAgac.zemin = mats[0] as THREE.MeshStandardMaterial
     })
     if (!bahce.scene.userData.hazir) {
     bahce.scene.updateMatrixWorld(true)
+    modelDuzelt(bahce.scene)
     ISIK.fenerler = ['KD_fener', 'KM_fener'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
     statikBirlestir(bahce.scene)
     bahce.scene.userData.hazir = true
@@ -200,6 +225,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       const kova: Record<string, number[]> = {}
       for (let i = 0; i < adet; i++) {
         const b = ofs + i * 12, x = f[b + 3] * t.yer, z = f[b + 11] * t.yer
+        if (ot && golde(x, z) < 1.15) continue // suyun içinde ot bitmez
         let k: string
         if (!cam) { const h = cim ? 8 : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
         else {
