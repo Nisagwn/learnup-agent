@@ -306,3 +306,14 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Öğretmen: sınıf hedefi** (haftalık soru/doğruluk hedefi belirleme + pano takibi) — saklama ister.
 - Deneme Günlüğü backend'i gelirse: öğrencide net grafiği, öğretmende sınıf deneme karşılaştırması,
   yönetimde deneme kapsama istatistiği birlikte tasarlanır.
+
+
+## Yeni arayüz notları (Aralık 2026)
+
+- **Koç** (`/kaptan`, `koc.css`): tek odak karakter. Bahçede seçilen karakterin üç pozu (dinle, düşün, anlat) kullanılır; seçim cihazda saklanır.
+- **Profil** (`/ben`, `profil.css`): yeşil duvar ve rozet rafı. Öğretmen ve yöneticide yalnız hesap ayarları görünür.
+- **Ödevler** (`/odevler`, `odevler.css`): ipe asılı kâğıtlar, teslim tarihi en yakın olan önde ve büyük.
+- **Tanıtım, giriş, ilk tur, 404** (`kapi.css`): ikon ağacının sahnesi. Tanıtımda çözülebilir gerçek bir örnek soru var.
+- **Öğretmen ve yönetici** (`components/pano.css`): üst menüden devam eden koyu başlık bandı (`pn-bas`), kartsız sayı şeridi (`pn-serit`), altında sade ve yoğun paneller. Sınıf panosunda her öğrenci bir adadır; ada ustalıkla büyür, ölçüm yoksa soluktur.
+- **Telefon**: her rolde alt menü en fazla 5 sekme. Yöneticide Özgünlük ve Denetim profil menüsündedir.
+- **Renk ve yazı**: başlık Bricolage, gövde Inter. Panel renkleri `src/index.css` değişkenlerinden gelir; bulanıklık ve gölge yok, en küçük yazı 13 px civarı.
