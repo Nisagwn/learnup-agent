@@ -256,15 +256,12 @@ export function OgrenciRontgeni() {
       onGeri={() => nav('/sinif')}
       altBilgi={
         <>
-          {satir?.lastActive && <span>son aktivite: {zamanEtiketi(satir.lastActive)}</span>}
-          {buHafta > 0 && <span>· bu hafta {buHafta} soru</span>}
+          {satir?.lastActive && <span>son çalışma {zamanEtiketi(satir.lastActive)}</span>}
+          {buHafta > 0 && <span>bu hafta {buHafta} soru</span>}
         </>
       }
       sag={
         <>
-          <span className="hidden text-[10.5px] xl:inline" style={{ color: 'var(--metin3)' }}>
-            ← → öğrenciler arasında gezinir · Esc panoya döner
-          </span>
           <OgrenciGezinme
             onOnceki={onceki ? () => git(onceki) : null}
             onSonraki={sonraki ? () => git(sonraki) : null}
@@ -306,10 +303,10 @@ export function OgrenciRontgeni() {
               <FidanIkon boyut={40} />
               <FidanIkon boyut={22} acik={false} />
             </div>
-            <h2 className="mt-4 text-xl font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
+            <h2 className="mt-4 text-xl font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
               Bu öğrenci için henüz ölçüm yok
             </h2>
-            <p className="mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+            <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
               Harita, öğrenci soru çözdükçe belirir: her cevap, kazanım başına ustalık
               ölçümünü günceller. Bir tanışma seti yeterli.
             </p>
@@ -330,17 +327,17 @@ export function OgrenciRontgeni() {
       <Reveal>{baslik(true)}</Reveal>
 
       {/* ── 4 stat şeridi — türetimler Harita ile birebir ── */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="pn-serit grid-cols-2 xl:grid-cols-4">
         <Reveal delay={0.04}>
           <section className="glass flex items-center gap-3.5 rounded-[20px] p-4 shadow-card" aria-label="Genel ustalık">
             <Halka oran={genelUstalik} boyut={64} kalinlik={7} renk="var(--yaprak)">
-              <span className="text-[13px] font-extrabold" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
+              <span className="text-[14px] font-extrabold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
                 %<CanliSayi value={Math.round(genelUstalik * 100)} />
               </span>
             </Halka>
             <div className="min-w-0">
               <div className="or-etiket">Genel Ustalık</div>
-              <div className="or-alt">çürüme uygulanmış · {nodes.length} kazanım</div>
+              <div className="or-alt">{nodes.length} konu üzerinden</div>
             </div>
           </section>
         </Reveal>
@@ -349,8 +346,8 @@ export function OgrenciRontgeni() {
           <section className="glass flex items-center rounded-[20px] p-4 shadow-card" aria-label="Kapsama">
             <div className="min-w-0">
               <div className="or-deger"><CanliSayi value={nodes.length} /></div>
-              <div className="or-etiket">Kapsama</div>
-              {toplamKazanim > 0 && <div className="or-alt">{toplamKazanim} müfredat kazanımı içinden</div>}
+              <div className="or-etiket">Çalışılan konu</div>
+              {toplamKazanim > 0 && <div className="or-alt">{toplamKazanim} konu içinden</div>}
             </div>
           </section>
         </Reveal>
@@ -364,7 +361,7 @@ export function OgrenciRontgeni() {
                   : <>%<CanliSayi value={dogruluk.son} /></>}
                 {dogruluk.delta != null && dogruluk.delta !== 0 && (
                   <span
-                    className="ml-1.5 align-[3px] text-[12px] font-bold"
+                    className="ml-1.5 align-[3px] text-[14px] font-bold"
                     style={{ color: dogruluk.delta > 0 ? 'var(--dogru)' : 'var(--uyari)' }}
                   >
                     {dogruluk.delta > 0 ? '▲' : '▼'}{Math.abs(dogruluk.delta)}
@@ -372,7 +369,7 @@ export function OgrenciRontgeni() {
                 )}
               </div>
               <div className="or-etiket">7 Gün Doğruluk</div>
-              <div className="or-alt">{dogruluk.n7} soru · önceki 7 güne göre</div>
+              <div className="or-alt">{dogruluk.n7} soru, önceki haftaya göre</div>
             </div>
             <Sparkline veri={kivilcim} genislik={64} yukseklik={22} />
           </section>
@@ -383,7 +380,7 @@ export function OgrenciRontgeni() {
             <div className="min-w-0">
               <div className="or-deger"><CanliSayi value={yanilgilar.length} /></div>
               <div className="or-etiket">Açık Yanılgı</div>
-              <div className="or-alt">{zayiflar.length} kazanım öncelikli</div>
+              <div className="or-alt">{zayiflar.length} konu öncelikli</div>
             </div>
           </section>
         </Reveal>
@@ -457,24 +454,23 @@ function OrStil() {
   return (
     <style>{`
       .or-cta { border: none; cursor: pointer; border-radius: 12px; padding: 11px 18px;
-        font-family: Inter, sans-serif; font-weight: 600; font-size: 12.5px;
+        font-family: Inter, sans-serif; font-weight: 600; font-size: 14px;
         display: inline-flex; align-items: center; gap: 7px; background: var(--cta); color: #fff;
         transition: box-shadow .2s, transform .15s; }
       .or-cta:hover { box-shadow: var(--parilti); transform: translateY(-1px); }
       .or-dis { border: 1px solid color-mix(in srgb, var(--vurgu) 35%, transparent); cursor: pointer;
         border-radius: 12px; padding: 9px 14px; font-family: Inter, sans-serif; font-weight: 600;
-        font-size: 12.5px; background: transparent; color: var(--vurgu); transition: background .15s; }
+        font-size: 14px; background: transparent; color: var(--vurgu); transition: background .15s; }
       .or-dis:hover { background: var(--ic); }
-      .or-etiket { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .1em;
-        text-transform: uppercase; color: var(--metin3); font-weight: 500; margin-top: 4px; }
-      .or-deger { font-family: Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
+      .or-etiket { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; margin-top: 4px; }
+      .or-deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
         color: var(--metin1); }
-      .or-alt { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--metin3); margin-top: 4px; }
-      .or-h3 { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
-      .or-th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
-        letter-spacing: .12em; text-transform: uppercase; color: var(--metin3); font-weight: 500;
+      .or-alt { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); margin-top: 4px; }
+      .or-h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+      .or-th { text-align: left; font-family: Inter, sans-serif; font-size: 13px;
+        letter-spacing: 0; color: var(--metin3); font-weight: 500;
         padding: 7px 10px; border-bottom: 1px solid var(--cizgi); }
-      .or-td { padding: 9px 10px; border-bottom: 1px solid var(--cizgi); color: var(--metin2); font-size: 12px; }
+      .or-td { padding: 9px 10px; border-bottom: 1px solid var(--cizgi); color: var(--metin2); font-size: 14px; }
       .or-tablo tr:last-child .or-td { border-bottom: none; }
     `}</style>
   )
@@ -489,7 +485,7 @@ function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="or-h3">Yanılgı Teşhisi</h3>
         <span
-          className="rounded-[9px] px-2.5 py-1 text-[10px] font-bold"
+          className="rounded-[9px] px-2.5 py-1 text-[13px] font-bold"
           style={{ background: 'color-mix(in srgb, var(--uyari) 16%, transparent)', color: 'var(--uyari)' }}
         >
           yalnız öğretmen görür
@@ -503,22 +499,22 @@ function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
             style={{ border: '1px solid color-mix(in srgb, var(--uyari) 25%, transparent)' }}
           >
             <div className="flex items-start justify-between gap-2">
-              <b className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: 'var(--metin1)' }}>
+              <b className="min-w-0 text-[14px] font-semibold leading-snug" style={{ color: 'var(--metin1)' }}>
                 {y.title}
               </b>
               {y.confidence != null && (
-                <span className="shrink-0 font-mono text-[10px]" style={{ color: 'var(--metin3)' }}>
+                <span className="shrink-0 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                   güven %{Math.round(y.confidence * 100)}
                 </span>
               )}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <span className="rounded-[9px] px-2 py-0.5 text-[10px] font-semibold" style={cip('var(--v1)', 'var(--vurgu)')}>
+              <span className="rounded-[9px] px-2 py-0.5 text-[13px] font-semibold" style={cip('var(--v1)', 'var(--vurgu)')}>
                 {y.subject}
               </span>
               {y.taxonomy && (
                 <span
-                  className="rounded-[9px] px-2 py-0.5 text-[10px] font-semibold"
+                  className="rounded-[9px] px-2 py-0.5 text-[13px] font-semibold"
                   style={cip('color-mix(in srgb, var(--uyari) 15%, transparent)', 'var(--uyari)')}
                 >
                   {y.taxonomy}
@@ -526,7 +522,7 @@ function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
               )}
               {y.selectedOption && (
                 <span
-                  className="rounded-[9px] px-2 py-0.5 text-[10px] font-semibold"
+                  className="rounded-[9px] px-2 py-0.5 text-[13px] font-semibold"
                   style={cip('color-mix(in srgb, var(--yanlis) 12%, transparent)', 'var(--yanlis)')}
                 >
                   sık seçilen: {y.selectedOption}
@@ -534,12 +530,12 @@ function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
               )}
             </div>
             {y.evidence && (
-              <p className="mt-1.5 text-[11.5px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+              <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
                 {y.evidence}
               </p>
             )}
             {y.prereqHypothesis && (
-              <p className="mt-1 text-[11px] italic leading-relaxed" style={{ color: 'var(--metin3)' }}>
+              <p className="mt-1 text-[13px] italic leading-relaxed" style={{ color: 'var(--metin3)' }}>
                 Önkoşul hipotezi: {y.prereqHypothesis}
               </p>
             )}
@@ -555,7 +551,7 @@ function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
 function SonucRozeti({ isCorrect, isSkipped }: { isCorrect: boolean | null; isSkipped: boolean }) {
   if (isSkipped) {
     return (
-      <span className="rounded-[9px] px-2.5 py-0.5 text-[10.5px] font-bold" style={{ background: 'var(--ic)', color: 'var(--metin2)' }}>
+      <span className="rounded-[9px] px-2.5 py-0.5 text-[13px] font-bold" style={{ background: 'var(--ic)', color: 'var(--metin2)' }}>
         boş
       </span>
     )
@@ -564,7 +560,7 @@ function SonucRozeti({ isCorrect, isSkipped }: { isCorrect: boolean | null; isSk
   const renk = isCorrect ? 'var(--dogru)' : 'var(--yanlis)'
   return (
     <span
-      className="rounded-[9px] px-2.5 py-0.5 text-[10.5px] font-bold"
+      className="rounded-[9px] px-2.5 py-0.5 text-[13px] font-bold"
       style={{ background: `color-mix(in srgb, ${renk} 14%, transparent)`, color: renk }}
     >
       {isCorrect ? 'doğru' : 'yanlış'}
@@ -590,7 +586,7 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
   if (hata) {
     return (
       <section className="glass-solid rounded-[20px] p-[22px] text-center shadow-card">
-        <p className="text-[12.5px]" style={{ color: 'var(--metin2)' }}>Cevap kayıtları yüklenemedi: {hata}</p>
+        <p className="text-[14px]" style={{ color: 'var(--metin2)' }}>Cevap kayıtları yüklenemedi: {hata}</p>
         <button className="or-dis mt-3" onClick={tekrar}>Tekrar dene</button>
       </section>
     )
@@ -607,7 +603,7 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
     <section className="glass-solid rounded-[20px] p-[22px] shadow-card" aria-label="Cevap logları">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="or-h3">Cevap Logları</h3>
-        <span className="font-mono text-[10.5px]" style={{ color: 'var(--metin3)' }}>
+        <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
           {veri.total} kayıt · son {veri.gunAraligi} gün · sayfa {sayfa + 1}/{toplamSayfa}
         </span>
       </div>
@@ -659,13 +655,13 @@ function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimA
           {sayfalar.map((s, i) => (
             <span key={s} className="flex items-center gap-1.5">
               {i > 0 && s - sayfalar[i - 1] > 1 && (
-                <span className="font-mono text-[10px]" style={{ color: 'var(--metin3)' }}>…</span>
+                <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>…</span>
               )}
               <button
                 type="button"
                 onClick={() => onSayfa(s)}
                 aria-current={s === sayfa ? 'page' : undefined}
-                className="grid size-[30px] cursor-pointer place-items-center rounded-[10px] border text-[12px] font-semibold transition-colors"
+                className="grid size-[30px] cursor-pointer place-items-center rounded-[10px] border text-[14px] font-semibold transition-colors"
                 style={s === sayfa
                   ? { background: 'var(--v1)', color: 'var(--vurgu)', borderColor: 'var(--adacayi)' }
                   : { background: 'transparent', color: 'var(--metin2)', borderColor: 'var(--cam-kenar)' }}
@@ -712,21 +708,21 @@ function OdevGecmisi({ odevler, yukleniyor }: {
           return (
             <div
               key={o.id}
-              className="flex items-center gap-2.5 py-2.5 text-[12px]"
+              className="flex items-center gap-2.5 py-2.5 text-[14px]"
               style={i > 0 ? { borderTop: '1px solid var(--cizgi)' } : undefined}
             >
               <b className="min-w-0 truncate font-semibold" style={{ color: 'var(--metin1)' }}>{o.title}</b>
               <span
-                className="shrink-0 rounded-[9px] px-2 py-0.5 text-[10px] font-semibold"
+                className="shrink-0 rounded-[9px] px-2 py-0.5 text-[13px] font-semibold"
                 style={{ background: 'var(--v1)', color: 'var(--vurgu)' }}
               >
                 {o.tur === 'hedefli' ? 'hedefli set' : 'sınıf ödevi'}
               </span>
               {oran && (
-                <span className="shrink-0 font-mono text-[10px]" style={{ color: 'var(--metin3)' }}>{oran}</span>
+                <span className="shrink-0 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>{oran}</span>
               )}
               <span
-                className="ml-auto shrink-0 rounded-[9px] px-2.5 py-0.5 text-[10.5px] font-bold"
+                className="ml-auto shrink-0 rounded-[9px] px-2.5 py-0.5 text-[13px] font-bold"
                 style={bitti
                   ? { background: 'color-mix(in srgb, var(--dogru) 14%, transparent)', color: 'var(--dogru)' }
                   : { background: 'var(--v1)', color: 'var(--vurgu)' }}

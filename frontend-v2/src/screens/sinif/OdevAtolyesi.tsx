@@ -88,16 +88,15 @@ function goreceliGun(iso: string, simdi: number): string {
    Animasyonlar hareket-azalt kapılı; kart girişleri Reveal (useReducedMotion).
    Tık hedefleri ≥44px (FİDAN §9.10) — önizlemedeki 30-38px mini/segment dolguları bilinçli büyütüldü. */
 const STIL = `
-  .oa-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  .oa-kart { background: var(--cam);
     border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-  .oa-monoduz { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); }
-  .oa-h1 { font-family: Outfit, sans-serif; font-weight: 700; font-size: 20px; color: var(--metin1); }
-  .oa-h3 { font-family: Outfit, sans-serif; font-weight: 700; font-size: 14px; color: var(--metin1); }
-  .oa-alt { font-size: 12px; color: var(--metin3); margin-top: 3px; }
+  .oa-monoduz { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+  .oa-h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 20px; color: var(--metin1); }
+  .oa-h3 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 15px; color: var(--metin1); }
+  .oa-alt { font-size: 14px; color: var(--metin3); margin-top: 3px; }
   .oa-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--yaprak); display: inline-block; }
-  .oa-etiket { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .12em;
-    text-transform: uppercase; color: var(--metin3); margin-bottom: 8px; }
-  .oa-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 12.5px; border-radius: 12px;
+  .oa-etiket { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); margin-bottom: 8px; }
+  .oa-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; border-radius: 12px;
     cursor: pointer; border: none; min-height: 44px; padding: 0 16px;
     transition: filter .2s, background .2s, color .2s, border-color .2s; }
   .oa-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
@@ -106,34 +105,34 @@ const STIL = `
   .oa-btn-birincil:hover:not(:disabled) { filter: brightness(1.12); box-shadow: var(--parilti); }
   .oa-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
   .oa-btn-soluk:hover:not(:disabled) { color: var(--metin1); border-color: var(--adacayi); }
-  .oa-btn-mini { background: var(--v1); color: var(--vurgu); font-size: 11px; border-radius: 10px; padding: 0 12px; }
+  .oa-btn-mini { background: var(--v1); color: var(--vurgu); font-size: 13px; border-radius: 10px; padding: 0 12px; }
   .oa-btn-mini:hover:not(:disabled) { background: var(--v2); }
-  .oa-cip { font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: var(--metin2);
+  .oa-cip { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin2);
     background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 12px; min-height: 44px;
     padding: 0 14px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
   .oa-cip:hover { color: var(--metin1); border-color: var(--adacayi); }
   .oa-cip.aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
   .oa-segment { display: inline-flex; background: var(--v0); border: 1px solid var(--cam-kenar);
     border-radius: 12px; padding: 3px; gap: 2px; }
-  .oa-segment button { font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: var(--metin3);
+  .oa-segment button { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin3);
     background: transparent; border: none; border-radius: 9px; min-height: 44px; padding: 0 13px; cursor: pointer;
     transition: background .2s, color .2s; }
   .oa-segment button.aktif { background: var(--mat); color: var(--vurgu); box-shadow: 0 2px 8px rgba(24,49,33,.08); }
-  .oa-sayi-girdi { width: 76px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--metin1);
+  .oa-sayi-girdi { width: 76px; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
     background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 10px; min-height: 44px;
     padding: 0 12px; outline: none; transition: border-color .2s; }
   .oa-sayi-girdi:focus { border-color: var(--yaprak); }
-  .oa-kazanim-cip { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600;
+  .oa-kazanim-cip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
     color: var(--vurgu); background: var(--v1); padding: 6px 12px; border-radius: 11px; }
   .oa-kazanim-kaldir { color: var(--metin3); background: none; border: none; cursor: pointer;
-    font-family: Inter, sans-serif; font-size: 11px; font-weight: 600; padding: 12px 8px; }
+    font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; padding: 12px 8px; }
   .oa-kazanim-kaldir:hover { color: var(--metin1); }
   .oa-ara { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--cam-kenar);
     border-radius: 12px; min-height: 44px; padding: 0 13px; margin-bottom: 12px; color: var(--metin3);
     transition: border-color .2s; }
   .oa-ara:focus-within { border-color: var(--yaprak); }
   .oa-ara input { flex: 1; border: none; background: transparent; outline: none;
-    font-family: Inter, sans-serif; font-size: 13px; color: var(--metin1); min-height: 42px; }
+    font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1); min-height: 42px; }
   .oa-ara input::placeholder { color: var(--metin3); }
   .oa-ara-temizle { background: none; border: none; cursor: pointer; color: var(--metin3); padding: 12px 6px; }
   .oa-ara-temizle:hover { color: var(--metin1); }
@@ -142,20 +141,19 @@ const STIL = `
     transition: border-color .18s, background .18s; }
   .oa-soru:hover { border-color: var(--adacayi); }
   .oa-soru.secili { border-color: var(--yaprak); background: color-mix(in srgb, var(--yaprak) 7%, transparent); }
-  .oa-soru .isaret { color: var(--yaprak); font-weight: 800; font-size: 12px; }
-  .oa-rozet { font-size: 10px; font-weight: 700; padding: 2.5px 9px; border-radius: 9px; white-space: nowrap; }
+  .oa-soru .isaret { color: var(--yaprak); font-weight: 800; font-size: 14px; }
+  .oa-rozet { font-size: 13px; font-weight: 700; padding: 2.5px 9px; border-radius: 9px; white-space: nowrap; }
   .oa-rz-ai { background: var(--v1); color: var(--vurgu); }
   .oa-rz-zorluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
   .oa-rz-kalite { background: color-mix(in srgb, var(--dogru) 13%, transparent); color: var(--dogru); }
-  .oa-sepet-ic { border: 1.5px solid var(--adacayi); border-radius: 20px; background: var(--cam);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--golge);
+  .oa-sepet-ic { border: 1.5px solid var(--adacayi); border-radius: 20px; background: var(--cam); box-shadow: var(--golge);
     padding: 20px 22px; }
   .oa-secim { border: 1.5px solid var(--cam-kenar); border-radius: 12px; width: 100%; background: transparent;
-    font-family: Inter, sans-serif; font-size: 13px; color: var(--metin1); min-height: 44px; padding: 0 12px;
+    font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1); min-height: 44px; padding: 0 12px;
     outline: none; margin-bottom: 14px; transition: border-color .2s; }
   .oa-secim:focus { border-color: var(--yaprak); }
-  .oa-ozet-satir { display: flex; justify-content: space-between; gap: 8px; font-family: 'JetBrains Mono', monospace;
-    font-size: 11px; color: var(--metin3); padding: 3.5px 0; }
+  .oa-ozet-satir { display: flex; justify-content: space-between; gap: 8px; font-family: Inter, sans-serif;
+    font-size: 13px; color: var(--metin3); padding: 3.5px 0; }
   .oa-ozet-satir b { color: var(--metin2); font-weight: 500; min-width: 0; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; }
   .oa-buyuk { margin: 14px 0 4px; text-align: center; border-radius: 14px; padding: 12px;
@@ -164,25 +162,25 @@ const STIL = `
   .oa-buyuk.eksik { border-color: color-mix(in srgb, var(--uyari) 35%, transparent);
     background: color-mix(in srgb, var(--uyari) 6%, transparent); }
   .oa-buyuk.notr { border-color: var(--cam-kenar); background: transparent; }
-  .oa-buyuk .n { font-family: Outfit, sans-serif; font-size: 30px; font-weight: 800; line-height: 1; color: var(--metin1); }
-  .oa-buyuk .a { font-size: 11px; color: var(--metin3); margin-top: 4px; display: block; }
-  .oa-eksik-not { font-size: 11px; line-height: 1.55; color: var(--uyari); margin: 8px 0 2px; }
+  .oa-buyuk .n { font-family: Bricolage, Outfit, sans-serif; font-size: 30px; font-weight: 800; line-height: 1; color: var(--metin1); }
+  .oa-buyuk .a { font-size: 13px; color: var(--metin3); margin-top: 4px; display: block; }
+  .oa-eksik-not { font-size: 13px; line-height: 1.55; color: var(--uyari); margin: 8px 0 2px; }
   .oa-odev-satir { display: flex; align-items: center; gap: 12px; padding: 8px 0;
-    border-bottom: 1px solid var(--cam-kenar); font-size: 12.5px; flex-wrap: wrap; color: var(--metin1); }
+    border-bottom: 1px solid var(--cam-kenar); font-size: 14px; flex-wrap: wrap; color: var(--metin1); }
   .oa-odev-satir:last-child { border-bottom: none; }
   .oa-odev-satir b { font-weight: 600; min-width: 150px; }
-  .oa-odev-meta { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--metin3); }
-  .oa-durum { font-size: 10.5px; font-weight: 700; padding: 2.5px 10px; border-radius: 9px; white-space: nowrap; }
+  .oa-odev-meta { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+  .oa-durum { font-size: 13px; font-weight: 700; padding: 2.5px 10px; border-radius: 9px; white-space: nowrap; }
   .oa-durum-acik { background: var(--v1); color: var(--vurgu); }
   .oa-durum-kapandi { background: var(--v0); color: var(--metin3); }
   .oa-tamamlama { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; }
   .oa-ray { flex: 1; height: 10px; border-radius: 5px; background: var(--v0); overflow: hidden; }
   .oa-ray i { display: block; height: 100%; border-radius: 5px;
     background: linear-gradient(90deg, var(--adacayi), var(--yaprak)); }
-  .oa-hata { font-size: 12px; color: var(--yanlis); background: color-mix(in srgb, var(--yanlis) 9%, transparent);
+  .oa-hata { font-size: 14px; color: var(--yanlis); background: color-mix(in srgb, var(--yanlis) 9%, transparent);
     border: 1px solid color-mix(in srgb, var(--yanlis) 25%, transparent); border-radius: 12px;
     padding: 10px 14px; line-height: 1.5; }
-  .oa-bos { padding: 24px 0; text-align: center; font-size: 12.5px; color: var(--metin3); line-height: 1.6; }
+  .oa-bos { padding: 24px 0; text-align: center; font-size: 14px; color: var(--metin3); line-height: 1.6; }
   .oa-iskelet { background: var(--v0); border-radius: 12px; }
   @media (prefers-reduced-motion: no-preference) {
     .oa-soru:hover { transform: translateY(-1px); }
@@ -439,12 +437,12 @@ export function OdevAtolyesi() {
 
       {/* ═══ BAŞLIK — havuz-durum şeridi gerçek `total` ═══ */}
       <Reveal>
-        <section className="oa-kart flex flex-wrap items-center gap-3.5 px-[22px] py-4">
+        <section className="pn-bas">
           <div>
-            <h1 className="oa-h1">Ödev Atölyesi</h1>
-            <p className="oa-alt">AI havuzundan soru derle, sınıfa ya da tek öğrenciye gönder.</p>
+            <h1>Ödev Atölyesi</h1>
+            <p>Havuzdan soru derle, sınıfa ya da tek öğrenciye gönder.</p>
           </div>
-          <div className="oa-monoduz ml-auto flex items-center gap-2">
+          <div className="pn-yan">
             <i className="oa-nokta" aria-hidden />
             {havuz.loading ? 'havuz taranıyor…' : `${havuzToplam} doğrulanmış soru`}
           </div>
@@ -463,7 +461,7 @@ export function OdevAtolyesi() {
                 {isi.loading ? (
                   <div className="oa-iskelet h-11 w-64" />
                 ) : dersler.length === 0 ? (
-                  <p className="text-[12.5px]" style={{ color: 'var(--metin3)' }}>Sınıfın henüz çalıştığı ders yok.</p>
+                  <p className="text-[14px]" style={{ color: 'var(--metin3)' }}>Sınıfın henüz çalıştığı ders yok.</p>
                 ) : (
                   dersler.map((d) => (
                     <button
@@ -473,7 +471,7 @@ export function OdevAtolyesi() {
                       onClick={() => { setDers(ders === d ? null : d); filtreDegisti() }}
                       className={cn('oa-cip', ders === d && 'aktif')}
                     >
-                      <SubjectName subject={d} anahtar={dersAnahtar(d)} className="!text-[12px]" />
+                      <SubjectName subject={d} anahtar={dersAnahtar(d)} className="!text-[14px]" />
                     </button>
                   ))
                 )}
@@ -591,7 +589,7 @@ export function OdevAtolyesi() {
                               {q.difficulty && <span className="oa-rozet oa-rz-zorluk">{q.difficulty}</span>}
                               {q.quality != null && <span className="oa-rozet oa-rz-kalite">kalite {q.quality}</span>}
                             </div>
-                            <div className="line-clamp-3 text-[12.5px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+                            <div className="line-clamp-3 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
                               <MathMarkdown>{q.questionText}</MathMarkdown>
                             </div>
                           </button>
@@ -678,7 +676,7 @@ export function OdevAtolyesi() {
                   onChange={(e) => setSonTarih(e.target.value)}
                   className="oa-secim"
                 />
-                <p className="mt-1 text-[11px]" style={{ color: 'var(--metin3)' }}>
+                <p className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>
                   {sonTarih
                     ? 'O günün sonuna kadar gönderilebilir.'
                     : 'Boş bırakılırsa süresiz — istediğin zaman "Kapat" ile bitirebilirsin.'}
@@ -748,7 +746,7 @@ export function OdevAtolyesi() {
                 </button>
 
                 {hedefOgrenci && (
-                  <p className="mt-2.5 text-center text-[11px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
+                  <p className="mt-2.5 text-center text-[13px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
                     Hedefli set, <strong style={{ color: 'var(--metin2)' }}>{hedefOgrenci.name}</strong> için
                     zayıf kazanımlarından derlenir.
                   </p>
@@ -842,7 +840,7 @@ export function OdevAtolyesi() {
             <Dialog.Title className="font-display text-[16px] font-bold" style={{ color: 'var(--metin1)' }}>
               Ödev kaldırılsın mı?
             </Dialog.Title>
-            <Dialog.Description className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+            <Dialog.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
               <b>{[silinecek?.subject, silinecek?.topic].filter(Boolean).join(' · ') || 'Ödev'}</b> öğrenci
               listelerinden kalkar. Gönderim yapılmışsa ödev <b>silinmez, arşivlenir</b> — öğrencilerin
               verdiği cevaplar ve aldıkları puanlar korunur.

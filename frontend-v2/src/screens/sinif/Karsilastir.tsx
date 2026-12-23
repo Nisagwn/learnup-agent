@@ -51,45 +51,41 @@ export function Karsilastir() {
   return (
     <Sayfa>
       <style>{`
-        .ka-cip { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600;
-          letter-spacing: .06em; color: var(--vurgu); background: var(--v1); padding: 5px 12px;
+        .ka-cip { font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;
+          letter-spacing: 0; color: var(--vurgu); background: var(--v1); padding: 5px 12px;
           border-radius: 11px; }
-        .ka-kod { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--v1);
+        .ka-kod { font-family: Inter, sans-serif; font-size: 13px; background: var(--v1);
           padding: 1.5px 6px; border-radius: 6px; color: var(--vurgu); }
       `}</style>
 
       {/* ── Başlık ── */}
       <Reveal>
-        <section className="glass flex flex-wrap items-start justify-between gap-3 rounded-[20px] p-[22px] shadow-card">
+        <section className="pn-bas">
           <div className="min-w-0">
-            <h1 className="text-[20px] font-bold tracking-tight" style={{ color: 'var(--metin1)', fontFamily: 'Outfit, sans-serif' }}>
+            <h1>
               Öğrenci Karşılaştırma
             </h1>
-            <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
-              Aynı satır, aynı ölçek — fark göze çarpsın diye. Her ölçüt kendi içinde normalize edilir.
+            <p>
+              Öğrencileri aynı ölçütlerle yan yana gör.
             </p>
           </div>
-          <span className="ka-cip shrink-0">{secilenler.length}/{EN_FAZLA} seçili</span>
+          <span className="pn-yan">{secilenler.length}/{EN_FAZLA} seçili</span>
         </section>
       </Reveal>
 
       {/* ── Seçici ── */}
       <Reveal delay={0.05}>
         <section className="glass mt-3.5 rounded-[20px] p-[22px] shadow-card">
-          <span className="mb-2.5 block text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--metin3)' }}>
+          <span className="mb-2.5 block text-[13px] font-semibold" style={{ color: 'var(--metin3)' }}>
             Öğrenci seç · en fazla {EN_FAZLA}
           </span>
           {loading && roster.length === 0 ? (
-            <p className="text-[12.5px]" style={{ color: 'var(--metin3)' }}>Sınıf mevcudu yükleniyor…</p>
+            <p className="text-[14px]" style={{ color: 'var(--metin3)' }}>Sınıf mevcudu yükleniyor…</p>
           ) : roster.length === 0 ? (
-            <p className="text-[12.5px]" style={{ color: 'var(--metin3)' }}>Sınıfında henüz öğrenci yok.</p>
+            <p className="text-[14px]" style={{ color: 'var(--metin3)' }}>Sınıfında henüz öğrenci yok.</p>
           ) : (
             <OgrenciSecici ogrenciler={roster} secili={secili} enFazla={EN_FAZLA} onDegis={ayarla} />
           )}
-          <p className="mt-2.5 text-[11px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
-            Seçim adres çubuğunda taşınır (<code className="ka-kod">?ogrenci=a,b,c</code>) — karşılaştırmayı
-            yenile, yapıştır, geri tuşuyla dön: hepsi çalışır.
-          </p>
         </section>
       </Reveal>
 
@@ -97,10 +93,10 @@ export function Karsilastir() {
         <Reveal delay={0.1}>
           <section className="glass mt-3.5 rounded-[20px] px-6 py-10 text-center shadow-card">
             <div className="mx-auto mb-3.5 w-fit"><FidanFiliz /></div>
-            <h3 className="text-[15px] font-bold" style={{ color: 'var(--metin2)', fontFamily: 'Outfit, sans-serif' }}>
+            <h3 className="text-[15px] font-bold" style={{ color: 'var(--metin2)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
               En az iki öğrenci seç
             </h3>
-            <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
+            <p className="mx-auto mt-1.5 max-w-sm text-[14px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
               {loading
                 ? 'Sınıf mevcudu yükleniyor…'
                 : 'Karşılaştırma, iki öğrencinin aynı ölçütteki farkını yan yana gösterir.'}
