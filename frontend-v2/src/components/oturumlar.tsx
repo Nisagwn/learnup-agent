@@ -133,8 +133,7 @@ function ipEki(ip: string | null | undefined): string {
 function DefterKapali() {
   return (
     <p className="ot-not" style={{ marginTop: 10 }}>
-      Oturum defteri şu an kapalı (sunucuda <code>SESSION_REDIS_URL</code> tanımlı değil).
-      Açık cihazların listelenemiyor — bu, <b>hiçbir yerde açık değilsin</b> anlamına gelmez.
+      Açık cihazların şu an listelenemiyor. Bu, <b>hiçbir yerde açık olmadığın</b> anlamına gelmez.
     </p>
   )
 }
@@ -156,7 +155,7 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
     setMesgul(satirKey)
     try {
       const y: CihazCikisYaniti = await apiPost('/oturum/cihaz-cikis', { sidler })
-      toast.success(`${etiket} — ${y.kapatilan} oturum kapatıldı`)
+      toast.success(`${etiket}: ${y.kapatilan} oturum kapatıldı`)
       liste.reload()
     } catch (e: any) {
       toast.error(e?.message ?? 'Cihaz çıkarılamadı')
@@ -169,27 +168,17 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
   const katmanAcik = liste.data?.katmanAcik ?? true
 
   return (
-    <section className="pf-kart" aria-label="Cihazlarım">
+    <section className="pf-cihaz">
       <style>{stil}</style>
-      <div className="pf-baslik">
-        <span className="pf-bikon" style={{ background: 'color-mix(in srgb, var(--bilgi) 15%, transparent)' }}>
-          <Icon name="shield" size={16} color="var(--bilgi)" />
-        </span>
-        <h2 className="pf-h2">Cihazlarım</h2>
-      </div>
-
-      <p className="ot-not">
-        Hesabının açık olduğu cihazlar — <b>her cihaz tek satır</b>. Aynı tarayıcıdan birden çok
-        kez giriş yaptıysan girişler tek satırda toplanır ("3 giriş" gibi) ve "Çıkar" hepsini
-        birden kapatır. Tanımadığın bir satır varsa çıkar ve şifreni değiştir.
-      </p>
+      <h2>Açık olduğun cihazlar</h2>
+      <p>Tanımadığın bir cihaz görürsen çıkar ve şifreni değiştir.</p>
 
       {liste.loading && !liste.data && <p className="ot-not" style={{ marginTop: 10 }}>Yükleniyor…</p>}
 
       {liste.error && (
         <div className="ot-alt">
           <span className="ot-not">Cihaz listesi alınamadı: {liste.error}</span>
-          <button className="pf-dis pf-kucuk" onClick={() => liste.reload()}>Tekrar dene</button>
+          <button className="pf-yazi" onClick={() => liste.reload()}>Yeniden dene</button>
         </div>
       )}
 
@@ -203,9 +192,6 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
             const eskiler = o.sidler.filter((s) => s !== o.buSid)
             return (
               <div key={o.sid} className={o.buCihaz ? 'ot-satir bu' : 'ot-satir'}>
-                <span className="ot-ikon">
-                  <Icon name="shield" size={16} color={o.buCihaz ? 'var(--vurgu)' : 'var(--bilgi)'} />
-                </span>
                 <div className="ot-govde">
                   <b>{cihazAdi(o)}</b>
                   <span>
@@ -249,7 +235,7 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
       {katmanAcik && (
         <div className="ot-alt">
           <span className="ot-not">
-            Şüphelendiğinde hepsini kapat — bu cihaz dahil her yerden çıkış yapılır.
+            Şüphelenirsen hepsini kapatabilirsin; bu cihazdan da çıkarsın.
           </span>
           <HepsindenCikDialog adet={oturumlar.length} onOnay={onHepsindenCik} />
         </div>
