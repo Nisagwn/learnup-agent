@@ -55,6 +55,7 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Analiz özeti:** ders bazlı mini ısı şeridi → "Analizler"e köprü.
 
 ### 3. Soru Çöz `/coz` — P0 (odak modu, nav'sız; temayı izler)
+> **2026-12-23, yeni arayüz:** bilerek sade: kart, süs ve dal yok (kullanıcı kararı). Stil `coz.css`.
 - **Üst ince şerit:** çık (onay diyaloğu) · ilerleme n/N · süre sayacı.
 - **Soru kartı:** KaTeX gövde; 4 şık (AI havuzu). Şık durumları: nötr → seçili → doğru/yanlış
   (kelime + renk + ikon). *5 şık + kehribar ÖSYM görünümü 2026-07-22 telif kararıyla RAFTA —
@@ -64,6 +65,9 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
   yaprak konfeti · "Analizin hazır" CTA · seri güncellemesi.
 
 ### 4. Analizler `/harita` — P0
+> **2026-12-23, yeni arayüz:** ekran gece gökyüzüdür. Her konu bir yıldız, her ders bir takımyıldız
+> (matris + öncelik listesinin yerine). Ufkun altında tek günlük grafik (trend + hafta karşılaştırması +
+> takvimin yerine), tuzaklar, süre ve müfredat noktaları. Zayıf konu renkten önce BİÇİMLE ayrılır (kesikli halka).
 - **Filtre:** ders + dönem (URL'de, paylaşılabilir).
 - **Ustalık Matrisi:** ders × konu ağacı ısı hücreleri (tek ton `veri/ton`), ltree drill-down.
 - **Trend paneli:** zaman içinde doğruluk/çözüm hacmi.
