@@ -41,7 +41,7 @@ const Kabuk = ({ children }: { children: ReactNode }) => <div className="cz">{ch
 /* ═══ ORTAK PARÇALAR ═════════════════════════════════════════════════════════ */
 
 /** İlerleme: her soru bir çizgi. Sayı da ekranda yazar ("4. soru"); çizgi tek kaynak değil. */
-function Yol({ toplam, biten, simdi }: { toplam: number; biten: number; simdi?: number }) {
+export function Yol({ toplam, biten, simdi }: { toplam: number; biten: number; simdi?: number }) {
   return (
     <div className="cz-yol" role="progressbar" aria-label="İlerleme" aria-valuenow={biten} aria-valuemin={0} aria-valuemax={toplam}>
       {Array.from({ length: toplam }, (_, i) => <i key={i} className={i < biten ? 'bitti' : i === simdi ? 'simdi' : undefined} />)}
@@ -50,13 +50,13 @@ function Yol({ toplam, biten, simdi }: { toplam: number; biten: number; simdi?: 
 }
 
 /** Punto metnin boyuna göre: kısa işlem büyük yazılır, paragraf sorusu okunur boyda kalır. */
-function SoruMetni({ children }: { children: string }) {
+export function SoruMetni({ children }: { children: string }) {
   const boy = children.length < 110 ? 'kisa' : children.length < 280 ? 'orta' : 'uzun'
   return <div className={cn('cz-soru', boy)}><MathMarkdown inline>{children}</MathMarkdown></div>
 }
 
 /** Şıklar. Sonuç SUNUCUDAN gelir; dogruSik çözülemediyse hiçbir şık "doğru" boyanmaz. */
-function Siklar({ siklar, secili, geri, dogruSik, onSec }: {
+export function Siklar({ siklar, secili, geri, dogruSik, onSec }: {
   siklar: [harf: string, metin: string][]
   secili: string | null
   geri: boolean

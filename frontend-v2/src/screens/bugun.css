@@ -120,6 +120,10 @@
 .kb-sahne.kaydi { background: #1b525d !important; }
 .kb-sahne.plan.kaydi { background: #34507a !important; }
 .dark .kb-sahne.plan.kaydi { background: #10182f !important; }
+.kb-sahne.mercan.kaydi { background: #a8492c !important; }
+.dark .kb-sahne.mercan.kaydi { background: #3f1d14 !important; }
+.kb-sahne.duvar.kaydi { background: #2a5b4c !important; }
+.dark .kb-sahne.duvar.kaydi { background: #16302a !important; }
 .kb-sahne.aksam.kaydi { background: #1a2046 !important; }
 .kb-sahne.gece.kaydi { background: #0b2433 !important; }
 .dark .kb-sahne.kaydi { background: #0c2339 !important; }
