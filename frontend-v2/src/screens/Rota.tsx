@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useAsync } from '../lib/useAsync'
+import { useAsync, useVeri } from '../lib/useAsync'
+import { PLAN, TEKRAR } from '../lib/veriler'
 import { apiGet, apiPost } from '../lib/api.js'
 import { cn } from '../lib/cn'
 import { hedefTarih, hedefTarihYaz, hedefEtiket, hedefIso, kalanGun } from '../lib/hedefTarih'
@@ -34,8 +35,8 @@ const KIVRIM = [0.12, 0, 0.3, 0.16, 0.5, 0.38, 0.78]
 
 export function Rota() {
   const nav = useNavigate()
-  const plan = useAsync<RoadmapYaniti>(() => apiGet('/agents/roadmap'), [])
-  const tekrar = useAsync<ReviewYaniti>(() => apiGet('/practice/review'), [])
+  const plan = useVeri(PLAN)
+  const tekrar = useVeri(TEKRAR)
   const [kuruluyor, setKuruluyor] = useState(false)
   // Gerekçe yalnız planlayıcı bu oturumda koştuysa bilinir (GET ucu taşımaz).
   const [gerekce, setGerekce] = useState<string | null>(null)

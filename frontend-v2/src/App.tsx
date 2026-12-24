@@ -12,6 +12,9 @@ import { useIsDesktop } from './lib/responsive'
 import { rolBul, ROL_ADI, ROL_ANA_YOL, type Rol } from './lib/rol'
 import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
 import { yolKaydet } from './lib/yon'
+import { ekran, Bekleyis, type Ekran } from './lib/gecis'
+import { onbellekSil } from './lib/onbellek'
+import { ekranVerisi, ogrenciMi } from './lib/veriler'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
@@ -32,39 +35,48 @@ const Ambiyans = lazy(() => import('./components/Ambiyans'))
 
 // Tanıtım (landing) — kimliksiz kök; kendi chunk'ında. Yalnız react+router kullanır:
 // three/recharts/katex/framer-motion ÇEKMEZ (animasyonları saf CSS — GOREV-023).
-const Tanitim = lazy(() => import('./screens/Tanitim').then((mod) => ({ default: mod.Tanitim })))
+const Tanitim = ekran(() => import('./screens/Tanitim').then((m) => ({ default: m.Tanitim })))
 
 /* ── Rota-bazlı code-split: her ekran kendi chunk'ında (ana bundle şişmez).
      Ekranlar adlandırılmış export kullanır → default'a eşlenir. ── */
-const Bugun = lazy(() => import('./screens/Bugun').then((mod) => ({ default: mod.Bugun })))
-const Konular = lazy(() => import('./screens/Konular').then((mod) => ({ default: mod.Konular })))
-const Rota = lazy(() => import('./screens/Rota').then((mod) => ({ default: mod.Rota })))
-const Kaptan = lazy(() => import('./screens/Kaptan').then((mod) => ({ default: mod.Kaptan })))
-const Harita = lazy(() => import('./screens/Harita').then((mod) => ({ default: mod.Harita })))
-const Ben = lazy(() => import('./screens/Ben').then((mod) => ({ default: mod.Ben })))
-const Coz = lazy(() => import('./screens/Coz').then((mod) => ({ default: mod.Coz })))
+const Bugun = ekran(() => import('./screens/Bugun').then((m) => ({ default: m.Bugun })))
+const Konular = ekran(() => import('./screens/Konular').then((m) => ({ default: m.Konular })))
+const Rota = ekran(() => import('./screens/Rota').then((m) => ({ default: m.Rota })))
+const Kaptan = ekran(() => import('./screens/Kaptan').then((m) => ({ default: m.Kaptan })))
+const Harita = ekran(() => import('./screens/Harita').then((m) => ({ default: m.Harita })))
+const Ben = ekran(() => import('./screens/Ben').then((m) => ({ default: m.Ben })))
+const Coz = ekran(() => import('./screens/Coz').then((m) => ({ default: m.Coz })))
 /** Bahçem'in üstüne gelince oyunun kodu ve modelleri inmeye başlar. */
 const bahceOnYukle = () => { void import('./screens/BahceKapisi').then((mod) => mod.bahceOnYukle()).catch(() => {}) }
-const BahceKapisi = lazy(() => import('./screens/BahceKapisi').then((mod) => ({ default: mod.BahceKapisi })))
-const BahceZiyareti = lazy(() => import('./screens/BahceKapisi').then((mod) => ({ default: mod.BahceZiyareti })))
-const BahceOyun = lazy(() => import('./screens/BahceOyun').then((mod) => ({ default: mod.BahceOyun })))
-const Odevler = lazy(() => import('./screens/Odevler').then((mod) => ({ default: mod.Odevler })))
+const BahceKapisi = ekran(() => import('./screens/BahceKapisi').then((m) => ({ default: m.BahceKapisi })))
+const BahceZiyareti = ekran(() => import('./screens/BahceKapisi').then((m) => ({ default: m.BahceZiyareti })))
+const BahceOyun = ekran(() => import('./screens/BahceOyun').then((m) => ({ default: m.BahceOyun })))
+const Odevler = ekran(() => import('./screens/Odevler').then((m) => ({ default: m.Odevler })))
 
 /* ── Öğretmen paneli (yalnız teacher/admin chunk'ına düşer) ── */
-const SinifPanosu = lazy(() => import('./screens/sinif/SinifPanosu').then((m) => ({ default: m.SinifPanosu })))
-const SinifIsi = lazy(() => import('./screens/sinif/SinifIsi').then((m) => ({ default: m.SinifIsi })))
-const OgrenciRontgeni = lazy(() => import('./screens/sinif/OgrenciRontgeni').then((m) => ({ default: m.OgrenciRontgeni })))
-const OdevAtolyesi = lazy(() => import('./screens/sinif/OdevAtolyesi').then((m) => ({ default: m.OdevAtolyesi })))
-const Karsilastir = lazy(() => import('./screens/sinif/Karsilastir').then((m) => ({ default: m.Karsilastir })))
+const SinifPanosu = ekran(() => import('./screens/sinif/SinifPanosu').then((m) => ({ default: m.SinifPanosu })))
+const SinifIsi = ekran(() => import('./screens/sinif/SinifIsi').then((m) => ({ default: m.SinifIsi })))
+const OgrenciRontgeni = ekran(() => import('./screens/sinif/OgrenciRontgeni').then((m) => ({ default: m.OgrenciRontgeni })))
+const OdevAtolyesi = ekran(() => import('./screens/sinif/OdevAtolyesi').then((m) => ({ default: m.OdevAtolyesi })))
+const Karsilastir = ekran(() => import('./screens/sinif/Karsilastir').then((m) => ({ default: m.Karsilastir })))
 
 /* ── Yönetim (yalnız admin chunk'ına düşer) ── */
-const Kule = lazy(() => import('./screens/kule/Kule').then((m) => ({ default: m.Kule })))
-const Kullanicilar = lazy(() => import('./screens/kule/Kullanicilar').then((m) => ({ default: m.Kullanicilar })))
-const Siniflar = lazy(() => import('./screens/kule/Siniflar').then((m) => ({ default: m.Siniflar })))
-const SoruHavuzu = lazy(() => import('./screens/kule/SoruHavuzu').then((m) => ({ default: m.SoruHavuzu })))
-const OzgunlukBariyeri = lazy(() => import('./screens/kule/OzgunlukBariyeri').then((m) => ({ default: m.OzgunlukBariyeri })))
-const Denetim = lazy(() => import('./screens/kule/Denetim').then((m) => ({ default: m.Denetim })))
-const Ayarlar = lazy(() => import('./screens/kule/Ayarlar').then((m) => ({ default: m.Ayarlar })))
+const Kule = ekran(() => import('./screens/kule/Kule').then((m) => ({ default: m.Kule })))
+const Kullanicilar = ekran(() => import('./screens/kule/Kullanicilar').then((m) => ({ default: m.Kullanicilar })))
+const Siniflar = ekran(() => import('./screens/kule/Siniflar').then((m) => ({ default: m.Siniflar })))
+const SoruHavuzu = ekran(() => import('./screens/kule/SoruHavuzu').then((m) => ({ default: m.SoruHavuzu })))
+const OzgunlukBariyeri = ekran(() => import('./screens/kule/OzgunlukBariyeri').then((m) => ({ default: m.OzgunlukBariyeri })))
+const Denetim = ekran(() => import('./screens/kule/Denetim').then((m) => ({ default: m.Denetim })))
+const Ayarlar = ekran(() => import('./screens/kule/Ayarlar').then((m) => ({ default: m.Ayarlar })))
+
+/** Adresin ekran kodu: geçişten önce ve menüde üstüne gelince iner. */
+const KOD: [RegExp, Ekran][] = [
+  [/^\/$/, Bugun], [/^\/konular/, Konular], [/^\/rota/, Rota], [/^\/kaptan/, Kaptan], [/^\/harita/, Harita], [/^\/ben/, Ben], [/^\/coz/, Coz],
+  [/^\/odevler/, Odevler], [/^\/bahce(\/|$)/, BahceKapisi], [/^\/sinif$/, SinifPanosu], [/^\/sinif\/isi/, SinifIsi], [/^\/sinif\/ogrenci/, OgrenciRontgeni],
+  [/^\/sinif\/odev/, OdevAtolyesi], [/^\/sinif\/karsilastir/, Karsilastir], [/^\/kule$/, Kule], [/^\/kule\/kullanicilar/, Kullanicilar],
+  [/^\/kule\/siniflar/, Siniflar], [/^\/kule\/havuz/, SoruHavuzu], [/^\/kule\/ozgunluk/, OzgunlukBariyeri], [/^\/kule\/denetim/, Denetim], [/^\/kule\/ayarlar/, Ayarlar],
+]
+export const hazirla = (yol: string): Promise<unknown> => Promise.all([KOD.find(([k]) => k.test(yol))?.[1].onYukle(), ekranVerisi(yol)])
 
 export default function App() {
   const { session, loading, sifreYenileniyor } = useAuth()
@@ -87,7 +99,7 @@ export default function App() {
 
   const oturumVardi = useRef(false)
   useEffect(() => {
-    if (oturumVardi.current && !session) { bahceOzetiSifirla(); nav('/giris', { replace: true }) }
+    if (oturumVardi.current && !session) { bahceOzetiSifirla(); onbellekSil(); nav('/giris', { replace: true }) }
     oturumVardi.current = !!session
   }, [session, nav])
 
@@ -188,9 +200,7 @@ export default function App() {
           <Route path="coz" element={<RolGecidi izin={['student']} yonlendir />}>
             <Route index element={
               <ErrorBoundary>
-                <Suspense fallback={<Splash />}>
-                  <Coz />
-                </Suspense>
+                <Bekleyis><Coz /></Bekleyis>
               </ErrorBoundary>
             } />
           </Route>
@@ -224,18 +234,6 @@ function Splash() {
   )
 }
 
-/** Ekran yüklenirken kabuk içinde küçük bekleme (tam Splash değil — nav ayakta). */
-function EkranBekleme() {
-  return (
-    <div className="grid min-h-[50vh] place-items-center">
-      <div
-        className="size-9 rounded-full border-[3px] motion-safe:animate-spin"
-        style={{ borderColor: 'color-mix(in srgb, var(--yaprak) 22%, transparent)', borderTopColor: 'var(--yaprak)' }}
-      />
-    </div>
-  )
-}
-
 function Shell() {
   const loc = useLocation()
   const outlet = useOutlet()
@@ -243,9 +241,15 @@ function Shell() {
   const { profile, profilYukleniyor } = useAuth()
   const rol = rolBul(profile)
   const [tur, setTur] = useState(turGerekli)
+  useEffect(() => { ogrenciMi(!profilYukleniyor && rol === 'student') }, [profilYukleniyor, rol])
+  // Boş kalınan ilk anda öğrencinin sık gittiği ekranların kodu iner; ilk tıklama da beklemez.
+  useEffect(() => {
+    if (profilYukleniyor || rol !== 'student') return
+    const t = setTimeout(() => { void [Konular, Coz, Rota, Kaptan, Harita, Ben].reduce((s: Promise<unknown>, e) => s.then(() => e.onYukle()).catch(() => {}), Promise.resolve()) }, 1500)
+    return () => clearTimeout(t)
+  }, [profilYukleniyor, rol])
   // Oyun alt kenarı kendisi kullanıyor; orada üst menü kalır.
   const altMenu = !profilYukleniyor && !/^\/bahce/.test(loc.pathname)
-  const azalt = useReducedMotion()
   const hareketSerbest =
     typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   return (
@@ -262,21 +266,7 @@ function Shell() {
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
           <ErrorBoundary sifirlaAnahtari={loc.pathname}>
-            <Suspense fallback={<EkranBekleme />}>
-              {/* Rota geçişleri: süzülme — mode=wait ile temiz devir. useOutlet
-                  şart: çıkan sayfanın anlık görüntüsü animasyon boyunca korunur. */}
-              <AnimatePresence mode="wait" initial={false}>
-                <m.div
-                  key={loc.pathname}
-                  initial={azalt ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={azalt ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: azalt ? 0 : 0.22, ease: [0.21, 0.65, 0.32, 1] }}
-                >
-                  {outlet}
-                </m.div>
-              </AnimatePresence>
-            </Suspense>
+            <Bekleyis>{outlet}</Bekleyis>
           </ErrorBoundary>
         </main>
         {/* İlk giriş turu — localStorage bayrağıyla bir kez. YALNIZ ÖĞRENCİ:
@@ -379,7 +369,7 @@ function AltMenu({ rol }: { rol: Rol }) {
   return (
     <nav className="alt-menu" aria-label="Ekranlar">
       {NAV_ROL[rol].filter((o) => rol === 'teacher' || !ALTTA_YOK.includes(o.to)).map((o) => (
-        <NavLink key={o.to} to={o.to} end={o.end}><Icon name={o.icon} size={22} color="currentColor" />{o.label === 'Ödev Atölyesi' ? 'Ödev' : o.label}</NavLink>
+        <NavLink key={o.to} to={o.to} end={o.end} onPointerDown={() => void hazirla(o.to).catch(() => {})}><Icon name={o.icon} size={22} color="currentColor" />{o.label === 'Ödev Atölyesi' ? 'Ödev' : o.label}</NavLink>
       ))}
     </nav>
   )
@@ -404,12 +394,14 @@ function NavPill({ item }: { item: NavOgesi }) {
   // Bahçem: susayan ağaç sayısı. Yalnız öğrenci navında var, istek de yalnız orada atılır.
   const ozet = useBahceOzeti(item.to === '/bahce')
   const susuz = ozet?.acik ? ozet.susuz : 0
+  // İmleç gelince kod ve veri yola çıkar; tıklandığında çoğu zaman hazırdır.
+  const onden = () => { if (item.to === '/bahce') { if (ozet?.acik) bahceOnYukle() } else void hazirla(item.to).catch(() => {}) }
   return (
     <NavLink
       to={item.to}
       end={item.end}
-      onPointerEnter={ozet?.acik ? bahceOnYukle : undefined}
-      onFocus={ozet?.acik ? bahceOnYukle : undefined}
+      onPointerEnter={onden}
+      onFocus={onden}
       className={({ isActive }) => cn(
         'kb-pill relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5',
         'font-display text-[13px] font-semibold no-underline transition-colors duration-150',

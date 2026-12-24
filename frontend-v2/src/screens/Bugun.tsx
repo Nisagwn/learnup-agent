@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SUBJECTS } from '../ui'
 import { useAuth } from '../lib/auth'
-import { useAsync } from '../lib/useAsync'
-import { apiGet, apiPost } from '../lib/api.js'
+import { useVeri } from '../lib/useAsync'
+import { GUNLUK, HAVUZ, ONERI, RONTGEN, TEKRAR } from '../lib/veriler'
 import { selam, dersAnahtar, sayi } from '../lib/format'
 import { kalanGun } from '../lib/hedefTarih'
 import { NAV_H } from '../lib/layout'
@@ -69,11 +69,11 @@ export function Bugun() {
   const { profile, user } = useAuth()
   const ad = buyukHarf((profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Öğrenci').split(' ')[0])
 
-  const gami = useAsync<any>(() => apiPost('/gamification/daily', {}), [])
-  const oneri = useAsync<any>(() => apiGet('/practice/suggest'), [])
-  const konular = useAsync<any>(() => apiGet('/questions/ai/topics'), [])
-  const rontgen = useAsync<RontgenYanit>(() => apiGet('/mastery/rontgen'), [])
-  const review = useAsync<ReviewYaniti>(() => apiGet('/practice/review'), [])
+  const gami = useVeri(GUNLUK)
+  const oneri = useVeri(ONERI)
+  const konular = useVeri(HAVUZ)
+  const rontgen = useVeri(RONTGEN)
+  const review = useVeri(TEKRAR)
 
   const G = gami.data?.gamification
   const odak = oneri.data?.kazanim

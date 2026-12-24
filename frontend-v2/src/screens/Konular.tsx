@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiGet, apiPost } from '../lib/api.js'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from '../lib/auth'
-import { useAsync } from '../lib/useAsync'
+import { useVeri } from '../lib/useAsync'
+import { KONULAR } from '../lib/veriler'
 import { cn } from '../lib/cn'
 import { sayi } from '../lib/format'
 import { NAV_H } from '../lib/layout'
@@ -57,7 +58,7 @@ export function Konular() {
   /** Bu oturumda istenen boş konular: satırda anında geri bildirim. Sunucuda kişi başı tek satır. */
   const [istenen, setIstenen] = useState<Set<number>>(() => new Set())
 
-  const veri = useAsync<KonularYaniti>(() => apiGet('/questions/ai/konular', { tumu: 1 }), [])
+  const veri = useVeri(KONULAR)
   // ⚠️ `uniteler` TEK NOKTADA normalize edilir: eski bir sunucu imajı alanı göndermezse
   // `uniteler.length` tüm ekranı ErrorBoundary'ye düşürüyordu. Eksik alan boş listedir.
   const dersler = useMemo(() => (veri.data?.dersler ?? []).map((d) => ({ ...d, uniteler: d.uniteler ?? [] })), [veri.data])
@@ -68,7 +69,6 @@ export function Konular() {
 
   const git = (d?: string, u?: string) => {
     setParams({ ...(d && { ders: d }), ...(u && { unite: u }) })
-    window.scrollTo(0, 0)
   }
 
   const alanSec = async (deger: string) => {

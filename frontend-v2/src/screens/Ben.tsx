@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { cn } from '../lib/cn'
 import { useTheme } from '../lib/theme'
 import { useAuth } from '../lib/auth'
-import { useAsync } from '../lib/useAsync'
+import { useAsync, useVeri } from '../lib/useAsync'
+import { GUNLUK, LIG, YOK } from '../lib/veriler'
 import { apiGet, apiPost } from '../lib/api.js'
 import { supabase } from '../lib/supabase.js'
 import { sayi } from '../lib/format'
@@ -61,8 +62,8 @@ export function Ben() {
   const { profile, user, signOut, refreshProfile } = useAuth()
   const rol = rolBul(profile)
   const ogrenci = rol === 'student'
-  const gami = useAsync<any>(() => (ogrenci ? apiPost('/gamification/daily', {}) : Promise.resolve(null)), [ogrenci])
-  const lig = useAsync<LigYaniti | null>(() => (ogrenci ? apiGet('/gamification/league') : Promise.resolve(null)), [ogrenci])
+  const gami = useVeri(ogrenci ? GUNLUK : YOK)
+  const lig = useVeri<LigYaniti | null>(ogrenci ? LIG : YOK)
 
   const G = gami.data?.gamification
   const ham: string = profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Öğrenci'

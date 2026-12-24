@@ -7,7 +7,8 @@ import { Drawer } from 'vaul'
 import { Icon } from '../ui'
 import { cn } from '../lib/cn'
 import { NAV_H } from '../lib/layout'
-import { useAsync } from '../lib/useAsync'
+import { useVeri } from '../lib/useAsync'
+import { ONERI } from '../lib/veriler'
 import { useIsDesktop } from '../lib/responsive'
 import { apiGet, apiDelete, streamChat } from '../lib/api.js'
 import type { SohbetGecmisi, SohbetOzeti, EylemTarifi, TestOzeti } from '../lib/types'
@@ -386,7 +387,7 @@ export function Kaptan() {
   useEffect(() => { void oturumlariYenile() }, [oturumlariYenile])
 
   // Bağlam-duyarlı çip: zayıf konu adı gerçek sinyalden (DİNAMİK — sabitlenmez)
-  const oneri = useAsync<any>(() => apiGet('/practice/suggest'), [])
+  const oneri = useVeri(ONERI)
   const zayifKonu = oneri.data?.reason === 'weak' ? oneri.data?.kazanim?.title : null
 
   /** Son turda Koç'un `oneri_ver` ile verdiği takipler. Boşsa yedeğe düşülür. */
