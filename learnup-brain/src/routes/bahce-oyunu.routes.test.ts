@@ -178,16 +178,16 @@ describe('GET /oyun/ozet', () => {
   test('kapalıyken veritabanına gitmeden kapalı döner', async () => {
     ortam.BAHCE_OYUNU = 'off'
     durum.rpc.bahce_unite_durumu = () => { throw new Error('çağrılmamalı') }
-    expect((await al('/ozet')).govde).toEqual({ acik: false, susuz: 0 })
+    expect((await al('/ozet')).govde).toEqual({ acik: false, susuz: 0, agac: 0 })
     expect((await post('/tasin', {})).kod).toBe(409)
   })
   test('susayan ağaçları sayar, yeni sulananı saymaz', async () => {
     const agac = { subject: 'Matematik', sinav: 'TYT', unite: 'Cebir' }
     durum.rpc.bahce_unite_durumu = () => ({ data: [CEBIR], error: null })
     durum.tablolar.bahce_nesneler = [{ ...agac, sulandi_at: null }]
-    expect((await al('/ozet')).govde).toEqual({ acik: true, susuz: 1 })
+    expect((await al('/ozet')).govde).toMatchObject({ acik: true, susuz: 1 })
     durum.tablolar.bahce_nesneler = [{ ...agac, sulandi_at: new Date().toISOString() }]
-    expect((await al('/ozet')).govde).toEqual({ acik: true, susuz: 0 })
+    expect((await al('/ozet')).govde).toMatchObject({ acik: true, susuz: 0 })
   })
   test('migration eksikse hata verir (istemci eski sayfada kalır)', async () => {
     durum.rpc.bahce_unite_durumu = () => ({ data: null, error: { message: 'function does not exist' } })
