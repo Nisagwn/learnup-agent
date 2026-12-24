@@ -8,6 +8,8 @@ import { processAnswer } from '../lib/answers.js'
 import { resolveKazanimByTopic } from '../lib/curriculum.js'
 import { buildMicroTest } from '../lib/test-modes.js'
 import { poolTopics } from './aiquestions.routes.js'
+import { fetchAll } from '../lib/pg.js'
+import { dengeliSec } from '../lib/dengeli-sec.js'
 
 /** Adaptif pratik motoru + otoriter gamification yazımı.
  *  (Edge: submit-answer [adaptif sıradaki soru], record-answer [XP/seri/görev/rozet/SRS]) */
@@ -83,6 +85,34 @@ practiceRouter.get('/suggest', async (req, res, next) => {
       kazanim: { kazanimId: y.kazanimId, code: y.code, title: y.title, subject: y.subject, count: y.count },
       reason: 'fallback',
     })
+  } catch (err) {
+    next(err)
+  }
+})
+
+/**
+ * GET /api/practice/tanisma: tanışma sınavının 10 sorusu. Yalnız TYT dersleri (herkesin ortak
+ * alanı), derslere dengeli ve her denemede farklı; zor soru yok, ilk izlenim gözdağı olmasın.
+ */
+const TANISMA_ADET = 10
+
+practiceRouter.get('/tanisma', async (_req, res, next) => {
+  try {
+    const [{ data: tyt }, havuz] = await Promise.all([
+      supabase.from('ders_kapsam').select('subject').eq('tyt', true),
+      fetchAll<{ id: string; subject: string }>(() =>
+        supabase.from('yks_ai_questions').select('id, subject')
+          .eq('verified', true).eq('karantina', false).in('difficulty', ['kolay', 'orta']),
+      ),
+    ])
+    const dersler = new Set((tyt ?? []).map((d) => d.subject as string))
+    const idler = dengeliSec(havuz.filter((q) => dersler.has(q.subject)), TANISMA_ADET)
+    if (!idler.length) { res.json({ questions: [] }); return }
+    const { data, error } = await supabase
+      .from('yks_ai_questions').select('id, subject, kazanim_id, topic, question_text, options, difficulty').in('id', idler)
+    if (error) throw error
+    const sira = new Map(idler.map((id, i) => [id, i]))
+    res.json({ questions: (data ?? []).sort((a, b) => sira.get(a.id)! - sira.get(b.id)!) })
   } catch (err) {
     next(err)
   }
