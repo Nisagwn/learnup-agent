@@ -4,7 +4,7 @@
 -- NEDEN: çıkmış ÖSYM soruları öğrenciye gösterilmiyor (telif kararı 2026-07-22) ve özgün
 -- havuz boş kurulunca ürünün hiçbir akışı çalışmıyor: tanışma sınavı "soru yok" ile bitiyor,
 -- Bugün'ün planı çizilmiyor, coin kazanılamadığı için bahçe kilitli kalıyor.
--- `kazanim_konu` da boştu: bahçe adacıkları ve konu adları bu eşlemeden türer.
+-- `kazanim_konu`da karşılığı olmayan kazanımlar da eşlenir: bahçe adacıkları bundan türer.
 --
 -- KAYNAK: data/baslangic-sorulari.json. Sorular elle yazıldı, çıkmış sorudan alınmadı.
 -- Üretim hattının bağımsız denetçisinden GEÇMEDİ; düzeltilecek soru yönetimden karantinaya
