@@ -1,3 +1,4 @@
+import { konuAdlari } from './konu-adi.js'
 import { redis } from '../clients/redis.js'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
@@ -50,6 +51,7 @@ export async function buildPlan(userId: string): Promise<Plan> {
   // `roadmaps`'e UPSERT ediliyordu, yani öğrencinin mevcut sağlam planının üzerine yazılıyordu.
   // Bir okuma arızası kalıcı veri kaybına dönüşmemeli: hatalı girdiyle plan YAZILMAZ.
   if (masteryHata) throw masteryHata
+  const adlar = await konuAdlari((mastery ?? []).map((m: any) => Number(m.node_id)))
 
   // Blueprint ağırlığı (TYT+AYT toplamı, ders bazında normalize)
   const bpBySubject = new Map<string, number>()
@@ -77,7 +79,7 @@ export async function buildPlan(userId: string): Promise<Plan> {
     const srsBoost = srsDue.subjects.has(String(node.subject).toLowerCase()) ? 1.2 : 1
     scored.push({
       nodeId: node.id,
-      title: node.title,
+      title: adlar.get(Number(node.id)) ?? node.title,
       subject: node.subject,
       mEff,
       score: weightOf(node.subject) * (1 - mEff) * urgency * srsBoost * (hasOpenMisconception ? 1.5 : 1),

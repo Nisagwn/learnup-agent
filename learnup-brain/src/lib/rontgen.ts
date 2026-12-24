@@ -1,3 +1,4 @@
+import { konuAdlari } from './konu-adi.js'
 import { supabase } from '../clients/supabase.js'
 import { fetchAll } from './pg.js'
 import { effectiveMastery } from './mastery.js'
@@ -99,7 +100,7 @@ export type RontgenGovdesi = {
 async function satirlariGetir(userId: string): Promise<Satir[]> {
   // fetchAll: PostgREST 1000 satırda SESSİZCE keser (lib/pg.ts). Bir öğrencinin
   // user_mastery satırı kazanım sayısıyla (~907) sınırlı olsa da tavana yaslanmayız.
-  return fetchAll<Satir>(() =>
+  const satirlar = await fetchAll<Satir>(() =>
     supabase
       .from('user_mastery')
       .select(
@@ -111,6 +112,9 @@ async function satirlariGetir(userId: string): Promise<Satir[]> {
       .order('path', { referencedTable: 'curriculum_nodes', ascending: true })
       .returns<Satir[]>(),
   )
+  const adlar = await konuAdlari(satirlar.map((s) => Number(s.node_id)))
+  for (const s of satirlar) if (s.curriculum_nodes) s.curriculum_nodes.title = adlar.get(Number(s.node_id)) ?? s.curriculum_nodes.title
+  return satirlar
 }
 
 function haritala(satirlar: Satir[], simdi: Date): RontgenNode[] {
@@ -259,6 +263,7 @@ export async function rontgenGovdesi(
       .from('curriculum_nodes')
       .select('id, title, subject')
       .in('id', tuzakHam.map((t) => t.kazanim_id))
+    const adlar = await konuAdlari(tuzakHam.map((t) => t.kazanim_id))
     const nodeById = new Map((tnodes ?? []).map((n) => [n.id as number, n]))
     traps = tuzakHam
       .map((t) => {
@@ -266,7 +271,7 @@ export async function rontgenGovdesi(
         return n
           ? {
               kazanimId: t.kazanim_id,
-              title: n.title as string,
+              title: adlar.get(t.kazanim_id) ?? (n.title as string),
               subject: n.subject as string,
               selectedOption: t.selected_option,
               missCount: Number(t.miss_count),

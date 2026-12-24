@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { supabase } from '../clients/supabase.js'
 import { fetchAll } from '../lib/pg.js'
+import { konuAdlari } from '../lib/konu-adi.js'
 // Kalite ucu eval.ts'in AYNI ölçüm fonksiyonlarını kullanır — kod kopyalanmaz,
 // eşikler/desenler tek kaynaktan gelir (bkz. src/scripts/eval.ts 2b).
 import { celdiriciKusatmasi, sikUzunlukSizintisi, type SikliSoru } from '../utils/shufflers.js'
@@ -21,6 +22,8 @@ import { dersAilesi } from '../persona/osym.charter.js'
 export const aiQuestionsRouter = Router()
 
 const ZORLUKLAR = new Set(['kolay', 'orta', 'zor'])
+/** Bir konuda taranan en çok soru (çözülmemişi öne almak için). */
+const KONU_TARAMA = 200
 
 aiQuestionsRouter.get('/', async (req, res, next) => {
   try {
@@ -49,6 +52,10 @@ aiQuestionsRouter.get('/', async (req, res, next) => {
       }
     }
 
+    // Konu çalışmasında öğrencinin HENÜZ ÇÖZMEDİĞİ sorular öne gelir. Yalnız tarihe göre
+    // sıralayınca konuya her girişte aynı ilk 10 soru açılıyordu ve aynı gün XP de vermiyordu.
+    const konuCalismasi = offset === 0 && !!(kazanimId || konuId)
+
     let q = supabase
       .from('yks_ai_questions')
       // ⚠️ correct_option/solution BİLEREK YOK — bu uç öğrenciye soru servis eder (Çöz set
@@ -61,7 +68,7 @@ aiQuestionsRouter.get('/', async (req, res, next) => {
       .eq('verified', true)
       .eq('karantina', false) // 0025: yöneticinin düşürdüğü soru görüntüleyicide de YOK
       .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1)
+      .range(offset, konuCalismasi ? KONU_TARAMA - 1 : offset + limit - 1)
     if (subject) q = q.eq('subject', subject)
     if (difficulty) q = q.eq('difficulty', difficulty)
     if (kazanimId) q = q.eq('kazanim_id', kazanimId)
@@ -69,7 +76,14 @@ aiQuestionsRouter.get('/', async (req, res, next) => {
 
     const { data, error, count } = await q
     if (error) throw error
-    res.json({ questions: data ?? [], total: count ?? 0, limit, offset })
+    let sorular = data ?? []
+    if (konuCalismasi && sorular.length) {
+      const { data: cozulen } = await supabase
+        .from('srs_cards').select('question_id').eq('user_id', String(req.userId)).in('question_id', sorular.map((s) => String(s.id)))
+      const gordu = new Set((cozulen ?? []).map((c) => String(c.question_id)))
+      sorular = [...sorular.filter((s) => !gordu.has(String(s.id))), ...sorular.filter((s) => gordu.has(String(s.id)))].slice(0, limit)
+    }
+    res.json({ questions: sorular, total: count ?? 0, limit, offset })
   } catch (err) {
     next(err)
   }
@@ -526,10 +540,11 @@ export async function poolTopics(): Promise<
   }
   const girdiler = [...sayac.entries()]
   if (!girdiler.length) return []
-  const { data: nodes } = await supabase
-    .from('curriculum_nodes')
-    .select('id, code, title, subject')
-    .in('id', girdiler.map(([id]) => id))
+  const idler = girdiler.map(([id]) => id)
+  const [{ data: nodes }, adlar] = await Promise.all([
+    supabase.from('curriculum_nodes').select('id, code, title, subject').in('id', idler),
+    konuAdlari(idler),
+  ])
   const nodeById = new Map((nodes ?? []).map((n) => [n.id as number, n]))
   return girdiler
     .map(([id, s]) => {
@@ -537,7 +552,7 @@ export async function poolTopics(): Promise<
       return {
         kazanimId: id,
         code: n?.code ?? null,
-        title: n?.title ?? `Kazanım #${id}`,
+        title: adlar.get(id) ?? n?.title ?? 'Konu',
         subject: n?.subject ?? s.subject,
         count: s.count,
       }
