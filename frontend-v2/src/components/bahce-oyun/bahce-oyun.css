@@ -37,16 +37,16 @@
 .bo-tahta kbd { font: 600 12px var(--font-sans, sans-serif); opacity: 0.85; }
 
 /* ---------- üst: harita, bakiye ---------- */
-.bo-harita { position: absolute; left: 12px; top: 12px; z-index: 5; width: 132px; height: 132px; filter: drop-shadow(0 5px 6px rgba(20, 12, 4, 0.4)); }
+.bo-harita { position: absolute; left: 12px; top: calc(var(--ust, 0px) + 12px); z-index: 5; width: 132px; height: 132px; filter: drop-shadow(0 5px 6px rgba(20, 12, 4, 0.4)); }
 .bo-harita canvas { position: absolute; inset: 7%; width: 86%; height: 86%; border-radius: 50%; cursor: pointer; }
 .bo-harita::after { content: ''; position: absolute; inset: 0; background: var(--g-cerceve) center / contain no-repeat; pointer-events: none; }
-.bo-bakiye { position: absolute; left: 152px; top: 18px; z-index: 5; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+.bo-bakiye { position: absolute; left: 152px; top: calc(var(--ust, 0px) + 18px); z-index: 5; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
 .bo-bakiye .satir { display: flex; align-items: center; gap: 8px; color: var(--krem); font: 800 17px/1 var(--tabela); text-shadow: var(--kontur); }
 .bo-bakiye img { width: 40px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(20, 12, 4, 0.45)); }
 .bo-bakiye .sayi { font-size: 30px; }
 .bo-bakiye .azal .sayi { animation: bo-azal 0.5s ease; }
 @keyframes bo-azal { 35% { transform: scale(1.18) rotate(-3deg); color: #ffb08a; } }
-.bo-haber { position: absolute; left: 150px; top: 112px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; }
+.bo-haber { position: absolute; left: 150px; top: calc(var(--ust, 0px) + 112px); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; }
 .bo-susuz, .bo-haber-satir {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 6px;
   border: 0; background: none; color: #d8f3ff; font: 800 16px/1 var(--tabela); text-shadow: var(--kontur); cursor: pointer; white-space: nowrap;
@@ -62,7 +62,7 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 .bo-ornek { position: absolute; right: 14px; bottom: 10px; z-index: 5; color: var(--krem); font: 800 13px var(--tabela); text-shadow: var(--kontur); pointer-events: none; }
 
 /* ---------- sağ: kütük düğmeler ---------- */
-.bo-dugmeler { position: absolute; right: 12px; top: 12px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+.bo-dugmeler { position: absolute; right: 12px; top: calc(var(--ust, 0px) + 12px); z-index: 5; display: flex; flex-direction: column; gap: 6px; }
 .bo-dugmeler button, .bo-kisiler button {
   position: relative; width: 56px; height: 56px; border: 0; padding: 0; background: var(--g-kutuk) center / contain no-repeat; color: #5a2f12;
   display: grid; place-items: center; cursor: pointer; filter: drop-shadow(0 4px 4px rgba(20, 12, 4, 0.42)); transition: transform 0.15s;
@@ -258,12 +258,12 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
   .ku-tezgah p { font-size: 14px; }
   .ku-tezgah .islem { grid-column: 1 / -1; margin-top: 12px; }
   .ku-tezgah .metin:only-of-type:not(.buyuk + .metin) { grid-column: 1 / -1; }
-  .bo-harita { width: 100px; height: 100px; left: 8px; top: 8px; }
-  .bo-bakiye { left: 114px; top: 10px; gap: 2px; }
+  .bo-harita { width: 100px; height: 100px; left: 8px; top: calc(var(--ust, 0px) + 8px); }
+  .bo-bakiye { left: 114px; top: calc(var(--ust, 0px) + 10px); gap: 2px; }
   .bo-bakiye img { width: 32px; height: 34px; }
   .bo-bakiye .sayi { font-size: 24px; } .bo-bakiye .satir { font-size: 15px; }
-  .bo-haber { left: 6px; top: 106px; }
-  .bo-dugmeler { right: 8px; top: 8px; }
+  .bo-haber { left: 6px; top: calc(var(--ust, 0px) + 106px); }
+  .bo-dugmeler { right: 8px; top: calc(var(--ust, 0px) + 8px); }
   .bo-dugmeler button { width: 50px; height: 50px; }
   /* telefonda sağda dört düğme: kamera parmakla da döner, karakter ayarlardan değişir */
   .bo-dugmeler :is(.sol, .genis, .kisi) { display: none; }
@@ -313,7 +313,7 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 
 /* ---------- fotoğraf modu ---------- */
 .bo-kap.foto > :is(.bo-harita, .bo-bakiye, .bo-haber, .bo-dugmeler, .bo-ornek) { display: none; }
-.bo-foto-kapat { position: absolute; right: 14px; top: 14px; z-index: 9; filter: drop-shadow(0 4px 4px rgba(20, 12, 4, 0.42)); }
+.bo-foto-kapat { position: absolute; right: 14px; top: calc(var(--ust, 0px) + 14px); z-index: 9; filter: drop-shadow(0 4px 4px rgba(20, 12, 4, 0.42)); }
 /* vizör: kartpostalın 4:5 kadrajı; dışarısı hafif kararır */
 .bo-vizor { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
 .bo-vizor i { height: 100%; max-width: 100%; aspect-ratio: 1088 / 1180; box-shadow: 0 0 0 100vmax rgba(20, 12, 4, 0.42); border: 3px solid rgba(255, 241, 210, 0.85); box-sizing: border-box; }
@@ -336,7 +336,7 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 .bo-baski .sira { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
 /* ---------- ilk tur: tahtaya iğnelenmiş not ---------- */
-.bo-tur { position: absolute; left: 50%; top: 16px; z-index: 5; box-sizing: border-box; width: min(400px, calc(100% - 440px)); min-width: 300px; padding: 22px 20px 16px; transform: translateX(-50%) rotate(-0.7deg); color: var(--murekkep); filter: drop-shadow(0 7px 8px rgba(20, 12, 4, 0.4)); animation: bo-tur 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.bo-tur { position: absolute; left: 50%; top: calc(var(--ust, 0px) + 16px); z-index: 5; box-sizing: border-box; width: min(400px, calc(100% - 440px)); min-width: 300px; padding: 22px 20px 16px; transform: translateX(-50%) rotate(-0.7deg); color: var(--murekkep); filter: drop-shadow(0 7px 8px rgba(20, 12, 4, 0.4)); animation: bo-tur 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
 .bo-tur::before, .ku-not::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(178deg, #fff3d6, #f4dfb4); clip-path: polygon(0 1%, 98% 0, 100% 97%, 62% 100%, 1% 98%); }
 /* raptiye */
 .bo-tur::after, .ku-not::after { content: ''; position: absolute; left: 50%; top: 5px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9c86, #b3341f 65%); box-shadow: 0 3px 3px rgba(43, 26, 14, 0.45); }
@@ -357,7 +357,7 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
   .bo-tur { top: auto; bottom: 14px; left: 10px; width: calc(100% - 20px); min-width: 0; padding: 22px 16px 14px; transform: rotate(-0.7deg); animation: none; }
   .bo-tur b { font-size: 19px; }
 }
-@media (min-width: 761px) and (max-width: 1000px) { .bo-tur { top: 160px; width: 340px; } }
+@media (min-width: 761px) and (max-width: 1000px) { .bo-tur { top: calc(var(--ust, 0px) + 160px); width: 340px; } }
 @media (prefers-reduced-motion: reduce) { .bo-flas { display: none; } .bo-tur, .bo-baski > img { animation: none; } .bo-saatler i { transition: none; } }
 
 /* görüntü kademesi: tahtaya kazınmış seçenekler */
@@ -375,7 +375,7 @@ body:has(.bo-kap) [data-sonner-toaster] [data-sonner-toast][data-styled='true'] 
 body:has(.bo-kap) [data-sonner-toaster] { filter: drop-shadow(0 7px 9px rgba(20, 12, 4, 0.45)); }
 
 /* ---------- arkadaşın bahçesi ---------- */
-.bo-ziyaret { position: absolute; left: 158px; top: 16px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 250px); }
+.bo-ziyaret { position: absolute; left: 158px; top: calc(var(--ust, 0px) + 16px); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 250px); }
 .bo-ziyaret .bo-tabela { min-width: 0; padding: 7px 18px 5px; font-size: clamp(19px, 2.6vw, 28px); }
 
 /* ---------- bahçeni göster ---------- */
@@ -397,5 +397,5 @@ body:has(.bo-kap) [data-sonner-toaster] { filter: drop-shadow(0 7px 9px rgba(20,
 .bo-paylas input[aria-invalid='true'] { border-bottom-color: #b3341f; }
 .bo-paylas form .sira .bo-tahta { flex: none; min-width: 74px; }
 .bo-paylas .hata { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: #8a2410; }
-@media (max-width: 760px) { .bo-ziyaret { left: 114px; top: 12px; max-width: calc(100% - 180px); } .bo-ziyaret .bo-tahta { min-height: 44px; font-size: 15px; } }
+@media (max-width: 760px) { .bo-ziyaret { left: 114px; top: calc(var(--ust, 0px) + 12px); max-width: calc(100% - 180px); } .bo-ziyaret .bo-tahta { min-height: 44px; font-size: 15px; } }
 @media (max-width: 760px) and (max-height: 700px) { .bo-dugmeler { gap: 2px; } }

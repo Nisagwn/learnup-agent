@@ -6,6 +6,7 @@ import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type Secim } from './durum'
+import { NAV_H } from '../../lib/layout'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import Yuruyus from './Yuruyus'
 import { Lock } from 'lucide-react'
@@ -555,7 +556,7 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
       // sol üstteki harita ve bakiyenin, sağdaki düğmelerin altına giren tabela gizlenir
       _iz.set(e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z).project(camera)
       const ex = ((_iz.x + 1) / 2) * size.width, ey = ((1 - _iz.y) / 2) * size.height
-      const ortulu = secimAcik || (ex < 330 && ey < 180) || (ex > size.width - 120 && ey < 270)
+      const ortulu = secimAcik || (ex < 330 && ey < 180 + NAV_H) || (ex > size.width - 120 && ey < 270 + NAV_H) || ey < NAV_H + 10
       el.style.opacity = ortulu ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
     }
   })

@@ -1,6 +1,6 @@
 import { NAV_H } from '../lib/layout'
 import { TANISMA_YOLU } from '../lib/yon'
-import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { Camera, DoorOpen, Eye, RotateCcw, RotateCw, SlidersHorizontal, UsersRound } from 'lucide-react'
@@ -512,7 +512,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
   return (
     <div
       className={(fotoAcik ? 'foto ' : '') + 'bo-kap'}
-      style={{ ...DOKU, height: `calc(100dvh - ${NAV_H}px)` }}
+      style={{ ...DOKU, height: '100dvh', marginTop: -NAV_H, '--ust': `${NAV_H}px` } as CSSProperties}
       onWheel={(e) => zoomDegis(e.deltaY * 0.0012)}
     >
       {mod !== 'ziyaret' && <Bakiye coinRef={coinRef} />}
