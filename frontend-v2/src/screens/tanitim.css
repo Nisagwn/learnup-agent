@@ -49,11 +49,11 @@
 .dark .tn-gokyuzu i { opacity: .28; }
 
 /* ── 2. bahçe ── */
-.tn-bahce { position: relative; min-height: 100svh; display: flex; flex-direction: column; background: #eadfc0; color: var(--murekkep); }
-.dark .tn-bahce { background: #a9b295; }
+.tn-bahce { position: relative; min-height: 100svh; display: flex; flex-direction: column; background: linear-gradient(#eadfc0 55%, #2c587f 72%); color: var(--murekkep); }
+.dark .tn-bahce { background: linear-gradient(#a9b295 55%, #2c587f 72%); }
 .tn-bahce .ust { position: relative; z-index: 2; display: grid; grid-template-columns: 1.15fr 1fr; align-items: end; gap: 20px 60px; padding: 60px var(--yan) 0; }
 .tn-bahce .ust p { font-size: 19px; max-width: 30em; }
-.tn-bahce .sahne { position: relative; flex: 1; min-height: 520px; margin-top: -10px; overflow: hidden; mask: linear-gradient(transparent, #000 17%); }
+.tn-bahce .sahne { position: relative; flex: 1; min-height: 520px; margin-top: -10px; overflow: hidden; mask: linear-gradient(transparent, #000 17%, #000 82%, transparent); }
 .tn-bahce picture, .tn-bahce .once { position: absolute; inset: 0; }
 .tn-bahce img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; display: block; user-select: none; }
 .dark .tn-bahce img { filter: brightness(.86); }
@@ -62,7 +62,7 @@
 .tn-bahce .cizgi i { position: absolute; left: 50%; top: 56%; width: 66px; height: 66px; translate: -50% -50%; border-radius: 50%; background: var(--bal) no-repeat center / 34px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23183121' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18'/%3E%3C/svg%3E"); box-shadow: 0 8px 26px rgba(10, 30, 15, .4); }
 .tn-bahce input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .tn-bahce .sahne:has(input:focus-visible) .cizgi i { outline: 4px solid var(--krem); outline-offset: 3px; }
-.tn-bahce .et { position: absolute; bottom: 28px; padding: 9px 16px; border-radius: 12px; background: #143a27; color: var(--krem); font-weight: 600; font-size: 16.5px; transition: opacity .25s; pointer-events: none; }
+.tn-bahce .et { position: absolute; bottom: 20%; padding: 9px 16px; border-radius: 12px; background: #143a27; color: var(--krem); font-weight: 600; font-size: 16.5px; transition: opacity .25s; pointer-events: none; }
 .tn-bahce .sol { left: var(--yan); } .tn-bahce .sag { right: var(--yan); }
 
 /* ── 3. bir gün ── */
@@ -73,16 +73,17 @@
 .gokler > i:nth-child(2) { background: linear-gradient(#134f67, #246f80 60%, #3b8790); opacity: clamp(0, (var(--p) - .17) * 9, 1); }
 .gokler > i:nth-child(3) { background: linear-gradient(#262a5c, #5b3f74 45%, #a85a66 80%, #d98a5c); opacity: clamp(0, (var(--p) - .42) * 9, 1); }
 .gokler > i:nth-child(4) { background: radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent), radial-gradient(1.4px 1.4px at 31% 9%, #fff, transparent), radial-gradient(1.8px 1.8px at 47% 26%, #ffe9b0, transparent), radial-gradient(1.4px 1.4px at 63% 12%, #fff, transparent), radial-gradient(1.7px 1.7px at 78% 21%, #fff, transparent), radial-gradient(1.4px 1.4px at 91% 8%, #ffe9b0, transparent), radial-gradient(1.5px 1.5px at 7% 58%, #fff, transparent), radial-gradient(1.5px 1.5px at 95% 47%, #fff, transparent), linear-gradient(#081a30, #0f2d40 55%, #1c4a50); opacity: clamp(0, (var(--p) - .67) * 9, 1); }
-.gokler > b { position: absolute; width: 92px; height: 92px; border-radius: 50%; left: calc(21% + 75% * var(--p) / .7); top: calc(5% + 330% * (var(--p) / .7 - .45) * (var(--p) / .7 - .45)); }
+.gokler > b { position: absolute; width: 92px; height: 92px; border-radius: 50%; left: 0; top: 0; --t: calc(var(--p) / .7); transform: translate3d(calc((21 + 75 * var(--t)) * 1vw), calc((5 + 330 * (var(--t) - .45) * (var(--t) - .45)) * 1svh), 0); will-change: transform; }
 .gokler .gunes { background: #ffe9a8; box-shadow: 0 0 70px 34px rgba(255, 226, 140, .55); opacity: clamp(0, (.7 - var(--p)) * 12, 1); }
-.gokler .ay { left: min(88%, 100% - 96px); top: calc(46% - 34% * clamp(0, (var(--p) - .66) * 4, 1)); width: 70px; height: 70px; background: none; box-shadow: inset -16px 8px 0 0 #f4ecd0; opacity: clamp(0, (var(--p) - .7) * 9, 1); }
+.gokler .ay { left: min(88%, 100% - 96px); top: 12%; transform: translate3d(0, calc(34svh * (1 - clamp(0, (var(--p) - .66) * 4, 1))), 0); width: 70px; height: 70px; background: none; box-shadow: inset -16px 8px 0 0 #f4ecd0; opacity: clamp(0, (var(--p) - .7) * 9, 1); }
 .saatler { position: absolute; z-index: 4; left: var(--yan); bottom: 30px; display: flex; gap: 6px 26px; }
 .saatler button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--krem); font-size: 17px; font-weight: 500; opacity: .85; }
 .saatler [aria-current] { border-color: var(--bal); font-weight: 700; opacity: 1; }
-.tn-gun .an { position: absolute; z-index: 2; inset: 0 0 80px; display: grid; grid-template-columns: minmax(0, .58fr) minmax(0, 1fr); align-items: center; gap: 30px clamp(30px, 4vw, 70px); padding: 60px var(--yan) 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
-.tn-gun .an.simdi { opacity: 1; visibility: visible; transition: opacity .4s .08s; }
+.tn-gun .an { position: absolute; z-index: 2; inset: 0 0 80px; display: grid; grid-template-columns: minmax(0, .58fr) minmax(0, 1fr); align-items: center; gap: 30px clamp(30px, 4vw, 70px); padding: 60px var(--yan) 0; }
+.tn-gun .soz { opacity: var(--y, 0); transform: translate3d(0, calc(var(--d, 0) * -300px), 0); }
+.tn-gun .gor { opacity: var(--o, 0); transform: translate3d(0, calc(var(--d, 0) * -900px), 0); }
 .tn-gun .soz p { margin-top: 16px; font-size: 19.5px; max-width: 24em; }
-.tn-gun .gor { min-width: 0; }
+.tn-gun .gor { min-width: 0; will-change: transform; }
 
 .tn-plan ol { list-style: none; margin: 0; padding: 0; display: flex; }
 .tn-plan li { flex: 1; min-width: 0; translate: 0 calc(var(--k, 0) * 1px); }
@@ -162,12 +163,12 @@
   .tn-bahce .ust { grid-template-columns: minmax(0, 1fr); padding: 36px 20px 0; }
   .tn-bahce { min-height: 0; }
   .tn-bahce .sahne { flex: none; height: 118vw; min-height: 440px; max-height: 78svh; margin-top: 0; }
-  .tn-bahce .et { bottom: 16px; font-size: 14.5px; max-width: 44vw; }
+  .tn-bahce .et { bottom: 20%; font-size: 14.5px; max-width: 44vw; }
   .tn-gun .an { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 44px 20px 0; inset: 0 0 76px; }
   .tn-gun .soz p { font-size: 17px; margin-top: 10px; }
   .tn-gun .gor { align-self: center; }
   .saatler { left: 20px; right: 20px; bottom: 20px; justify-content: space-between; }
-  .gokler > b { width: 54px; height: 54px; top: calc(21% + 110% * (var(--p) / .7 - .45) * (var(--p) / .7 - .45)); }
+  .gokler > b { width: 54px; height: 54px; transform: translate3d(calc((21 + 75 * var(--t)) * 1vw), calc((21 + 110 * (var(--t) - .45) * (var(--t) - .45)) * 1svh), 0); }
   .gokler .ay { width: 48px; height: 48px; left: 78%; top: 24%; box-shadow: inset -11px 6px 0 0 #f4ecd0; }
   .tn-bas { background: linear-gradient(#1a5866, #26697a 50%, #3b7d86 82%, #eadfc0); }
   .dark .tn-bas { background: linear-gradient(#0a1f35, #14344b 50%, #234a5b 84%, #a9b295); }

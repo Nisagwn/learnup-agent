@@ -192,17 +192,36 @@ function Gun() {
   useEffect(() => {
     const el = kok.current
     if (!el) return
-    let bekle = 0
-    const olc = () => {
-      bekle = 0
-      const r = el.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)))
+    const anlar = [...el.querySelectorAll<HTMLElement>('.an')], azalt = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let kare = 0, p = -1, once = 0
+    const hedef = () => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))) }
+    const ciz = () => {
       el.style.setProperty('--p', p.toFixed(4))
+      anlar.forEach((a, n) => {
+        // Bölümün ortasından uzaklık; ilk bölüm başta, son bölüm sonda sabit durur.
+        let d = p * 4 - n - 0.5
+        if ((n === 0 && d < 0) || (n === 3 && d > 0)) d = 0
+        const o = Math.min(1, Math.max(0, (0.52 - Math.abs(d)) / 0.12))
+        a.style.setProperty('--o', o.toFixed(3))
+        a.style.setProperty('--y', Math.min(1, Math.max(0, (0.47 - Math.abs(d)) / 0.1)).toFixed(3)) // yazılar üst üste binmez
+        a.style.setProperty('--d', (azalt ? 0 : Math.sign(d) * Math.max(0, Math.abs(d) - 0.3)).toFixed(4))
+        a.style.visibility = o ? 'visible' : 'hidden'
+      })
       setI(Math.min(3, Math.floor(p * 4)))
     }
-    const kay = () => { bekle ||= requestAnimationFrame(olc) }
-    olc()
+    // Tekerlek basamak basamak kaydırır; sahne hedefe yumuşayarak yetişir.
+    const adim = (t: number) => {
+      const h = hedef(), fark = h - p
+      const oran = p < 0 || azalt ? 1 : 1 - Math.exp(-(Math.min(50, t - once) || 16) / 95)
+      once = t
+      p = Math.abs(fark) < 0.0004 ? h : p + fark * oran
+      ciz()
+      kare = p === h ? 0 : requestAnimationFrame(adim)
+    }
+    const kay = () => { if (!kare) { once = performance.now(); kare = requestAnimationFrame(adim) } }
+    kay()
     addEventListener('scroll', kay, { passive: true }); addEventListener('resize', kay)
-    return () => { cancelAnimationFrame(bekle); removeEventListener('scroll', kay); removeEventListener('resize', kay) }
+    return () => { cancelAnimationFrame(kare); removeEventListener('scroll', kay); removeEventListener('resize', kay) }
   }, [])
   const git = (n: number) => {
     const el = kok.current
@@ -217,7 +236,7 @@ function Gun() {
           {BOLUMLER.map((b, n) => <button key={b.ad} type="button" aria-current={n === i ? 'step' : undefined} onClick={() => git(n)}>{b.ad}</button>)}
         </div>
         {BOLUMLER.map((b, n) => (
-          <div key={b.ad} className={`an${n === i ? ' simdi' : ''}`} inert={n !== i}>
+          <div key={b.ad} className="an" inert={n !== i}>
             <div className="soz"><h2>{b.baslik}</h2><p>{b.soz}</p></div>
             <div className="gor">{SAHNE[n]}</div>
           </div>
