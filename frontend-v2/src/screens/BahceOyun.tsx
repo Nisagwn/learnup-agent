@@ -6,7 +6,7 @@ import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type AcikUnite } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
 import { dikIstegi, eskiBahceyiTasi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, ziyaretDurumu, sulaIstegi, suAlIstegi, surprizAlIstegi, turDegistirIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
-import { webglVarMi } from '../lib/webgl'
+import { ekranKarti, webglVarMi } from '../lib/webgl'
 import { bahceOzetiYenile } from '../lib/bahceOzet'
 import { iyelik } from '../components/bahce-oyun/iyelik'
 import { PaylasimPenceresi } from '../components/bahce-oyun/Paylasim'
@@ -35,7 +35,7 @@ const OyunTuvali = lazy(tuvalYukle)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const dokunmatik = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
-const CIHAZ = { dokunmatik, cekirdek: navigator.hardwareConcurrency, bellek: (navigator as Navigator & { deviceMemory?: number }).deviceMemory }
+const CIHAZ = { dokunmatik, cekirdek: navigator.hardwareConcurrency, bellek: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, get kart() { return ekranKarti() } }
 const azHareket = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Örnek bahçede `?anlar` ile kilit açılma ve evre geçişi anlarını gösterir (tanıtım ve deneme için). */

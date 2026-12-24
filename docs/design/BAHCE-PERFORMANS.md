@@ -12,6 +12,18 @@
 
 "Önce" sütunu gölgeli karedir; eskiden gölge iki üç karede bir, şimdi yalnız bir şey değişince çizilir.
 
+## Gerçek cihaz ölçümü
+
+2026-12-24, Intel UHD (gömülü) dizüstü, Chrome, 1536×561 tuval, `?fps`:
+
+| Kademe | Dururken | Yürürken |
+|---|---|---|
+| Zengin | 47 kare | ölçülmedi |
+| Dengeli | 85 kare | 85–90 kare |
+| Hafif | 80 kare | 87 kare |
+
+Gömülü ekran kartında otomatik seçim bu yüzden en çok Dengeli'dir (`kademeBul`).
+
 ## Kurallar
 
 1. **Durağan şey bir kez hesaplanır.** Hafif ve Dengeli'de gölge haritası yalnız oyuncu 6 m uzaklaşınca, güneş değişince ya da `golgeTazele()` çağrılınca çizilir. Hareketli canlılar (karakter, tilki) gölge yerine `lekeYap()` lekesi taşır. Sahneye büyüyen ya da inen bir şey eklersen `golgeTazele()` çağır.
