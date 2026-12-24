@@ -1,21 +1,36 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+const dosyalar = (kok) => readdirSync(kok, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name)).sort()
+
+/** dist içindeki metin ve modellerin .gz kopyası: nginx (gzip_static) hazır verir, istek başına sıkıştırmaz. */
+const onSikistir = () => ({
+  name: 'on-sikistir',
+  apply: 'build',
+  closeBundle() {
+    for (const d of dosyalar(join(import.meta.dirname, 'dist'))) {
+      if (!/\.(js|css|svg|json|bin|glb)$/.test(d)) continue
+      const b = readFileSync(d)
+      if (b.length > 1024) writeFileSync(d + '.gz', gzipSync(b, { level: 9 }))
+    }
+  },
+})
 
 /** public/bahce-oyun içeriğinin özeti: adreslere ?v= olarak eklenir, nginx o adresleri bir yıl önbellekte tutar. */
 function varlikSurumu(kok = join(import.meta.dirname, 'public/bahce-oyun')) {
   const h = createHash('sha1')
-  const dosyalar = readdirSync(kok, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name)).sort()
-  for (const d of dosyalar) h.update(d.slice(kok.length)).update(readFileSync(d))
+  for (const d of dosyalar(kok)) h.update(d.slice(kok.length).replaceAll('\\', '/')).update(readFileSync(d))
   return h.digest('hex').slice(0, 10)
 }
 
 // frontend-v2 — YENİ arayüz. Eski `frontend/` ile aynı anda çalışabilsin diye port 5174.
 // '/api' → learnup-brain (Bun, :8080) proxy'lenir → tarayıcı için same-origin, CORS derdi yok.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), onSikistir()],
   define: { __VARLIK_SURUM__: JSON.stringify(varlikSurumu()) },
   build: {
     sourcemap: true,
