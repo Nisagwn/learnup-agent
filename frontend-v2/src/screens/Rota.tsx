@@ -7,6 +7,7 @@ import { cn } from '../lib/cn'
 import { hedefTarih, hedefTarihYaz, hedefEtiket, hedefIso, kalanGun } from '../lib/hedefTarih'
 import { NAV_H } from '../lib/layout'
 import type { RoadmapYaniti, ReviewYaniti, PlanBlok, PlanGunu } from '../lib/types'
+import { TANISMA_YOLU } from '../lib/yon'
 import './plan.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -47,6 +48,9 @@ export function Rota() {
   const bugunku = gunler.find((g) => g.day.slice(0, 10) === bugun)
   const eskidi = gunler.length > 0 && gunler.every((g) => g.day.slice(0, 10) < bugun)
   const kalan = kalanGun(hedef)
+  // Planlayıcı hiç soru çözmemiş öğrenciye bloksuz tek gün yazar; bu "dinlenme günü" değil, plansızlıktır.
+  const plansiz = !gunler.some((g) => g.blocks.length)
+  const cozdu = useAsync<{ total: number }>(() => (plan.data && plansiz ? apiGet('/mastery') : Promise.resolve({ total: 0 })), [plan.data, plansiz])
 
   const tarihKaydet = () => {
     if (!taslak || !hedefTarihYaz(taslak)) return setTarihHata(true)
@@ -110,11 +114,13 @@ export function Rota() {
             <p>Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.</p>
             <button type="button" className="pl-dugme" onClick={() => plan.reload()}>Yeniden dene</button>
           </Orta>
-        ) : !gunler.length ? (
+        ) : plansiz ? (
           <Orta>
-            <h2>Yolun henüz çizilmedi.</h2>
-            <p>Çözdüğün sorulara bakıp yedi günlük bir plan kurarız. Zayıf konuların öne gelir.</p>
-            {kurDugmesi('Haftamı planla', true)}
+            <h2>{cozdu.data?.total ? 'Yolun çizilmeye hazır.' : 'Yolun ilk adımını sen at.'}</h2>
+            <p>{cozdu.data?.total
+              ? 'Çözdüğün sorulara bakıp yedi günlük bir plan kurarız. Zayıf konuların öne gelir.'
+              : 'Plan, nerede olduğunu bilince kurulur. On soruluk tanışma sınavını çöz, haftan buna göre çizilsin.'}</p>
+            {cozdu.data?.total ? kurDugmesi('Haftamı planla', true) : <button type="button" className="pl-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>}
           </Orta>
         ) : (
           <>
