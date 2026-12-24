@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useAsync } from '../lib/useAsync'
-import { apiGet } from '../lib/api.js'
+import { useVeri } from '../lib/useAsync'
+import { HAVUZ, RONTGEN } from '../lib/veriler'
 import { dersAnahtar, gunEtiketi } from '../lib/format'
 import { bagla, bol, bulunma, kademe, serp, yaziyla, type Kutu, type Nokta } from '../lib/gokyuzu'
 import type { RontgenNode, RontgenYanit, TrendGunu } from '../lib/types'
 import { cn } from '../lib/cn'
 import { NAV_H } from '../lib/layout'
 import { gunlukHedef } from './Bugun'
+import { TANISMA_YOLU } from '../lib/yon'
 import './analizler.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -38,8 +39,8 @@ interface Ders { key: string; ad: string; nodes: RontgenNode[]; ort: number; zay
 export function Harita() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const rontgen = useAsync<RontgenYanit>(() => apiGet('/mastery/rontgen'), [])
-  const konular = useAsync<{ subjects: Array<{ subject: string; topics: Konu[] }> }>(() => apiGet('/questions/ai/topics'), [])
+  const rontgen = useVeri(RONTGEN)
+  const konular = useVeri<{ subjects: Array<{ subject: string; topics: Konu[] }> }>(HAVUZ)
 
   const filtre = (k: string, v: string | null): void => {
     const p = new URLSearchParams(params)
@@ -67,7 +68,7 @@ export function Harita() {
     nav('/coz', { state: { source: 'ai', kazanimId: n.kazanimId, subject: n.subject, title: n.title } })
   }
 
-  if (rontgen.loading) return <Bosluk><p role="status">Yıldızların yükleniyor…</p></Bosluk>
+  if (rontgen.loading && !rontgen.data) return <Bosluk><p role="status">Yıldızların yükleniyor…</p></Bosluk>
   if (rontgen.error) return (
     <Bosluk>
       <h1>Gökyüzün açılmadı.</h1>
@@ -79,7 +80,7 @@ export function Harita() {
     <Bosluk>
       <h1>Gökyüzün henüz karanlık.</h1>
       <p>Çözdüğün her konu burada bir yıldız olur; iyi bildiklerin parlak yanar. On soruluk tanışma sınavı ilk yıldızlarını çıkarır.</p>
-      <button type="button" className="an-dugme" onClick={() => nav('/coz', { state: { source: 'tanisma', title: 'Tanışma Sınavı' } })}>Tanışma sınavına başla</button>
+      <button type="button" className="an-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>
     </Bosluk>
   )
 

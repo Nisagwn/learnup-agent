@@ -123,7 +123,7 @@ bahceOyunuRouter.get('/', async (req, res, next) => {
 // GET /garden/oyun/ozet — oyun yayında mı, kaç ağaç susadı (menü rozeti + Bahçem kapısı).
 bahceOyunuRouter.get('/ozet', async (req, res, next) => {
   try {
-    if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, susuz: 0 }); return }
+    if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, susuz: 0, agac: 0 }); return }
     const userId = req.userId!
     const [agaclar, uniteler, paylasim] = await Promise.all([
       supabase.from('bahce_nesneler').select('subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac'),
@@ -137,7 +137,7 @@ bahceOyunuRouter.get('/ozet', async (req, res, next) => {
       const u = durumlar.find((v) => v.subject === a.subject && v.sinav === a.sinav && v.unite === a.unite)
       return !!u && !!DERS_ADACIK[u.subject] && susuzMu(u, a.sulandi_at, simdi, yagmur)
     }).length
-    res.json({ acik: true, susuz })
+    res.json({ acik: true, susuz, agac: (agaclar.data ?? []).length })
   } catch (err) {
     next(err)
   }

@@ -6,7 +6,8 @@ const ARAYUZ = '/bahce-oyun/arayuz/'
 const YUZDE = (u: number) => `%${Math.round(u * 100)}`
 
 /** Test sonucunda ünitenin ağacı eski boyundan yeni boyuna uzar. Hareket azaltmada doğrudan son haliyle durur. */
-export function BuyumeAni({ b }: { b: Buyume }) {
+/** `bagsiz`: ekranın ana düğmesi zaten bahçeye gidiyorsa ikinci bağlantı çizilmez. */
+export function BuyumeAni({ b, bagsiz }: { b: Buyume; bagsiz?: boolean }) {
   const [buyudu, setBuyudu] = useState(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => { const t = setTimeout(() => setBuyudu(true), 900); return () => clearTimeout(t) }, [])
   const tur = b.itemId?.replace(/_seed$|_mature$/, '')
@@ -27,7 +28,7 @@ export function BuyumeAni({ b }: { b: Buyume }) {
             : b.tur === 'buyudu' ? `Ustalığın ${YUZDE(b.once)} idi, şimdi ${YUZDE(b.sonra)}.`
               : `Ustalığın ${YUZDE(b.sonra)} oldu. Ağacını dikersen bu emek onda görünür.`}
         </p>
-        <Link className="cz-yazi" to="/bahce">{b.tur === 'buyudu' ? 'Bahçende gör' : 'Bahçene git'}</Link>
+        {!bagsiz && <Link className="cz-yazi" to="/bahce">{b.tur === 'buyudu' ? 'Bahçende gör' : 'Bahçene git'}</Link>}
       </div>
     </section>
   )

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SUBJECTS } from '../ui'
 import { useAuth } from '../lib/auth'
-import { useAsync } from '../lib/useAsync'
-import { apiGet, apiPost } from '../lib/api.js'
+import { useVeri } from '../lib/useAsync'
+import { GUNLUK, HAVUZ, ONERI, RONTGEN, TEKRAR } from '../lib/veriler'
 import { selam, dersAnahtar, sayi } from '../lib/format'
 import { kalanGun } from '../lib/hedefTarih'
 import { NAV_H } from '../lib/layout'
+import { useBahceOzeti } from '../lib/bahceOzet'
+import { TANISMA_YOLU } from '../lib/yon'
 import { TIER_TR, type ReviewYaniti, type RontgenYanit, type CozSpec } from '../lib/types'
 import { OdakZamanlayici, bugunkuOdakDk } from '../components/OdakZamanlayici'
 
@@ -51,7 +53,7 @@ export function gunlukHedef(): number {
 
 /** Ders → ağaç türü. Boyu ustalıkla uzar; ölçüm yoksa yerinde yalnız filiz durur. */
 const KORU: { key: string; ad: string; agac: string }[] = [
-  { key: 'mat', ad: 'Matematik', agac: 'burgu' }, { key: 'geo', ad: 'Geometri', agac: 'mavi_cam' },
+  { key: 'mat', ad: 'Matematik', agac: 'burgu' }, { key: 'Coğrafya', ad: 'Coğrafya', agac: 'mavi_cam' },
   { key: 'fiz', ad: 'Fizik', agac: 'dev_agac' }, { key: 'kim', ad: 'Kimya', agac: 'isik_agaci' },
   { key: 'bio', ad: 'Biyoloji', agac: 'sogut' }, { key: 'trk', ad: 'Türkçe', agac: 'egri_agac' },
   { key: 'tar', ad: 'Tarih', agac: 'akca_agac' },
@@ -67,11 +69,11 @@ export function Bugun() {
   const { profile, user } = useAuth()
   const ad = buyukHarf((profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Öğrenci').split(' ')[0])
 
-  const gami = useAsync<any>(() => apiPost('/gamification/daily', {}), [])
-  const oneri = useAsync<any>(() => apiGet('/practice/suggest'), [])
-  const konular = useAsync<any>(() => apiGet('/questions/ai/topics'), [])
-  const rontgen = useAsync<RontgenYanit>(() => apiGet('/mastery/rontgen'), [])
-  const review = useAsync<ReviewYaniti>(() => apiGet('/practice/review'), [])
+  const gami = useVeri(GUNLUK)
+  const oneri = useVeri(ONERI)
+  const konular = useVeri(HAVUZ)
+  const rontgen = useVeri(RONTGEN)
+  const review = useVeri(TEKRAR)
 
   const G = gami.data?.gamification
   const odak = oneri.data?.kazanim
@@ -88,17 +90,23 @@ export function Bugun() {
   const dogruluk = (G?.totalSolved ?? 0) > 0 ? Math.round(100 * (G?.correctAnswers ?? 0) / G.totalSolved) : null
 
   const rontgenBos = !!rontgen.data && (rontgen.data.nodes?.length ?? 0) === 0
+  // İlk yolculuk: tanışma sınavı, ilk ağaç, haftalık plan. Ağaç dikilene kadar ekran yalnız
+  // sıradaki adımı gösterir; ölçümü olmayan dersler ve 0 XP'lik lig yeni öğrenciye bir şey anlatmaz.
+  const bahce = useBahceOzeti()
+  const dikilecek = !!rontgen.data && !rontgenBos && !!bahce?.acik && bahce.agac === 0 && (G?.correctAnswers ?? 0) > 0
+  const ilkYol = rontgenBos || dikilecek
+  const havuzBos = konular.data?.total === 0
   const kalan = Math.max(0, hedef - cozulen)
   const tamam = !!rontgen.data && kalan === 0
 
   const plan: PlanDuragi[] = useMemo(() => {
-    if (!odak) return []
+    if (!odak || ilkYol) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
     const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics)
     return [odak, ...hepsi.filter((k) => k.kazanimId !== odak.kazanimId).slice(0, 2)].map((k) => ({
       id: String(k.kazanimId), baslik: kisalt(k.title), ders: SUBJECTS[dersAnahtar(k.subject)]?.short ?? k.subject, adet: k.count,
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
-  }, [odak, konular.data, nav])
+  }, [odak, ilkYol, konular.data, nav])
 
   const koru = useMemo(() => KORU.map((d) => {
     const dn = (rontgen.data?.nodes ?? []).filter((n) => dersAnahtar(n.subject) === d.key)
@@ -106,7 +114,9 @@ export function Bugun() {
   }), [rontgen.data])
 
   const basla = () => {
-    if (rontgenBos) return nav('/coz', { state: { source: 'tanisma', title: 'Tanışma Sınavı' } })
+    if (havuzBos) return nav('/konular')
+    if (rontgenBos) return nav(...TANISMA_YOLU)
+    if (dikilecek) return nav('/bahce')
     if (plan[0]) return plan[0].basla()
     nav('/coz', { state: { source: 'ai' } })
   }
@@ -115,15 +125,19 @@ export function Bugun() {
     ? ['Gökyüzü şu an kapalı.', 'Sunucuya ulaşamadık. Bağlantını kontrol edip yeniden dene.']
     : !rontgen.data
       ? ['Bahçen uyanıyor.', '']
+      : havuzBos
+        ? ['Sorular yolda.', 'Soru havuzu henüz boş. Konulara bakıp istediğini sıraya aldırabilirsin.']
       : rontgenBos
-        ? ['İlk güneşini doğuralım.', '10 karma soruyla başla. Hangi konuda ne durumda olduğun ortaya çıksın.']
+        ? ['İlk güneşini doğuralım.', 'On karma soruyla başla. Hangi konuda ne durumda olduğun ortaya çıksın.']
+        : dikilecek
+          ? ['İlk ağacını dikme vakti.', 'Doğru yaptığın derslerin adacıkları açıldı, coinin de hazır. Bir tohum seç ve bahçene dik.']
         : tamam
           ? ['Bugünün güneşi doldu.', 'Günlük hedefini tamamladın. Devam edersen ağaçların biraz daha büyür.']
           : [`Güneşi doldurmana ${kalan} soru kaldı.`, plan[0]
             ? 'Dallardaki fenerler bugünkü planın. Işığı yanan sırada.'
             : 'Bugünkü planın, soru havuzu dolunca dallarda belirir.']
 
-  const haftalik = G?.league
+  const haftalik = (G?.league?.weeklyXP ?? 0) > 0
     ? `${TIER_TR[G.league.tier] ?? G.league.tier} Ligi’ndesin, bu hafta ${sayi(G.league.weeklyXP)} XP topladın.` : ''
   const genel = dogruluk != null ? ` Toplam doğruluğun %${dogruluk}.` : ''
 
@@ -139,7 +153,7 @@ export function Bugun() {
               <button className="bd-dugme" onClick={() => { gami.reload(); oneri.reload(); konular.reload(); rontgen.reload() }}>Yeniden dene</button>
             ) : (
               <button className="bd-dugme" onClick={basla}>
-                {rontgenBos ? 'Tanışma sınavına başla' : plan[0] ? `Başla: ${plan[0].baslik}` : 'Soru çöz'}
+                {havuzBos ? 'Konulara bak' : rontgenBos ? 'Tanışma sınavına başla' : dikilecek ? 'Bahçeme git' : plan[0] ? `Başla: ${plan[0].baslik}` : 'Soru çöz'}
               </button>
             )}
             {devam && (
@@ -154,7 +168,7 @@ export function Bugun() {
           <div className="bd-agac">
             <img className="gunduz" src="/dunya/agac.webp?v=1" alt="" />
             <img className="gece" src="/dunya/agac-gece.webp?v=1" alt="" loading="lazy" />
-            <Gunes cozulen={rontgen.data ? cozulen : null} hedef={hedef} />
+            <Gunes cozulen={rontgen.data ? cozulen : null} hedef={rontgenBos ? 10 : hedef} />
             {plan.map((d, i) => (
               <button key={d.id} className={`bd-fener${i === 0 ? ' sirada' : ''}`} onClick={d.basla}
                 style={{ left: `${DALLAR[i].x}%`, top: `${DALLAR[i].y}%` }}>
@@ -186,6 +200,7 @@ export function Bugun() {
         </div>
       </section>
 
+      {ilkYol ? <IlkYol adim={rontgenBos ? 0 : 1} /> : (
       <section className="bd-alt" aria-label="Derslerin ve odak süresi">
         {/* Koşul SERVİS EDİLEBİLEN soru sayısıdır, vadeli kart sayısı değil: kartlar elemede
             düşünce buton boş bir Çöz ekranı açıyordu. */}
@@ -219,7 +234,31 @@ export function Bugun() {
           <OdakZamanlayici />
         </div>
       </section>
+      )}
     </div>
+  )
+}
+
+const ILK_ADIMLAR = [
+  { gorsel: '/dunya/ada/g1.webp?v=1', ad: 'Tanışma sınavı', soz: 'On soru, yaklaşık on dakika. Yanlış yapmak serbest, plan oradan başlar.' },
+  { gorsel: '/bahce-oyun/arayuz/agac_sogut.webp', ad: 'İlk ağacın', soz: 'Doğruların coin kazandırır. Coinle tohum alır, bahçene dikersin.' },
+  { gorsel: '/dunya/ada/sinav.webp?v=1', ad: 'Haftalık planın', soz: 'Zayıf konuların öne alınır, yedi günün hazır olur.' },
+]
+
+/** Yeni öğrencinin ilk günü: üç adım, biri şimdi. */
+function IlkYol({ adim }: { adim: number }) {
+  return (
+    <section className="bd-ilk" aria-label="İlk günün">
+      <h2>{adim ? 'Bir adımı bitirdin.' : 'İlk günün üç adım.'}</h2>
+      <ol>
+        {ILK_ADIMLAR.map((a, i) => (
+          <li key={a.ad} className={i < adim ? 'bitti' : i === adim ? 'simdi' : undefined} aria-current={i === adim ? 'step' : undefined}>
+            <img src={a.gorsel} alt="" />
+            <div><h3>{a.ad}</h3><p>{i < adim ? 'Tamamlandı.' : a.soz}</p></div>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 

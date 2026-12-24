@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { kayitliKarakter } from './bahce-oyun/durum'
+import { TANISMA_YOLU } from '../lib/yon'
 import '../screens/kapi.css'
 
-/** İlk girişte bir kez: Koç üç cümleyle uygulamayı tanıtır, sonra tanışma sınavını önerir. */
+/** İlk girişte bir kez: Koç iki cümleyle uygulamayı tanıtır, sonra tanışma sınavını önerir. */
 
 const KEY = 'learnup.tur'
 
@@ -13,9 +14,8 @@ export function turGerekli(): boolean {
 }
 
 const DURAKLAR: Array<{ baslik: string; metin: string; durus: 'dinle' | 'anlat' }> = [
-  { baslik: 'Merhaba, ben Koç.', metin: 'YKS’ye kadar yanındayım. Takıldığın soruyu bana sorabilir, planını benimle kurabilirsin.', durus: 'dinle' },
-  { baslik: 'Her gün Bugün’den başla.', metin: 'Dallardaki fenerler o günün planı. Soru çözdükçe güneş dolar, adaların yeşerir.', durus: 'anlat' },
-  { baslik: 'Önce seni tanıyayım.', metin: 'On karma soruyla hangi konuda nerede olduğunu görürüm. Sonuç kötü çıkarsa sorun değil, plan oradan başlar.', durus: 'dinle' },
+  { baslik: 'Merhaba, ben Koç.', metin: 'YKS’ye kadar yanındayım. Sen soru çözdükçe coin kazanır, kendi bahçeni büyütürsün. Ben de planını kurar, takıldığın yeri anlatırım.', durus: 'anlat' },
+  { baslik: 'Önce seni tanıyayım.', metin: 'On soruyla hangi derste nerede olduğunu görürüm. Sonuç kötü çıkarsa sorun değil, plan oradan başlar.', durus: 'dinle' },
 ]
 
 export function Onboarding({ onKapat }: { onKapat: () => void }) {
@@ -27,7 +27,7 @@ export function Onboarding({ onKapat }: { onKapat: () => void }) {
   const bitir = (tanisma: boolean) => {
     try { localStorage.setItem(KEY, 'tamam') } catch { /* yut */ }
     onKapat()
-    if (tanisma) nav('/coz', { state: { source: 'tanisma', title: 'Tanışma Sınavı' } })
+    if (tanisma) nav(...TANISMA_YOLU)
   }
 
   return (

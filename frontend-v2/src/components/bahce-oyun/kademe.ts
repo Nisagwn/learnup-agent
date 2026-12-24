@@ -33,11 +33,15 @@ export const KADEME: Record<Kademe, KademeAyari> = {
   zengin: { cim: 1, cam: 1, cimSinir: 34, cimYakin: 9, cimHucre: 8, dpr: 2, golge: 2048, golgeAra: 2, golgeYumusak: 7, golgeCanli: true, fener: true, atesbocegi: 90, alfaKapsama: true },
 }
 
-export interface Cihaz { dokunmatik: boolean; cekirdek?: number; bellek?: number }
+export interface Cihaz { dokunmatik: boolean; cekirdek?: number; bellek?: number; kart?: string }
+/** İşlemciye gömülü ekran kartları: işlemci güçlü olsa da Zengin'i taşımaz (Intel UHD'de Zengin 47, Dengeli 85 kare). */
+const GOMULU = /Intel(?!.*\bArc\b)|Radeon(\(TM\))? (Vega \d+ )?Graphics/i
+const YAZILIM = /SwiftShader|llvmpipe|Basic Render/i
 /** Tarayıcı söylemiyorsa (Safari bellek bilgisini vermez) orta varsayılır. */
-export function kademeBul({ dokunmatik, cekirdek = 6, bellek = 4 }: Cihaz): Kademe {
+export function kademeBul({ dokunmatik, cekirdek = 6, bellek = 4, kart = '' }: Cihaz): Kademe {
+  if (YAZILIM.test(kart)) return 'hafif'
   if (dokunmatik) return cekirdek <= 4 || bellek <= 3 ? 'hafif' : 'dengeli'
-  return cekirdek <= 4 || bellek <= 4 ? 'dengeli' : 'zengin'
+  return cekirdek <= 4 || bellek <= 4 || GOMULU.test(kart) ? 'dengeli' : 'zengin'
 }
 
 const SECIM = 'bahce_kademe', TAVAN = 'bahce_kademe_tavan'

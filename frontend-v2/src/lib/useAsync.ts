@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { onbellekGetir, onbellekOku, type Veri } from './onbellek'
 
 interface AsyncState<T> { data: T | null; loading: boolean; error: string | null }
 
@@ -39,5 +40,31 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unkno
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, nonce])
 
+  return { ...state, reload }
+}
+
+/**
+ * Önbellekli okuma: bilinen veri ilk karede çizilir, tazesi arkadan gelir (lib/onbellek.ts).
+ * Arkadaki tazeleme başarısızsa eldeki veri kalır; `reload()` hatayı gösterir.
+ */
+export function useVeri<T>(veri: Veri<T>) {
+  const [anahtar] = veri
+  const [state, setState] = useState<AsyncState<T>>(() => {
+    const data = onbellekOku<T>(anahtar)
+    return { data, loading: data === null, error: null }
+  })
+  const [nonce, setNonce] = useState(0)
+  const reload = useCallback(() => setNonce((n) => n + 1), [])
+  const ref = useRef(veri)
+  ref.current = veri
+  useEffect(() => {
+    let alive = true
+    setState((s) => ({ ...s, loading: s.data === null || nonce > 0, error: null }))
+    onbellekGetir(ref.current, nonce > 0).then(
+      (data) => { if (alive) setState((s) => (s.data === data && !s.loading ? s : { data, loading: false, error: null })) },
+      (e) => { if (alive) setState((s) => (s.data !== null && !nonce ? { ...s, loading: false } : { data: null, loading: false, error: e?.message || 'Bir şeyler ters gitti' })) },
+    )
+    return () => { alive = false }
+  }, [anahtar, nonce])
   return { ...state, reload }
 }

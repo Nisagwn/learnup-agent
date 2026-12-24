@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { cn } from '../lib/cn'
 import { useAuth } from '../lib/auth'
-import { useAsync } from '../lib/useAsync'
+import { useAsync, useVeri } from '../lib/useAsync'
+import { ODEVLER } from '../lib/veriler'
 import { apiGet, apiPost } from '../lib/api.js'
 import { tarihKisa } from '../lib/format'
 import { NAV_H } from '../lib/layout'
@@ -51,7 +52,7 @@ const kalanYaz = (g: number) => (g < 0 ? 'Süresi geçti' : g === 0 ? 'Son gün 
 
 export function Odevler() {
   const git = useNavigate()
-  const liste = useAsync<OdevListesi>(() => apiGet('/assignments'), [])
+  const liste = useVeri<OdevListesi>(ODEVLER)
   const { profile } = useAuth()
   const [aktif, setAktif] = useState<Aktif | null>(null)
 

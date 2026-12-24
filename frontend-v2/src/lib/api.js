@@ -1,14 +1,22 @@
 import { supabase } from './supabase.js'
+import { onbellekBayatlat, onbellekSil } from './onbellek'
 
 // learnup-brain istemcisi. Her istekte Supabase oturumundan JWT çekip Bearer olarak ekler.
 // Backend JWKS ile YEREL doğruluyor (ağ çıkışı yok). Base '/api' → vite proxy (dev) / nginx (prod).
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api'
+
+let hesap = null
+/** Okuma sayılan POST'lar: önbelleği bayatlatmaz. */
+const OKUMA = /^\/(gamification\/daily|questions\/ai\/konu-talep)$/
 
 let cachedToken = null
 let cachedAt = 0
 const TOKEN_TTL_MS = 60_000
 
 supabase.auth.onAuthStateChange((evt, session) => {
+  const yeni = session?.user?.id ?? null
+  if (hesap && yeni !== hesap) onbellekSil()
+  hesap = yeni
   cachedToken = session?.access_token ?? null
   cachedAt = cachedToken ? Date.now() : 0
 })
@@ -42,6 +50,7 @@ export async function apiPost(path, body = {}, opts = {}) {
   // ÖNCE `message` (Türkçe, insan için), SONRA `error` (snake_case kod, makine için).
   // Tersi olduğunda kullanıcı toast'ta "ogrenci_bulunamadi" görüyordu.
   if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  if (!OKUMA.test(path)) onbellekBayatlat()
   return json
 }
 
@@ -62,6 +71,7 @@ export async function apiPut(path, body = {}, opts = {}) {
   if (res.status === 401) clearToken()
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  onbellekBayatlat()
   return json
 }
 
@@ -98,6 +108,7 @@ export async function apiPatch(path, body = {}, opts = {}) {
   if (res.status === 401) clearToken()
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  onbellekBayatlat()
   return json
 }
 
@@ -111,6 +122,7 @@ export async function apiDelete(path, opts = {}) {
   if (res.status === 401) clearToken()
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  onbellekBayatlat()
   return json
 }
 
@@ -140,7 +152,7 @@ export async function streamChat({ sessionId, message, testOzeti }, onEvent, sig
   let buf = ''
   for (;;) {
     const { done, value } = await reader.read()
-    if (done) break
+    if (done) { onbellekBayatlat(); break } // Koç plan kurmuş ya da soru hazırlamış olabilir
     buf += decoder.decode(value, { stream: true })
     const parts = buf.split('\n\n')
     buf = parts.pop() ?? ''

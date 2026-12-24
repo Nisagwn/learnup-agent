@@ -49,6 +49,7 @@
 .dark .pf-seri .acik img { filter: brightness(.85); }
 .pf-seri strong { display: block; font-size: 17px; }
 
+.pf-yigin { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .pf-iki { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px clamp(40px, 7vw, 120px); align-items: start; }
 .pf-yigin { display: grid; gap: 64px; }
 .pf-gorev { margin-top: 20px !important; display: grid; gap: 24px; }

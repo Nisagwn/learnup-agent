@@ -251,7 +251,7 @@ havuzdan çıkar.
 | Sağlayıcı kotası | provider | dakika + gün penceresi | `model-router.ts:315,337` |
 
 **Referanslar**
-- `deploy/nginx/default.conf:7` — `limit_req_zone $binary_remote_addr ... rate=60r/m`
+- `deploy/nginx/default.conf` — `limit_req_zone $binary_remote_addr ... rate=10r/s`
 - `learnup-brain/src/middleware/rateLimit.ts:8` — `kullaniciAnahtari()`
 - `learnup-brain/src/middleware/rateLimit.ts:17` — `buildStore()` (Redis, prefix `lb:rl:`)
 - `learnup-brain/src/lib/model-router.ts:315` — `MINUTE_CAP`

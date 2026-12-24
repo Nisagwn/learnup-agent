@@ -7,7 +7,8 @@ import { Drawer } from 'vaul'
 import { Icon } from '../ui'
 import { cn } from '../lib/cn'
 import { NAV_H } from '../lib/layout'
-import { useAsync } from '../lib/useAsync'
+import { useVeri } from '../lib/useAsync'
+import { ONERI } from '../lib/veriler'
 import { useIsDesktop } from '../lib/responsive'
 import { apiGet, apiDelete, streamChat } from '../lib/api.js'
 import type { SohbetGecmisi, SohbetOzeti, EylemTarifi, TestOzeti } from '../lib/types'
@@ -330,10 +331,14 @@ function GecmisPanel({ oturumlar, aktifId, yukleniyor, onSec, onYeni, onSil }: P
 }
 
 /** Karşılamadaki başlangıçlar. İlki gerçek sinyalden: zayıf konu biliniyorsa adıyla. */
-const baslangiclar = (zayifKonu: string | null): Array<{ ad: string; mesaj: string }> => [
-  zayifKonu
-    ? { ad: `${zayifKonu} için 5 soru hazırla`, mesaj: `${zayifKonu} konusundan 5 soru hazırla.` }
-    : { ad: 'Zayıf konumdan 5 soru hazırla', mesaj: 'Zayıf konumdan 5 soru hazırla.' },
+const baslangiclar = (zayifKonu: string | null): Array<{ ad: string; mesaj: string }> => !zayifKonu ? [
+  // Henüz ölçümü olmayan öğrencinin "dünkü çalışması" ya da "zayıf konusu" yoktur.
+  { ad: 'Nereden başlamalıyım?', mesaj: 'YKS’ye yeni başlıyorum, nereden başlamalıyım?' },
+  { ad: 'Günde kaç saat çalışmalıyım?', mesaj: 'Günde kaç saat, nasıl çalışmalıyım?' },
+  { ad: 'TYT ile AYT’yi birlikte nasıl götürürüm?', mesaj: 'TYT ile AYT’yi birlikte nasıl götürmeliyim?' },
+  { ad: 'Moralim bozuk, konuşalım', mesaj: 'Moralim bozuk, biraz konuşabilir miyiz?' },
+] : [
+  { ad: `${zayifKonu} için 5 soru hazırla`, mesaj: `${zayifKonu} konusundan 5 soru hazırla.` },
   { ad: 'Bugünkü planımı çıkar', mesaj: 'Bugünkü çalışma planımı çıkarır mısın?' },
   { ad: 'Dünkü çalışmamı özetle', mesaj: 'Dünkü çalışmamı özetler misin?' },
   { ad: 'Moralim bozuk, konuşalım', mesaj: 'Moralim bozuk, biraz konuşabilir miyiz?' },
@@ -382,7 +387,7 @@ export function Kaptan() {
   useEffect(() => { void oturumlariYenile() }, [oturumlariYenile])
 
   // Bağlam-duyarlı çip: zayıf konu adı gerçek sinyalden (DİNAMİK — sabitlenmez)
-  const oneri = useAsync<any>(() => apiGet('/practice/suggest'), [])
+  const oneri = useVeri(ONERI)
   const zayifKonu = oneri.data?.reason === 'weak' ? oneri.data?.kazanim?.title : null
 
   /** Son turda Koç'un `oneri_ver` ile verdiği takipler. Boşsa yedeğe düşülür. */
@@ -629,7 +634,7 @@ export function Kaptan() {
             <div className="kc-bos">
               <div>
                 <h1>Otur, biraz konuşalım.</h1>
-                <p>Çalışmalarını görebiliyorum. Plan çıkarabilir, soru hazırlayabilir ya da takıldığın yeri anlatabilirim.</p>
+                <p>{zayifKonu && 'Çalışmalarını görebiliyorum. '}Plan çıkarabilir, soru hazırlayabilir ya da takıldığın yeri anlatabilirim.</p>
                 <ul>
                   {baslangiclar(zayifKonu).map((b) => (
                     <li key={b.ad}><button type="button" className="kc-yazi" onClick={() => void send(b.mesaj)}>{b.ad}</button></li>

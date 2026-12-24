@@ -285,3 +285,15 @@
 @keyframes heatIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ── EKRAN GEÇİŞİ (lib/gecis.tsx): eski ve yeni ekran karışır, menü yerinde durur ── */
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+.alt-menu { view-transition-name: alt-menu; }
+@keyframes gec-gel { from { opacity: 0; } }
+@keyframes gec-don { to { rotate: 1turn; } }
+/* Kısa süren bekleyiş görünmez; yazılar ancak çeyrek saniye sonra belirir. */
+.gec-bekle { min-height: 60svh; display: grid; place-items: center; animation: gec-gel .2s .3s backwards; }
+.gec-bekle i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--yaprak) 24%, transparent); border-top-color: var(--yaprak); }
+.kn-tek > p[role=status], .pl-orta > p[role=status], .an p[role=status]:only-child, .cz-orta > p[role=status]:only-child { animation: gec-gel .2s .3s backwards; }
+@media (prefers-reduced-motion: no-preference) { .gec-bekle i { animation: gec-don .8s linear infinite; } }

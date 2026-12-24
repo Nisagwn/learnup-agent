@@ -1,3 +1,5 @@
+import { NAV_H } from '../lib/layout'
+import { TANISMA_YOLU } from '../lib/yon'
 import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
@@ -6,7 +8,7 @@ import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type AcikUnite } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
 import { dikIstegi, eskiBahceyiTasi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, ziyaretDurumu, sulaIstegi, suAlIstegi, surprizAlIstegi, turDegistirIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
-import { webglVarMi } from '../lib/webgl'
+import { ekranKarti, webglVarMi } from '../lib/webgl'
 import { bahceOzetiYenile } from '../lib/bahceOzet'
 import { iyelik } from '../components/bahce-oyun/iyelik'
 import { PaylasimPenceresi } from '../components/bahce-oyun/Paylasim'
@@ -35,7 +37,7 @@ const OyunTuvali = lazy(tuvalYukle)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const dokunmatik = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
-const CIHAZ = { dokunmatik, cekirdek: navigator.hardwareConcurrency, bellek: (navigator as Navigator & { deviceMemory?: number }).deviceMemory }
+const CIHAZ = { dokunmatik, cekirdek: navigator.hardwareConcurrency, bellek: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, get kart() { return ekranKarti() } }
 const azHareket = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Örnek bahçede `?anlar` ile kilit açılma ve evre geçişi anlarını gösterir (tanıtım ve deneme için). */
@@ -115,7 +117,10 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
     baslik = `${a.ad} adacığı`
     alt = a.kilitli ? 'Kilitli. Bu derste ilk doğru cevabını verince kapısı açılır.' : `${dersler[a.ad]?.unite ?? a.unite} üniteden ${dikili.filter((x) => x.agac?.ders === a.ad).length} tanesi dikili.`
     const ders = dersler[a.ad]
-    if (a.kilitli && ders) ikincil = [{ ad: 'Bu dersten soru çöz', eylem: () => git(`/konular?ders=${encodeURIComponent(ders.subject)}`) }]
+    if (a.kilitli && !useBahce.getState().acikUniteler.length && !dikili.length) {
+      alt = 'Kilitli. Bir derste ilk doğru cevabını verince o dersin kapısı açılır. Tanışma sınavı birkaçını birden açabilir.'
+      ikincil = [{ ad: 'Tanışma sınavına başla', eylem: () => git(...TANISMA_YOLU) }]
+    } else if (a.kilitli && ders) ikincil = [{ ad: 'Bu dersten soru çöz', eylem: () => git(`/konular?ders=${encodeURIComponent(ders.subject)}`) }]
   }
   if (ziyaret) {
     // arkadaşın bahçesi: tür ve evre görünür; ünite, ustalık ve düzenleme yok
@@ -506,8 +511,8 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
 
   return (
     <div
-      className={(fotoAcik ? 'foto ' : '') + 'bo-kap h-[calc(100dvh-7rem)] min-h-[480px]'}
-      style={DOKU}
+      className={(fotoAcik ? 'foto ' : '') + 'bo-kap'}
+      style={{ ...DOKU, height: `calc(100dvh - ${NAV_H}px)` }}
       onWheel={(e) => zoomDegis(e.deltaY * 0.0012)}
     >
       {mod !== 'ziyaret' && <Bakiye coinRef={coinRef} />}
