@@ -32,7 +32,12 @@ interface AuthValue {
     password: string,
     name: string,
     ek?: Record<string, string>,
-  ) => Promise<{ error: unknown }>
+  ) => Promise<{ error: unknown; data?: { session: Session | null } }>
+  /** Şifre sıfırlama bağlantısı yollar; bağlantı /sifre ekranını açar. */
+  sifreBaglantisi: (email: string) => Promise<{ error: unknown }>
+  sifreDegistir: (sifre: string) => Promise<{ error: unknown }>
+  /** Oturum sıfırlama bağlantısından açıldı: yeni şifre belirlenene kadar true. */
+  sifreYenileniyor: boolean
   signOut: () => Promise<unknown>
   /** Profil satırını yeniden çek (avatar değişimi gibi kendi-satır güncellemelerinden sonra). */
   refreshProfile: () => Promise<void>
@@ -71,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<any | null>(null)
   const [loading, setLoading] = useState(true)
+  const [sifreYenileniyor, setSifreYenileniyor] = useState(false)
   // Başlangıçta TRUE: ilk kare henüz profili bilmiyor. "Bilmiyorum"u "yetkisiz" saymak yasak.
   const [profilYukleniyor, setProfilYukleniyor] = useState(true)
 
@@ -81,7 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session ?? null)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt: unknown, s: Session | null) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((evt: unknown, s: Session | null) => {
+      if (evt === 'PASSWORD_RECOVERY') setSifreYenileniyor(true)
       setSession(s ?? null)
     })
     return () => {
@@ -126,10 +133,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         supabase.auth.signInWithPassword({ email, password }),
       signUp: (email: string, password: string, name: string, ek?: Record<string, string>) =>
         supabase.auth.signUp({ email, password, options: { data: { name, ...(ek ?? {}) } } }),
+      sifreBaglantisi: (email: string) => supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/sifre` }),
+      sifreDegistir: async (sifre: string) => {
+        const r = await supabase.auth.updateUser({ password: sifre })
+        if (!r.error) setSifreYenileniyor(false)
+        return r
+      },
+      sifreYenileniyor,
       signOut: async () => { kullaniciVerisiniTemizle(); return supabase.auth.signOut() },
       refreshProfile,
     }),
-    [session, profile, loading, profilYukleniyor, refreshProfile],
+    [session, profile, loading, profilYukleniyor, sifreYenileniyor, refreshProfile],
   )
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

@@ -25,7 +25,10 @@
 
 /* ── giriş ── */
 .kp-giris { display: flex; align-items: center; padding: 40px clamp(20px, 6vw, 100px); }
-.kp-giris form { position: relative; width: min(430px, 100%); display: grid; gap: 16px; }
+.kp-giris form, .kp-posta { position: relative; width: min(430px, 100%); display: grid; gap: 16px; }
+.kp-posta p { font-size: 17.5px; }
+.kp-posta .kp-dugme { justify-self: start; margin-top: 12px; }
+.kp-unuttum { justify-self: start; margin-top: -10px; font-size: 16px; }
 .kp-giris h1 { font-size: clamp(38px, 3.6vw, 54px); margin: 18px 0 4px; }
 .kp-giris .kp-marka { justify-self: start; }
 .kp-giris p { font-size: 16.5px; line-height: 1.45; }
@@ -122,7 +125,7 @@
   .kp-sahne { background: linear-gradient(#1e5964 calc(100% - var(--s) * .93), #316b74 calc(100% - var(--s) * .76), #4b7f83 calc(100% - var(--s) * .66), #6a9691 calc(100% - var(--s) * .56), #9ea693 calc(100% - var(--s) * .46), #d4b390 calc(100% - var(--s) * .36), #ecba8b calc(100% - var(--s) * .26), #e9b76d calc(100% - var(--s) * .16), #e6ab59); }
   .dark .kp-sahne { background: linear-gradient(#0c2339 calc(100% - var(--s) * .93), #102a41 calc(100% - var(--s) * .76), #16314a calc(100% - var(--s) * .66), #1d3a53 calc(100% - var(--s) * .56), #284057 calc(100% - var(--s) * .46), #33465a calc(100% - var(--s) * .36), #384959 calc(100% - var(--s) * .26), #37474d calc(100% - var(--s) * .16), #364344); }
   .kp-giris { align-items: flex-start; padding: 26px 20px max(440px, 92vw); }
-  .kp-giris form { width: 100%; }
+  .kp-giris form, .kp-posta { width: 100%; }
   .kp-bas { align-items: flex-start; min-height: 0; padding: 104px 20px 118vw; }
   .kp-bas > div:last-child, .kp-son > div:last-child { max-width: none; }
   .kp-bas p { font-size: 18px; margin: 18px 0 26px; }
