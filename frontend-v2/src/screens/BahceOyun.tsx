@@ -1,3 +1,4 @@
+import { NAV_H } from '../lib/layout'
 import { TANISMA_YOLU } from '../lib/yon'
 import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -510,8 +511,8 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
 
   return (
     <div
-      className={(fotoAcik ? 'foto ' : '') + 'bo-kap h-[calc(100dvh-7rem)] min-h-[480px]'}
-      style={DOKU}
+      className={(fotoAcik ? 'foto ' : '') + 'bo-kap'}
+      style={{ ...DOKU, height: `calc(100dvh - ${NAV_H}px)` }}
       onWheel={(e) => zoomDegis(e.deltaY * 0.0012)}
     >
       {mod !== 'ziyaret' && <Bakiye coinRef={coinRef} />}

@@ -18,7 +18,7 @@
     radial-gradient(120% 90% at 20% 0%, #e8c592, #d9ae78 60%, #c99a62);
 }
 
-.bo-kap { position: relative; overflow: hidden; border-radius: 20px; background: #8cb8d8; isolation: isolate; user-select: none; }
+.bo-kap { position: relative; overflow: hidden; min-height: 360px; background: #8cb8d8; isolation: isolate; user-select: none; }
 .bo-kap canvas { touch-action: none; outline: none; }
 .bo-kap :is(button, canvas):focus-visible, .ku button:focus-visible, .bo-kunye button:focus-visible { outline: 3px solid #F4B23E; outline-offset: 3px; }
 
