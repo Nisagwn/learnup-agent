@@ -97,6 +97,18 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
 const SALLANAN = new Map<THREE.Material, THREE.Material>()
 
 /** Çim örnekleri için rüzgâr salınımlı kopya (yalnız InstancedMesh'te etkili). */
+/** Yakın tepenin eteği gölün üstüne biniyor: suyun elipsi içinde kalan parçası çizilmez. */
+export function golUstunuAc(m: THREE.Material, gol: { x: number; z: number; a: number; b: number }) {
+  const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey
+  m.onBeforeCompile = (s, r) => {
+    once.call(m, s, r)
+    s.vertexShader = 'varying vec2 vGol;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGol=(modelMatrix*vec4(transformed,1.)).xz;')
+    s.fragmentShader = 'varying vec2 vGol;\n' + s.fragmentShader.replace('void main() {', `void main() {\n if(length((vGol-vec2(${gol.x},${gol.z}))/vec2(${gol.a},${gol.b}))<1.03)discard;`)
+  }
+  m.customProgramCacheKey = () => 'gol' + anahtar.call(m)
+  m.needsUpdate = true
+}
+
 export function salla(mat: THREE.Material): THREE.Material {
   const var_ = SALLANAN.get(mat)
   if (var_) return var_

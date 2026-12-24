@@ -101,7 +101,7 @@ export function Denetim() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Defter alınamadı: {defter.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => defter.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => defter.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -110,63 +110,60 @@ export function Denetim() {
   return (
     <Sayfa>
       <style>{`
-        .dn-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .dn-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
         .dn-baslik { padding: 16px 22px; }
-        .dn-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .dn-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 640px; }
-        .dn-muhur { float: right; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 5px 12px;
+        .dn-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .dn-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 640px; }
+        .dn-muhur { float: right; font-family: Inter, sans-serif; font-size: 13px; padding: 5px 12px;
           border-radius: 11px; background: var(--v0); color: var(--metin3); }
 
         .dn-panel { padding: 18px 22px; margin-top: 20px; }
         .dn-filtreler { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
         @media (max-width: 900px) { .dn-filtreler { grid-template-columns: repeat(2, 1fr); } }
         .dn-alan { display: block; }
-        .dn-alan .etiket { display: block; font-size: 10px; font-weight: 600; letter-spacing: .1em;
-          text-transform: uppercase; color: var(--metin3); margin-bottom: 5px; }
-        .dn-alan select, .dn-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 12.5px;
+        .dn-alan .etiket { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); margin-bottom: 5px; }
+        .dn-alan select, .dn-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 14px;
           color: var(--metin1); background: var(--v0); border: 1.5px solid var(--cam-kenar);
           border-radius: 11px; padding: 9px 11px; min-height: 42px; outline: none; }
         .dn-alan select:focus, .dn-alan input:focus { border-color: var(--adacayi); }
 
         .dn-arac { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px;
           padding-top: 13px; border-top: 1px solid var(--cam-kenar); }
-        .dn-sayim { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3); margin-right: auto; }
-        .dn-btn { font-family: Outfit, sans-serif; font-weight: 600; font-size: 12px; border-radius: 11px;
+        .dn-sayim { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); margin-right: auto; }
+        .dn-btn { font-family: Bricolage, Outfit, sans-serif; font-weight: 600; font-size: 14px; border-radius: 11px;
           cursor: pointer; border: 1px solid var(--cam-kenar); background: var(--v0); color: var(--metin2);
           min-height: 40px; padding: 9px 14px; display: inline-flex; align-items: center; gap: 6px; }
         .dn-btn:hover { color: var(--metin1); border-color: var(--adacayi); }
         .dn-btn:disabled { opacity: .45; cursor: default; }
 
-        .dn-tablo { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
+        .dn-tablo { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
         .dn-sarmal { overflow-x: auto; }
-        .dn-tablo th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
-          letter-spacing: .1em; text-transform: uppercase; color: var(--metin3); font-weight: 500;
+        .dn-tablo th { text-align: left; font-family: Inter, sans-serif; font-size: 13px;
+          letter-spacing: 0; color: var(--metin3); font-weight: 500;
           padding: 8px 10px; border-bottom: 1px solid var(--cam-kenar); white-space: nowrap; }
         .dn-tablo td { padding: 11px 10px; border-bottom: 1px solid var(--cam-kenar); color: var(--metin2);
           vertical-align: top; }
         .dn-tablo tbody tr:hover td { background: var(--v0); }
-        .dn-zaman { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); white-space: nowrap; }
+        .dn-zaman { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); white-space: nowrap; }
         .dn-eylem { font-weight: 600; color: var(--metin1); white-space: nowrap; }
         .dn-hedef { color: var(--metin2); }
-        .dn-tur { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+        .dn-tur { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); white-space: nowrap; }
         .dn-tur.dn-t-ogretmen { background: color-mix(in srgb, var(--bilgi) 16%, transparent); color: var(--bilgi); }
         .dn-tur.dn-t-sistem { background: color-mix(in srgb, var(--toprak) 18%, transparent); color: var(--toprak); }
         .dn-ozet { color: var(--metin2); line-height: 1.5; }
-        .dn-bos { text-align: center; padding: 34px 20px; font-size: 13px; color: var(--metin3); line-height: 1.6; }
-        .dn-uyari { font-size: 12.5px; line-height: 1.6; color: var(--metin2); }
+        .dn-bos { text-align: center; padding: 34px 20px; font-size: 14px; color: var(--metin3); line-height: 1.6; }
+        .dn-uyari { font-size: 14px; line-height: 1.6; color: var(--metin2); }
       `}</style>
 
       <Reveal>
-        <section className="dn-kart dn-baslik">
-          <span className="dn-muhur">append-only</span>
-          <h1>Denetim Defteri</h1>
+        <section className="pn-bas"><div>
+          <h1>{d && !d.defterYok ? `${d.total.toLocaleString('tr-TR')} işlem kayıtlı.` : 'Denetim defteri'}</h1>
           <p className="alt">
-            Her yönetim işleminin kalıcı kaydı. Satırlar <strong>değiştirilemez ve silinemez</strong> —
-            veritabanı tetikleyicisi update/delete/truncate'i engeller.
-          </p>
-        </section>
+            Her yönetim işleminin kalıcı kaydı. Satırlar <strong>değiştirilemez ve silinemez</strong>.
+          </p></div>
+<img className="pn-resim" src="/dunya/raf/streak_3.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {d?.defterYok ? (
@@ -174,7 +171,7 @@ export function Denetim() {
           <section className="dn-kart dn-panel">
             <p className="dn-uyari">
               Defter tablosu henüz yok —{' '}
-              <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>0020_yonetim_denetim.sql</span>{' '}
+              <span style={{ fontFamily: "Inter, sans-serif" }}>0020_yonetim_denetim.sql</span>{' '}
               uygulanmamış. Bu, "hiç yönetim işlemi yapılmadı" demek <strong>değildir</strong>: işlemler
               yapılıyor ama kaydedilmiyor. Migration uygulanana kadar rol değişimleri, askılar ve havuz
               müdahaleleri izsiz kalıyor.
@@ -184,20 +181,20 @@ export function Denetim() {
       ) : (
         <>
           <Reveal delay={0.04}>
-            <div className="dn-statlar" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 22 }}>
+            <div className="dn-statlar pn-serit" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', }}>
               <section className="dn-kart" style={{ padding: '15px 18px' }}>
-                <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--metin3)' }}>
-                  {filtreVar ? 'Filtreye Uyan' : 'Toplam Kayıt'}
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--metin3)' }}>
+                  {filtreVar ? 'Filtreye Uyan' : 'Toplam kayıt'}
                 </div>
-                <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: 23, fontWeight: 800, marginTop: 5, color: 'var(--metin1)' }}>
+                <div style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 23, fontWeight: 800, marginTop: 5, color: 'var(--metin1)' }}>
                   <CanliSayi value={d?.total ?? 0} />
                 </div>
               </section>
               <section className="dn-kart" style={{ padding: '15px 18px' }}>
-                <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--metin3)' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--metin3)' }}>
                   Yönetici
                 </div>
-                <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: 23, fontWeight: 800, marginTop: 5, color: 'var(--metin1)' }}>
+                <div style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 23, fontWeight: 800, marginTop: 5, color: 'var(--metin1)' }}>
                   <CanliSayi value={d?.yoneticiler.length ?? 0} />
                 </div>
               </section>

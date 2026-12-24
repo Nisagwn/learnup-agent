@@ -63,22 +63,21 @@ const STIL = `
   /* Ambiyans yaprak katmanı bu ekranda KAPALI — yoğun veri yüzeyi (önizleme notu). */
   .amb-yprk { display: none !important; }
 
-  .si-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  .si-kart { background: var(--cam);
     border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-  .si-mono { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em;
-    text-transform: uppercase; color: var(--metin3); font-weight: 500; }
+  .si-mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; }
 
   .si-arac { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
   .si-arac h1 { font-family: var(--font-display); font-size: 24px; font-weight: 800;
     letter-spacing: -0.02em; color: var(--metin1); margin-right: 10px; }
   .si-cip { min-height: 44px; padding: 8px 16px; border-radius: 12px; cursor: pointer;
-    font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; color: var(--metin2);
+    font-family: var(--font-sans); font-size: 14px; font-weight: 600; color: var(--metin2);
     background: transparent; border: 1.5px solid var(--cam-kenar);
     transition: color .15s, border-color .15s, background .15s; }
   .si-cip:hover { color: var(--metin1); border-color: var(--adacayi); }
   .si-cip.aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
   .si-lejant { margin-left: auto; display: flex; align-items: center; gap: 7px;
-    font-size: 11px; color: var(--metin3); flex-wrap: wrap; }
+    font-size: 13px; color: var(--metin3); flex-wrap: wrap; }
   .si-lejant i { width: 16px; height: 16px; border-radius: 5px; display: inline-block; }
 
   .si-izgara { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
@@ -93,15 +92,15 @@ const STIL = `
   .si-blok { margin-bottom: 18px; }
   .si-blok:last-of-type { margin-bottom: 0; }
   .si-blok-baslik { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
-  .si-blok-baslik h3 { font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: var(--metin1); }
-  .si-blok-baslik .ort { font-family: var(--font-mono); font-size: 10.5px; color: var(--metin3); }
+  .si-blok-baslik h3 { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--metin1); }
+  .si-blok-baslik .ort { font-family: var(--font-mono); font-size: 13px; color: var(--metin3); }
   .si-blok-baslik .cizgi { flex: 1; height: 1px; background: var(--cam-kenar); }
   .si-hucreler { display: flex; gap: 7px; flex-wrap: wrap; }
   .si-hucre { width: 122px; min-height: 44px; border-radius: 12px; padding: 9px 10px;
     cursor: pointer; border: none; text-align: left; transition: box-shadow .18s, transform .18s; }
-  .si-hucre .ad { display: block; font-family: var(--font-sans); font-size: 10.5px;
+  .si-hucre .ad { display: block; font-family: var(--font-sans); font-size: 13px;
     font-weight: 600; line-height: 1.3; color: var(--metin1); overflow-wrap: anywhere; }
-  .si-hucre .deger { display: block; font-family: var(--font-mono); font-size: 10px;
+  .si-hucre .deger { display: block; font-family: var(--font-mono); font-size: 13px;
     color: var(--metin2); margin-top: 5px; }
   .si-hucre.t1 { background: var(--v1); }
   .si-hucre.t2 { background: var(--v2); }
@@ -111,11 +110,11 @@ const STIL = `
   .dark .si-hucre.t4 .ad, .dark .si-hucre.t4 .deger { color: #EAF4EC; }
   .si-hucre:hover { box-shadow: var(--golge-h); }
   .si-hucre.secili { outline: 2.5px solid var(--yaprak); outline-offset: 2px; }
-  .si-dipnot { margin-top: 14px; font-family: var(--font-mono); font-size: 10.5px; color: var(--metin3); }
+  .si-dipnot { margin-top: 14px; font-family: var(--font-mono); font-size: 13px; color: var(--metin3); }
 
   .si-bos { padding: 34px 20px; text-align: center; }
   .si-bos .baslik { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--metin1); }
-  .si-bos .alt { margin-top: 6px; font-size: 12.5px; color: var(--metin2); line-height: 1.6; }
+  .si-bos .alt { margin-top: 6px; font-size: 14px; color: var(--metin2); line-height: 1.6; }
 
   .si-panel { padding: 22px 24px; }
   .si-panel-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -124,57 +123,57 @@ const STIL = `
   .si-kapat:hover { color: var(--metin1); background: var(--v0); }
   .si-panel h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700;
     line-height: 1.35; color: var(--metin1); overflow-wrap: anywhere; }
-  .si-ders-cip { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--vurgu);
+  .si-ders-cip { display: inline-block; font-size: 13px; font-weight: 700; color: var(--vurgu);
     background: var(--v1); padding: 3px 10px; border-radius: 10px; margin-top: 7px; }
-  .si-ipucu { margin-top: 8px; font-size: 12.5px; color: var(--metin2); line-height: 1.6; }
+  .si-ipucu { margin-top: 8px; font-size: 14px; color: var(--metin2); line-height: 1.6; }
 
   .si-dagilim { margin: 18px 0 6px; }
-  .si-dag-satir { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 11.5px; }
+  .si-dag-satir { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 13px; }
   .si-dag-satir .etiket { width: 96px; color: var(--metin2); font-weight: 600; }
   .si-dag-satir .cubuk { flex: 1; height: 14px; border-radius: 7px; background: var(--v0); overflow: hidden; }
   .si-dag-satir .cubuk i { display: block; height: 100%; border-radius: 7px;
     background: linear-gradient(90deg, var(--adacayi), var(--yaprak)); }
   .si-dag-satir .adet { width: 72px; text-align: right; font-family: var(--font-mono);
-    font-size: 10.5px; color: var(--metin3); }
+    font-size: 13px; color: var(--metin3); }
 
   .si-kaz-liste { margin-top: 14px; border-top: 1px solid var(--cam-kenar); padding-top: 12px; }
-  .si-kaz-liste h4 { font-size: 12px; font-weight: 600; color: var(--metin2); margin-bottom: 9px; }
+  .si-kaz-liste h4 { font-size: 14px; font-weight: 600; color: var(--metin2); margin-bottom: 9px; }
   .si-kaz { display: block; width: 100%; min-height: 44px; text-align: left; cursor: pointer;
     border: 1.5px solid var(--cam-kenar); border-radius: 12px; background: transparent;
     padding: 8px 11px; margin-bottom: 7px; transition: border-color .15s, background .15s; }
   .si-kaz:hover { border-color: var(--adacayi); }
   .si-kaz.secili { border-color: var(--yaprak); background: var(--v1); }
-  .si-kaz .baslik { display: block; font-size: 12px; font-weight: 600; color: var(--metin1); line-height: 1.35; }
-  .si-kaz .alt { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 10px; color: var(--metin3); }
-  .si-not { font-size: 11.5px; color: var(--metin3); line-height: 1.55; margin-top: 8px; }
-  .si-baglanti { border: none; background: none; padding: 0; cursor: pointer; font-size: 11.5px;
+  .si-kaz .baslik { display: block; font-size: 14px; font-weight: 600; color: var(--metin1); line-height: 1.35; }
+  .si-kaz .alt { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 13px; color: var(--metin3); }
+  .si-not { font-size: 13px; color: var(--metin3); line-height: 1.55; margin-top: 8px; }
+  .si-baglanti { border: none; background: none; padding: 0; cursor: pointer; font-size: 13px;
     font-weight: 600; color: var(--vurgu); text-decoration: underline; text-underline-offset: 2px; }
 
   /* Zayıf öğrenci kırılımı — dağılımın "eşik altı" sayısını isimli satırlara açar.
      Her satır Karşılaştır'a köprü; en zayıf başta (sunucu sırası korunur). */
   .si-ogr-liste { margin-top: 14px; border-top: 1px solid var(--cam-kenar); padding-top: 12px; }
-  .si-ogr-liste h4 { font-size: 12px; font-weight: 600; color: var(--metin2); margin-bottom: 9px; }
+  .si-ogr-liste h4 { font-size: 14px; font-weight: 600; color: var(--metin2); margin-bottom: 9px; }
   .si-ogr { display: flex; align-items: center; justify-content: space-between; gap: 10px;
     width: 100%; min-height: 44px; text-align: left; cursor: pointer;
     border: 1.5px solid var(--cam-kenar); border-radius: 12px; background: transparent;
     padding: 8px 11px; margin-bottom: 7px; transition: border-color .15s, background .15s; }
   .si-ogr:hover { border-color: var(--adacayi); background: var(--v0); }
   .si-ogr .kim { min-width: 0; }
-  .si-ogr .ad { display: block; font-size: 12px; font-weight: 600; color: var(--metin1);
+  .si-ogr .ad { display: block; font-size: 14px; font-weight: 600; color: var(--metin1);
     line-height: 1.35; overflow-wrap: anywhere; }
-  .si-ogr .alt { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 10px;
+  .si-ogr .alt { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 13px;
     color: var(--metin3); }
   .si-ogr .git { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
-    font-size: 11px; font-weight: 600; color: var(--vurgu); }
+    font-size: 13px; font-weight: 600; color: var(--vurgu); }
 
   .si-cta { width: 100%; margin-top: 16px; min-height: 44px; border: none; cursor: pointer;
-    border-radius: 12px; padding: 11px 20px; font-family: var(--font-sans); font-size: 12.5px;
-    font-weight: 600; background: var(--cta); color: #F2F7F3;
+    border-radius: 12px; padding: 11px 20px; font-family: var(--font-sans); font-size: 14px;
+    font-weight: 600; background: var(--cta); color: var(--cta-yazi);
     box-shadow: 0 6px 16px rgba(30, 70, 32, .25); transition: box-shadow .2s, transform .15s; }
   .si-cta:hover { box-shadow: var(--parilti); }
   .si-cta:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
   .si-soluk-genis { width: 100%; margin-top: 16px; min-height: 44px; cursor: pointer;
-    border-radius: 12px; padding: 9px 14px; font-family: var(--font-sans); font-size: 12.5px;
+    border-radius: 12px; padding: 9px 14px; font-family: var(--font-sans); font-size: 14px;
     font-weight: 600; background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar);
     transition: color .15s, border-color .15s; }
   .si-soluk-genis:hover { color: var(--metin1); border-color: var(--adacayi); }
@@ -224,6 +223,12 @@ export function SinifIsi() {
           ort: hucreler.reduce((t, c) => t + c.avgMastery, 0) / hucreler.length,
         }
       })
+  }, [veri, ders])
+
+  /** Başlıktaki ünite: sınıf ortalaması zayıf eşiğinin altındakilerin en düşüğü; yoksa başlık sade kalır. */
+  const enZayif = useMemo(() => {
+    const alt = (veri?.cells ?? []).filter((c) => (!ders || c.subject === ders) && c.avgMastery < (veri?.esik.zayif ?? 0))
+    return alt.length ? alt.reduce((a, b) => (b.avgMastery < a.avgMastery ? b : a)) : null
   }, [veri, ders])
 
   const seciliHucre = useMemo(() => {
@@ -312,15 +317,15 @@ export function SinifIsi() {
             style={{ width: 'auto', marginTop: 14 }}
             onClick={() => isi.reload()}
           >
-            Tekrar dene
+            Yeniden dene
           </button>
         </div>
       ) : veri ? (
         <>
           {/* ── Başlık + ders çipleri (URL) + lejant ── */}
+          <div className="pn-bas"><div><h1>{enZayif ? `Sınıfın en zayıf ünitesi ${enZayif.unitTitle ?? enZayif.unitPath}.` : 'Isı haritası'}</h1><p>Her kutu bir ünite. Koyu renk, sınıfın o ünitede daha iyi olduğunu gösterir.</p></div><img className="pn-resim" src="/dunya/raf/mastery_80.webp?v=1" alt="" width={150} height={150} /></div>
           <Reveal>
             <div className="si-arac">
-              <h1>Kazanım Isı Haritası</h1>
               <button
                 type="button"
                 className={`si-cip${!ders ? ' aktif' : ''}`}
@@ -366,7 +371,7 @@ export function SinifIsi() {
                         : 'Sınıf henüz ölçüm üretmedi.'}
                     </p>
                     <p className="alt">
-                      Öğrencilerin soru çözdükçe sınıf haritası burada belirir — sahte hücre çizilmez.
+                      Öğrencilerin soru çözdükçe sınıf haritası burada belirir.
                     </p>
                   </div>
                 ) : (
@@ -376,7 +381,7 @@ export function SinifIsi() {
                         <div className="si-blok-baslik">
                           <h3>{dersBaslik(b.ders)}</h3>
                           <span className="ort">
-                            ders ort. %{yuzde(b.ort)} · {b.hucreler.length} ünite
+                            ders ort. %{yuzde(b.ort)}, {b.hucreler.length} ünite
                           </span>
                           <span className="cizgi" aria-hidden />
                         </div>
@@ -389,12 +394,12 @@ export function SinifIsi() {
                                 type="button"
                                 className={`si-hucre t${ton(c.avgMastery, veri.esik.zayif)}${seciliMi ? ' secili' : ''}`}
                                 aria-pressed={seciliMi}
-                                aria-label={`${dersBaslik(b.ders)} — ${c.unitTitle ?? c.unitPath}: sınıf ortalaması yüzde ${yuzde(c.avgMastery)}, ${c.studentCount} öğrenci ölçüldü`}
+                                aria-label={`${dersBaslik(b.ders)}, ${c.unitTitle ?? c.unitPath}: sınıf ortalaması yüzde ${yuzde(c.avgMastery)}, ${c.studentCount} öğrenci ölçüldü`}
                                 onClick={() => hucreSec(c.unitPath, seciliMi)}
                               >
                                 <span className="ad">{c.unitTitle ?? c.unitPath}</span>
                                 <span className="deger">
-                                  %{yuzde(c.avgMastery)} · {c.studentCount} öğr.
+                                  %{yuzde(c.avgMastery)}, {c.studentCount} öğr.
                                 </span>
                               </button>
                             )
@@ -407,8 +412,8 @@ export function SinifIsi() {
                         sınıfta "9 öğrenci" yazıyor, öğretmen haritanın sınıfın tamamını
                         gösterdiğini sanıyordu. İki sayı birlikte söylenir. */}
                     <p className="si-dipnot">
-                      çürüme uygulanmış · {veri.ogrenciSayisi} öğrencinin {veri.olculenOgrenci}'i
-                      ölçüldü · zayıf eşiği %{yuzde(veri.esik.zayif)}
+                      {veri.ogrenciSayisi} öğrencinin {veri.olculenOgrenci}'i
+                      ölçüldü. %{yuzde(veri.esik.zayif)} altı zayıf sayılır.
                     </p>
                   </>
                 )}
@@ -423,7 +428,7 @@ export function SinifIsi() {
                     <>
                       <span className="si-mono">Seçili ünite</span>
                       <p className="si-ipucu">
-                        Matristen bir hücre seç — ünitenin sınıf dağılımı ve zayıf kazanımları
+                        Matristen bir hücre seç, ünitenin sınıf dağılımı ve zayıf konuları
                         burada açılır.
                       </p>
                     </>
@@ -442,7 +447,7 @@ export function SinifIsi() {
                       </div>
                       <h2>{seciliHucre.unitTitle ?? seciliHucre.unitPath}</h2>
                       <span className="si-ders-cip">
-                        {dersBaslik(seciliHucre.subject)} · sınıf ort. %{yuzde(seciliHucre.avgMastery)} ·{' '}
+                        {dersBaslik(seciliHucre.subject)}, sınıf ort. %{yuzde(seciliHucre.avgMastery)},{' '}
                         {seciliHucre.studentCount} öğrenci ölçüldü
                       </span>
 
@@ -450,12 +455,12 @@ export function SinifIsi() {
                           4'lü bant (başlangıç/gelişiyor/oturuyor/güçlü) BACKEND işi ister. */}
                       <div className="si-dagilim">
                         <DagSatir
-                          etiket="zayıf — eşik altı"
+                          etiket="zorlanan"
                           adet={seciliHucre.weakStudentCount}
                           toplam={seciliHucre.studentCount}
                         />
                         <DagSatir
-                          etiket="eşik üstü"
+                          etiket="iyi giden"
                           adet={Math.max(0, seciliHucre.studentCount - seciliHucre.weakStudentCount)}
                           toplam={seciliHucre.studentCount}
                         />
@@ -465,7 +470,7 @@ export function SinifIsi() {
                           satırlara açar; her satır Karşılaştır'a köprü. Sunucu sırası (en
                           zayıf başta) KORUNUR; liste uzunluğu = weakStudentCount (değişmez). */}
                       <div className="si-ogr-liste">
-                        <h4>Bu ünitede eşik altı öğrenciler</h4>
+                        <h4>Bu ünitede zorlananlar</h4>
                         {kirilim.loading || (!kirilim.error && !kirilimData) ? (
                           <Skeleton className="h-24" />
                         ) : kirilim.error ? (
@@ -477,7 +482,7 @@ export function SinifIsi() {
                           </p>
                         ) : kirilimData!.ogrenciler.length === 0 ? (
                           <p className="si-not">
-                            Bu ünitede eşik altı öğrenci yok — ölçüm eşiğini aşan öğrenci
+                            Bu ünitede eşik altı öğrenci yok, ölçüm eşiğini aşan öğrenci
                             olmadıkça satır uydurulmaz.
                           </p>
                         ) : (
@@ -488,7 +493,7 @@ export function SinifIsi() {
                                 key={o.studentId}
                                 type="button"
                                 className="si-ogr"
-                                aria-label={`${ad} — ünite ustalığı yüzde ${yuzde(o.mastery)}, ${o.attempts} deneme. Röntgeni aç.`}
+                                aria-label={`${ad}, ünite ustalığı yüzde ${yuzde(o.mastery)}, ${o.attempts} deneme. Analizini aç.`}
                                 /**
                                  * ⚠️ RÖNTGEN, KARŞILAŞTIRMA DEĞİL. Satır tek öğrenciyle
                                  * `/sinif/karsilastir?ogrenci=<id>` açıyordu; Karşılaştır ise
@@ -502,16 +507,16 @@ export function SinifIsi() {
                                 <span className="kim">
                                   <span className="ad">{ad}</span>
                                   <span className="alt">
-                                    %{yuzde(o.mastery)} ustalık · {o.attempts} deneme
+                                    %{yuzde(o.mastery)} ustalık, {o.attempts} deneme
                                   </span>
                                 </span>
                                 {/* ⚠️ ETİKET HEDEFLE AYNI ŞEYİ SÖYLER. Satırın gittiği yer
                                     Röntgen'e çevrildi ama etiket "Karşılaştır" kalmıştı:
-                                    aria-label "Röntgeni aç" derken gözle okunan söz başka
+                                    aria-label "Analizi aç" derken gözle okunan söz başka
                                     bir ekran vaat ediyordu — ekran okuyucu kullanan ve
                                     kullanmayan öğretmen farklı iki şey duyuyordu. */}
                                 <span className="git">
-                                  Röntgen
+                                  Analizi aç
                                   <Icon name="scan" size={13} color="currentColor" />
                                 </span>
                               </button>
@@ -521,19 +526,19 @@ export function SinifIsi() {
                       </div>
 
                       <div className="si-kaz-liste">
-                        <h4>Sınıf zayıf listesinde bu üniteden kazanımlar</h4>
+                        <h4>Bu ünitede sınıfın zorlandığı konular</h4>
                         {zayif.loading ? (
                           <Skeleton className="h-16" />
                         ) : zayif.error ? (
                           <p className="si-not">
-                            Zayıf kazanım listesi alınamadı: {zayif.error}{' '}
+                            Zayıf konu listesi alınamadı: {zayif.error}{' '}
                             <button type="button" className="si-baglanti" onClick={() => zayif.reload()}>
                               tekrar dene
                             </button>
                           </p>
                         ) : uniteKazanimlari.length === 0 ? (
                           <p className="si-not">
-                            Bu üniteden sınıf zayıf listesine düşen kazanım yok — ölçüm eşiği
+                            Bu üniteden sınıf zayıf listesine düşen konu yok, ölçüm eşiği
                             aşılmadıysa satır uydurulmaz.
                           </p>
                         ) : (
@@ -549,8 +554,8 @@ export function SinifIsi() {
                               >
                                 <span className="baslik">{k.title}</span>
                                 <span className="alt">
-                                  {k.code ? `${k.code} · ` : ''}%{yuzde(k.avgWrongRate)} yanlış ·{' '}
-                                  {k.weakStudentCount} zayıf öğrenci · havuzda {k.havuzdaSoru.ai} soru
+                                  {k.code ? `${k.code}, ` : ''}%{yuzde(k.avgWrongRate)} yanlış,{' '}
+                                  {k.weakStudentCount} zayıf öğrenci, havuzda {k.havuzdaSoru.ai} soru
                                 </span>
                               </button>
                             )
@@ -567,11 +572,11 @@ export function SinifIsi() {
                             disabled={seciliKazanim.havuzdaSoru.ai === 0}
                             onClick={odevDerle}
                           >
-                            Bu kazanımdan ödev derle
+                            Bu konudan ödev derle
                           </button>
                           {seciliKazanim.havuzdaSoru.ai === 0 && (
                             <p className="si-not">
-                              Havuzda bu kazanım için doğrulanmış soru yok — ödev derlenemez.
+                              Havuzda bu konu için doğrulanmış soru yok, ödev derlenemez.
                             </p>
                           )}
                         </>

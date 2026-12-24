@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { useBahce } from './durum'
 import { KALDIR, PARLAYAN, ZAMAN } from './malzeme'
 import type { KademeAyari } from './kademe'
+import { golgeTazele } from './hafif'
 import { saatBul, type Saat } from './saat'
 import { sesGece } from './sesler'
 import { yukseklik, type Harita } from './veri'
@@ -28,12 +29,20 @@ const HAL: Record<Saat, Hal> = {
 }
 
 const renk = (h: string) => new THREE.Color(h)
+/** Yağmurlu gün: aynı saat, bulutun altında. Güneş kısılır, gök griye çalar, uzak pusa karışır. */
+function bulutlu(h: Hal): Hal {
+  const karis = (a: string, b: string, k: number) => '#' + renk(a).lerp(renk(b), k).getHexString()
+  const gri = h.gece > 0.7 ? ['#2b3b50', '#141d2e'] : h.gece > 0.2 ? ['#8b8794', '#4b566f'] : ['#b4c1c6', '#7b8d99']
+  return { ...h, ufuk: karis(h.ufuk, gri[0], 0.8), zenit: karis(h.zenit, gri[1], 0.8), gunes: karis(h.gunes, '#dbe4ec', 0.7), guc: h.guc * 0.42, gokIsik: karis(h.gokIsik, '#c3d0d8', 0.6), ortam: h.ortam * 1.12, sis: h.sis * 1.7 }
+}
 const o = HAL.ogle
 export const ISIK = {
   ufuk: renk(o.ufuk), zenit: renk(o.zenit), gunes: renk(o.gunes), guc: o.guc, yon: new THREE.Vector3(...o.yon).normalize(),
   /** Güneşin/ayın gökte göründüğü yön: ay göz hizasından seçilsin diye ışıktan alçakta durur. */
   gokte: new THREE.Vector3(...o.yon).normalize(),
   gokIsik: renk(o.gokIsik), yerIsik: renk(o.yerIsik), ortam: o.ortam, sis: o.sis, gece: { value: 0 },
+  /** 0 açık · 1 yağmur bulutu (güneş, ay ve yıldızlar örtülür). */
+  bulut: { value: 0 },
   /** Fenerlerin dünya konumu (Bahce bileşeni sahneden okur). */
   fenerler: [] as THREE.Vector3[],
 }
@@ -42,12 +51,12 @@ export function Gok() {
   const ref = useRef<THREE.Mesh>(null)
   const malzeme = useMemo(() => new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { u: { value: ISIK.ufuk }, z: { value: ISIK.zenit }, g: { value: ISIK.gokte }, r: { value: ISIK.gunes }, n: ISIK.gece, t: ZAMAN },
+    uniforms: { u: { value: ISIK.ufuk }, z: { value: ISIK.zenit }, g: { value: ISIK.gokte }, r: { value: ISIK.gunes }, n: ISIK.gece, b: ISIK.bulut, t: ZAMAN },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
-    fragmentShader: `uniform vec3 u,z,g,r;uniform float n,t;varying vec3 d;
+    fragmentShader: `uniform vec3 u,z,g,r;uniform float n,t,b;varying vec3 d;
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
-  vec3 D=normalize(d);float y=clamp(D.y*1.6,0.,1.);vec3 c=mix(u,z,pow(y,.7));float s=max(dot(D,g),0.);
+  vec3 D=normalize(d);float y=clamp(D.y*1.6,0.,1.);vec3 c=mix(u,z,pow(y,.7)),duz=c;float s=max(dot(D,g),0.);
   float gun=1.-n;
   c+=r*(pow(s,400.)*2.+pow(s,12.)*.2)*gun;
   // ay: keskin kenarlı disk, üstünde gölgeli lekeler, çevresinde hale
@@ -56,7 +65,7 @@ void main(){
   c=mix(c,vec3(.93,.95,1.)*leke,disk*n);c+=vec3(.35,.45,.7)*pow(s,60.)*.35*n;
   // yıldızlar: gök ızgarasında seyrek noktalar, hafif titreme
   if(n>.01&&D.y>.02){vec3 q=D*95.,i=floor(q);float k=h3(i);if(k>.985){float m=length(fract(q)-.5-.25*(vec3(h3(i+3.),h3(i+7.),h3(i+11.))-.5));c+=vec3(.9,.94,1.)*smoothstep(.17,.0,m)*(.55+.45*sin(t*1.7+k*900.))*n*smoothstep(.02,.3,D.y)*(1.-disk);}}
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(mix(c,duz,b),1.);
   #include <colorspace_fragment>
 }`,
   }), [])
@@ -105,7 +114,8 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
   const simdi = useBahce((s) => s.simdikiSaat)
   const ort = useRef<THREE.HemisphereLight>(null)
   const fener = useRef<(THREE.PointLight | null)[]>([])
-  const hedef = HAL[secili ?? simdi]
+  const yagmur = useBahce((s) => s.surpriz?.tur === 'yagmur')
+  const hedef = useMemo(() => { const h = HAL[secili ?? simdi]; return yagmur ? bulutlu(h) : h }, [secili, simdi, yagmur])
   const h = useMemo(() => ({ ufuk: renk(hedef.ufuk), zenit: renk(hedef.zenit), gunes: renk(hedef.gunes), gok: renk(hedef.gokIsik), yer: renk(hedef.yerIsik), yon: new THREE.Vector3(...hedef.yon).normalize() }), [hedef])
   const ilk = useRef(true)
 
@@ -115,7 +125,7 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
     const id = window.setInterval(bak, 30_000)
     return () => clearInterval(id)
   }, [])
-  useEffect(() => { sesGece(hedef.gece) }, [hedef])
+  useEffect(() => { sesGece(hedef.gece); golgeTazele(4) }, [hedef])
 
   useFrame((_, dt) => {
     const k = ilk.current ? 1 : Math.min(1, dt * 1.6)
@@ -125,6 +135,7 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
     I.yon.lerp(h.yon, k).normalize()
     I.guc += (hedef.guc - I.guc) * k; I.ortam += (hedef.ortam - I.ortam) * k; I.sis += (hedef.sis - I.sis) * k
     I.gece.value += (hedef.gece - I.gece.value) * k
+    I.bulut.value += ((yagmur ? 1 : 0) - I.bulut.value) * k
     I.gokte.copy(I.yon).setY(I.yon.y - 0.32 * I.gece.value).normalize()
     KALDIR.value += (hedef.kaldir - KALDIR.value) * k
     if (scene.background instanceof THREE.Color) scene.background.copy(I.ufuk)

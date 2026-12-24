@@ -49,7 +49,7 @@ class HataSiniri extends Component<{ children: ReactNode; onYeniden: () => void 
       <div className="bo-yukle" role="alert">
         <div className="bo-yukle-ic">
           <span>Bahçe açılamadı.</span>
-          <button type="button" className="bo-tahta" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Tekrar dene</button>
+          <button type="button" className="bo-tahta" onClick={() => { this.setState({ hata: false }); this.props.onYeniden() }}>Yeniden dene</button>
         </div>
       </div>
     )
@@ -71,11 +71,13 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   const enYuksek = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, ayar.kalite.dpr)
   const [dpr, setDpr] = useState(enYuksek)
   const [hazir, setHazir] = useState(false)
+  const [derlendi, setDerlendi] = useState(false)
+  const derle = useCallback(() => setDerlendi(true), [])
   const [anahtar, setAnahtar] = useState(0)
   const [baglamKayip, setBaglamKayip] = useState(false)
   const hazirOl = useCallback(() => { setHazir(true); gorselleriHazirla() }, [])
   const kumandaGizli = useBahce((s) => s.secimAcik || s.fotoAcik)
-  const yeniden = () => { setBaglamKayip(false); setHazir(false); setAnahtar((k) => k + 1) }
+  const yeniden = () => { setBaglamKayip(false); setHazir(false); setDerlendi(false); setAnahtar((k) => k + 1) }
 
   return (
     <>
@@ -83,7 +85,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
         <KeyboardControls map={TUSLAR}>
           <Canvas
             shadows="variance"
-            frameloop={durdur && hazir ? 'never' : 'always'}
+            frameloop={(durdur && hazir) || !derlendi ? 'never' : 'always'}
             dpr={dpr}
             camera={{ fov: 42, near: 0.1, far: 1500, position: [0, 8, 24] }}
             gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
@@ -101,7 +103,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
               onIncline={() => setDpr((d) => Math.min(enYuksek, d + 0.25))}
               onFallback={() => setDpr(Math.min(1, enYuksek))}
             />
-            <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} onHazir={hazirOl} />
+            <Sahne har={har} ornekler={ornekler} ayar={ayar} oyuncuRef={oyuncuRef} etkilesimRef={etkilesimRef} onDerlendi={derle} onHazir={hazirOl} />
             {fpsGoster && <Stats />}
           </Canvas>
         </KeyboardControls>
@@ -127,7 +129,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
           <VirtualButton
             id="run"
             label="Koş"
-            buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Grandstander', sans-serif" }}
+            buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Bricolage', sans-serif" }}
             buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: 200, zIndex: 6 }}
           />
         </>

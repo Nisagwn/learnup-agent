@@ -55,6 +55,7 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Analiz özeti:** ders bazlı mini ısı şeridi → "Analizler"e köprü.
 
 ### 3. Soru Çöz `/coz` — P0 (odak modu, nav'sız; temayı izler)
+> **2026-12-23, yeni arayüz:** bilerek sade: kart, süs ve dal yok (kullanıcı kararı). Stil `coz.css`.
 - **Üst ince şerit:** çık (onay diyaloğu) · ilerleme n/N · süre sayacı.
 - **Soru kartı:** KaTeX gövde; 4 şık (AI havuzu). Şık durumları: nötr → seçili → doğru/yanlış
   (kelime + renk + ikon). *5 şık + kehribar ÖSYM görünümü 2026-07-22 telif kararıyla RAFTA —
@@ -64,6 +65,9 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
   yaprak konfeti · "Analizin hazır" CTA · seri güncellemesi.
 
 ### 4. Analizler `/harita` — P0
+> **2026-12-23, yeni arayüz:** ekran gece gökyüzüdür. Her konu bir yıldız, her ders bir takımyıldız
+> (matris + öncelik listesinin yerine). Ufkun altında tek günlük grafik (trend + hafta karşılaştırması +
+> takvimin yerine), tuzaklar, süre ve müfredat noktaları. Zayıf konu renkten önce BİÇİMLE ayrılır (kesikli halka).
 - **Filtre:** ders + dönem (URL'de, paylaşılabilir).
 - **Ustalık Matrisi:** ders × konu ağacı ısı hücreleri (tek ton `veri/ton`), ltree drill-down.
 - **Trend paneli:** zaman içinde doğruluk/çözüm hacmi.
@@ -75,6 +79,8 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Kapsama kartı:** dokunulan kazanım sayısı / toplam.
 
 ### 5. Çalışma Planı `/rota` — P1
+> **2026-12-23, yeni arayüz:** sınava giden yol. Yedi gün = yedi ada, sonunda YKS kapısı; bugünün feneri yanar.
+> Tamamlanma verisi planda yok, geçmiş güne "yapıldı" denmez.
 - **Özet şerit:** sınava kalan gün · bu haftanın hedefi · SRS'te vadesi gelen tekrar sayısı.
 - **Haftalık plan blokları (gün gün):** her blok = 1 zayıf kazanım + 1 SRS tekrarı + 1 komşu konu;
   blok kartında kazanımlar + tahmini süre + "Başlat".
@@ -87,6 +93,11 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Hızlı çipler:** "Bugün ne çalışayım?" · "Zayıf konularım" · "Bir soru açıkla" (mevcut akışları tetikler).
 - **Geçmiş:** kaydırınca eski mesajlar (history ucu). Kod bloğu/KaTeX render desteği.
 - Dürtmeler kabuktaki zilde yaşar (bu ekranda tekrar edilmez).
+
+### 6b. Konular `/konular`
+> **2026-12-23, yeni arayüz:** gökte yüzen adalar. Ders = ada, ünite = küçük ada (soru yok: çorak, başlanmadı: filiz,
+> yarıdan az: fidan, fazlası: ağaç), konu = dizin. Seviye URL'de (`?ders=&unite=`). Boş konular gizlenmez, istenebilir.
+> Görseller `public/dunya/ada/`, üretim betiği `docs/design/ada-uretimi.py` (Blender, oyunun ağaç kitleri).
 
 ### 7. Çıkmış Sorular `/arsiv` — KALDIRILDI (2026-07-22 telif kararı)
 - **Kullanıcı kararı ("3. yol"):** ÖSYM çıkmış soruları arayüzde YAYINLANMAZ — 6114 sayılı Kanun /
@@ -295,3 +306,17 @@ iskelet + boş durum + hata sınırı; yetki reddi açık "erişimin yok" ekran�
 - **Öğretmen: sınıf hedefi** (haftalık soru/doğruluk hedefi belirleme + pano takibi) — saklama ister.
 - Deneme Günlüğü backend'i gelirse: öğrencide net grafiği, öğretmende sınıf deneme karşılaştırması,
   yönetimde deneme kapsama istatistiği birlikte tasarlanır.
+
+
+## Yeni arayüz notları (Aralık 2026)
+
+- **Koç** (`/kaptan`, `koc.css`): tek odak karakter. Bahçede seçilen karakterin üç pozu (dinle, düşün, anlat) kullanılır; seçim cihazda saklanır.
+- **Profil** (`/ben`, `profil.css`): yeşil duvar ve rozet rafı. Öğretmen ve yöneticide yalnız hesap ayarları görünür.
+- **Ödevler** (`/odevler`, `odevler.css`): ipe asılı kâğıtlar, teslim tarihi en yakın olan önde ve büyük.
+- **Tanıtım, giriş, ilk tur, 404** (`kapi.css`): ikon ağacının sahnesi. Tanıtımda çözülebilir gerçek bir örnek soru var.
+- **Öğretmen ve yönetici** (`components/pano.css`): üst menüden devam eden koyu başlık bandı (`pn-bas`), kartsız sayı şeridi (`pn-serit`), altında sade ve yoğun paneller. Sınıf panosunda her öğrenci bir adadır; ada ustalıkla büyür, ölçüm yoksa soluktur.
+- **Telefon**: her rolde alt menü en fazla 5 sekme. Yöneticide Özgünlük ve Denetim profil menüsündedir.
+- **Renk ve yazı**: başlık Bricolage, gövde Inter. Panel renkleri `src/index.css` değişkenlerinden gelir; bulanıklık ve gölge yok, en küçük yazı 13 px civarı.
+- **Panel başlıkları** durumu söyler ("3 öğrencin seni bekliyor.", "1 iş takılmış."); ölçüm yoksa sade başlık kalır. Bandın kenarında rozet rafından bir eşya durur.
+- **Birincil düğme** her rolde aynı sarı (`--cta`, yazısı `--cta-yazi`). Açılan menüler `kb-acilir` ile üst çubuğun rengini taşır.
+- **Dil:** panellerde orta nokta, uzun tire ve teknik terim yok; "kazanım" yerine "konu".

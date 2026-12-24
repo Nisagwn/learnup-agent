@@ -43,18 +43,18 @@ export function VekilSerit() {
         .vs-ikon { display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
           border-radius: 10px; background: color-mix(in srgb, var(--bilgi) 16%, transparent); color: var(--bilgi); }
         .vs-metin { min-width: 0; flex: 1; }
-        .vs-metin b { font-family: Outfit, sans-serif; font-size: 13.5px; font-weight: 700; color: var(--metin1); }
-        .vs-metin p { font-size: 11.5px; color: var(--metin2); line-height: 1.5; margin-top: 2px; }
-        .vs-kod { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 3px 9px; border-radius: 8px;
+        .vs-metin b { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .vs-metin p { font-size: 13px; color: var(--metin2); line-height: 1.5; margin-top: 2px; }
+        .vs-kod { font-family: Inter, sans-serif; font-size: 13px; padding: 3px 9px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); flex-shrink: 0; }
-        .vs-cikis { font-family: Outfit, sans-serif; font-size: 11.5px; font-weight: 600; text-decoration: none;
+        .vs-cikis { font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; text-decoration: none;
           color: var(--metin2); border: 1px solid var(--cam-kenar); border-radius: 10px; padding: 7px 12px;
           display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; min-height: 34px; }
         .vs-cikis:hover { color: var(--metin1); border-color: var(--adacayi); }
         .vs-sekmeler { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; padding-top: 11px;
           border-top: 1px solid color-mix(in srgb, var(--bilgi) 20%, transparent); }
         .vs-sekme { display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
-          font-family: Outfit, sans-serif; font-size: 12.5px; font-weight: 600; color: var(--metin3);
+          font-family: Bricolage, Outfit, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin3);
           border: 1px solid transparent; border-radius: 10px; padding: 6px 11px; min-height: 36px; }
         .vs-sekme:hover { background: var(--v0); color: var(--metin1); }
         .vs-sekme.vs-aktif { background: color-mix(in srgb, var(--bilgi) 14%, transparent);

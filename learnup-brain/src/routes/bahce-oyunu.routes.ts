@@ -4,8 +4,11 @@ import { env } from '../config/env.js'
 import { supabase } from '../clients/supabase.js'
 import { getCatalogItem, katalogListesi } from '../lib/market-catalog.js'
 import {
-  acikAdaciklar, DERS_ADACIK, evreHesapla, konumGecerli, SU_FIYAT, SU_ITEM, susuzMu, type UniteSayilari,
+  acikAdaciklar, DERS_ADACIK, evreHesapla, gununSurprizi, konumGecerli, otVeCicek, SU_FIYAT, SU_ITEM, surprizOdulu, susuzMu,
+  type OtBilgisi, type UniteSayilari, type YanilgiKaydi,
 } from '../lib/bahce-oyunu.js'
+import { todayISO } from '../lib/gamification.js'
+import { logger } from '../utils/logger.js'
 
 /**
  * Bahçe oyunu uçları — /api/v1/garden/oyun/* (frontend-v2 /bahce-oyun).
@@ -29,18 +32,51 @@ function rpcAnahtar(err: { message?: string } | null, anahtarlar: string[]): str
   return anahtarlar.find((a) => m.includes(a)) ?? null
 }
 
+const uniteAnahtari = (u: { subject: string | null; sinav: string | null; unite: string | null }) => `${u.subject}|${u.sinav}|${u.unite}`
+const yagmurluMu = (userId: string) => gununSurprizi(userId, todayISO())?.tur === 'yagmur'
+
+/** Ünite başına yabani otlar ve çiçekler. Süs bilgisidir: okunamazsa bahçe onlarsız açılır. */
+async function otlariOku(userId: string): Promise<Map<string, { otlar: OtBilgisi[]; cicek: number }>> {
+  const m = new Map<string, { otlar: OtBilgisi[]; cicek: number }>()
+  try {
+    const { data, error } = await supabase.from('user_mastery').select('node_id, misconceptions').eq('user_id', userId).neq('misconceptions', '[]')
+    if (error) throw error
+    const satirlar = (data ?? []) as { node_id: number; misconceptions: YanilgiKaydi[] }[]
+    if (!satirlar.length) return m
+    const bag = await supabase.from('kazanim_konu').select('kazanim_id, konular(id, ad, subject, sinav, unite)').in('kazanim_id', satirlar.map((s) => s.node_id))
+    if (bag.error) throw bag.error
+    type Konu = { id: number; ad: string; subject: string; sinav: string; unite: string | null }
+    for (const b of (bag.data ?? []) as unknown as { kazanim_id: number; konular: Konu | null }[]) {
+      const kayit = satirlar.find((s) => s.node_id === b.kazanim_id)?.misconceptions
+      if (!b.konular?.unite || !Array.isArray(kayit)) continue
+      const { ot, cicek } = otVeCicek(kayit), a = uniteAnahtari(b.konular)
+      const e = m.get(a) ?? { otlar: [], cicek: 0 }
+      e.cicek += cicek
+      if (ot && !e.otlar.some((o) => o.konuId === b.konular!.id)) e.otlar.push({ konuId: b.konular.id, konu: b.konular.ad, ipucu: ot.student_facing_hint ?? null })
+      m.set(a, e)
+    }
+  } catch (err) {
+    logger.warn({ err }, 'bahçe otları okunamadı (izole)')
+    m.clear()
+  }
+  return m
+}
+
 // GET /garden/oyun — bahçenin tamamı: coin, kova, envanter, nesneler, üniteler, açık adacıklar.
 bahceOyunuRouter.get('/', async (req, res, next) => {
   try {
     const userId = req.userId!
-    const [prof, inv, nesneler, uniteler, dersler, eski] = await Promise.all([
+    const [prof, inv, nesneler, uniteler, dersler, eski, otlar, bugun] = await Promise.all([
       supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle(),
       supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0),
       supabase.from('bahce_nesneler').select('id, tur, item_id, subject, sinav, unite, x, z, yon, sulandi_at').eq('user_id', userId),
       supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
       supabase.rpc('bahce_acik_dersler', { p_user_id: userId }),
       supabase.from('garden').select('id').eq('user_id', userId),
+      otlariOku(userId),
+      supabase.from('bahce_gunluk').select('surpriz').eq('user_id', userId).eq('gun', todayISO()).maybeSingle(),
     ])
+    const surpriz = gununSurprizi(userId, todayISO()), yagmur = surpriz?.tur === 'yagmur'
     // günlük kullanım ölçümü (0041): bahçe açılışını bekletmez, hatası yutulur
     void Promise.resolve(supabase.from('bahce_gunluk').upsert({ user_id: userId }, { onConflict: 'gun,user_id', ignoreDuplicates: true })).catch(() => {})
     for (const r of [nesneler, uniteler, dersler]) if (r.error) throw r.error
@@ -53,10 +89,11 @@ bahceOyunuRouter.get('/', async (req, res, next) => {
       .sort((a, b) => a.subject.localeCompare(b.subject, 'tr') || a.sinav.localeCompare(b.sinav) || a.unite_sira - b.unite_sira)
       .map((u) => {
         const agac = agacBul(u)
-        const evre = susuzMu(u, agac?.sulandi_at ?? null, simdi) ? 'susuz' : evreHesapla(u.ustalik)
+        const evre = susuzMu(u, agac?.sulandi_at ?? null, simdi, yagmur) ? 'susuz' : evreHesapla(u.ustalik)
         return {
           ders: DERS_ADACIK[u.subject], subject: u.subject, sinav: u.sinav, unite: u.unite,
           acik: u.acik, ustalik: Math.round(u.ustalik * 1000) / 1000, evre, agacId: agac?.id ?? null,
+          otlar: otlar.get(uniteAnahtari(u))?.otlar ?? [], cicek: otlar.get(uniteAnahtari(u))?.cicek ?? 0,
         }
       })
     const envanter = (inv.data ?? []) as { item_id: string; kind: string; count: number }[]
@@ -71,6 +108,8 @@ bahceOyunuRouter.get('/', async (req, res, next) => {
       })),
       uniteler: uniteCikti,
       acikAdaciklar: acikAdaciklar(((dersler.data ?? []) as { subject: string }[]).map((d) => d.subject)),
+      // alinabilir: karşılığı var ve bugün alınmadı. 0042 basılmamışsa sütun yok → yalnız görünür, alınmaz.
+      surpriz: surpriz && { ...surpriz, alinabilir: !!surprizOdulu(surpriz) && !bugun.error && !bugun.data?.surpriz },
       suFiyat: SU_FIYAT,
       eskiBitki: (eski.data ?? []).length,
       catalog: katalogListesi(),
@@ -93,12 +132,70 @@ bahceOyunuRouter.get('/ozet', async (req, res, next) => {
       supabase.from('bahce_paylasim').select('kod').eq('user_id', userId),
     ])
     for (const r of [agaclar, uniteler, paylasim]) if (r.error) throw r.error
-    const simdi = new Date(), durumlar = (uniteler.data ?? []) as UniteSayilari[]
+    const simdi = new Date(), yagmur = yagmurluMu(userId), durumlar = (uniteler.data ?? []) as UniteSayilari[]
     const susuz = ((agaclar.data ?? []) as Pick<Nesne, 'subject' | 'sinav' | 'unite' | 'sulandi_at'>[]).filter((a) => {
       const u = durumlar.find((v) => v.subject === a.subject && v.sinav === a.sinav && v.unite === a.unite)
-      return !!u && !!DERS_ADACIK[u.subject] && susuzMu(u, a.sulandi_at, simdi)
+      return !!u && !!DERS_ADACIK[u.subject] && susuzMu(u, a.sulandi_at, simdi, yagmur)
     }).length
     res.json({ acik: true, susuz })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// GET /garden/oyun/ustalik — test öncesi ve sonrası karşılaştırılan hafif özet ("büyüme anı").
+bahceOyunuRouter.get('/ustalik', async (req, res, next) => {
+  try {
+    if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, uniteler: [] }); return }
+    const userId = req.userId!
+    const [agaclar, uniteler] = await Promise.all([
+      supabase.from('bahce_nesneler').select('item_id, subject, sinav, unite').eq('user_id', userId).eq('tur', 'agac'),
+      supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
+    ])
+    for (const r of [agaclar, uniteler]) if (r.error) throw r.error
+    const dikili = new Map(((agaclar.data ?? []) as Nesne[]).map((a) => [uniteAnahtari(a), a.item_id]))
+    res.json({
+      acik: true,
+      uniteler: ((uniteler.data ?? []) as UniteSayilari[]).filter((u) => DERS_ADACIK[u.subject] && u.calisilan > 0).map((u) => ({
+        subject: u.subject, sinav: u.sinav, unite: u.unite, acik: u.acik, ustalik: Math.round(u.ustalik * 1000) / 1000, itemId: dikili.get(uniteAnahtari(u)) ?? null,
+      })),
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// POST /garden/oyun/surpriz — günün sürprizini al (günde bir; ne olduğunu sunucu belirler).
+bahceOyunuRouter.post('/surpriz', async (req, res, next) => {
+  try {
+    const s = gununSurprizi(req.userId!, todayISO()), odul = s && surprizOdulu(s)
+    if (!s || !odul) { hata(res, 404, 'Bugün alınacak bir sürpriz yok.'); return }
+    const { data, error } = await supabase.rpc('bahce_surpriz_al', { p_user_id: req.userId!, p_tur: s.tur, p_item_id: odul.itemId, p_kind: odul.kind, p_coin: odul.coin })
+    if (error) {
+      if (rpcAnahtar(error, ['surpriz_alindi'])) { hata(res, 409, 'Bugünün sürprizini zaten aldın.'); return }
+      throw error
+    }
+    const row = (data as { coins: number; new_count: number }[])?.[0]
+    res.json({ tur: s.tur, itemId: odul.itemId, coin: odul.coin, coins: row?.coins ?? 0, yeniSayi: row?.new_count ?? 0 })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// POST /garden/oyun/tur-degistir { nesneId, itemId } — ağacın türü çantadaki tohumla değişir, büyümesi kalır.
+bahceOyunuRouter.post('/tur-degistir', async (req, res, next) => {
+  try {
+    const { nesneId, itemId } = req.body ?? {}
+    const item = typeof itemId === 'string' ? getCatalogItem(itemId) : null
+    if (!nesneId || !item || item.kind !== 'seed') { hata(res, 400, 'Geçersiz tohum.'); return }
+    const { data, error } = await supabase.rpc('bahce_tur_degistir', { p_user_id: req.userId!, p_nesne_id: String(nesneId), p_item_id: itemId })
+    if (error) {
+      const a = rpcAnahtar(error, ['tohum_yok', 'agac_yok'])
+      if (a === 'tohum_yok') { hata(res, 400, 'Çantanda bu tohum yok.'); return }
+      if (a === 'agac_yok') { hata(res, 409, 'Bu ağaç zaten o türden.'); return }
+      throw error
+    }
+    res.json({ itemId, kalan: (data as { remaining: number }[])?.[0]?.remaining ?? 0 })
   } catch (err) {
     next(err)
   }
@@ -197,12 +294,29 @@ bahceOyunuRouter.get('/ziyaret/:kod', async (req, res, next) => {
   }
 })
 
+/** Şu an susamış dikili ağaçlar (yağmur ve son sulama hesaba katılır). */
+async function susuzAgaclar(userId: string): Promise<{ id: string; ders: string }[]> {
+  const [agaclar, uniteler] = await Promise.all([
+    supabase.from('bahce_nesneler').select('id, subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac'),
+    supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
+  ])
+  for (const r of [agaclar, uniteler]) if (r.error) throw r.error
+  const durumlar = new Map(((uniteler.data ?? []) as UniteSayilari[]).map((u) => [uniteAnahtari(u), u]))
+  const simdi = new Date(), yagmur = yagmurluMu(userId)
+  return ((agaclar.data ?? []) as Nesne[]).flatMap((a) => {
+    const u = durumlar.get(uniteAnahtari(a)), ders = a.subject ? DERS_ADACIK[a.subject] : undefined
+    return u && ders && susuzMu(u, a.sulandi_at, simdi, yagmur) ? [{ id: a.id, ders }] : []
+  })
+}
+
 // POST /garden/oyun/su-al — kuyudan bir kova su (coin düşer). Elde dolu kova varken ikincisi alınmaz.
 bahceOyunuRouter.post('/su-al', async (req, res, next) => {
   try {
     const userId = req.userId!
     const { data: mevcut } = await supabase.from('inventory').select('count').eq('user_id', userId).eq('item_id', SU_ITEM).maybeSingle()
     if ((mevcut?.count ?? 0) > 0) { hata(res, 409, 'Kovan zaten dolu.'); return }
+    // Susayan ağaç yokken coin boşa gitmesin
+    if ((await susuzAgaclar(userId)).length === 0) { hata(res, 409, 'Şu an susayan ağacın yok, coinin sende kalsın.'); return }
     const { data, error } = await supabase.rpc('satin_al', { p_user_id: userId, p_item_id: SU_ITEM, p_kind: 'su', p_price: SU_FIYAT })
     if (error) {
       if (rpcAnahtar(error, ['yetersiz_coin'])) { hata(res, 400, 'Yetersiz coin.'); return }
@@ -215,11 +329,14 @@ bahceOyunuRouter.post('/su-al', async (req, res, next) => {
   }
 })
 
-// POST /garden/oyun/sula { nesneId } — kova −1, ağaç sulanır.
+// POST /garden/oyun/sula { nesneId } — kova −1; bir kova, ağacın adacığındaki bütün susamışlara yeter.
 bahceOyunuRouter.post('/sula', async (req, res, next) => {
   try {
     const { nesneId } = req.body ?? {}
     if (!nesneId) { hata(res, 400, 'nesneId gerekli.'); return }
+    const susuz = await susuzAgaclar(req.userId!)
+    const ders = susuz.find((a) => a.id === String(nesneId))?.ders
+    if (!ders) { hata(res, 409, 'Bu ağaç şu an susamış değil.'); return }
     const { data, error } = await supabase.rpc('bahce_sula', { p_user_id: req.userId!, p_nesne_id: String(nesneId) })
     if (error) {
       const a = rpcAnahtar(error, ['su_yok', 'agac_yok'])
@@ -228,7 +345,15 @@ bahceOyunuRouter.post('/sula', async (req, res, next) => {
       throw error
     }
     const row = (data as { sulandi_at: string; kalan_su: number }[])?.[0]
-    res.json({ sulandiAt: row?.sulandi_at ?? null, kova: row?.kalan_su ?? 0 })
+    const komsular = susuz.filter((a) => a.ders === ders && a.id !== String(nesneId)).map((a) => a.id)
+    let sulananlar = [String(nesneId)]
+    if (komsular.length) {
+      // Kova düştü, asıl ağaç sulandı; komşular ikramdır. Yazılamazsa susuz kalırlar, coin kaybı olmaz.
+      const k = await supabase.from('bahce_nesneler').update({ sulandi_at: row?.sulandi_at ?? new Date().toISOString() }).eq('user_id', req.userId!).in('id', komsular).select('id')
+      if (k.error) logger.warn({ err: k.error }, 'komşu ağaçlar sulanamadı')
+      else sulananlar = [...sulananlar, ...((k.data ?? []) as { id: string }[]).map((x) => x.id)]
+    }
+    res.json({ sulandiAt: row?.sulandi_at ?? null, kova: row?.kalan_su ?? 0, sulananlar })
   } catch (err) {
     next(err)
   }

@@ -34,36 +34,36 @@ const stil = `
     background: color-mix(in srgb, var(--bilgi) 14%, transparent); }
   .ot-ikon svg { width: 16px; height: 16px; }
   .ot-govde { min-width: 0; flex: 1; }
-  .ot-govde b { display: block; font-size: 13.5px; font-weight: 600; color: var(--metin1);
+  .ot-govde b { display: block; font-size: 15px; font-weight: 600; color: var(--metin1);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ot-govde span { display: block; font-size: 11.5px; color: var(--metin3); margin-top: 2px;
+  .ot-govde span { display: block; font-size: 13px; color: var(--metin3); margin-top: 2px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ot-cip { flex: 0 0 auto; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 11px;
+  .ot-cip { flex: 0 0 auto; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 11px;
     background: color-mix(in srgb, var(--adacayi) 24%, transparent); color: var(--vurgu); }
   .ot-cikar { flex: 0 0 auto; background: transparent; color: var(--metin2); cursor: pointer;
     border: 1px solid var(--cizgi); border-radius: 10px; padding: 6px 12px;
-    font-family: Inter, sans-serif; font-weight: 600; font-size: 12.5px; transition: background .15s, color .15s; }
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; transition: background .15s, color .15s; }
   .ot-cikar:hover { background: color-mix(in srgb, var(--yanlis) 10%, transparent); color: var(--yanlis); }
   .ot-cikar:disabled { opacity: .5; cursor: default; }
-  .ot-not { font-size: 11.5px; color: var(--metin3); line-height: 1.55; }
+  .ot-not { font-size: 13px; color: var(--metin3); line-height: 1.55; }
   .ot-alt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
   .ot-tehlike { background: transparent; color: var(--yanlis); cursor: pointer;
     border: 1px solid color-mix(in srgb, var(--yanlis) 35%, transparent); border-radius: 12px; padding: 7px 13px;
-    font-family: Inter, sans-serif; font-weight: 600; font-size: 13px; transition: background .15s; }
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; transition: background .15s; }
   .ot-tehlike:hover { background: color-mix(in srgb, var(--yanlis) 10%, transparent); }
   .ot-tehlike:disabled { opacity: .55; cursor: default; }
-  .ot-overlay { position: fixed; inset: 0; z-index: 85; backdrop-filter: blur(4px); background: rgba(12,18,14,.45); }
+  .ot-overlay { position: fixed; inset: 0; z-index: 85; background: rgba(12,18,14,.45); }
   .ot-modal { position: fixed; left: 50%; top: 50%; z-index: 86; transform: translate(-50%,-50%);
     width: min(92vw, 400px); padding: 24px; background: var(--cam); border: 1px solid var(--cam-kenar);
-    border-radius: 24px; box-shadow: var(--golge-h); backdrop-filter: blur(16px); }
-  .ot-modal h3 { font-family: Outfit, sans-serif; font-weight: 700; font-size: 16px; color: var(--metin1); }
-  .ot-modal p { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--metin2); }
+    border-radius: 24px; box-shadow: var(--golge-h); }
+  .ot-modal h3 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 16px; color: var(--metin1); }
+  .ot-modal p { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--metin2); }
   .ot-modal .dugmeler { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
   .ot-vazgec { background: transparent; color: var(--vurgu); cursor: pointer; border-radius: 12px; padding: 7px 13px;
     border: 1px solid color-mix(in srgb, var(--vurgu) 35%, transparent);
-    font-family: Inter, sans-serif; font-weight: 600; font-size: 13px; }
+    font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; }
   .ot-onayla { border: none; cursor: pointer; border-radius: 12px; padding: 8px 16px; color: #fff;
-    background: var(--yanlis); font-family: Outfit, sans-serif; font-weight: 700; font-size: 13px; }
+    background: var(--yanlis); font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 14px; }
   .ot-onayla:disabled { opacity: .5; cursor: default; }
 `
 
@@ -112,7 +112,7 @@ function ipEki(ip: string | null | undefined): string {
   if (!ham) return ''
   // Express IPv4'ü IPv6'ya eşlenmiş biçimde verebilir: "::ffff:172.18.0.1"
   const a = ham.toLowerCase().replace(/^::ffff:/, '')
-  const yerel = ' · Yerel ağ'
+  const yerel = ', Yerel ağ'
 
   if (a === '::1') return yerel                                  // IPv6 loopback
   if (a.startsWith('fe80:')) return yerel                        // IPv6 link-local
@@ -127,14 +127,13 @@ function ipEki(ip: string | null | undefined): string {
     if (o1 === 172 && o2 >= 16 && o2 <= 31) return yerel         // 172.16/12 — Docker buraya düşer
     if (o1 === 169 && o2 === 254) return yerel                   // link-local
   }
-  return ` · ${ham}`
+  return `, ${ham}`
 }
 
 function DefterKapali() {
   return (
     <p className="ot-not" style={{ marginTop: 10 }}>
-      Oturum defteri şu an kapalı (sunucuda <code>SESSION_REDIS_URL</code> tanımlı değil).
-      Açık cihazların listelenemiyor — bu, <b>hiçbir yerde açık değilsin</b> anlamına gelmez.
+      Açık cihazların şu an listelenemiyor. Bu, <b>hiçbir yerde açık olmadığın</b> anlamına gelmez.
     </p>
   )
 }
@@ -156,7 +155,7 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
     setMesgul(satirKey)
     try {
       const y: CihazCikisYaniti = await apiPost('/oturum/cihaz-cikis', { sidler })
-      toast.success(`${etiket} — ${y.kapatilan} oturum kapatıldı`)
+      toast.success(`${etiket}: ${y.kapatilan} oturum kapatıldı`)
       liste.reload()
     } catch (e: any) {
       toast.error(e?.message ?? 'Cihaz çıkarılamadı')
@@ -169,27 +168,17 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
   const katmanAcik = liste.data?.katmanAcik ?? true
 
   return (
-    <section className="pf-kart" aria-label="Cihazlarım">
+    <section className="pf-cihaz">
       <style>{stil}</style>
-      <div className="pf-baslik">
-        <span className="pf-bikon" style={{ background: 'color-mix(in srgb, var(--bilgi) 15%, transparent)' }}>
-          <Icon name="shield" size={16} color="var(--bilgi)" />
-        </span>
-        <h2 className="pf-h2">Cihazlarım</h2>
-      </div>
-
-      <p className="ot-not">
-        Hesabının açık olduğu cihazlar — <b>her cihaz tek satır</b>. Aynı tarayıcıdan birden çok
-        kez giriş yaptıysan girişler tek satırda toplanır ("3 giriş" gibi) ve "Çıkar" hepsini
-        birden kapatır. Tanımadığın bir satır varsa çıkar ve şifreni değiştir.
-      </p>
+      <h2>Açık olduğun cihazlar</h2>
+      <p>Tanımadığın bir cihaz görürsen çıkar ve şifreni değiştir.</p>
 
       {liste.loading && !liste.data && <p className="ot-not" style={{ marginTop: 10 }}>Yükleniyor…</p>}
 
       {liste.error && (
         <div className="ot-alt">
           <span className="ot-not">Cihaz listesi alınamadı: {liste.error}</span>
-          <button className="pf-dis pf-kucuk" onClick={() => liste.reload()}>Tekrar dene</button>
+          <button className="pf-yazi" onClick={() => liste.reload()}>Yeniden dene</button>
         </div>
       )}
 
@@ -203,15 +192,12 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
             const eskiler = o.sidler.filter((s) => s !== o.buSid)
             return (
               <div key={o.sid} className={o.buCihaz ? 'ot-satir bu' : 'ot-satir'}>
-                <span className="ot-ikon">
-                  <Icon name="shield" size={16} color={o.buCihaz ? 'var(--vurgu)' : 'var(--bilgi)'} />
-                </span>
                 <div className="ot-govde">
                   <b>{cihazAdi(o)}</b>
                   <span>
                     {gecenSure(o.sonGorulme)}
                     {ipEki(o.ip)}
-                    {o.oturumSayisi > 1 && ` · ${o.oturumSayisi} giriş`}
+                    {o.oturumSayisi > 1 && `, ${o.oturumSayisi} giriş`}
                   </span>
                 </div>
                 {o.buCihaz ? (
@@ -249,7 +235,7 @@ export function OturumlarKarti({ onHepsindenCik }: { onHepsindenCik: () => Promi
       {katmanAcik && (
         <div className="ot-alt">
           <span className="ot-not">
-            Şüphelendiğinde hepsini kapat — bu cihaz dahil her yerden çıkış yapılır.
+            Şüphelenirsen hepsini kapatabilirsin; bu cihazdan da çıkarsın.
           </span>
           <HepsindenCikDialog adet={oturumlar.length} onOnay={onHepsindenCik} />
         </div>
@@ -278,7 +264,7 @@ function HepsindenCikDialog({ adet, onOnay }: { adet: number; onOnay: () => Prom
           <Dialog.Title asChild><h3>Tüm cihazlardan çıkılsın mı?</h3></Dialog.Title>
           <Dialog.Description asChild>
             <p>
-              {adet > 1 ? `${adet} cihazdaki` : 'Açık'} oturumun kapatılır — <b>şu an kullandığın cihaz dahil</b>.
+              {adet > 1 ? `${adet} cihazdaki` : 'Açık'} oturumun kapatılır, <b>şu an kullandığın cihaz dahil</b>.
               Devam etmek için tekrar giriş yapman gerekir. Çözdüğün sorular, serin ve ilerlemen etkilenmez.
             </p>
           </Dialog.Description>
@@ -328,7 +314,7 @@ export function AdminOturumBolumu({ userId, nonce }: { userId: string; nonce: nu
       {veri.error && <p className="silik">Cihaz listesi alınamadı: {veri.error}</p>}
       {!veri.loading && !veri.error && !veri.data?.katmanAcik && (
         <p className="silik">
-          Oturum defteri kapalı (SESSION_REDIS_URL yok) — bu hesabın nerelerde açık olduğu ölçülemiyor.
+          Oturum kaydı kapalı, bu hesabın nerelerde açık olduğu ölçülemiyor.
         </p>
       )}
       {!veri.error && veri.data?.katmanAcik && oturumlar.length === 0 && (
@@ -343,7 +329,7 @@ export function AdminOturumBolumu({ userId, nonce }: { userId: string; nonce: nu
                 <b>{cihazAdi(o)}</b>
                 <span>
                   {gecenSure(o.sonGorulme)}{ipEki(o.ip)}
-                  {o.oturumSayisi > 1 && ` · ${o.oturumSayisi} giriş`}
+                  {o.oturumSayisi > 1 && `, ${o.oturumSayisi} giriş`}
                 </span>
               </div>
             </div>
@@ -379,7 +365,7 @@ export function OturumKapatDialog({ ad, onKapat }: {
           <Dialog.Description asChild>
             <p>
               <b>{ad ?? 'Bu kullanıcı'}</b> tüm cihazlarından çıkarılır ve yeniden giriş yapması gerekir.
-              Hesap <b>askıya alınmaz</b> — verisi, sınıf bağı ve ilerlemesi olduğu gibi kalır,
+              Hesap <b>askıya alınmaz</b>, verisi, sınıf bağı ve ilerlemesi olduğu gibi kalır,
               kullanıcı hemen tekrar girebilir. İşlem denetim defterine yazılır.
             </p>
           </Dialog.Description>

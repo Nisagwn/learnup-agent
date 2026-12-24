@@ -99,8 +99,8 @@ export function Arsiv() {
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className="font-display text-[26px] font-bold text-[#F4FAFF]">Çıkmış Sorular</h1>
-                <p className="mt-0.5 text-[13px] text-[#CDE6F8]">
-                  Gerçek ÖSYM arşivi — bir hücre, ders ya da yıl seç; çözmeye başla.
+                <p className="mt-0.5 text-[14px] text-[#CDE6F8]">
+                  Gerçek ÖSYM arşivi, bir hücre, ders ya da yıl seç; çözmeye başla.
                 </p>
               </div>
               {/* Canlı istatistikler */}
@@ -112,7 +112,7 @@ export function Arsiv() {
                 ].map((s, i) => (
                   <div key={i} className="text-center">
                     <div className="font-display text-[22px] font-bold leading-none text-[#F4FAFF]">{s.deger}</div>
-                    <div className="mt-1 font-mono text-[10px] uppercase tracking-wide text-[#8FB6D8]">{s.ad}</div>
+                    <div className="mt-1 font-mono text-[13px] text-[#8FB6D8]">{s.ad}</div>
                   </div>
                 ))}
               </div>
@@ -128,7 +128,7 @@ export function Arsiv() {
             <button
               onClick={() => setEtiket(null)}
               className={cn(
-                'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[12.5px] font-semibold transition-colors',
+                'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[14px] font-semibold transition-colors',
                 !etiket
                   ? 'border-brass-500/50 bg-brass-500/10 text-brass-600 dark:text-brass-300'
                   : 'border-slate-300/50 text-slate-400 hover:text-slate-600 dark:border-ocean-700 dark:hover:text-slate-300',
@@ -141,7 +141,7 @@ export function Arsiv() {
                 key={e}
                 onClick={() => setEtiket(etiket === e ? null : e)}
                 className={cn(
-                  'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[12.5px] font-semibold transition-colors',
+                  'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[14px] font-semibold transition-colors',
                   etiket === e
                     ? 'border-brass-500/50 bg-brass-500/10 text-brass-600 dark:text-brass-300'
                     : 'border-slate-300/50 text-slate-400 hover:text-slate-600 dark:border-ocean-700 dark:hover:text-slate-300',
@@ -173,7 +173,7 @@ export function Arsiv() {
         ) : matris.error ? (
           <GlassCard blur={false} className="mt-6 px-6 py-6 text-center text-sm text-slate-500">
             Çıkmış sorular yüklenemedi: {matris.error}
-            <div className="mt-3"><GlowButton variant="outline" size="sm" onClick={() => matris.reload()}>Tekrar dene</GlowButton></div>
+            <div className="mt-3"><GlowButton variant="outline" size="sm" onClick={() => matris.reload()}>Yeniden dene</GlowButton></div>
           </GlassCard>
         ) : (
           <>
@@ -187,7 +187,7 @@ export function Arsiv() {
                       <tr>
                         <th className="w-32 min-w-28" />
                         {matrisIzgara.sutunYillar.map((y) => (
-                          <th key={y} className="pb-1 text-center font-mono text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                          <th key={y} className="pb-1 text-center font-mono text-[13px] font-medium text-slate-400 dark:text-slate-500">
                             {String(y).slice(2)}'
                           </th>
                         ))}
@@ -197,7 +197,7 @@ export function Arsiv() {
                       {matrisIzgara.satirDersler.map((ders) => (
                         <tr key={ders}>
                           <td className="pr-2">
-                            <SubjectName subject={ders} anahtar={dersAnahtar(ders)} className="!text-[11.5px]" />
+                            <SubjectName subject={ders} anahtar={dersAnahtar(ders)} className="!text-[13px]" />
                           </td>
                           {matrisIzgara.sutunYillar.map((yil) => {
                             const n = matrisIzgara.hucre.get(`${ders}|${yil}`) ?? 0
@@ -205,10 +205,10 @@ export function Arsiv() {
                             return (
                               <td key={yil} className="text-center">
                                 {n > 0 ? (
-                                  <Tip icerik={<span className="font-mono">{ders} · {yil} — {n} soru</span>}>
+                                  <Tip icerik={<span className="font-mono">{ders}, {yil}, {n} soru</span>}>
                                     <button
                                       onClick={() => cozHucre(ders, yil)}
-                                      className="h-7 w-full min-w-8 cursor-pointer rounded-md border border-brass-500/10 font-mono text-[10px] font-semibold text-slate-600 transition-transform hover:scale-110 dark:text-slate-300"
+                                      className="h-7 w-full min-w-8 cursor-pointer rounded-md border border-brass-500/10 font-mono text-[13px] font-semibold text-slate-600 transition-transform hover:scale-110 dark:text-slate-300"
                                       style={{ backgroundColor: `color-mix(in oklab, var(--color-brass-500) ${x}%, var(--heat-zero))` }}
                                     >
                                       {n}
@@ -224,8 +224,8 @@ export function Arsiv() {
                       ))}
                     </tbody>
                   </table>
-                  <p className="mt-2 font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                    hücreye tıkla → o ders+yıl setini çöz · ton = soru yoğunluğu (brass)
+                  <p className="mt-2 font-mono text-[13px] text-slate-400 dark:text-slate-500">
+                    hücreye tıkla → o ders+yıl setini çöz, ton = soru yoğunluğu (brass)
                   </p>
                 </div>
               </Reveal>
@@ -243,7 +243,7 @@ export function Arsiv() {
                       className="glass-solid group flex cursor-pointer items-center gap-3.5 rounded-2xl px-5 py-4 text-left transition-all hover:-translate-y-0.5 hover:border-brass-500/40 hover:shadow-card"
                     >
                       <SubjectName subject={d.subject} anahtar={dersAnahtar(d.subject)} className="min-w-0 flex-1" />
-                      <span className="font-mono text-[11.5px] text-slate-400 dark:text-slate-500">
+                      <span className="font-mono text-[13px] text-slate-400 dark:text-slate-500">
                         <Sayi value={d.count} /> soru
                       </span>
                       <Icon name="chevronRight" size={15} color="currentColor" style={{ opacity: 0.4 }} />
@@ -270,7 +270,7 @@ export function Arsiv() {
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {y.labels.map((l) => <Badge key={l} tone="brass">{l}</Badge>)}
                       </div>
-                      <div className="mt-1.5 font-mono text-[10.5px] text-slate-400 dark:text-slate-500">{y.count} soru</div>
+                      <div className="mt-1.5 font-mono text-[13px] text-slate-400 dark:text-slate-500">{y.count} soru</div>
                       <span className="absolute bottom-0 right-0 size-6 bg-gradient-to-tl from-brass-500/25 to-transparent" />
                     </button>
                   ))}

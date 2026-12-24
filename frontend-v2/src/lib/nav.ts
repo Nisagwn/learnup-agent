@@ -11,17 +11,17 @@ export type NavOgesi = { to: string; label: string; icon: IconName; end?: boolea
  * bir nav üretirdi; kapsamlı setler her rolü kendi işine odaklar.
  *
  * ÇIKMIŞ SORULAR ARAYÜZDEN KALDIRILDI (2026-07-22 telif kararı — GOREV-015): ÖSYM çıkmışları
- * kullanıcı yüzünde YAYINLANMAZ. Öğrenci pratiği yalnız adaptif AI: Genel Bakış/Plan/Koç → "Çöz".
+ * kullanıcı yüzünde YAYINLANMAZ. Öğrenci pratiği yalnız adaptif AI: Bugün/Plan/Koç → "Çöz".
  * (Arsiv.tsx dosyası korunur — lisans gelirse raftan iner; sunucu ucu kapatma GOREV-016.)
  */
 export const NAV_OGRENCI: NavOgesi[] = [
-  { to: '/', label: 'Genel Bakış', icon: 'today', end: true },
-  // Konular: ders → konu seçerek çözme (0026). Adaptif akış (Genel Bakış → "Çöz") BİRİNCİL
+  { to: '/', label: 'Bugün', icon: 'today', end: true },
+  // Konular: ders → konu seçerek çözme (0026). Adaptif akış (Bugün → "Çöz") BİRİNCİL
   // kalır; bu ekran öğrencinin kendi seçtiği konuya gitmesi için ikinci yoldur.
   { to: '/konular', label: 'Konular', icon: 'book' },
   { to: '/harita', label: 'Analizler', icon: 'scan' },
-  { to: '/rota', label: 'Çalışma Planı', icon: 'route' },
-  { to: '/kaptan', label: 'Koç', icon: 'anchor' },
+  { to: '/rota', label: 'Plan', icon: 'route' },
+  { to: '/kaptan', label: 'Koç', icon: 'chat' },
   { to: '/bahce', label: 'Bahçem', icon: 'sprout' },
   { to: '/ben', label: 'Profil', icon: 'chart' },
 ]
@@ -75,9 +75,9 @@ export const NAV_ROL: Record<Rol, NavOgesi[]> = {
 export const NAV_AYRAC: Record<Rol, number> = { student: -1, teacher: -1, admin: 3 }
 
 const BASLIKLAR: Record<string, string> = {
-  '/': 'Genel Bakış',
+  '/': 'Bugün',
   '/harita': 'Analizler',
-  '/rota': 'Çalışma Planı',
+  '/rota': 'Plan',
   '/kaptan': 'Koç',
   '/bahce': 'Bahçem',
   '/bahce-oyun': 'Bahçe oyunu',
@@ -90,7 +90,7 @@ const BASLIKLAR: Record<string, string> = {
   '/sinif/odev': 'Ödev Atölyesi',
   '/sinif/karsilastir': 'Öğrenci Karşılaştırma',
   // ── Yönetim ──
-  '/kule': 'Yönetim — Sistem Sağlığı',
+  '/kule': 'Yönetim',
   '/kule/kullanicilar': 'Kullanıcılar',
   '/kule/siniflar': 'Sınıflar',
   '/kule/havuz': 'Soru Havuzu',
@@ -100,7 +100,7 @@ const BASLIKLAR: Record<string, string> = {
 }
 
 /** Dinamik segmentli rotaların (/sinif/ogrenci/:id) statik girdisi olamaz → önek eşleşmesi. */
-const ONEK: Array<[string, string]> = [['/sinif/ogrenci/', 'Öğrenci Röntgeni'], ['/bahce/', 'Arkadaşının bahçesi']]
+const ONEK: Array<[string, string]> = [['/sinif/ogrenci/', 'Öğrenci analizi'], ['/bahce/', 'Arkadaşının bahçesi']]
 
 export function baslikBul(pathname: string): string | undefined {
   return BASLIKLAR[pathname] ?? ONEK.find(([p]) => pathname.startsWith(p))?.[1]

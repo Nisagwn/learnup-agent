@@ -1,5 +1,6 @@
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
+import { applySrsAnswer } from './gamification.js'
 
 /**
  * ATLAS'ın deterministik çekirdeği — BKT-lite ustalık güncellemesi (§2.2).
@@ -44,6 +45,20 @@ export function bktStep(m: number, outcome: number, k: number): number {
 }
 
 /**
+ * Kazanımın tekrar takvimi (Leitner; soru kartlarıyla aynı aralıklar). Bahçedeki susama buna bakar.
+ * Kutu yalnız VADESİ GELİNCE ilerler: bir oturumda art arda 10 doğru, kazanımı 35 gün sonraya atmaz.
+ * Yanlış cevap kutuyu sıfırlar, tekrar ertesi güne gelir.
+ */
+export function tekrarTakvimi(
+  onceki: { box: number; dueAt: string | null }, correct: boolean, simdi: Date = new Date(),
+): { box: number; dueAt: string } {
+  if (!correct) return { box: 0, dueAt: new Date(+simdi + 86_400_000).toISOString() }
+  if (onceki.dueAt && +new Date(onceki.dueAt) > +simdi) return { box: onceki.box, dueAt: onceki.dueAt }
+  const r = applySrsAnswer({ box: onceki.box }, { isCorrect: true, now: +simdi })
+  return { box: r.box, dueAt: new Date(r.nextReviewAtMs).toISOString() }
+}
+
+/**
  * Cevabı bilişsel grafa işle (user_mastery upsert).
  * İzole tasarım: hata durumunda loglar ve sessizce döner — cevap yazımını asla düşürmez.
  */
@@ -57,7 +72,7 @@ export async function updateMastery(p: {
   try {
     const { data: row } = await supabase
       .from('user_mastery')
-      .select('mastery, stability, attempts, correct, avg_latency_ms')
+      .select('mastery, stability, attempts, correct, avg_latency_ms, srs_box, srs_due_at')
       .eq('user_id', p.userId)
       .eq('node_id', p.kazanimId)
       .maybeSingle()
@@ -86,6 +101,8 @@ export async function updateMastery(p: {
       ? Math.round(prev.avgLatency ? 0.7 * prev.avgLatency + 0.3 * p.durationMs : p.durationMs)
       : prev.avgLatency
 
+    const tekrar = tekrarTakvimi({ box: row?.srs_box ?? 0, dueAt: row?.srs_due_at ?? null }, p.correct)
+
     const { error } = await supabase.from('user_mastery').upsert(
       {
         user_id: p.userId,
@@ -95,6 +112,8 @@ export async function updateMastery(p: {
         attempts: prev.attempts + 1,
         correct: prev.correct + (p.correct ? 1 : 0),
         avg_latency_ms: nextAvgLatency,
+        srs_box: tekrar.box,
+        srs_due_at: tekrar.dueAt,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id,node_id' },

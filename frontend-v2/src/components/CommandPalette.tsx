@@ -15,12 +15,12 @@ import { NAV_OGRETMEN, NAV_YONETIM } from '../lib/nav'
 interface Konu { kazanimId: number; title: string; subject: string }
 
 const SAYFALAR: Array<{ to: string; ad: string; icon: IconName }> = [
-  { to: '/', ad: 'Genel Bakış', icon: 'today' },
-  { to: '/harita', ad: 'Analiz — Bilişsel Röntgen', icon: 'scan' },
-  { to: '/rota', ad: 'Çalışma Planı', icon: 'route' },
+  { to: '/', ad: 'Bugün', icon: 'today' },
+  { to: '/harita', ad: 'Analizler', icon: 'scan' },
+  { to: '/rota', ad: 'Plan', icon: 'route' },
   { to: '/kaptan', ad: 'Koç', icon: 'anchor' },
   { to: '/bahce', ad: 'Bahçem', icon: 'sprout' },
-  { to: '/bahce-oyun', ad: 'Bahçe oyunu — bahçende gez', icon: 'sprout' },
+  { to: '/bahce-oyun', ad: 'Bahçe oyunu, bahçende gez', icon: 'sprout' },
   { to: '/ben', ad: 'Profil', icon: 'chart' },
 ]
 
@@ -72,20 +72,20 @@ export function CommandPalette() {
       onOpenChange={setAcik}
       label="Komut paleti"
       className="fixed left-1/2 top-[18vh] z-[95] w-[min(92vw,560px)] -translate-x-1/2"
-      overlayClassName="fixed inset-0 z-[94] bg-ocean-950/45 backdrop-blur-sm"
+      overlayClassName="fixed inset-0 z-[94] bg-[#0a1d22]/70"
     >
-      <div className="glass overflow-hidden rounded-2xl shadow-card">
+      <div className="kb-acilir overflow-hidden rounded-2xl shadow-card">
         <div className="flex items-center gap-2.5 border-b border-slate-500/10 px-4 dark:border-sky-500/10">
           <Icon name="search" size={16} color="currentColor" style={{ opacity: 0.5 }} />
           <Command.Input
             placeholder="Sayfa, konu ya da eylem ara…"
-            className="w-full bg-transparent py-3.5 text-[14px] text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="w-full bg-transparent py-3.5 text-[15px] text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
-          <kbd className="shrink-0 rounded-md border border-slate-300/50 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 dark:border-ocean-700">esc</kbd>
+          <kbd className="shrink-0 rounded-md border border-slate-300/50 px-1.5 py-0.5 font-mono text-[13px] text-slate-400 dark:border-ocean-700">esc</kbd>
         </div>
-        <Command.List className="max-h-[46vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-slate-400">
-          <Command.Empty className="py-8 text-center text-[13px] text-slate-400">
-            Sonuç yok — başka bir şey dene.
+        <Command.List className="max-h-[46vh] overflow-y-auto p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[13px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-slate-400">
+          <Command.Empty className="py-8 text-center text-[14px] text-slate-400">
+            Sonuç yok, başka bir şey dene.
           </Command.Empty>
 
           {/* Rol grupları ÖNCE: öğretmen/admin en çok bunları arar.
@@ -119,20 +119,20 @@ export function CommandPalette() {
 
           <Command.Group heading="Eylemler">
             <Satir icon={theme === 'light' ? 'moon' : 'sun'} onSelect={() => git(toggle)}>
-              Temayı değiştir — {theme === 'light' ? 'Koyu tema' : 'Açık tema'}
+              {theme === 'light' ? 'Gece görünümüne geç' : 'Gündüz görünümüne geç'}
             </Satir>
           </Command.Group>
 
           {/* KASITLI DIŞLAMA: mutasyon yok. "Ödev yayınla" gibi yıkıcı bir eylemi
               bulanık aramanın arkasına koymak ayak kurşunudur. Palet gezinme + tema. */}
           {(roster?.length ?? 0) > 0 && (
-            <Command.Group heading="Öğrenciler — röntgene atla">
+            <Command.Group heading="Öğrenciler">
               {roster!.slice(0, 40).map((o) => (
                 <Command.Item
                   key={o.studentId}
                   value={o.name ?? o.studentId}
                   onSelect={() => git(() => nav(`/sinif/ogrenci/${o.studentId}`))}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-slate-600 data-[selected=true]:bg-sky-500/10 data-[selected=true]:text-sky-700 dark:text-slate-300 dark:data-[selected=true]:text-sky-300"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] text-slate-600 data-[selected=true]:bg-sky-500/10 data-[selected=true]:text-sky-700 dark:text-slate-300 dark:data-[selected=true]:text-sky-300"
                 >
                   <Icon name="waves" size={15} color="currentColor" />
                   {o.name ?? 'İsimsiz öğrenci'}
@@ -156,15 +156,15 @@ export function CommandPalette() {
           )}
 
           {(konular?.length ?? 0) > 0 && (
-            <Command.Group heading="Konular — çözmeye atla">
+            <Command.Group heading="Konu çöz">
               {konular!.slice(0, 60).map((k) => (
                 <Command.Item
                   key={k.kazanimId}
                   value={`${k.subject} ${k.title}`}
                   onSelect={() => git(() => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }))}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] text-slate-600 aria-selected:bg-sky-500/10 aria-selected:text-slate-800 dark:text-slate-300 dark:aria-selected:text-slate-100"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-[14px] text-slate-600 aria-selected:bg-sky-500/10 aria-selected:text-slate-800 dark:text-slate-300 dark:aria-selected:text-slate-100"
                 >
-                  <SubjectName subject={k.subject} anahtar={dersAnahtar(k.subject)} className="w-24 shrink-0 !text-[11px]" />
+                  <SubjectName subject={k.subject} anahtar={dersAnahtar(k.subject)} className="w-24 shrink-0 !text-[13px]" />
                   <span className="truncate">{k.title}</span>
                 </Command.Item>
               ))}
@@ -182,7 +182,7 @@ function Satir({ icon, children, onSelect }: {
   return (
     <Command.Item
       onSelect={onSelect}
-      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] text-slate-600 aria-selected:bg-sky-500/10 aria-selected:text-slate-800 dark:text-slate-300 dark:aria-selected:text-slate-100"
+      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-[14px] text-slate-600 aria-selected:bg-sky-500/10 aria-selected:text-slate-800 dark:text-slate-300 dark:aria-selected:text-slate-100"
     >
       <Icon name={icon} size={15} color="currentColor" style={{ opacity: 0.6 }} />
       {children}

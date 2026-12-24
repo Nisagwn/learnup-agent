@@ -69,7 +69,7 @@ export function SeriFidani({ seri, className }: { seri: number; className?: stri
   return (
     <div
       role="group"
-      aria-label={`Seri fidanı: ${seri} gün — ${aktifAd}`}
+      aria-label={`Seri fidanı: ${seri} gün, ${aktifAd}`}
       className={cn('sf-kademeler', className)}
     >
       <style>{`
@@ -79,7 +79,7 @@ export function SeriFidani({ seri, className }: { seri: number; className?: stri
         .sf-kademe.acik > svg { opacity: 1; }
         .sf-kademe.simdiki::after { content: ""; position: absolute; left: 50%; top: -8px; transform: translateX(-50%);
           width: 7px; height: 7px; border-radius: 50%; background: var(--yaprak); }
-        .sf-kademe span { display: block; font-size: 10.5px; line-height: 1.35; color: var(--metin3); margin-top: 5px; }
+        .sf-kademe span { display: block; font-size: 13px; line-height: 1.35; color: var(--metin3); margin-top: 5px; }
         .sf-kademe.acik span { color: var(--metin2); font-weight: 600; }
         @media (prefers-reduced-motion: no-preference) {
           .sf-kademe.simdiki > svg { transform-origin: 50% 100%; animation: sf-salla 4s ease-in-out infinite; }

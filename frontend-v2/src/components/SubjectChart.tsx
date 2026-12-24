@@ -31,7 +31,7 @@ export function SubjectChart({ subjects }: { subjects: Record<string, { solved: 
           <XAxis type="number" domain={[0, 100]} hide />
           <YAxis
             type="category" dataKey="name" axisLine={false} tickLine={false} width={72}
-            tick={{ fill: t.inkSoft, fontSize: 11.5, fontFamily: 'Inter, sans-serif' }}
+            tick={{ fill: t.inkSoft, fontSize: 13, fontFamily: 'Inter, sans-serif' }}
           />
           <Tooltip
             cursor={{ fill: 'rgba(20,184,166,0.06)' }}
@@ -39,9 +39,9 @@ export function SubjectChart({ subjects }: { subjects: Record<string, { solved: 
               if (!active || !payload?.length) return null
               const p = payload[0].payload as Satir
               return (
-                <div className="glass-solid rounded-lg px-3 py-2 text-xs shadow-card">
+                <div className="glass-solid rounded-lg px-3 py-2 text-[13px] shadow-card">
                   <div className="font-display font-semibold text-slate-700 dark:text-slate-200">{p.name}</div>
-                  <div className="mt-0.5 text-teal-600 dark:text-teal-300">%{p.acc} doğruluk · {p.solved} soru</div>
+                  <div className="mt-0.5 text-teal-600 dark:text-teal-300">%{p.acc} doğruluk, {p.solved} soru</div>
                 </div>
               )
             }}
@@ -54,7 +54,7 @@ export function SubjectChart({ subjects }: { subjects: Record<string, { solved: 
             <LabelList
               dataKey="acc" position="right"
               formatter={(v: unknown) => `%${v}`}
-              style={{ fill: t.action, fontSize: 11, fontFamily: "'JetBrains Mono', monospace" }}
+              style={{ fill: t.action, fontSize: 12.5, fontFamily: "Inter, sans-serif" }}
             />
           </Bar>
         </BarChart>

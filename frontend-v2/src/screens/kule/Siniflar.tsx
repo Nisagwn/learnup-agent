@@ -68,7 +68,7 @@ export function Siniflar() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sınıflar alınamadı: {liste.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -79,26 +79,26 @@ export function Siniflar() {
   return (
     <Sayfa>
       <style>{`
-        .sn-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .sn-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
         .sn-baslik { padding: 16px 22px; }
-        .sn-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .sn-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
+        .sn-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .sn-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
 
         .sn-statlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
         @media (max-width: 980px) { .sn-statlar { grid-template-columns: repeat(2, 1fr); } }
         .sn-stat { padding: 15px 18px; }
-        .sn-stat .etiket { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--metin3); }
-        .sn-stat .deger { font-family: Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1; margin-top: 5px; color: var(--metin1); }
+        .sn-stat .etiket { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); }
+        .sn-stat .deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1; margin-top: 5px; color: var(--metin1); }
         .sn-stat .deger.uyari { color: var(--uyari); }
-        .sn-stat .alt { margin-top: 4px; font-size: 10.5px; color: var(--metin3); }
+        .sn-stat .alt { margin-top: 4px; font-size: 13px; color: var(--metin3); }
 
         .sn-panel { padding: 18px 22px; margin-top: 20px; }
         .sn-arac { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .sn-ara { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px;
           border: 1.5px solid var(--cam-kenar); border-radius: 12px; padding: 9px 13px; color: var(--metin3); }
-        .sn-ara input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 13px; color: var(--metin1); }
-        .sn-cip { font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: var(--metin2);
+        .sn-ara input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 14px; color: var(--metin1); }
+        .sn-cip { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin2);
           background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 12px; padding: 8px 13px;
           cursor: pointer; min-height: 44px; }
         .sn-cip.sn-aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
@@ -110,46 +110,46 @@ export function Siniflar() {
         .sn-ogr:hover { border-color: var(--adacayi); box-shadow: var(--parilti); }
         .sn-ogr:disabled { cursor: default; opacity: .72; }
         .sn-ogr:disabled:hover { border-color: var(--cam-kenar); box-shadow: none; }
-        .sn-ogr .ad { font-family: Outfit, sans-serif; font-size: 14.5px; font-weight: 700; color: var(--metin1);
+        .sn-ogr .ad { font-family: Bricolage, Outfit, sans-serif; font-size: 14.5px; font-weight: 700; color: var(--metin1);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sn-ogr .epost { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3);
+        .sn-ogr .epost { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
         .sn-satir { display: flex; align-items: center; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
-        .sn-mevcut { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 700; color: var(--vurgu); }
-        .sn-kod { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 3px 8px; border-radius: 8px;
+        .sn-mevcut { font-family: Bricolage, Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--vurgu); }
+        .sn-kod { font-family: Inter, sans-serif; font-size: 13px; padding: 3px 8px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); }
-        .sn-rozet { font-size: 10px; font-weight: 700; padding: 2.5px 9px; border-radius: 8px; }
+        .sn-rozet { font-size: 13px; font-weight: 700; padding: 2.5px 9px; border-radius: 8px; }
         .sn-r-onaysiz { background: color-mix(in srgb, var(--uyari) 16%, transparent); color: var(--uyari); }
         .sn-r-bos { background: var(--v0); color: var(--metin3); }
         .sn-r-askida { background: color-mix(in srgb, var(--yanlis) 14%, transparent); color: var(--yanlis); }
-        .sn-not { font-size: 11px; color: var(--metin3); line-height: 1.5; margin-top: 9px; }
-        .sn-bos { text-align: center; padding: 34px 20px; font-size: 13px; color: var(--metin3); line-height: 1.6; }
+        .sn-not { font-size: 13px; color: var(--metin3); line-height: 1.5; margin-top: 9px; }
+        .sn-bos { text-align: center; padding: 34px 20px; font-size: 14px; color: var(--metin3); line-height: 1.6; }
       `}</style>
 
       <Reveal>
-        <section className="sn-kart sn-baslik">
-          <h1>Sınıflar</h1>
+        <section className="pn-bas"><div>
+          <h1>Kimin sınıfına bakalım?</h1>
           <p className="alt">
             Bir öğretmen seç, sınıfını onun gözüyle aç. Görüntüleme iz bırakmaz; ödev atamak ya da
             öğrenci eklemek/çıkarmak denetim defterine <strong>o öğretmenin adına</strong> işlenir.
-          </p>
-        </section>
+          </p></div>
+<img className="pn-resim" src="/dunya/raf/bloom_80.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       <Reveal delay={0.04}>
-        <div className="sn-statlar">
+        <div className="sn-statlar pn-serit">
           <section className="sn-kart sn-stat">
             <div className="etiket">Öğretmen</div>
             <div className="deger"><CanliSayi value={liste.data?.total ?? 0} /></div>
             <div className="alt">toplam hesap</div>
           </section>
           <section className="sn-kart sn-stat">
-            <div className="etiket">Sınıftaki Öğrenci</div>
+            <div className="etiket">Sınıftaki öğrenci</div>
             <div className="deger"><CanliSayi value={toplamOgrenci} /></div>
             <div className="alt">bu sayfadaki sınıfların toplamı</div>
           </section>
           <section className="sn-kart sn-stat">
-            <div className="etiket">Boş Sınıf</div>
+            <div className="etiket">Boş sınıf</div>
             <div className={cn('deger', bosSinif > 0 && 'uyari')}><CanliSayi value={bosSinif} /></div>
             <div className="alt">onaylı ama hiç öğrencisi yok</div>
           </section>
@@ -216,7 +216,7 @@ export function Siniflar() {
                       <p className="sn-not">
                         {o.askidaMi
                           ? 'Hesap askıda; askı kalkmadan sınıfı açılamaz.'
-                          : 'Öğretmen onaylanmadan sınıfı açılamaz — Kullanıcılar ekranından onayla.'}
+                          : 'Öğretmen onaylanmadan sınıfı açılamaz, Kullanıcılar ekranından onayla.'}
                       </p>
                     )}
                   </button>

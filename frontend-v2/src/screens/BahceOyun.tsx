@@ -1,27 +1,31 @@
 import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { useNavigate } from 'react-router-dom'
 import { Camera, DoorOpen, Eye, RotateCcw, RotateCw, SlidersHorizontal, UsersRound } from 'lucide-react'
 import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type AcikUnite } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
-import { dikIstegi, eskiBahceyiTasi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, ziyaretDurumu, sulaIstegi, suAlIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
+import { dikIstegi, eskiBahceyiTasi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, ziyaretDurumu, sulaIstegi, suAlIstegi, surprizAlIstegi, turDegistirIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
 import { webglVarMi } from '../lib/webgl'
 import { bahceOzetiYenile } from '../lib/bahceOzet'
 import { iyelik } from '../components/bahce-oyun/iyelik'
 import { PaylasimPenceresi } from '../components/bahce-oyun/Paylasim'
 import { KADEME, otomatikKademe, yavasladi } from '../components/bahce-oyun/kademe'
 import { AyarPenceresi, FotoModu, IlkTur } from '../components/bahce-oyun/Ekler'
-import { coinSesi, efekt, sesBaslat, sesBitir, sesDuraklat, suSesi } from '../components/bahce-oyun/sesler'
+import { coinSesi, efekt, sesBaslat, sesBitir, sesDuraklat, sevincSesi, suSesi } from '../components/bahce-oyun/sesler'
 import { dondur, gozDegis, kamera, onizleme, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
-import { AnKarti, Bakiye, BuyumeDali, KunyePenceresi, MiniHarita, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
+import { AnKarti, Bakiye, BuyumeDali, EkimHaberi, KunyePenceresi, MiniHarita, SurprizHaberi, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
+import { SURPRIZ_METIN, type SurprizTuru } from '../components/bahce-oyun/surpriz'
+import { cukurlar, uniteKimligi } from '../components/bahce-oyun/cukur'
 import { Kulube } from '../components/bahce-oyun/Kulube'
 import { agacTuru, DOKU, gorsel, kisiGorseli, turGorseli, urunAdi, urunGorsel } from '../components/bahce-oyun/gorsel'
-import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, VARLIK, YER_METIN, type Agac, type Evre, type Harita } from '../components/bahce-oyun/veri'
+import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, varlik, YER_METIN, type Agac, type Evre, type Harita } from '../components/bahce-oyun/veri'
 import type { Ornekler } from '../components/bahce-oyun/Sahne'
 import '../components/bahce-oyun/bahce-oyun.css'
 
 // three + bvhecctrl yalnız bu sayfanın chunk'ında
-const OyunTuvali = lazy(() => import('../components/bahce-oyun/OyunTuvali'))
+const tuvalYukle = () => import('../components/bahce-oyun/OyunTuvali')
+const OyunTuvali = lazy(tuvalYukle)
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BAHÇE OYUNU — öğrenci kendi bahçesinde seçtiği karakterle dolaşır.
@@ -54,6 +58,11 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
   void surum
   const dikili = useBahce((s) => s.dikili)
   const ziyaret = useBahce((s) => s.mod === 'ziyaret')
+  const dersler = useBahce((s) => s.dersler)
+  const tohumVar = useBahce((s) => Object.entries(s.envanter).some(([id, n]) => n > 0 && id.endsWith('_seed')))
+  const git = useNavigate()
+  // haritadaki ağaçlardan biri susamış mı (kuyu boşuna su satmaz)
+  const susuzVar = useBahce((s) => s.mod === 'ornek' || s.dikili.some((d) => d.agac?.evre === 'susuz'))
   if (!secim || (ziyaret && secim.tur === 'yer' && (secim.v.id === 'kulube' || secim.v.id === 'kuyu'))) return null
   let renk = '#84A98C', baslik = '', alt = '', bar: number | null = null, portre: string | null = null, dugme: string | null = null
   let ikincil: { ad: string; eylem: () => void }[] = []
@@ -66,6 +75,20 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
     bar = a.ustalik
     dugme = a.evre === 'susuz' ? (kova ? 'Ağacı sula' : 'Kuyuya git') : 'Künyeyi aç'
     if (a.obj.startsWith('dikili-')) ikincil = [{ ad: 'Taşı', eylem: onTasi }]
+    if (a.otlar?.length) alt += `. Dibinde ${a.otlar.length} yabani ot var.`
+  } else if (secim.tur === 'cukur') {
+    const u = secim.v.unite
+    renk = DERS_RENK[u.ders] ?? renk
+    baslik = u.unite
+    alt = tohumVar ? 'Tohumu açıldı, yeri hazır.' : 'Yeri hazır. Tohumunu kulübeden alabilirsin.'
+    portre = gorsel('filiz')
+    dugme = tohumVar ? 'Buraya dik' : 'Kulübeye git'
+  } else if (secim.tur === 'surpriz') {
+    const m = SURPRIZ_METIN[secim.v.tur]
+    baslik = m.baslik ?? m.haber
+    alt = (secim.v.alinabilir ? m.alt : m.sonra) ?? ''
+    dugme = secim.v.alinabilir ? m.dugme ?? null : null
+    portre = secim.v.tur === 'tilki' ? gorsel('tilki') : secim.v.tur === 'mantar' ? gorsel('mantar_kirmizi') : null
   } else if (secim.tur === 'sus') {
     renk = '#D4A373'
     baslik = urunAdi(secim.v.itemId)
@@ -84,12 +107,15 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
       portre = gorsel(kova ? 'kova_dolu' : 'kova_bos')
       alt = `Bir kova su ${SU_FIYAT} coin. Kovayı susamış ağacına götürüp sula.`
       if (kova) alt = 'Kovan dolu. Susamış ağacına götürüp sula.'
+      else if (!susuzVar) { dugme = null; alt = 'Şu an susamış ağacın yok. Gerektiğinde suyu buradan alırsın.' }
     }
   } else {
     const a = secim.v
     renk = DERS_RENK[a.ad] ?? renk
     baslik = `${a.ad} adacığı`
-    alt = a.kilitli ? 'Kilitli. Bu derste ilk doğru cevabını verince kapısı açılır.' : `${a.unite} ünite`
+    alt = a.kilitli ? 'Kilitli. Bu derste ilk doğru cevabını verince kapısı açılır.' : `${dersler[a.ad]?.unite ?? a.unite} üniteden ${dikili.filter((x) => x.agac?.ders === a.ad).length} tanesi dikili.`
+    const ders = dersler[a.ad]
+    if (a.kilitli && ders) ikincil = [{ ad: 'Bu dersten soru çöz', eylem: () => git(`/konular?ders=${encodeURIComponent(ders.subject)}`) }]
   }
   if (ziyaret) {
     // arkadaşın bahçesi: tür ve evre görünür; ünite, ustalık ve düzenleme yok
@@ -105,12 +131,12 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
       {portre && <img src={portre} alt="" className={'portre' + (secim.tur === 'agac' ? (secim.v.evre === 'susuz' ? ' susuz' : secim.v.evre === 'ulu' ? '' : ' kucuk') : ' kucuk')} />}
       <div className="ic">
         <h3>{baslik}</h3>
-        <p>{(secim.tur === 'agac' || secim.tur === 'ada') && <i style={{ background: renk }} aria-hidden />}{alt}</p>
+        <p>{(secim.tur === 'agac' || secim.tur === 'ada' || secim.tur === 'cukur') && <i style={{ background: renk }} aria-hidden />}{alt}</p>
         {bar !== null && <BuyumeDali ustalik={bar} />}
         {(dugme || ikincil.length > 0) && (
           <div className="sira">
             {dugme && <button type="button" className="bo-tahta" onClick={onEylem}>{dugme}{!dokunmatik && <kbd>Boşluk</kbd>}</button>}
-            {ikincil.map((d) => <button key={d.ad} type="button" className="bo-tahta ham" onClick={d.eylem}>{d.ad}</button>)}
+            {ikincil.map((d) => <button key={d.ad} type="button" className={'bo-tahta' + (dugme || secim.tur !== 'ada' ? ' ham' : '')} onClick={d.eylem}>{d.ad}</button>)}
           </div>
         )}
       </div>
@@ -172,7 +198,6 @@ function KarakterSecimi() {
         ))}
       </div>
       <button ref={tamamRef} type="button" className="bo-tahta" onClick={kapat}>Bununla gez</button>
-      <div className="kaynak">Karakterler: KayKit Adventurers, Kay Lousberg (CC0)</div>
     </div>
   )
 }
@@ -228,6 +253,8 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
 
   useEffect(() => {
     let iptal = false
+    // motor ve modeller, bahçe verisi beklenirken paralel insin
+    if (webgl) void tuvalYukle().catch(() => {})
     useBahce.getState().bosalt()
     // eski Bahçem'in bitkileri yayında ilk girişte çantaya geçer, sonra güncel çanta okunur
     const kendi = async () => {
@@ -239,9 +266,9 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
     }
     const ziyaret = kaynak === 'ziyaret' ? ziyaretDurumu(kod ?? '') : null
     Promise.all([
-      fetch(VARLIK + 'harita.json').then((r) => { if (!r.ok) throw new Error('harita'); return r.json() as Promise<Harita> }),
-      fetch(VARLIK + 'ornekler.json').then((r) => r.json() as Promise<{ turler: Ornekler['turler'] }>),
-      fetch(VARLIK + 'ornekler.bin').then((r) => r.arrayBuffer()),
+      fetch(varlik('harita.json')).then((r) => { if (!r.ok) throw new Error('harita'); return r.json() as Promise<Harita> }),
+      fetch(varlik('ornekler.json')).then((r) => r.json() as Promise<{ turler: Ornekler['turler'] }>),
+      fetch(varlik('ornekler.bin')).then((r) => r.arrayBuffer()),
       // gerçek bahçe: sunucuya ulaşılamazsa (giriş yok, brain kapalı) örnek veriyle açılır
       ziyaret ? null : kaynak === 'bahcem' ? kendi() : kendi().catch(() => null),
       kullaniciKimligi(),
@@ -258,7 +285,11 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
         const anlar = anlariBul(gorulenOku(), har, dikili)
         simdikiHaliKaydet(har, dikili, anlar)
         st.anlariBaslat(anlar)
-      } else if (new URLSearchParams(location.search).has('anlar')) ornekAnlar(har)
+      } else {
+        const q = new URLSearchParams(location.search), sp = q.get('surpriz')
+        if (q.has('anlar')) ornekAnlar(har)
+        if (sp && sp in SURPRIZ_METIN) useBahce.setState({ surpriz: { tur: sp as SurprizTuru, sayi: 3, alinabilir: !['yagmur', 'kelebek'].includes(sp) } })
+      }
       setVeri({ har, ornekler: { turler: meta.turler, veri: bin } })
     })
       .catch((e: Error) => {
@@ -268,13 +299,53 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
           : 'Bahçe yüklenemedi. İnternetini kontrol edip yeniden dene.')
       })
     return () => { iptal = true }
-  }, [kaynak, kod, deneme])
+  }, [kaynak, kod, deneme, webgl])
+
+  // çantadan bahçeye
+  const yerlestirBaslat = useCallback((itemId: string, unite?: AcikUnite) => {
+    setKulubeAcik(false)
+    const d = useBahce.getState()
+    if (d.tur === 3) d.turGec(null)
+    if (unite) {
+      const cukur = cukurlar.liste.find((c) => uniteKimligi(c.unite) === uniteKimligi(unite))
+      d.yerlestirmeBaslat({ itemId, tur: 'agac', ders: unite.ders, unite: unite.unite, subject: unite.subject, sinav: unite.sinav, yer: cukur && [cukur.x, cukur.z] })
+      useBahce.setState({ hedef: null })
+      // karakter adacığın kapısına yürür, kamera oraya gelir
+      const ada = veriRef.current?.har.adacik.find((a) => a.ad === unite.ders)
+      if (ada) yuruyus.git(ada.kapi[0], ada.kapi[1], true)
+    } else d.yerlestirmeBaslat({ itemId, tur: 'sus' })
+    if (kamera.zoomH < 0) kamera.zoomH = 0.15
+  }, [])
 
   const eylem = useCallback(() => {
     const d = useBahce.getState()
     if (d.sahne || d.secimAcik || d.anlar.length || !d.secim || d.mod === 'ziyaret') return
     const s = d.secim
     if (s.tur === 'yer' && s.v.id === 'kulube') { setKulubeAcik(true); if (d.tur) d.turGec(3); return }
+    if (s.tur === 'cukur') {
+      const c = s.v, tohumlar = Object.entries(d.envanter).filter(([id, n]) => n > 0 && id.endsWith('_seed')).map(([id]) => id)
+      if (tohumlar.length === 1) { yerlestirBaslat(tohumlar[0], c.unite); return }
+      useBahce.setState({ hedef: c })
+      if (tohumlar.length) { setKulubeAcik(true); return } // hangi tohum olacağını raftan seçer
+      const k = veriRef.current?.har.yer.find((y) => y.id === 'kulube')
+      if (k) { toast('Seni kulübeye götürüyorum.'); yuruyus.git(k.p[0], k.p[1]) }
+      return
+    }
+    if (s.tur === 'surpriz') {
+      const sp = s.v
+      if (!sp.alinabilir || mesgul.current) return
+      const al = (r: { itemId: string | null; coin: number; coins: number; yeniSayi: number }) => {
+        etkilesimRef.current?.()
+        if (r.coin) coinSesi(); else efekt('kese')
+        sevincSesi()
+        useBahce.setState((st) => ({ coin: r.coins, surpriz: { ...sp, alinabilir: false }, secim: null, envanter: r.itemId ? { ...st.envanter, [r.itemId]: r.yeniSayi } : st.envanter }))
+        toast(r.coin ? `Tilki sana ${r.coin} coin bıraktı.` : `${urunAdi(r.itemId!)} çantana girdi.`)
+      }
+      if (d.mod !== 'gercek') { const id = sp.tur === 'tilki' ? null : sp.tur === 'tohum' ? 'mavi_cam_seed' : 'decor_mushroom_red_sm'; al({ itemId: id, coin: id ? 0 : 10, coins: d.coin + (id ? 0 : 10), yeniSayi: id ? (d.envanter[id] ?? 0) + 1 : 0 }); return }
+      mesgul.current = true
+      surprizAlIstegi().then(al).catch((e) => toast(hataMetni(e))).finally(() => { mesgul.current = false })
+      return
+    }
     if (s.tur === 'sus') { d.yerlestirmeBaslat({ itemId: s.v.itemId, tur: 'sus', tasiId: s.v.id }); return }
     if (s.tur === 'agac' && s.v.evre !== 'susuz') { efekt('tahta'); setKunye(s.v); return }
     if (s.tur === 'yer' && s.v.id === 'kuyu' && d.mod === 'gercek') {
@@ -311,10 +382,11 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
         if (k) { toast('Kovan boş. Seni kuyuya götürüyorum.'); yuruyus.git(k.p[0], k.p[1]) }
         return
       }
-      const basla = () => {
-        useBahce.getState().sulamaBasla(s.v)
+      const basla = (r?: { sulananlar?: string[] }) => {
+        const digerleri = d.dikili.flatMap((x) => (x.agac && x.agac !== s.v && r?.sulananlar?.includes(x.id) ? [x.agac] : []))
+        useBahce.getState().sulamaBasla(s.v, digerleri)
         window.setTimeout(() => suSesi(2), 400)
-        window.setTimeout(() => toast(`${s.v.unite} yeniden yeşerdi.`), 4700)
+        window.setTimeout(() => toast(digerleri.length ? `${s.v.ders} adacığındaki ${digerleri.length + 1} ağaç yeniden yeşerdi.` : `${s.v.unite} yeniden yeşerdi.`), 4700)
         if (d.mod === 'gercek') bahceOzetiYenile() // menüdeki "ağaç susadı" sayısı
       }
       if (d.mod !== 'gercek') { basla(); return }
@@ -323,7 +395,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       mesgul.current = true
       sulaIstegi(dk.id).then(basla).catch((e) => toast(hataMetni(e))).finally(() => { mesgul.current = false })
     }
-  }, [])
+  }, [yerlestirBaslat])
 
   const tasi = useCallback(() => {
     const d = useBahce.getState(), s = d.secim
@@ -341,25 +413,21 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
     if (d.mod === 'gercek') kaldirIstegi(s.v.id).catch((e) => { useBahce.setState(once); toast(hataMetni(e)) })
   }, [])
 
-  // çantadan bahçeye
-  const yerlestirBaslat = useCallback((itemId: string, unite?: AcikUnite) => {
-    setKulubeAcik(false)
-    const d = useBahce.getState()
-    if (d.tur === 3) d.turGec(null)
-    if (unite) {
-      d.yerlestirmeBaslat({ itemId, tur: 'agac', ders: unite.ders, unite: unite.unite, subject: unite.subject, sinav: unite.sinav })
-      // karakter adacığın kapısına yürür, kamera oraya gelir
-      const ada = veriRef.current?.har.adacik.find((a) => a.ad === unite.ders)
-      if (ada) yuruyus.git(ada.kapi[0], ada.kapi[1], true)
-    } else d.yerlestirmeBaslat({ itemId, tur: 'sus' })
-    if (kamera.zoomH < 0) kamera.zoomH = 0.15
+  const turDegistir = useCallback((nesneId: string, itemId: string) => {
+    if (mesgul.current) return
+    mesgul.current = true
+    turDegistirIstegi(nesneId, itemId)
+      .then((r) => { efekt('toprak'); useBahce.getState().turDegistir(nesneId, r.itemId, r.kalan); setKunye(null); toast('Ağacının türü değişti.') })
+      .catch((e) => { efekt('olmaz'); toast(hataMetni(e)) })
+      .finally(() => { mesgul.current = false })
   }, [])
 
   const onayla = useCallback(() => {
     const d = useBahce.getState(), y = d.yerlestirme
     if (!y || !d.uygun.tamam) return
+    const acik = d.acikUniteler.find((u) => u.unite === y.unite && u.ders === y.ders && u.sinav === y.sinav)
     const agac = y.tur === 'agac' && !y.tasiId && y.ders && y.unite
-      ? { obj: 'dikili-' + Date.now().toString(36), ders: y.ders, unite: y.unite, evre: 'tohum' as Evre, ustalik: d.mod === 'gercek' ? 0 : 0.25, p: [onizleme.x, onizleme.z] as [number, number] }
+      ? { obj: 'dikili-' + Date.now().toString(36), ders: y.ders, unite: y.unite, evre: 'tohum' as Evre, ustalik: d.mod === 'gercek' ? 0 : 0.25, p: [onizleme.x, onizleme.z] as [number, number], subject: y.subject, sinav: y.sinav, otlar: acik?.otlar, cicek: acik?.cicek }
       : undefined
     const har = veriRef.current?.har
     const once = { dikili: d.dikili, envanter: d.envanter, acikUniteler: d.acikUniteler, dikilenUniteler: d.dikilenUniteler }
@@ -393,7 +461,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
             agac.ustalik = r.ustalik
             agac.evre = r.evre
             kimlikAta(r.nesneId)
-            agacGoruldu(r.nesneId, r.ustalik)
+            agacGoruldu(r.nesneId, r.ustalik, agac.cicek ?? 0)
             useBahce.setState((st) => ({ surum: st.surum + 1 }))
             basari()
           })
@@ -449,12 +517,12 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
           {onDon && <button type="button" className="bo-tahta ham" onClick={onDon}><DoorOpen size={19} strokeWidth={2.8} aria-hidden />Kendi bahçene dön</button>}
         </div>
       )}
-      {veri && <SusuzBildirimi har={veri.har} />}
+      {veri && <div className="bo-haber"><SusuzBildirimi har={veri.har} />{mod !== 'ziyaret' && <><EkimHaberi /><SurprizHaberi /></>}</div>}
       {mod === 'ornek' && <span className="bo-ornek">Örnek bahçe</span>}
       <div className="bo-dugmeler">
         <button type="button" className="sol" aria-label="Kamerayı sola döndür (Q)" title="Sola döndür (Q)" onClick={() => dondur(-1)}><RotateCcw size={25} strokeWidth={3} /></button>
         <button type="button" aria-label="Kamerayı sağa döndür (E)" title="Sağa döndür (E)" onClick={() => dondur(1)}><RotateCw size={25} strokeWidth={3} /></button>
-        <button type="button" aria-label="Göz hizası (V)" title="Göz hizası (V)" onClick={gozDegis}><Eye size={27} strokeWidth={2.8} /></button>
+        <button type="button" className="genis" aria-label="Göz hizası (V)" title="Göz hizası (V)" onClick={gozDegis}><Eye size={27} strokeWidth={2.8} /></button>
         <button type="button" aria-label="Fotoğraf çek" title="Fotoğraf çek" onClick={() => { efekt('tahta'); yuruyus.istek = null; useBahce.setState({ fotoAcik: true, secim: null }) }} disabled={!veri || mesgulMu}><Camera size={25} strokeWidth={2.8} /></button>
         {mod === 'gercek' && <button type="button" aria-label="Bahçeni göster" title="Bahçeni göster" onClick={() => setPaylasAcik(true)}><UsersRound size={26} strokeWidth={2.8} /></button>}
         <button type="button" aria-label="Bahçe ayarları" title="Bahçe ayarları" onClick={() => setAyarAcik(true)}><SlidersHorizontal size={25} strokeWidth={2.8} /></button>
@@ -479,8 +547,8 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       {veri && !fotoAcik && !mesgulMu && mod !== 'ziyaret' && <IlkTur har={veri.har} dokunmatik={dokunmatik} />}
       {fotoAcik ? <FotoModu /> : secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : !kunye && <Kart onEylem={eylem} onTasi={tasi} onKaldir={kaldir} />}
       <PaylasimPenceresi acik={paylasAcik} onKapat={() => setPaylasAcik(false)} />
-      <AyarPenceresi acik={ayarAcik} onKapat={() => setAyarAcik(false)} />
-      <KunyePenceresi agac={kunye} onKapat={() => setKunye(null)} />
+      <AyarPenceresi acik={ayarAcik} onKapat={() => setAyarAcik(false)} onKarakter={secimiAc} />
+      <KunyePenceresi agac={kunye} onKapat={() => setKunye(null)} onTurDegistir={turDegistir} />
       {veri && <Kulube acik={kulubeAcik} onKapat={() => { setKulubeAcik(false); if (useBahce.getState().tur === 3) useBahce.getState().turGec(null) }} har={veri.har} onYerlestir={yerlestirBaslat} />}
     </div>
   )

@@ -30,6 +30,10 @@ export type Misconception = {
   closed_at?: string
 }
 
+/** Hâlâ düzelmemiş yanılgı. 'persists' de buna dahil: ilk denemede temizlenemeyen yanılgı
+ *  eskiden hiçbir zaman kapanamıyordu (kapanış yalnız 'open' arıyordu). */
+export const aktifYanilgi = (m: Pick<Misconception, 'status'>) => m.status === 'open' || m.status === 'persists'
+
 /** Cevap sonrası tetik kararı (answers.ts çağırır — izole, hızlı, LLM'siz). */
 export async function onAnswer(p: {
   userId: string
@@ -46,8 +50,18 @@ export async function onAnswer(p: {
       .maybeSingle()
     const list = (Array.isArray(row?.misconceptions) ? row!.misconceptions : []) as Misconception[]
     const open = list.find((m) => m.status === 'open')
+    const aktif = list.find(aktifYanilgi)
 
-    if (p.correct && open) {
+    if (p.correct && aktif) {
+      // Kapanış son 3 cevaba bakar; 3 cevap dolmadan görev açılırsa saatlik debounce'u boşa harcar
+      // ve düzelen yanılgı bahçede bir saat daha yabani ot olarak kalırdı.
+      const { count } = await supabase
+        .from('user_logs')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', p.userId)
+        .eq('kazanim_id', p.kazanimId)
+        .gt('created_at', aktif.opened_at)
+      if ((count ?? 0) < 3) return
       // Kapanış adayı: doğru cevap + açık yanılgı → doğrulamayı kuyruğa al (debounce'lu).
       await debouncedEnqueue(`lb:closure:${p.userId}:${p.kazanimId}`, {
         userId: p.userId, kind: 'closure_check', payload: { kazanimId: p.kazanimId },
@@ -224,7 +238,7 @@ export async function runClosureCheck(task: AgentTask): Promise<unknown> {
     .from('user_mastery').select('misconceptions')
     .eq('user_id', userId).eq('node_id', kazanimId).maybeSingle()
   const list = (Array.isArray(row?.misconceptions) ? row!.misconceptions : []) as Misconception[]
-  const open = list.find((m) => m.status === 'open')
+  const open = list.find(aktifYanilgi)
   if (!open) return { skipped: 'açık yanılgı yok' }
 
   const { data: recent } = await supabase

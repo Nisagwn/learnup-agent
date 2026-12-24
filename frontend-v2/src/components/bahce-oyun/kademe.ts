@@ -14,19 +14,23 @@ export interface KademeAyari {
   /** Çimin göründüğü en uzak mesafe ve tam modelin sınırı (m). */
   cimSinir: number
   cimYakin: number
+  /** Çim kümelerinin kenarı (m): büyük küme az çizim çağrısı, küçük küme daha iyi ayıklama. */
+  cimHucre: number
   dpr: number
   golge: number
   /** Gölge haritası kaç karede bir yenilenir. */
   golgeAra: number
   golgeYumusak: number
+  /** true: gölge sürekli tazelenir, karakterin gerçek gölgesi olur. false: durağan gölge + yumuşak leke. */
+  golgeCanli: boolean
   fener: boolean
   atesbocegi: number
   alfaKapsama: boolean
 }
 export const KADEME: Record<Kademe, KademeAyari> = {
-  hafif: { cim: 0.3, cam: 0.5, cimSinir: 15, cimYakin: 5, dpr: 1, golge: 512, golgeAra: 3, golgeYumusak: 3, fener: false, atesbocegi: 36, alfaKapsama: false },
-  dengeli: { cim: 0.5, cam: 0.6, cimSinir: 20, cimYakin: 6, dpr: 1.5, golge: 1024, golgeAra: 2, golgeYumusak: 4, fener: true, atesbocegi: 64, alfaKapsama: false },
-  zengin: { cim: 1, cam: 1, cimSinir: 34, cimYakin: 9, dpr: 2, golge: 2048, golgeAra: 2, golgeYumusak: 7, fener: true, atesbocegi: 90, alfaKapsama: true },
+  hafif: { cim: 0.3, cam: 0.5, cimSinir: 15, cimYakin: 5, cimHucre: 12, dpr: 1, golge: 1024, golgeAra: 4, golgeYumusak: 3, golgeCanli: false, fener: false, atesbocegi: 36, alfaKapsama: false },
+  dengeli: { cim: 0.5, cam: 0.6, cimSinir: 20, cimYakin: 6, cimHucre: 12, dpr: 1.5, golge: 2048, golgeAra: 3, golgeYumusak: 4, golgeCanli: false, fener: true, atesbocegi: 64, alfaKapsama: false },
+  zengin: { cim: 1, cam: 1, cimSinir: 34, cimYakin: 9, cimHucre: 8, dpr: 2, golge: 2048, golgeAra: 2, golgeYumusak: 7, golgeCanli: true, fener: true, atesbocegi: 90, alfaKapsama: true },
 }
 
 export interface Cihaz { dokunmatik: boolean; cekirdek?: number; bellek?: number }

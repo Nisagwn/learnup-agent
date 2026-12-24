@@ -59,10 +59,10 @@ function sinifHucresi(k: AdminKullaniciSatiri): ReactNode {
   if (k.role === 'teacher') {
     // Onaysız öğretmenin henüz sınıfı yok → yalnız kod; onaylıda öğrenci sayısı da.
     return k.isApproved && k.ogrenciSayisi != null
-      ? <>kod {k.classCode ?? '—'} · <Sayi value={k.ogrenciSayisi} /> öğrenci</>
+      ? <>kod {k.classCode ?? '—'}, <Sayi value={k.ogrenciSayisi} /> öğrenci</>
       : <>kod {k.classCode ?? '—'}</>
   }
-  if (k.role === 'student' && k.basvuruDurumu === 'bekliyor') return <>— · başvuru bekliyor</>
+  if (k.role === 'student' && k.basvuruDurumu === 'bekliyor') return <>Başvuru bekliyor</>
   return '—'
 }
 
@@ -165,8 +165,8 @@ function OnayDugmesi({ kullanici, onOnay }: {
           <Dialog.Title>Onay kaldırılsın mı?</Dialog.Title>
           <Dialog.Description className="aciklama">
             <strong>{kullanici.name ?? 'Bu öğretmen'}</strong> en geç 60 saniye içinde
-            öğretmen panelinden çıkar: sınıf listesi, ısı haritası ve öğrenci röntgenleri
-            erişilemez olur. Öğrenciler sınıfta kalır — bağ kopmaz, yalnız görüş kapanır.
+            öğretmen panelinden çıkar: sınıf listesi, ısı haritası ve öğrenci analizleri
+            erişilemez olur. Öğrenciler sınıfta kalır, bağ kopmaz, yalnız görüş kapanır.
           </Dialog.Description>
           <div className="dugmeler">
             <Dialog.Close asChild>
@@ -210,7 +210,7 @@ export function RolDegisDialog({ kullanici, kendisiMi, onKaydet }: {
   if (kendisiMi) {
     return (
       <p className="ku-kilit-kutu">
-        Kendi rolünü değiştiremezsin — sistemin son yöneticisini yanlışlıkla
+        Kendi rolünü değiştiremezsin, sistemin son yöneticisini yanlışlıkla
         yetkisizleştirmek elle SQL gerektiren tek onarılamaz hatadır. Bunu başka
         bir yönetici yapmalı.
       </p>
@@ -286,7 +286,7 @@ function uyariMetni(k: AdminKullaniciDetayi['kullanici'], hedef: RolAdi): string
       : `Sınıf kodu (${k.classCode ?? '—'}) geçersiz olacak.`
   }
   if (hedef === 'teacher') {
-    return 'Hesaba yeni bir sınıf kodu üretilecek ve doğrudan onaylı sayılacak — ' +
+    return 'Hesaba yeni bir sınıf kodu üretilecek ve doğrudan onaylı sayılacak, ' +
       'öğretmen panelini hemen kullanmaya başlar.'
   }
   if (hedef === 'admin') {
@@ -321,7 +321,7 @@ export function AskiDialog({ kullanici, kendisiMi, onKaydet }: {
   if (kendisiMi) {
     return (
       <p className="ku-kilit-not">
-        Kendi hesabını askıya alamazsın — kendini dışarı kilitlemenin geri dönüşü elle SQL'dir.
+        Kendi hesabını askıya alamazsın, yoksa geri dönüş yolun kalmaz.
       </p>
     )
   }
@@ -350,8 +350,8 @@ export function AskiDialog({ kullanici, kendisiMi, onKaydet }: {
           {!askida && (
             <label className="ku-alan" style={{ display: 'block', marginTop: 14 }}>
               <span className="etiket" style={{
-                display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '.1em',
-                textTransform: 'uppercase', color: 'var(--metin3)', marginBottom: 5,
+                display: 'block', fontSize: 12.5, fontWeight: 600, 
+                textTransform: '', color: 'var(--metin3)', marginBottom: 5,
               }}>
                 Gerekçe (zorunlu)
               </span>
@@ -431,7 +431,7 @@ export function ProfilDuzeltDialog({ kullanici, onKaydet }: {
         <Dialog.Content className="ku-modal">
           <Dialog.Title>Künyeyi düzelt</Dialog.Title>
           <Dialog.Description className="aciklama">
-            Yalnız kimlik bilgileri. Rol, onay ve sınıf bağı buradan değişmez — her birinin
+            Yalnız kimlik bilgileri. Rol, onay ve sınıf bağı buradan değişmez, her birinin
             kendi kapısı ve kendi korumaları var.
           </Dialog.Description>
 
@@ -439,8 +439,8 @@ export function ProfilDuzeltDialog({ kullanici, onKaydet }: {
             {alanlar.map(([alan, etiket]) => (
               <label key={alan} style={{ display: 'block', marginTop: 10 }}>
                 <span style={{
-                  display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '.1em',
-                  textTransform: 'uppercase', color: 'var(--metin3)', marginBottom: 5,
+                  display: 'block', fontSize: 12.5, fontWeight: 600, 
+                  textTransform: '', color: 'var(--metin3)', marginBottom: 5,
                 }}>
                   {etiket}
                 </span>
@@ -499,8 +499,8 @@ export function HesapAcDialog({ onKaydet }: {
   const alan = (etiket: string, deger: string, yaz: (v: string) => void, tur = 'text'): ReactNode => (
     <label style={{ display: 'block', marginTop: 10 }}>
       <span style={{
-        display: 'block', fontSize: 10, fontWeight: 600, letterSpacing: '.1em',
-        textTransform: 'uppercase', color: 'var(--metin3)', marginBottom: 5,
+        display: 'block', fontSize: 12.5, fontWeight: 600, 
+        textTransform: '', color: 'var(--metin3)', marginBottom: 5,
       }}>
         {etiket}
       </span>
@@ -555,7 +555,7 @@ export function HesapAcDialog({ onKaydet }: {
 
           {f.rol === 'teacher' && (
             <p className="uyari-kutu">
-              Öğretmen hesabına sınıf kodu üretilir ve doğrudan onaylı açılır — davet kabul
+              Öğretmen hesabına sınıf kodu üretilir ve doğrudan onaylı açılır, davet kabul
               edilir edilmez panele girebilir.
             </p>
           )}
@@ -657,7 +657,7 @@ export function SinifAtaDialog({ kullanici, mevcutOgretmenId, ogretmenler, onKay
                 secili={hedef === o.id}
                 onSec={() => setHedef(o.id)}
                 baslik={o.name ?? o.email ?? 'İsimsiz öğretmen'}
-                alt={`${o.classCode ?? 'kod yok'} · ${o.ogrenciSayisi ?? 0} öğrenci${o.school ? ` · ${o.school}` : ''}`}
+                alt={`${o.classCode ?? 'kod yok'}, ${o.ogrenciSayisi ?? 0} öğrenci${o.school ? `, ${o.school}` : ''}`}
                 isaret={o.id === mevcutOgretmenId ? 'şu anki' : undefined}
               />
             ))}
@@ -732,7 +732,7 @@ export function DenetimAkisi({ kayitlar, defterYok }: {
         <div className="ku-panel-bas"><h3>Denetim Defteri</h3></div>
         <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--metin2)' }}>
           Defter tablosu henüz yok —{' '}
-          <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>0020_yonetim_denetim.sql</span>{' '}
+          <span style={{ fontFamily: "Inter, sans-serif" }}>0020_yonetim_denetim.sql</span>{' '}
           uygulanmamış. Bu, "hiç yönetim işlemi yapılmadı" demek <strong>değildir</strong>:
           yapılan işlemler kaydedilmiyor. Migration uygulanana kadar rol değişimleri ve
           sınıf atamaları izsiz kalıyor.
@@ -745,7 +745,7 @@ export function DenetimAkisi({ kayitlar, defterYok }: {
     <section className="ku-kart ku-panel-ic">
       <div className="ku-panel-bas">
         <h3>Denetim Defteri</h3>
-        <span className="sag-mono" style={{ marginLeft: 'auto' }}>append-only</span>
+        <span className="sag-mono" style={{ marginLeft: 'auto' }}>silinemez</span>
       </div>
       {!kayitlar.length ? (
         <p style={{ fontSize: 12, color: 'var(--metin3)' }}>Henüz yönetim işlemi yapılmamış.</p>
@@ -760,9 +760,9 @@ export function DenetimAkisi({ kayitlar, defterYok }: {
               </span>
               <span className="eylem">
                 <b>{EYLEM_METNI[d.eylem] ?? d.eylem}</b>
-                {d.hedefAdi && <> · {d.hedefAdi}</>}
-                {detayOzeti(d) && <> · {detayOzeti(d)}</>}
-                {' · '}{d.adminAdi ?? 'yönetici'}
+                {d.hedefAdi && <>, {d.hedefAdi}</>}
+                {detayOzeti(d) && <>, {detayOzeti(d)}</>}
+                {', '}{d.adminAdi ?? 'yönetici'}
               </span>
             </div>
           ))}
@@ -785,18 +785,18 @@ export function detayOzeti(d: DenetimSatiri): string | null {
   switch (d.eylem) {
     case 'rol_degis': {
       const n = Number(x.serbestBirakilanOgrenci ?? 0)
-      return `${x.oncekiRol} → ${x.yeniRol}${n > 0 ? ` · ${n} öğrenci serbest bırakıldı` : ''}`
+      return `${x.oncekiRol} → ${x.yeniRol}${n > 0 ? `, ${n} öğrenci serbest bırakıldı` : ''}`
     }
     case 'ogretmen_onay':
       return x.onayli === true ? 'onaylandı' : 'onay kaldırıldı'
     case 'sinif_ata':
       return x.yeniOgretmenId ? 'sınıfa atandı' : 'sınıftan çıkarıldı'
     case 'gorev_yeniden':
-      return `${x.kind ?? 'görev'} · ${x.akisaItildi === true ? 'akışa itildi' : 'bekçiye bırakıldı'}`
+      return `${x.kind ?? 'görev'}, ${x.akisaItildi === true ? 'hemen başladı' : 'sıraya alındı'}`
     case 'gorev_iptal':
-      return `${x.kind ?? 'görev'} · ${x.oncekiDurum ?? '—'} → FAILED`
+      return `${x.kind ?? 'görev'}, ${x.oncekiDurum ?? '—'} → iptal edildi`
     case 'hesap_olustur':
-      return `${x.rol ?? ''} · ${s(x.email) ?? ''}`.trim() || null
+      return `${x.rol ?? ''}, ${s(x.email) ?? ''}`.trim() || null
     case 'profil_duzelt': {
       const alanlar = Object.keys((x.degisenler as Record<string, unknown>) ?? {})
       return alanlar.length ? alanlar.join(', ') : null
@@ -810,29 +810,29 @@ export function detayOzeti(d: DenetimSatiri): string | null {
     case 'basvuru_reddet':
       return s(x.not)
     case 'soru_dogrulama':
-      return `${x.yeni === true ? 'havuza alındı' : 'havuzdan düşürüldü'}${s(x.neden) ? ` · ${s(x.neden)}` : ''}`
+      return `${x.yeni === true ? 'havuza alındı' : 'havuzdan düşürüldü'}${s(x.neden) ? `, ${s(x.neden)}` : ''}`
     case 'soru_karantina':
-      return `${x.karantina === true ? 'karantinaya alındı' : 'karantinadan çıkarıldı'}${s(x.neden) ? ` · ${s(x.neden)}` : ''}`
+      return `${x.karantina === true ? 'karantinaya alındı' : 'karantinadan çıkarıldı'}${s(x.neden) ? `, ${s(x.neden)}` : ''}`
     case 'soru_etiket': {
       const alanlar = Object.keys((x.degisenler as Record<string, unknown>) ?? {})
       return alanlar.length ? alanlar.join(', ') : null
     }
     case 'uretim_tetik':
-      return `${x.kazanimBaslik ?? 'kazanım'} · ${x.adet ?? '?'} soru${x.difficulty ? ` · ${x.difficulty}` : ''}`
+      return `${x.kazanimBaslik ?? 'konu'}, ${x.adet ?? '?'} soru${x.difficulty ? `, ${x.difficulty}` : ''}`
     case 'esik_degis':
       // ⚠️ DÜŞÜRME AYRICA İŞARETLENİR: eşiği düşürmek kalite bariyerini gevşetir ve
       // defterde bir artırımdan ayırt edilebilir olmalı.
-      return `${x.subject ?? '—'} · ${x.onceki ?? 'taban'} → ${x.yeni}${x.dusuruldu === true ? ' (düşürüldü)' : ''}`
+      return `${x.subject ?? '—'}, ${x.onceki ?? 'taban'} → ${x.yeni}${x.dusuruldu === true ? ' (düşürüldü)' : ''}`
     case 'eval_tetik':
       return 'ölçüm kuyruğa alındı'
     case 'onbellek_dus':
-      return `panel ${x.panel ?? 0} · kimlik ${x.kimlik ?? 0} · sınıf ${x.sinif ?? 0} · redis ${x.redis ?? 0}`
+      return `panel ${x.panel ?? 0}, kimlik ${x.kimlik ?? 0}, sınıf ${x.sinif ?? 0}, redis ${x.redis ?? 0}`
     case 'ogretmen_adina_odev':
       return x.tur === 'hedefli_set'
-        ? `hedefli set · ${x.ogrenciAdi ?? 'öğrenci'} · ${x.soruAdedi ?? '?'} soru`
-        : `sınıf ödevi · ${x.baslik ?? ''} · ${x.soruAdedi ?? '?'} soru`
+        ? `hedefli set, ${x.ogrenciAdi ?? 'öğrenci'}, ${x.soruAdedi ?? '?'} soru`
+        : `sınıf ödevi, ${x.baslik ?? ''}, ${x.soruAdedi ?? '?'} soru`
     case 'ogretmen_adina_ogrenci':
-      return `${x.ogrenciAdi ?? 'öğrenci'} · ${x.islem === 'cikar' ? 'sınıftan çıkarıldı' : 'sınıfa eklendi'}`
+      return `${x.ogrenciAdi ?? 'öğrenci'}, ${x.islem === 'cikar' ? 'sınıftan çıkarıldı' : 'sınıfa eklendi'}`
     default:
       return null
   }

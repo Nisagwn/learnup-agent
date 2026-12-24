@@ -7,7 +7,6 @@ import { useAsync } from '../../lib/useAsync'
 import { useSinif } from '../../lib/sinif'
 import type { OgrenciRisk, OgrenciSatiri, SinifZayifKazanim, SinifZayifYaniti } from '../../lib/types.teacher'
 import { Sayfa, PanoIskeleti } from '../../components/RolGecidi'
-import { CanliSayi } from '../../components/cekirdek'
 import { Reveal } from '../../components/fx'
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -145,58 +144,56 @@ function karsilastir(a: OgrenciSatiri, b: OgrenciSatiri, anahtar: SiraAnahtar, y
 /* Ekran stilleri — önizleme CSS'inin FİDAN değişkenli karşılığı (sp- öneki çakışmayı önler).
    Bar/çubuk büyümeleri yalnız hareket-serbest ortamda; kart girişleri Reveal (useReducedMotion). */
 const STIL = `
-  .sp-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  .sp-kart { background: var(--cam);
     border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
   .sp-mat { background: var(--mat); border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-  .sp-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--metin3); font-weight: 500; }
-  .sp-h2 { font-family: Outfit, sans-serif; font-weight: 700; font-size: 16.5px; color: var(--metin1); }
-  .sp-alt { font-size: 12px; color: var(--metin3); }
-  .sp-kpi { font-family: Outfit, sans-serif; font-weight: 700; font-size: 24px; color: var(--metin1); }
-  .sp-kpi small { font-size: 13px; color: var(--metin3); font-weight: 600; }
-  .sp-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 12.5px; border-radius: 12px;
+  .sp-mono { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; }
+  .sp-h2 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 16.5px; color: var(--metin1); }
+  .sp-alt { font-size: 14px; color: var(--metin3); }
+  .sp-kpi { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 24px; color: var(--metin1); }
+  .sp-kpi small { font-size: 14px; color: var(--metin3); font-weight: 600; }
+  .sp-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; border-radius: 12px;
     cursor: pointer; border: none; min-height: 44px; padding: 0 16px; transition: filter .2s, background .2s, color .2s, border-color .2s; }
   .sp-btn:disabled { opacity: .55; cursor: not-allowed; }
-  .sp-btn-birincil { background: var(--cta); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--cta) 25%, transparent); }
+  .sp-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
   .sp-btn-birincil:hover:not(:disabled) { filter: brightness(1.12); box-shadow: var(--parilti); }
   .sp-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
   .sp-btn-soluk:hover:not(:disabled) { color: var(--metin1); border-color: var(--adacayi); }
   .sp-btn-tehlike { background: var(--yanlis); color: #fff; }
   .sp-btn-tehlike:hover:not(:disabled) { filter: brightness(1.08); }
-  .sp-rozet { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700;
+  .sp-rozet { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700;
     padding: 3.5px 10px; border-radius: 11px; white-space: nowrap; }
   .sp-rz-yuksek { background: color-mix(in srgb, var(--yanlis) 13%, transparent); color: var(--yanlis); }
   .sp-rz-orta { background: color-mix(in srgb, var(--uyari) 15%, transparent); color: var(--uyari); }
   .sp-rz-iyi { background: color-mix(in srgb, var(--dogru) 13%, transparent); color: var(--dogru); }
   .sp-rz-notr { background: var(--v1); color: var(--metin2); }
   .sp-avatar { width: 36px; height: 36px; border-radius: 12px; background: var(--v2); color: var(--vurgu);
-    display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 700; font-size: 13px; flex: none; }
+    display: grid; place-items: center; font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 14px; flex: none; }
   .sp-triaj { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; background: var(--v0); }
-  .sp-link { font-size: 11.5px; color: var(--vurgu); font-weight: 700; text-decoration: none;
+  .sp-link { font-size: 13px; color: var(--vurgu); font-weight: 700; text-decoration: none;
     white-space: nowrap; background: none; border: none; cursor: pointer; padding: 12px 6px; }
   .sp-link:hover { text-decoration: underline; }
-  .sp-ara { flex: 1; min-width: 180px; font-family: Inter, sans-serif; font-size: 12.5px; color: var(--metin1);
+  .sp-ara { flex: 1; min-width: 180px; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
     background: var(--ic); border: 1.5px solid var(--cam-kenar); border-radius: 12px; min-height: 44px;
     padding: 0 14px; outline: none; transition: border-color .2s; }
   .sp-ara::placeholder { color: var(--metin3); }
   .sp-ara:focus { border-color: var(--yaprak); }
-  .sp-cip { font-family: Inter, sans-serif; font-size: 11.5px; font-weight: 600; color: var(--metin2);
+  .sp-cip { font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; color: var(--metin2);
     background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 12px; min-height: 44px;
     padding: 0 13px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
   .sp-cip:hover { color: var(--metin1); border-color: var(--adacayi); }
   .sp-cip.aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
-  .sp-tablo { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--metin1); }
-  .sp-tablo th { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--metin3); font-weight: 500; text-align: left;
+  .sp-tablo { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--metin1); }
+  .sp-tablo th { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; text-align: left;
     padding: 8px 10px; border-bottom: 1px solid var(--cizgi); cursor: pointer; white-space: nowrap; }
   .sp-tablo th:hover { color: var(--vurgu); }
   .sp-tablo td { padding: 11px 10px; border-bottom: 1px solid var(--cizgi); }
   .sp-tablo tbody tr { cursor: pointer; }
   .sp-tablo tbody tr:hover td, .sp-tablo tbody tr:focus-visible td { background: var(--v0); }
-  .sp-soluk { color: var(--metin3); font-size: 12px; }
+  .sp-soluk { color: var(--metin3); font-size: 14px; }
   .sp-zayif { display: flex; width: 100%; align-items: center; gap: 11px; padding: 10px 12px;
     border: none; background: transparent; border-radius: 12px; cursor: pointer; text-align: left;
-    font-size: 13px; color: var(--metin1); font-family: Inter, sans-serif; min-height: 44px; }
+    font-size: 14px; color: var(--metin1); font-family: Inter, sans-serif; min-height: 44px; }
   .sp-zayif:hover { background: var(--v0); }
   .sp-zayif[aria-pressed='true'] { background: var(--v0); box-shadow: inset 0 0 0 1.5px var(--adacayi); }
   .sp-cubuk { height: 9px; border-radius: 6px; background: var(--ic); overflow: hidden; }
@@ -205,10 +202,10 @@ const STIL = `
   .sp-trend { display: flex; align-items: flex-end; gap: 2.5px; height: 52px; }
   .sp-trend i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--adacayi), var(--yaprak)); opacity: .85; }
   .sp-trend i.sifir { background: var(--v2); opacity: .5; }
-  .sp-hata { font-size: 12px; color: var(--yanlis); background: color-mix(in srgb, var(--yanlis) 9%, transparent);
+  .sp-hata { font-size: 14px; color: var(--yanlis); background: color-mix(in srgb, var(--yanlis) 9%, transparent);
     border: 1px solid color-mix(in srgb, var(--yanlis) 25%, transparent); border-radius: 12px;
     padding: 10px 14px; line-height: 1.5; }
-  .sp-kod { font-family: 'JetBrains Mono', monospace; font-size: 22px; letter-spacing: .24em;
+  .sp-kod { font-family: Inter, sans-serif; font-size: 22px; letter-spacing: .24em;
     font-weight: 500; color: var(--vurgu); }
   @media (prefers-reduced-motion: no-preference) {
     .sp-cubuk i { transform-origin: left; animation: sp-dolx .7s cubic-bezier(.2,.7,.3,1) backwards; }
@@ -277,23 +274,23 @@ export function SinifPanosu() {
     for (const og of roster) {
       if (og.risk === 'yuksek') {
         const parca: string[] = []
-        if (og.openMisconceptions > 0) parca.push(`${og.openMisconceptions} açık kavram yanılgısı işareti`)
+        if (og.openMisconceptions > 0) parca.push(`${og.openMisconceptions} açık kavram yanılgısı`)
         if (og.basariOrani != null) parca.push(`doğruluk %${Math.round(og.basariOrani * 100)} (son 30 gün)`)
         if (og.avgMastery != null) parca.push(`ortalama ustalık %${Math.round(og.avgMastery * 100)}`)
         yuksekler.push({
           og, rozet: 'yüksek risk', ton: 'yuksek',
-          neden: parca.join(' · ') || 'Motor bu öğrenciyi yüksek riskli işaretledi',
+          neden: parca.join(', ') || 'Son çalışmaları yüksek risk gösteriyor',
         })
       } else {
         const g = gunOnce(og.lastActive, simdi)
         if (g == null) {
           pasifler.push({
             og, ton: 'notr', g: 999,
-            rozet: og.solved === 0 ? 'hiç başlamadı' : 'pasif · 30+ gün',
+            rozet: og.solved === 0 ? 'hiç başlamadı' : '30 gündür yok',
             neden: og.solved === 0 ? 'Son 30 günde hiç soru çözmedi' : 'Son 30 günde etkinlik görünmüyor',
           })
         } else if (g >= PASIF_GUN) {
-          pasifler.push({ og, ton: 'notr', g, rozet: `pasif · ${g} gün`, neden: `${g} gündür soru çözmedi` })
+          pasifler.push({ og, ton: 'notr', g, rozet: `${g} gündür yok`, neden: `${g} gündür soru çözmedi` })
         }
       }
     }
@@ -301,6 +298,11 @@ export function SinifPanosu() {
     return [...yuksekler, ...pasifler]
   }, [roster, simdi])
   const triajGoster = triaj.slice(0, 6)
+  /** Bahçede ilgi bekleyenler önde; kalabalık sınıfta ilk 24, gerisi tabloda. */
+  const bahce = useMemo(() => {
+    const oncelik = new Set(triaj.map((t) => t.og.studentId))
+    return [...triaj.map((t) => t.og), ...roster.filter((og) => !oncelik.has(og.studentId))].slice(0, 24)
+  }, [triaj, roster])
 
   /* ── Tablo görünümü: arama + filtre + sıralama (hepsi URL'den türetilir) ── */
   const gorunum = useMemo(() => {
@@ -356,7 +358,7 @@ export function SinifPanosu() {
         <style>{STIL}</style>
         <div className="sp-kart mx-auto max-w-md px-6 py-8 text-center">
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sınıf verisi alınamadı: {error}</p>
-          <button className="sp-btn sp-btn-soluk mt-4" onClick={reload}>Tekrar dene</button>
+          <button className="sp-btn sp-btn-soluk mt-4" onClick={reload}>Yeniden dene</button>
         </div>
       </Sayfa>
     )
@@ -407,7 +409,7 @@ export function SinifPanosu() {
       await navigator.clipboard.writeText(kod)
       toast.success('Sınıf kodu kopyalandı')
     } catch {
-      toast.error('Kopyalanamadı — kodu elle seçebilirsin')
+      toast.error('Kopyalanamadı, kodu elle seçebilirsin')
     }
   }
 
@@ -496,28 +498,21 @@ export function SinifPanosu() {
     <Sayfa>
       <style>{STIL}</style>
 
-      <Reveal>
-        <header>
-          <h1
-            className="font-display text-[clamp(24px,3vw,30px)] font-extrabold tracking-tight"
-            style={{ color: 'var(--metin1)' }}
-          >
-            Sınıf Panosu
-          </h1>
-          <p className="mt-1 text-[13px]" style={{ color: 'var(--metin2)' }}>
-            Sınıfının güncel durumu: aktivite, risk işaretleri, zayıf kazanımlar ve ödev takibi.
-          </p>
-        </header>
-      </Reveal>
+      {sinifBos && (
+        <header className="pn-bas"><div>
+          <h1>Sınıfın</h1>
+          <p>Öğrencilerin katıldıkça her biri burada bir ada olarak belirir.</p>
+        </div></header>
+      )}
 
       {sinifBos ? (
         /* ═══ BOŞ SINIF — kod paylaşımı odaklı boş durum (sayı uydurulmaz) ═══ */
         <Reveal delay={0.06}>
           <section className="sp-kart mx-auto mt-10 max-w-xl px-8 py-10 text-center" aria-label="Sınıf kurulumu">
-            <h2 className="sp-h2 text-[18px]">Sınıfın henüz boş ğŸŒ±</h2>
-            <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+            <h2 className="sp-h2 text-[18px]">Sınıfın henüz boş</h2>
+            <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
               Öğrencilerin aşağıdaki kodla katıldığında pano canlanır: aktivite, risk işaretleri
-              ve zayıf kazanımlar burada belirir.
+              ve zayıf konular burada belirir.
             </p>
             {kod ? (
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -541,87 +536,58 @@ export function SinifPanosu() {
                 {ekleniyor ? 'Ekleniyor…' : 'Ekle'}
               </button>
             </form>
-            {ekleHata && <div className="sp-hata mx-auto mt-3 max-w-sm text-left">⚠ {ekleHata}</div>}
+            {ekleHata && <div className="sp-hata mx-auto mt-3 max-w-sm text-left">{ekleHata}</div>}
           </section>
         </Reveal>
       ) : (
         <>
-          {/* ═══ ÜST ŞERİT: kod + haftalık rapor (3 KPI) + 84 gün trendi ═══ */}
-          <Reveal delay={0.04}>
-            <div className="mt-6 grid gap-3.5 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
-              <section className="sp-kart flex flex-col justify-center gap-2 px-[22px] py-[18px]" aria-label="Sınıf kodu">
-                <span className="sp-mono">Sınıf Kodun</span>
-                <div className="flex items-center gap-2.5">
-                  <span className="sp-kod">{kod ?? '—'}</span>
-                  <button className="sp-btn sp-btn-soluk" onClick={() => { void kopyala() }} disabled={!kod}>
-                    Kopyala
-                  </button>
+          {/* ═══ SINIF BAHÇESİ: her öğrenci bir ada; ada ustalıkla büyür (null = soluk, "ölçüm yok") ═══ */}
+          <header className="pn-bas sb">
+            <div className="sb-ust">
+              <div>
+                <h1>{triaj.length > 0 ? `${triaj.length} öğrencin seni bekliyor.` : 'Bahçende her şey yolunda.'}</h1>
+                <p>
+                  Bu hafta {ogrenciSayisi} öğrencinin {o?.sinif.aktif7Gun ?? 0} tanesi çalıştı, birlikte {o?.hafta.cozulen ?? 0} soru çözdüler
+                  {o?.hafta.basariOrani != null && <> ve %{Math.round(o.hafta.basariOrani * 100)} doğruluk tutturdular</>}.
+                </p>
+              </div>
+              {kod && (
+                <div className="sb-kod">
+                  <span>Sınıf kodu</span><b>{kod}</b>
+                  <button type="button" onClick={() => { void kopyala() }}>Kopyala</button>
                 </div>
-                <span className="sp-alt">{ogrenciSayisi} öğrenci kayıtlı</span>
-              </section>
-
-              <section
-                className="sp-kart grid grid-cols-1 items-center gap-3.5 px-6 py-[18px] sm:grid-cols-3"
-                aria-label="Haftalık rapor"
-              >
-                <div>
-                  <div className="sp-kpi"><CanliSayi value={o?.hafta.cozulen ?? 0} /></div>
-                  <p className="sp-mono mt-0.5" style={{ letterSpacing: '.08em' }}>Bu hafta çözülen</p>
-                </div>
-                <div>
-                  <div className="sp-kpi">
-                    <CanliSayi value={o?.sinif.aktif7Gun ?? 0} />
-                    <small> / {ogrenciSayisi}</small>
-                  </div>
-                  <p className="sp-mono mt-0.5" style={{ letterSpacing: '.08em' }}>Aktif öğrenci · 7 gün</p>
-                </div>
-                <div>
-                  <div className="sp-kpi">
-                    {/* %0 ile "hiç çözülmedi" AYNI ŞEY DEĞİL — null'da tire */}
-                    {o?.hafta.basariOrani == null
-                      ? <span style={{ color: 'var(--metin3)' }}>—</span>
-                      : <>%<CanliSayi value={Math.round(o.hafta.basariOrani * 100)} /></>}
-                  </div>
-                  <p className="sp-mono mt-0.5" style={{ letterSpacing: '.08em' }}>
-                    {o?.hafta.basariOrani == null ? 'Doğruluk · ölçüm yok' : 'Ort. doğruluk · 7 gün'}
-                  </p>
-                </div>
-              </section>
-
-              {trendKova.length > 0 && (
-                <section
-                  className="sp-kart flex min-w-[220px] flex-col gap-2 px-5 py-4"
-                  aria-label="Son 84 günde çözülen soru dağılımı"
-                >
-                  <span className="sp-mono">84 Günlük Aktivite</span>
-                  <div className="sp-trend" aria-hidden>
-                    {trendKova.map((oran, i) => (
-                      <i
-                        key={i}
-                        className={oran === 0 ? 'sifir' : undefined}
-                        style={{
-                          height: oran === 0 ? 2 : `${Math.max(10, Math.round(oran * 100))}%`,
-                          animationDelay: `${Math.min(i * 6, 280)}ms`,
-                        }}
-                      />
-                    ))}
-                  </div>
-                </section>
               )}
             </div>
-          </Reveal>
+            <div className={`sb-adalar${bahce.length > 14 ? ' cok' : ''}`}>
+              {bahce.map((og, i) => {
+                const neden = triaj.find((t) => t.og.studentId === og.studentId)
+                const u = og.avgMastery
+                return (
+                  <button key={og.studentId} type="button" className={`sb-ada${neden ? ' bekler' : ''}${u == null ? ' yok' : ''}`} onClick={() => { rontgeneGit(og.studentId) }}>
+                    <img src={`/dunya/ada/u${i % 3}${u == null || u < 0.25 ? 0 : u < 0.45 ? 1 : u < 0.65 ? 2 : 3}.webp?v=1`} alt="" width={92} height={92} />
+                    <b>{og.name ?? 'İsimsiz'}</b>
+                    <span>{neden ? neden.rozet : u == null ? 'ölçüm yok' : `%${Math.round(u * 100)} ustalık`}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="sb-not">
+              Ada, öğrencinin ustalığıyla büyür. Soluk adada henüz ölçüm yok.
+              {roster.length > bahce.length && ` ${roster.length - bahce.length} öğrenci daha aşağıdaki tabloda.`}
+            </p>
+          </header>
 
           {/* ═══ ORTA: İlgi Bekleyenler + zayıf kazanımlar ═══ */}
           <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <Reveal delay={0.1}>
               <section className="sp-kart px-6 py-5" aria-label="İlgi bekleyen öğrenciler">
-                <h2 className="sp-h2">İlgi Bekleyenler</h2>
+                <h2 className="sp-h2">İlgi bekleyenler</h2>
                 <p className="sp-alt mb-3.5 mt-0.5">
-                  Motorun işaretlediği öğrenciler — gerekçesiyle (teşhis dili öğretmende açıktır, öğrenci asla görmez)
+                  Bu notları yalnız sen görürsün, öğrenciler görmez.
                 </p>
                 {triajGoster.length === 0 ? (
-                  <p className="py-4 text-[13px]" style={{ color: 'var(--metin2)' }}>
-                    Şu an ilgi bekleyen öğrenci görünmüyor ğŸŒ¿ Motor yeni bir işaret ürettiğinde burada belirir.
+                  <p className="py-4 text-[14px]" style={{ color: 'var(--metin2)' }}>
+                    Şu an ilgi bekleyen öğrenci yok.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -629,18 +595,18 @@ export function SinifPanosu() {
                       <div key={og.studentId} className="sp-triaj">
                         <div className="sp-avatar" aria-hidden>{basHarf(og.name)}</div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[13.5px] font-semibold">{og.name ?? 'İsimsiz öğrenci'}</div>
-                          <div className="mt-0.5 text-[11.5px]" style={{ color: 'var(--metin2)' }}>{neden}</div>
+                          <div className="text-[15px] font-semibold">{og.name ?? 'İsimsiz öğrenci'}</div>
+                          <div className="mt-0.5 text-[13px]" style={{ color: 'var(--metin2)' }}>{neden}</div>
                         </div>
                         <span className={`sp-rozet ${ton === 'yuksek' ? 'sp-rz-yuksek' : 'sp-rz-notr'}`}>{rozet}</span>
                         <button className="sp-link" onClick={() => { rontgeneGit(og.studentId) }}>
-                          Röntgeni aç →
+                          Analizini aç
                         </button>
                       </div>
                     ))}
                     {triaj.length > triajGoster.length && (
                       <p className="sp-alt pt-1">
-                        +{triaj.length - triajGoster.length} öğrenci daha — tabloda risk sıralamasıyla görebilirsin.
+                        +{triaj.length - triajGoster.length} öğrenci daha, tabloda risk sıralamasıyla görebilirsin.
                       </p>
                     )}
                   </div>
@@ -649,25 +615,25 @@ export function SinifPanosu() {
             </Reveal>
 
             <Reveal delay={0.14}>
-              <section className="sp-kart px-6 py-5" aria-label="Sınıfın zayıf kazanımları">
-                <h2 className="sp-h2">Sınıfın Zayıf Kazanımları</h2>
-                <p className="sp-alt mb-3 mt-0.5">Yaygınlığa göre ilk 5 — seçip ödev derleyebilirsin</p>
+              <section className="sp-kart px-6 py-5" aria-label="Sınıfın zayıf konuları">
+                <h2 className="sp-h2">Sınıfın zorlandığı konular</h2>
+                <p className="sp-alt mb-3 mt-0.5">Birini seç, o konudan ödev hazırla.</p>
                 {zayif.loading ? (
                   <div className="h-40 animate-pulse rounded-xl" style={{ background: 'var(--ic)' }} />
                 ) : zayif.error ? (
-                  <div className="text-[12.5px]" style={{ color: 'var(--metin2)' }}>
-                    Zayıf kazanımlar alınamadı: {zayif.error}
+                  <div className="text-[14px]" style={{ color: 'var(--metin2)' }}>
+                    Zayıf konular alınamadı: {zayif.error}
                     <div className="mt-2.5">
-                      <button className="sp-btn sp-btn-soluk" onClick={zayif.reload}>Tekrar dene</button>
+                      <button className="sp-btn sp-btn-soluk" onClick={zayif.reload}>Yeniden dene</button>
                     </div>
                   </div>
                 ) : kazanimlar.length === 0 ? (
-                  <p className="py-3 text-[13px]" style={{ color: 'var(--metin2)' }}>
-                    Sınıf geneli zayıflık ölçülecek kadar veri yok — öğrenciler çözdükçe burada belirir.
+                  <p className="py-3 text-[14px]" style={{ color: 'var(--metin2)' }}>
+                    Sınıf geneli zayıflık ölçülecek kadar veri yok, öğrenciler çözdükçe burada belirir.
                   </p>
                 ) : (
                   <>
-                    <div role="radiogroup" aria-label="Ödev derlenecek kazanım seçimi">
+                    <div role="radiogroup" aria-label="Ödev derlenecek konu seçimi">
                       {kazanimlar.map((k) => {
                         const secili = seciliKazanim?.kazanimId === k.kazanimId
                         return (
@@ -679,9 +645,9 @@ export function SinifPanosu() {
                           >
                             <div className="min-w-0 flex-1">
                               <div className="truncate font-semibold">{k.title}</div>
-                              <div className="sp-alt text-[10.5px]">{k.subject}</div>
+                              <div className="sp-alt text-[13px]">{k.subject}</div>
                             </div>
-                            <span className="font-mono text-[11px]" style={{ color: 'var(--metin3)' }}>
+                            <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                               {k.weakStudentCount}/{k.studentCount} öğrenci
                             </span>
                           </button>
@@ -690,7 +656,7 @@ export function SinifPanosu() {
                     </div>
                     {havuzBos && (
                       <p className="sp-alt mt-2">
-                        Seçili kazanım için havuzda soru yok — ödev derlenemez, önce havuz dolmalı.
+                        Seçili konu için havuzda soru yok, ödev derlenemez, önce havuz dolmalı.
                       </p>
                     )}
                     {/* Sayfanın TEK birincil eylemi (FİDAN §9.1) */}
@@ -699,7 +665,7 @@ export function SinifPanosu() {
                       onClick={odevDerle}
                       disabled={!seciliKazanim || havuzBos}
                     >
-                      Seçili kazanımdan ödev derle
+                      Seçili konudan ödev hazırla
                     </button>
                   </>
                 )}
@@ -712,7 +678,7 @@ export function SinifPanosu() {
             <section className="sp-mat mt-3.5 px-6 py-5" aria-label="Öğrenci listesi">
               <h2 className="sp-h2">Öğrenciler</h2>
               <p className="sp-alt mb-3 mt-0.5">
-                Satıra tıkla → Öğrenci Röntgeni · başlığa tıkla → sırala · görünüm URL'de kalıcı (paylaşılabilir)
+                Bir öğrenciye tıkla, analizi açılsın. Sütun başlığına tıklarsan tablo sıralanır.
               </p>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <input
@@ -734,7 +700,7 @@ export function SinifPanosu() {
                   aria-pressed={filtre === 'pasif'}
                   onClick={() => { paramGuncelle({ filtre: filtre === 'pasif' ? null : 'pasif' }) }}
                 >
-                  Pasif — son 7 gün ({pasifSayi})
+                  7 gündür çalışmayan ({pasifSayi})
                 </button>
                 <button
                   className={`sp-cip${filtre === 'dusuk' ? ' aktif' : ''}`}
@@ -745,12 +711,12 @@ export function SinifPanosu() {
                   Düşük doğruluk ({dusukSayi})
                 </button>
                 <button className="sp-btn sp-btn-soluk" onClick={csvIndir} disabled={gorunum.length === 0}>
-                  ⬇ CSV
+                  CSV indir
                 </button>
               </div>
 
               {gorunum.length === 0 ? (
-                <p className="py-6 text-center text-[13px]" style={{ color: 'var(--metin2)' }}>
+                <p className="py-6 text-center text-[14px]" style={{ color: 'var(--metin2)' }}>
                   Bu filtreyle eşleşen öğrenci yok.
                 </p>
               ) : (
@@ -761,7 +727,7 @@ export function SinifPanosu() {
                         {([
                           ['ad', 'Ad'],
                           ['aktiflik', 'Son aktivite'],
-                          ['cozulen', 'Çözülen · 30 gün'],
+                          ['cozulen', '30 günde çözülen'],
                           ['dogruluk', 'Doğruluk'],
                           ['risk', 'Risk'],
                         ] as Array<[SiraAnahtar, string]>).map(([anahtar, etiket]) => {
@@ -792,13 +758,13 @@ export function SinifPanosu() {
                               rontgeneGit(og.studentId)
                             }
                           }}
-                          aria-label={`${og.name ?? 'İsimsiz öğrenci'} — röntgeni aç`}
+                          aria-label={`${og.name ?? 'İsimsiz öğrenci'}, analizini aç`}
                         >
                           <td>
                             <span className="flex items-center gap-2.5 font-semibold">
                               <span
                                 className="sp-avatar"
-                                style={{ width: 28, height: 28, fontSize: 11, borderRadius: 9 }}
+                                style={{ width: 28, height: 28, fontSize: 12.5, borderRadius: 9 }}
                                 aria-hidden
                               >
                                 {basHarf(og.name)}
@@ -839,23 +805,23 @@ export function SinifPanosu() {
             {(aktifOdevler.length > 0 || hedefliSetler.length > 0 || odevler.error) && (
               <Reveal delay={0.24}>
                 <section className="sp-mat px-6 py-5" aria-label="Aktif ödev takibi">
-                  <h2 className="sp-h2">Aktif Ödev Takibi</h2>
-                  <p className="sp-alt mb-3.5 mt-0.5">Ödev geçmişi verisinden tamamlanma oranları</p>
+                  <h2 className="sp-h2">Süren ödevler</h2>
+                  <div className="mb-3.5" />
                   {odevler.error ? (
-                    <div className="text-[12.5px]" style={{ color: 'var(--metin2)' }}>
+                    <div className="text-[14px]" style={{ color: 'var(--metin2)' }}>
                       Ödev verisi alınamadı: {odevler.error}
                       <div className="mt-2.5">
-                        <button className="sp-btn sp-btn-soluk" onClick={odevler.reload}>Tekrar dene</button>
+                        <button className="sp-btn sp-btn-soluk" onClick={odevler.reload}>Yeniden dene</button>
                       </div>
                     </div>
                   ) : (
                     aktifOdevler.map((od) => {
                       const mevcut = odevler.data?.ogrenciSayisi ?? 0
                       const oran = mevcut > 0 ? od.gonderim.toplam / mevcut : 0
-                      const baslik = [od.subject, od.topic].filter(Boolean).join(' · ') || 'Ödev'
+                      const baslik = [od.subject, od.topic].filter(Boolean).join(', ') || 'Ödev'
                       return (
                         <div key={od.id} className="mb-3.5 last:mb-0">
-                          <div className="mb-1.5 flex items-center justify-between gap-2 text-[12.5px]">
+                          <div className="mb-1.5 flex items-center justify-between gap-2 text-[14px]">
                             <b className="min-w-0 truncate font-semibold">{baslik}</b>
                             <span style={{ color: 'var(--metin2)' }}>
                               {od.gonderim.toplam}/{mevcut} tamamladı
@@ -867,8 +833,8 @@ export function SinifPanosu() {
                           <p className="sp-alt mt-1.5">
                             {od.gonderim.bekleyen > 0
                               ? `Henüz yapmayan ${od.gonderim.bekleyen} öğrenci`
-                              : 'Herkes tamamladı 🌿'}
-                            {od.dueDate ? ` · Son tarih: ${tarihMetni(od.dueDate)}` : ''}
+                              : 'Herkes tamamladı'}
+                            {od.dueDate ? `, son tarih ${tarihMetni(od.dueDate)}` : ''}
                           </p>
                         </div>
                       )
@@ -881,18 +847,18 @@ export function SinifPanosu() {
                       çubukta göstermek, 1 kişilik seti %100 ya da %0 diye okuturdu. */}
                   {hedefliSetler.length > 0 && (
                     <div className="mt-4 border-t pt-3.5" style={{ borderColor: 'var(--cam-kenar)' }}>
-                      <h3 className="text-[12.5px] font-semibold" style={{ color: 'var(--metin1)' }}>
+                      <h3 className="text-[14px] font-semibold" style={{ color: 'var(--metin1)' }}>
                         Hedefli setler
                       </h3>
-                      <p className="sp-alt mb-2 mt-0.5">Tek öğrenciye gönderilenler — son {hedefliSetler.length}</p>
+                      <p className="sp-alt mb-2 mt-0.5">Tek öğrenciye gönderilenler, son {hedefliSetler.length}</p>
                       {hedefliSetler.map((h) => {
                         const bitti = h.status === 'completed'
                         return (
-                          <div key={h.id} className="flex items-center gap-2 py-1 text-[12.5px]">
+                          <div key={h.id} className="flex items-center gap-2 py-1 text-[14px]">
                             <button
                               className="sp-link min-w-0 truncate"
                               onClick={() => { rontgeneGit(h.studentId) }}
-                              aria-label={`${h.studentName ?? 'Öğrenci'} röntgenini aç`}
+                              aria-label={`${h.studentName ?? 'Öğrenci'} analizini aç`}
                             >
                               {h.studentName ?? 'İsimsiz öğrenci'}
                             </button>
@@ -916,10 +882,31 @@ export function SinifPanosu() {
               </Reveal>
             )}
 
+            <div className="space-y-3.5">
+            {trendKova.length > 0 && (
+                <section
+                  className="sp-mat flex flex-col gap-4 px-6 py-5"
+                  aria-label="Son 84 günde çözülen soru dağılımı"
+                >
+                  <h2 className="sp-h2">Son 12 hafta</h2>
+                  <div className="sp-trend" aria-hidden>
+                    {trendKova.map((oran, i) => (
+                      <i
+                        key={i}
+                        className={oran === 0 ? 'sifir' : undefined}
+                        style={{
+                          height: oran === 0 ? 2 : `${Math.max(10, Math.round(oran * 100))}%`,
+                          animationDelay: `${Math.min(i * 6, 280)}ms`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
             <Reveal delay={0.28}>
               <section className="sp-mat px-6 py-5" aria-label="Öğrenci yönetimi">
-                <h2 className="sp-h2">Öğrenci Yönetimi</h2>
-                <p className="sp-alt mb-3.5 mt-0.5">E-postayla ekle · çıkarma onay diyaloğuyla</p>
+                <h2 className="sp-h2">Öğrenci ekle</h2>
+                <p className="sp-alt mb-3.5 mt-0.5">E-posta adresiyle sınıfına öğrenci ekle.</p>
                 <form className="flex gap-2.5" onSubmit={(e) => { void ogrenciEkle(e) }}>
                   <input
                     className="sp-ara"
@@ -933,13 +920,14 @@ export function SinifPanosu() {
                     {ekleniyor ? 'Ekleniyor…' : 'Ekle'}
                   </button>
                 </form>
-                {ekleHata && <div className="sp-hata mt-3">⚠ {ekleHata}</div>}
+                {ekleHata && <div className="sp-hata mt-3">{ekleHata}</div>}
                 <p className="sp-alt mt-3">
-                  Öğrenci çıkarmak için tablodaki satırda "Çıkar"a bas — onay diyaloğu açılır;
+                  Öğrenci çıkarmak için tablodaki satırda "Çıkar"a bas, onay diyaloğu açılır;
                   kayıtlı veri silinmez, yalnız sınıf bağı kalkar.
                 </p>
               </section>
             </Reveal>
+            </div>
           </div>
         </>
       )}
@@ -951,7 +939,7 @@ export function SinifPanosu() {
       >
         <Dialog.Portal>
           <Dialog.Overlay
-            className="fixed inset-0 z-[85] backdrop-blur-sm"
+            className="fixed inset-0 z-[85]"
             style={{ background: 'rgba(12, 18, 14, 0.45)' }}
           />
           <Dialog.Content className="sp-kart fixed left-1/2 top-1/2 z-[86] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 p-6">
@@ -959,8 +947,8 @@ export function SinifPanosu() {
             <Dialog.Title className="font-display text-[16px] font-bold" style={{ color: 'var(--metin1)' }}>
               Öğrenciyi sınıftan çıkar?
             </Dialog.Title>
-            <Dialog.Description className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              {cikarilacak?.name ?? 'Öğrenci'} sınıftan çıkarılacak. Kayıtlı verisi silinmez —
+            <Dialog.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+              {cikarilacak?.name ?? 'Öğrenci'} sınıftan çıkarılacak. Kayıtlı verisi silinmez,
               yalnız sınıf bağı kalkar; istediğinde kodla yeniden katılabilir.
             </Dialog.Description>
             <div className="mt-5 flex justify-end gap-2.5">

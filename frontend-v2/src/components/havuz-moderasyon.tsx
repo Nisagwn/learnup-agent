@@ -50,10 +50,10 @@ export function KapsamaSekmesi() {
   return (
     <div className="hm-kapsama">
       <div className="hm-sayfalama" style={{ marginBottom: 10 }}>
-        <span>{d.toplamSoru} soru · {d.toplamKonu} konu</span>
+        <span>{d.toplamSoru} soru, {d.toplamKonu} konu</span>
         <span>{d.bosKonu} konu BOŞ</span>
         {d.eslenmemisSoru > 0 && (
-          <span style={{ color: 'var(--yanlis)' }} title="Kazanımı hiçbir konuya eşlenmemiş sorular — öğrencinin konu listesinde görünmezler. bun run etiketle-konu -- --yaz">
+          <span style={{ color: 'var(--yanlis)' }} title="Hiçbir konuya bağlanmamış sorular. Öğrencinin konu listesinde görünmezler.">
             {d.eslenmemisSoru} soru konusuz (görünmüyor)
           </span>
         )}
@@ -97,7 +97,7 @@ export function KapsamaSekmesi() {
                       </span>
                       {konu.toplam > 0 && (
                         <span className="hm-etiket">
-                          {konu.kolay}K · {konu.orta}O · {konu.zor}Z
+                          {konu.kolay}K, {konu.orta}O, {konu.zor}Z
                         </span>
                       )}
                       {konu.talep > 0 && (
@@ -161,7 +161,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
 
   const izUyar = (yazildi: boolean): void => {
     if (!yazildi) {
-      toast.warning('İşlem tamam ama denetim defterine yazılamadı — 0020 migration uygulanmamış olabilir.', {
+      toast.warning('İşlem tamam ama denetim defterine yazılamadı.', {
         duration: 9000,
       })
     }
@@ -181,7 +181,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
   const karantina = async (id: string, deger: boolean, neden: string | null): Promise<void> => {
     try {
       const y: SoruMudahaleYanit = await apiPost(`/admin/havuz/soru/${id}/karantina`, { karantina: deger, neden })
-      toast.success(deger ? 'Soru karantinaya alındı — artık servis edilmiyor' : 'Soru karantinadan çıkarıldı')
+      toast.success(deger ? 'Soru karantinaya alındı, artık servis edilmiyor' : 'Soru karantinadan çıkarıldı')
       izUyar(y.denetimYazildi)
       tazele()
     } catch (e: any) {
@@ -207,20 +207,20 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
     <div className="hm-sarmal">
       <style>{`
         .hm-sarmal { margin-top: 18px; }
-        .hm-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .hm-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); padding: 18px 22px; }
         .hm-arac { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .hm-ara { flex: 1; min-width: 190px; display: flex; align-items: center; gap: 8px;
           border: 1.5px solid var(--cam-kenar); border-radius: 12px; padding: 9px 13px; color: var(--metin3); }
         .hm-ara input { flex: 1; min-width: 0; border: none; background: transparent; outline: none;
-          font-size: 13px; color: var(--metin1); }
-        .hm-sec { font-family: Inter, sans-serif; font-size: 12.5px; color: var(--metin1); background: var(--v0);
+          font-size: 14px; color: var(--metin1); }
+        .hm-sec { font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1); background: var(--v0);
           border: 1.5px solid var(--cam-kenar); border-radius: 12px; padding: 9px 11px; min-height: 44px; outline: none; }
         .hm-sec:focus { border-color: var(--adacayi); }
 
         .hm-segment { display: inline-flex; background: var(--v0); border: 1px solid var(--cam-kenar);
           border-radius: 12px; padding: 3px; gap: 2px; }
-        .hm-segment button { font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: var(--metin3);
+        .hm-segment button { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin3);
           background: transparent; border: none; border-radius: 9px; padding: 6px 12px; cursor: pointer; }
         .hm-segment button.hm-aktif { background: var(--mat); color: var(--vurgu); box-shadow: 0 2px 8px rgba(24,49,33,.08); }
 
@@ -230,10 +230,10 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
         .hm-satir:hover { background: var(--v0); }
         .hm-satir.hm-secili { background: var(--v1); }
         .hm-satir .govde { flex: 1; min-width: 0; }
-        .hm-satir .metin { font-size: 12.5px; color: var(--metin1); line-height: 1.5;
+        .hm-satir .metin { font-size: 14px; color: var(--metin1); line-height: 1.5;
           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .hm-satir .alt { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
-        .hm-etiket { font-size: 10px; font-weight: 700; padding: 2.5px 8px; border-radius: 8px;
+        .hm-etiket { font-size: 13px; font-weight: 700; padding: 2.5px 8px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); white-space: nowrap; }
         .hm-etiket.hm-karantina { background: color-mix(in srgb, var(--yanlis) 15%, transparent); color: var(--yanlis); }
         .hm-etiket.hm-dogrulanmamis { background: color-mix(in srgb, var(--uyari) 15%, transparent); color: var(--uyari); }
@@ -241,24 +241,24 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
 
         .hm-sayfalama { display: flex; align-items: center; justify-content: space-between; margin-top: 14px;
           padding-top: 12px; border-top: 1px solid var(--cam-kenar);
-          font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3); }
-        .hm-btn { font-family: Outfit, sans-serif; font-weight: 600; font-size: 12px; border-radius: 11px;
+          font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+        .hm-btn { font-family: Bricolage, Outfit, sans-serif; font-weight: 600; font-size: 14px; border-radius: 11px;
           cursor: pointer; border: 1px solid var(--cam-kenar); background: var(--v0); color: var(--metin2);
           min-height: 40px; padding: 9px 14px; display: inline-flex; align-items: center; gap: 6px; }
         .hm-btn:hover:not(:disabled) { color: var(--metin1); border-color: var(--adacayi); }
         .hm-btn:disabled { opacity: .45; cursor: default; }
         .hm-btn-tehlike { color: var(--yanlis); border-color: color-mix(in srgb, var(--yanlis) 38%, transparent); }
-        .hm-bos { text-align: center; padding: 32px 20px; font-size: 13px; color: var(--metin3); line-height: 1.6; }
+        .hm-bos { text-align: center; padding: 32px 20px; font-size: 14px; color: var(--metin3); line-height: 1.6; }
 
         /* Çekmece (Radix Portal → body; <style> belge-global) */
-        .hm-overlay { position: fixed; inset: 0; z-index: 85; background: rgba(12,18,14,.5); backdrop-filter: blur(3px); }
+        .hm-overlay { position: fixed; inset: 0; z-index: 85; background: rgba(12,18,14,.5); }
         .hm-cekmece { position: fixed; right: 0; top: 0; bottom: 0; z-index: 86; width: min(96vw, 560px);
-          background: var(--cam); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+          background: var(--cam);
           border-left: 1px solid var(--cam-kenar); box-shadow: var(--golge);
           display: flex; flex-direction: column; }
         .hm-c-bas { display: flex; align-items: center; gap: 10px; padding: 16px 20px;
           border-bottom: 1px solid var(--cam-kenar); }
-        .hm-c-bas h2 { font-family: Outfit, sans-serif; font-size: 15px; font-weight: 800; color: var(--metin1); }
+        .hm-c-bas h2 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 800; color: var(--metin1); }
         .hm-c-govde { flex: 1; overflow-y: auto; padding: 18px 20px; }
         .hm-c-alt { padding: 14px 20px; border-top: 1px solid var(--cam-kenar);
           display: flex; gap: 8px; flex-wrap: wrap; }
@@ -268,37 +268,37 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
 
         .hm-bolum { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--cam-kenar); }
         .hm-bolum:first-child { margin-top: 0; padding-top: 0; border-top: none; }
-        .hm-bolum .baslik { font-family: Outfit, sans-serif; font-size: 10px; font-weight: 700;
-          letter-spacing: .12em; text-transform: uppercase; color: var(--metin3); margin-bottom: 8px; }
-        .hm-soru { font-size: 13.5px; color: var(--metin1); line-height: 1.7; }
-        .hm-sik { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0; font-size: 13px; color: var(--metin2); }
-        .hm-sik .harf { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+        .hm-bolum .baslik { font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 700;
+          letter-spacing: 0; color: var(--metin3); margin-bottom: 8px; }
+        .hm-soru { font-size: 15px; color: var(--metin1); line-height: 1.7; }
+        .hm-sik { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0; font-size: 14px; color: var(--metin2); }
+        .hm-sik .harf { font-family: Inter, sans-serif; font-size: 13px; font-weight: 700;
           width: 20px; flex-shrink: 0; color: var(--metin3); }
         .hm-sik.hm-dogru { color: var(--dogru); }
         .hm-sik.hm-dogru .harf { color: var(--dogru); }
-        .hm-cozum { font-size: 12.5px; color: var(--metin2); line-height: 1.65; }
+        .hm-cozum { font-size: 14px; color: var(--metin2); line-height: 1.65; }
 
         .hm-olcu { display: flex; align-items: center; gap: 8px; padding: 7px 0;
-          border-bottom: 1px solid var(--cam-kenar); font-size: 12.5px; }
+          border-bottom: 1px solid var(--cam-kenar); font-size: 14px; }
         .hm-olcu:last-child { border-bottom: none; }
         .hm-olcu .ad { flex: 1; color: var(--metin2); }
-        .hm-olcu .deger { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+        .hm-olcu .deger { font-family: Inter, sans-serif; font-size: 13px; }
         .hm-iyi { color: var(--dogru); }
         .hm-kotu { color: var(--yanlis); }
         .hm-bilinmiyor { color: var(--metin3); }
 
         .hm-alan { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
-        .hm-alan .etiket { font-size: 11.5px; color: var(--metin2); width: 92px; flex-shrink: 0; }
-        .hm-alan select, .hm-alan input { flex: 1; min-width: 0; font-family: Inter, sans-serif; font-size: 12.5px;
+        .hm-alan .etiket { font-size: 13px; color: var(--metin2); width: 92px; flex-shrink: 0; }
+        .hm-alan select, .hm-alan input { flex: 1; min-width: 0; font-family: Inter, sans-serif; font-size: 14px;
           color: var(--metin1); background: var(--v0); border: 1.5px solid var(--cam-kenar);
           border-radius: 10px; padding: 8px 10px; min-height: 40px; outline: none; }
 
         .hm-modal { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 88;
-          width: min(92vw, 420px); background: var(--cam); backdrop-filter: blur(16px);
+          width: min(92vw, 420px); background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 22px; box-shadow: var(--golge); padding: 22px 24px; }
-        .hm-modal h2 { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 800; color: var(--metin1); }
-        .hm-modal p { margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: var(--metin2); }
-        .hm-modal input { width: 100%; margin-top: 12px; font-family: Inter, sans-serif; font-size: 13px;
+        .hm-modal h2 { font-family: Bricolage, Outfit, sans-serif; font-size: 16px; font-weight: 800; color: var(--metin1); }
+        .hm-modal p { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--metin2); }
+        .hm-modal input { width: 100%; margin-top: 12px; font-family: Inter, sans-serif; font-size: 14px;
           color: var(--metin1); background: var(--v0); border: 1.5px solid var(--cam-kenar);
           border-radius: 11px; padding: 10px 12px; min-height: 44px; outline: none; }
         .hm-modal .dugmeler { margin-top: 18px; display: flex; justify-content: flex-end; gap: 8px; }
@@ -348,7 +348,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
         ) : !d?.sorular.length ? (
           <p className="hm-bos">
             {durum === 'karantina'
-              ? 'Karantinada soru yok — havuzdan hiçbir soru düşürülmemiş.'
+              ? 'Karantinada soru yok, havuzdan hiçbir soru düşürülmemiş.'
               : 'Bu filtrelere uyan soru yok.'}
           </p>
         ) : (
@@ -368,7 +368,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
                       {s.difficulty && <span className="hm-etiket">{s.difficulty}</span>}
                       {s.kazanimBaslik
                         ? <span className="hm-etiket">{s.kazanimBaslik.slice(0, 40)}</span>
-                        : <span className="hm-etiket">kazanımsız</span>}
+                        : <span className="hm-etiket">konusuz</span>}
                       {s.karantina && <span className="hm-etiket hm-karantina">karantina</span>}
                       {!s.verified && <span className="hm-etiket hm-dogrulanmamis">doğrulanmamış</span>}
                       {/* AMPİRİK KANIT — zorluk düzeltmesi artık sezgiyle değil sayıyla verilir.
@@ -378,7 +378,7 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
                         <span className="hm-etiket">
                           {s.dogruOrani == null
                             ? `${s.cozulme} çözüm`
-                            : `${s.cozulme} çözüm · %${Math.round(s.dogruOrani * 100)} doğru`}
+                            : `${s.cozulme} çözüm, %${Math.round(s.dogruOrani * 100)} doğru`}
                         </span>
                       )}
                       {/* Etiket ↔ ampirik çelişkisi: triyajın asıl avı. */}
@@ -403,8 +403,8 @@ export function SorularSekmesi({ dersler }: { dersler: string[] }) {
                 className="hm-btn"
                 onClick={() => { setSirala((s) => (s === 'risk' ? 'yeni' : 'risk')); setSayfa(0) }}
                 title={sirala === 'risk'
-                  ? 'Şu an en riskli önce — kronolojik sıraya geç'
-                  : 'Şu an en yeni önce — triyaj sırasına geç'}
+                  ? 'Şu an en riskli önce, yeniye göre sırala'
+                  : 'Şu an en yeni önce, riske göre sırala'}
               >
                 {sirala === 'risk' ? 'Sıra: riskli önce' : 'Sıra: yeni önce'}
               </button>
@@ -527,9 +527,9 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                     deger={detay.ozgunluk.enYakin === null ? 'komşu yok' : detay.ozgunluk.enYakin.toFixed(3)}
                   />
                   {detay.ozgunluk.esikAsildi && (
-                    <p style={{ fontSize: 11.5, color: 'var(--yanlis)', lineHeight: 1.55, marginTop: 8 }}>
+                    <p style={{ fontSize: 13, color: 'var(--yanlis)', lineHeight: 1.55, marginTop: 8 }}>
                       Bu soru aynı dersteki bir komşusuna eşiğin üstünde benziyor. Havuza girdikten SONRA
-                      eşik düşürülmüş olabilir — karantinaya almayı değerlendir.
+                      eşik düşürülmüş olabilir, karantinaya almayı değerlendir.
                     </p>
                   )}
                 </div>
@@ -545,11 +545,11 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                     </select>
                   </div>
                   <div className="hm-alan">
-                    <span className="etiket">Kazanım id</span>
+                    <span className="etiket">Konu id</span>
                     <input
                       value={kazanim}
                       onChange={(e) => setKazanim(e.target.value.replace(/[^\d]/g, ''))}
-                      placeholder={detay.soru.kazanimBaslik ?? 'kazanımsız'}
+                      placeholder={detay.soru.kazanimBaslik ?? 'konusuz'}
                       inputMode="numeric"
                     />
                   </div>
@@ -571,9 +571,9 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                   >
                     Etiketleri kaydet
                   </button>
-                  <p style={{ fontSize: 11, color: 'var(--metin3)', lineHeight: 1.55, marginTop: 9 }}>
+                  <p style={{ fontSize: 12.5, color: 'var(--metin3)', lineHeight: 1.55, marginTop: 9 }}>
                     Soru metni ve şıklar panelden düzenlenemez: elle değiştirilen gövde, tekrar-üretim
-                    kontrolünü (content_hash) ve eval ölçümünü yanıltır. Bozuk soru karantinaya alınır.
+                    kontrolünü ve kalite ölçümünü yanıltır. Bozuk soru karantinaya alınır.
                   </p>
                 </div>
 
@@ -581,8 +581,8 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                   <div className="hm-bolum">
                     <div className="baslik">Bu soruda yapılanlar</div>
                     {detay.denetim.slice(0, 6).map((x) => (
-                      <p key={x.id} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10.5, color: 'var(--metin3)', marginTop: 4 }}>
-                        {new Date(x.createdAt).toLocaleDateString('tr-TR')} · {x.eylem} · {x.adminAdi ?? 'yönetici'}
+                      <p key={x.id} style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: 'var(--metin3)', marginTop: 4 }}>
+                        {new Date(x.createdAt).toLocaleDateString('tr-TR')}, {x.eylem}, {x.adminAdi ?? 'yönetici'}
                       </p>
                     ))}
                   </div>
@@ -608,7 +608,7 @@ function SoruCekmecesi({ detay, yukleniyor, acik, onKapat, onDogrulama, onKarant
                   baslik={detay.soru.verified ? 'Doğrulamayı geri al' : 'Havuza al'}
                   aciklama={
                     detay.soru.verified
-                      ? 'Soru doğrulanmamış sayılır ve servis dışı kalır. Bu, hattın kalite oranını da etkiler — insan müdahalesi için KARANTİNA daha doğru araçtır.'
+                      ? 'Soru doğrulanmamış sayılır ve servis dışı kalır. Kalite oranını da düşürür. Tek bir soruyu kaldırmak için karantinayı kullan.'
                       : 'Doğrulama hattının elediği bu soruyu elle havuza alıyorsun.'
                   }
                   nedenGerekli={false}

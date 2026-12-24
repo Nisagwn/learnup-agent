@@ -27,7 +27,8 @@ const bahce = {
   coins: 120, kova: 0, suFiyat: 10, catalog: katalog, badges: [],
   envanter: [], acikAdaciklar: ['Matematik', 'Türkçe'],
   nesneler: [{ id: 'agac-1', tur: 'agac', itemId: 'mavi_cam_seed', subject: 'Matematik', sinav: 'TYT', unite: 'Sayılar', ders: 'Matematik', x: 9.6, z: 2.6, yon: 0, sulandiAt: null }],
-  uniteler: [{ ...unite('Matematik', 'Sayılar', 0.62, true, 'agac-1'), evre: 'susuz' }, unite('Türkçe', 'Paragraf', 0.3), unite('Fizik', 'Enerji', 0, false)],
+  surpriz: { tur: 'tilki', sayi: 3, alinabilir: true },
+  uniteler: [{ ...unite('Matematik', 'Sayılar', 0.62, true, 'agac-1'), evre: 'susuz', otlar: [{ konuId: 7, konu: 'Üslü Sayılar', ipucu: null }], cicek: 2 }, unite('Türkçe', 'Paragraf', 0.3), unite('Fizik', 'Enerji', 0, false)],
 }
 let dikimReddet = true
 const KOD = 'abcdefghjk'
@@ -48,14 +49,16 @@ async function api(yol) {
   if (u.startsWith('/garden/oyun/ziyaret/')) return ver({ error: 'Bu bahçe paylaşımda değil.' }, 404)
   if (u === '/garden/oyun' || u === '/garden') return ver({ ...bahce, inventory: bahce.envanter, plants: [] })
   if (u === '/garden/oyun/su-al') return ver({ coins: 110, kova: 1 })
-  if (u === '/garden/oyun/sula') return ver({ sulandiAt: new Date().toISOString(), kova: 0 })
+  if (u === '/garden/oyun/sula') return ver({ sulandiAt: new Date().toISOString(), kova: 0, sulananlar: [g.nesneId] })
+  if (u === '/garden/oyun/surpriz') return ver({ tur: 'tilki', itemId: null, coin: 10, coins: 100, yeniSayi: 0 })
+  if (u === '/garden/oyun/tur-degistir') return ver({ itemId: g.itemId, kalan: 0 })
   if (u === '/garden/purchase') return ver({ coins: 90, itemId: g.itemId, newCount: 1 })
   if (u === '/garden/oyun/dik') return dikimReddet ? ver({ error: 'Bu ünitede zaten bir ağaç var.' }, 409) : ver({ nesneId: 'agac-2', evre: 'fidan', ustalik: 0.3 })
   return ver({ error: 'yok' }, 404)
 }
 
 /* ---------- test ---------- */
-const BUTCE = { zengin: { ucgen: 5e6, cagri: 500 }, dengeli: { ucgen: 2e6, cagri: 350 } }
+const BUTCE = { zengin: { ucgen: 3e6, cagri: 420 }, dengeli: { ucgen: 1.5e6, cagri: 350 }, hafif: { ucgen: 1.1e6, cagri: 340 } }
 const adim = (ad) => console.log(`✓ ${ad}`)
 let tarayici
 try {
@@ -131,6 +134,19 @@ try {
   await bekle(s, () => !document.querySelector('.bo-susuz'))
   adim('susamış ağaç sulandı ve yeşerdi')
 
+  await git(s, 9.4, 4.2)
+  await bekle(s, () => /1 yabani ot/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
+  await bas(s, '.bo-kart button', 'Künyeyi aç')
+  await bekle(s, () => /Üslü Sayılar/.test(document.querySelector('.bo-kunye .dip')?.textContent ?? ''))
+  await goruntu(s, 'kunye')
+  await bas(s, '.bo-kunye .bo-kapat')
+  adim('yabani ot kartta ve künyede konusuyla göründü')
+
+  await git(s, ...(await s.evaluate(async () => (await (await fetch('/bahce-oyun/harita.json')).json()).yer.find((y) => y.id === 'kuyu').p)))
+  await bekle(s, () => /susamış ağacın yok/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
+  assert.equal(await s.locator('.bo-kart button').count(), 0)
+  adim('susamış ağaç yokken kuyu su satmıyor')
+
   await git(s, ...(await s.evaluate(async () => (await (await fetch('/bahce-oyun/harita.json')).json()).yer.find((y) => y.id === 'kulube').p)))
   await bas(s, '.bo-kart button', 'Kulübeye gir')
   await bekle(s, () => document.querySelectorAll('.ku-urun').length === 2)
@@ -147,7 +163,7 @@ try {
     await bas(s, '.bo-yerlestir button', 'Dik')
   }
   await bas(s, '.ku-tezgah .islem button', 'Dik')
-  await bas(s, '.uniteler button', 'Paragraf')
+  assert.equal(await s.evaluate(() => durum.getState().yerlestirme?.unite), 'Paragraf') // tek ünite varsa yeniden sorulmaz
   await dik()
   await bekle(s, () => !durum.getState().yerlestirme && durum.getState().dikili.length === 1 && durum.getState().envanter.sogut_seed === 1)
   adim('sunucu reddedince dikim geri alındı, tohum çantaya döndü')
@@ -159,6 +175,12 @@ try {
   const son = istekler.filter(([u]) => u.endsWith('/dik')).at(-1)[1]
   assert.deepEqual([son.itemId, son.subject, son.sinav, son.unite], ['sogut_seed', 'Türkçe', 'TYT', 'Paragraf'])
   adim('ağaç dikildi')
+
+  await bas(s, '.bo-haber-satir', 'tilki')
+  await s.evaluate(async () => { const { surprizKonum: k } = await import('/src/components/bahce-oyun/surpriz.ts'); bahceOyuncu.current.group.position.set(k.x + 1, 0.95, k.z + 1) })
+  await bas(s, '.bo-kart button', 'Selam ver')
+  await bekle(s, () => durum.getState().coin === 100 && !document.querySelector('.bo-haber-satir'))
+  adim('günün sürprizi alındı')
 
   await bas(s, '[title="Bahçe ayarları"]')
   await bas(s, '.bo-kademe button', 'Dengeli')

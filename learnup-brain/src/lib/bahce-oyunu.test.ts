@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { acikAdaciklar, evreHesapla, konumGecerli, susuzMu, SULAMA_SURESI_GUN } from './bahce-oyunu.js'
+import { acikAdaciklar, evreHesapla, konumGecerli, susuzMu, SULAMA_SURESI_GUN, gununSurprizi, otVeCicek, surprizOdulu } from './bahce-oyunu.js'
 
 describe('bahçe oyunu — evre', () => {
   test('eşikler: 0,25 altı tohum, 0,80 ve üstü ulu', () => {
@@ -39,5 +39,30 @@ describe('bahçe oyunu — doğrulama ve adacıklar', () => {
   test('alt dersler adacığa toplanır, eşlemesizler düşer', () => {
     expect(acikAdaciklar(['Matematik', 'Mantık', 'Sosyoloji', 'Bilinmeyen']).sort()).toEqual(['Felsefe', 'Matematik'])
     expect(acikAdaciklar(['Din Kültürü ve Ahlak Bilgisi'])).toEqual(['Din Kültürü'])
+  })
+})
+
+describe('bahçe oyunu — günün sürprizi', () => {
+  const gunler = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10))
+  test('aynı öğrenci ve gün hep aynı sürprizi verir', () => {
+    expect(gununSurprizi('a', '2026-12-24')).toEqual(gununSurprizi('a', '2026-12-24'))
+  })
+  test('yıl içinde her tür çıkar, günlerin en az beşte biri boştur', () => {
+    const say: Record<string, number> = {}
+    for (const g of gunler) { const t = gununSurprizi('ogrenci-1', g)?.tur ?? 'bos'; say[t] = (say[t] ?? 0) + 1 }
+    for (const t of ['yagmur', 'tilki', 'tohum', 'mantar', 'kelebek']) expect(say[t]).toBeGreaterThan(15)
+    expect(say.bos).toBeGreaterThan(73)
+    expect(say.bos).toBeLessThan(150)
+  })
+  test('yağmur alınmaz ama o gün kimse susamaz', () => {
+    expect(surprizOdulu({ tur: 'yagmur', sayi: 1 })).toBeNull()
+    expect(susuzMu({ calisilan: 3, vadeli: 3, ustalik: 0.5 }, null, new Date(), true)).toBe(false)
+  })
+})
+
+describe('bahçe oyunu — yabani ot ve çiçek', () => {
+  test('açık ve inatçı yanılgı ottur, düzelen çiçektir', () => {
+    expect(otVeCicek([{ status: 'resolved' }, { status: 'persists' }])).toEqual({ ot: { status: 'persists' }, cicek: 1 })
+    expect(otVeCicek([{ status: 'resolved' }]).ot).toBeNull()
   })
 })

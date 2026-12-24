@@ -133,7 +133,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     camera.getWorldDirection(_f).projectOnPlane(_yukari).normalize()
     _r.crossVectors(_f, _yukari).normalize()
     const ux = dx / (mes || 1), uz = dz / (mes || 1)
-    api.setMovement({ joystick: { x: ux * _r.x + uz * _r.z, y: ux * _f.x + uz * _f.z }, run: d.uzun > 9 })
+    api.setMovement({ joystick: { x: ux * _r.x + uz * _r.z, y: ux * _f.x + uz * _f.z }, run: d.uzun > 6 })
   })
 
   return <primitive object={isaret} />

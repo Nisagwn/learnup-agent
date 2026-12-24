@@ -103,7 +103,7 @@ export function Kullanicilar() {
    */
   const izUyar = (yazildi: boolean): void => {
     if (!yazildi) {
-      toast.warning('İşlem tamam ama denetim defterine yazılamadı — 0020 migration uygulanmamış olabilir.', {
+      toast.warning('İşlem tamam ama denetim defterine yazılamadı.', {
         duration: 9000,
       })
     }
@@ -126,7 +126,7 @@ export function Kullanicilar() {
       // Serbest bırakılan öğrenci sayısı SESSİZ KALMAMALI: bu, geri gelmeyen bir sonuç.
       toast.success(
         y.serbestBirakilanOgrenci > 0
-          ? `Rol değişti — ${y.serbestBirakilanOgrenci} öğrencinin sınıf bağı koptu`
+          ? `Rol değişti, ${y.serbestBirakilanOgrenci} öğrencinin sınıf bağı koptu`
           : `Rol değişti: ${y.oncekiRol} → ${y.yeniRol}`,
         { duration: y.serbestBirakilanOgrenci > 0 ? 8000 : 4000 },
       )
@@ -191,8 +191,8 @@ export function Kullanicilar() {
       const y: AskiYanit = await apiPost(`/admin/kullanici/${id}/aski`, { askida, neden })
       toast.success(
         askida
-          ? `Hesap askıya alındı — tüm ekranlar anında kapandı${y.kapatilanOturum > 0 ? `, ${y.kapatilanOturum} oturum kapatıldı` : ''}`
-          : 'Askı kaldırıldı — hesap yeniden çalışıyor (yeniden giriş gerekir)',
+          ? `Hesap askıya alındı, tüm ekranlar anında kapandı${y.kapatilanOturum > 0 ? `, ${y.kapatilanOturum} oturum kapatıldı` : ''}`
+          : 'Askı kaldırıldı, hesap yeniden çalışıyor (yeniden giriş gerekir)',
       )
       izUyar(y.denetimYazildi)
       setOturumNonce((n) => n + 1)
@@ -215,7 +215,7 @@ export function Kullanicilar() {
       toast.success(
         y.kapatilan > 0
           ? `${ad ?? 'Kullanıcı'} ${y.kapatilan} cihazdan çıkarıldı`
-          : `${ad ?? 'Kullanıcı'} için defterde açık oturum yoktu — kesim damgası yine de yazıldı`,
+          : `${ad ?? 'Kullanıcı'} için defterde açık oturum yoktu, yine de tüm girişler geçersiz sayıldı`,
       )
       izUyar(y.denetimYazildi)
       setOturumNonce((n) => n + 1)
@@ -228,7 +228,7 @@ export function Kullanicilar() {
   const basvuruReddet = async (id: string): Promise<void> => {
     try {
       const y: BasvuruReddetYanit = await apiPost(`/admin/basvuru/${id}/reddet`, {})
-      toast.success('Başvuru reddedildi — rol değişmedi')
+      toast.success('Başvuru reddedildi, rol değişmedi')
       izUyar(y.denetimYazildi)
       tazele()
     } catch (e: any) {
@@ -246,7 +246,7 @@ export function Kullanicilar() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Kullanıcılar alınamadı: {liste.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => liste.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -259,20 +259,20 @@ export function Kullanicilar() {
     d.bekleyenOnay > 0 ? `${d.bekleyenOnay} öğretmen onay bekliyor` : null,
     d.bekleyenBasvuru > 0 ? `${d.bekleyenBasvuru} başvuru bekliyor` : null,
     d.askidaSayisi > 0 ? `${d.askidaSayisi} hesap askıda` : null,
-  ].filter(Boolean).join(' · ') || `${d.total} hesap · bekleyen yok`
+  ].filter(Boolean).join(', ') || `${d.total} hesap, bekleyen yok`
   const durumSakin = d.bekleyenOnay === 0 && d.bekleyenBasvuru === 0 && d.askidaSayisi === 0
 
   return (
     <Sayfa>
       <style>{`
-        .ku-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .ku-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
 
         /* Başlık */
         .ku-baslik { padding: 16px 22px; }
-        .ku-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .ku-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 560px; }
-        .ku-durum { float: right; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 5px 12px;
+        .ku-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .ku-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 560px; }
+        .ku-durum { float: right; font-family: Inter, sans-serif; font-size: 13px; padding: 5px 12px;
           border-radius: 11px; background: color-mix(in srgb, var(--uyari) 14%, transparent); color: var(--uyari); }
         .ku-durum.ku-sakin { background: var(--v0); color: var(--metin3); }
 
@@ -282,10 +282,10 @@ export function Kullanicilar() {
         button.ku-stat { display: block; width: 100%; font: inherit; }
         .ku-stat { padding: 15px 18px; text-align: left; }
         .ku-stat.ku-neon { border: 1.5px solid var(--uyari); cursor: pointer; }
-        .ku-stat .etiket { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--metin3); }
-        .ku-stat .deger { font-family: Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1; margin-top: 5px; color: var(--metin1); }
+        .ku-stat .etiket { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); }
+        .ku-stat .deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1; margin-top: 5px; color: var(--metin1); }
         .ku-stat .deger.uyari { color: var(--uyari); }
-        .ku-stat .alt { margin-top: 4px; font-size: 10.5px; color: var(--metin3); }
+        .ku-stat .alt { margin-top: 4px; font-size: 13px; color: var(--metin3); }
 
         /* Ana ızgara */
         .ku-izgara { display: grid; grid-template-columns: 1.9fr 1fr; gap: 14px; margin-top: 20px; align-items: start; }
@@ -295,13 +295,13 @@ export function Kullanicilar() {
         /* Panel başlığı + segment */
         .ku-panel-ic { padding: 18px 22px; }
         .ku-panel-bas { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; flex-wrap: wrap; }
-        .ku-panel-bas h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1); }
-        .ku-panel-bas .sag-mono { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--metin3); }
+        .ku-panel-bas h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .ku-panel-bas .sag-mono { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
         .ku-segment { margin-left: auto; display: inline-flex; background: var(--v0); border: 1px solid var(--cam-kenar);
           border-radius: 12px; padding: 3px; gap: 2px; }
         .ku-segment.ku-segment-genis { margin-left: 0; margin-top: 16px; display: flex; }
         .ku-segment.ku-segment-genis button { flex: 1; }
-        .ku-segment button { font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: var(--metin3);
+        .ku-segment button { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin3);
           background: transparent; border: none; border-radius: 9px; padding: 6px 12px; cursor: pointer; }
         .ku-segment button.ku-aktif { background: var(--mat); color: var(--vurgu); box-shadow: 0 2px 8px rgba(24,49,33,.08); }
 
@@ -309,28 +309,27 @@ export function Kullanicilar() {
         .ku-arac { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .ku-ara { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--cam-kenar);
           border-radius: 12px; padding: 9px 13px; color: var(--metin3); }
-        .ku-ara input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 13px; color: var(--metin1); }
+        .ku-ara input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 14px; color: var(--metin1); }
         .ku-ara input::placeholder { color: var(--metin3); }
-        .ku-filtre-cip { font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: var(--metin2);
+        .ku-filtre-cip { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin2);
           background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 12px; padding: 8px 13px; cursor: pointer; min-height: 44px; }
         .ku-filtre-cip.ku-aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
 
         /* Tablo */
-        .ku-utablo { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-        .ku-utablo th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: .1em;
-          text-transform: uppercase; color: var(--metin3); font-weight: 500; padding: 7px 10px; border-bottom: 1px solid var(--cam-kenar); }
+        .ku-utablo { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .ku-utablo th { text-align: left; font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; padding: 7px 10px; border-bottom: 1px solid var(--cam-kenar); }
         .ku-utablo td { padding: 10px; border-bottom: 1px solid var(--cam-kenar); color: var(--metin2); vertical-align: middle; }
         .ku-utablo tr.ku-secili td { background: var(--v1); }
         .ku-utablo tbody tr:hover td { background: var(--v0); }
         .ku-utablo tr.ku-secili:hover td { background: var(--v1); }
         .ku-utablo .ad-btn { display: block; width: 100%; text-align: left; background: none; border: none; cursor: pointer; padding: 0; }
-        .ku-utablo .ad-btn b { display: block; color: var(--metin1); font-weight: 600; font-size: 13px; }
+        .ku-utablo .ad-btn b { display: block; color: var(--metin1); font-weight: 600; font-size: 14px; }
         .ku-utablo .ad-btn .epost { display: block; }
-        .ku-utablo .epost { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); }
+        .ku-utablo .epost { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
 
         /* Rol rozetleri (kelime + renk; onaysız ayrı rozet) */
         .ku-rozet-grup { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-        .ku-rrozet { display: inline-block; font-size: 10px; font-weight: 700; padding: 2.5px 9px; border-radius: 8px; white-space: nowrap; }
+        .ku-rrozet { display: inline-block; font-size: 13px; font-weight: 700; padding: 2.5px 9px; border-radius: 8px; white-space: nowrap; }
         .ku-r-student { background: var(--v1); color: var(--vurgu); }
         .ku-r-teacher { background: color-mix(in srgb, var(--bilgi) 18%, transparent); color: var(--bilgi); }
         .ku-r-admin { background: color-mix(in srgb, var(--toprak) 20%, transparent); color: var(--toprak); }
@@ -339,19 +338,19 @@ export function Kullanicilar() {
         .ku-r-askida { background: color-mix(in srgb, var(--yanlis) 15%, transparent); color: var(--yanlis); }
 
         /* Satır-içi onay */
-        .ku-mini-onay { background: var(--cta); color: #F2F7F3; border: none; border-radius: 9px; padding: 6px 12px;
-          font-family: Outfit, sans-serif; font-size: 10.5px; font-weight: 600; cursor: pointer; min-height: 34px; }
+        .ku-mini-onay { background: var(--cta); color: var(--cta-yazi); border: none; border-radius: 9px; padding: 6px 12px;
+          font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 34px; }
         .ku-mini-onay:disabled { opacity: .5; cursor: default; }
         .ku-mini-kaldir { background: transparent; color: var(--metin3); border: none; border-radius: 9px; padding: 6px 10px;
-          font-family: Outfit, sans-serif; font-size: 10.5px; font-weight: 600; cursor: pointer; min-height: 34px; }
+          font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 34px; }
         .ku-mini-kaldir:hover { color: var(--yanlis); }
 
         /* Sayfalama */
         .ku-sayfalama { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px;
-          border-top: 1px solid var(--cam-kenar); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3); }
+          border-top: 1px solid var(--cam-kenar); font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
         .ku-sayfalama .butonlar { display: flex; gap: 8px; }
         .ku-sayfalama button { background: var(--v0); border: 1px solid var(--cam-kenar); border-radius: 10px; padding: 7px 13px;
-          font-family: Outfit, sans-serif; font-size: 11.5px; font-weight: 600; color: var(--metin2); cursor: pointer; }
+          font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; color: var(--metin2); cursor: pointer; }
         .ku-sayfalama button:disabled { opacity: .4; cursor: default; }
 
         /* Detay paneli */
@@ -359,37 +358,36 @@ export function Kullanicilar() {
         .ku-kapat { background: transparent; border: none; cursor: pointer; color: var(--metin3); display: inline-grid;
           place-items: center; padding: 4px; border-radius: 8px; }
         .ku-kapat:hover { color: var(--metin1); }
-        .ku-detay .ad { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 800; color: var(--metin1); }
-        .ku-detay .epost { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3); margin-top: 2px; word-break: break-all; }
+        .ku-detay .ad { font-family: Bricolage, Outfit, sans-serif; font-size: 16px; font-weight: 800; color: var(--metin1); }
+        .ku-detay .epost { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); margin-top: 2px; word-break: break-all; }
         .ku-cipler { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-        .ku-dchip { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; padding: 3px 9px;
+        .ku-dchip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 3px 9px;
           border-radius: 9px; background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
         .ku-dchip.ku-sen { background: color-mix(in srgb, var(--bilgi) 14%, transparent); color: var(--bilgi); border: none; }
         .ku-dchip.ku-bekliyor { background: color-mix(in srgb, var(--uyari) 15%, transparent); color: var(--uyari); border: none; }
         .ku-dchip.ku-askida { background: color-mix(in srgb, var(--yanlis) 14%, transparent); color: var(--yanlis); border: none; }
         .ku-bolum { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--cam-kenar); }
-        .ku-bolum .etiket { font-family: Outfit, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .12em;
-          text-transform: uppercase; color: var(--metin3); margin-bottom: 8px; }
-        .ku-bolum .metin { font-size: 12.5px; color: var(--metin2); line-height: 1.5; }
-        .ku-bolum .silik { font-size: 12.5px; color: var(--metin3); line-height: 1.5; }
-        .ku-aktif-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 12px; }
+        .ku-bolum .etiket { font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--metin3); margin-bottom: 8px; }
+        .ku-bolum .metin { font-size: 14px; color: var(--metin2); line-height: 1.5; }
+        .ku-bolum .silik { font-size: 14px; color: var(--metin3); line-height: 1.5; }
+        .ku-aktif-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 14px; }
         .ku-aktif-izgara .s { display: flex; justify-content: space-between; gap: 8px; }
         .ku-aktif-izgara .s span:first-child { color: var(--metin3); }
-        .ku-aktif-izgara .s span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--metin2); }
-        .ku-basvuru-not { font-size: 12px; font-style: italic; color: var(--metin2); margin-top: 8px; line-height: 1.5;
+        .ku-aktif-izgara .s span:last-child { font-family: Inter, sans-serif; color: var(--metin2); }
+        .ku-basvuru-not { font-size: 14px; font-style: italic; color: var(--metin2); margin-top: 8px; line-height: 1.5;
           background: var(--v0); border: 1px solid var(--cam-kenar); border-radius: 12px; padding: 10px 12px; }
-        .ku-kilit-not { font-size: 11px; color: var(--metin3); margin-top: 8px; line-height: 1.5; }
-        .ku-kilit-kutu { font-size: 12px; color: var(--metin2); line-height: 1.5; background: var(--v0);
+        .ku-kilit-not { font-size: 13px; color: var(--metin3); margin-top: 8px; line-height: 1.5; }
+        .ku-kilit-kutu { font-size: 14px; color: var(--metin2); line-height: 1.5; background: var(--v0);
           border: 1px solid var(--cam-kenar); border-radius: 12px; padding: 10px 12px; }
         .ku-eylemler { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--cam-kenar); }
-        .ku-mini-liste p { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); margin-top: 4px; }
+        .ku-mini-liste p { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); margin-top: 4px; }
 
         /* Butonlar */
-        .ku-btn { font-family: Outfit, sans-serif; font-weight: 600; font-size: 12px; border-radius: 11px; cursor: pointer;
+        .ku-btn { font-family: Bricolage, Outfit, sans-serif; font-weight: 600; font-size: 14px; border-radius: 11px; cursor: pointer;
           border: none; min-height: 40px; padding: 9px 15px; display: inline-flex; align-items: center; justify-content: center;
           gap: 6px; transition: box-shadow .15s, color .15s, border-color .15s; }
         .ku-btn:disabled { opacity: .5; cursor: default; }
-        .ku-btn-birincil { background: var(--cta); color: #F2F7F3; }
+        .ku-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
         .ku-btn-birincil:not(:disabled):hover { box-shadow: var(--parilti); }
         .ku-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
         .ku-btn-soluk:not(:disabled):hover { color: var(--metin1); border-color: var(--adacayi); }
@@ -398,24 +396,24 @@ export function Kullanicilar() {
         .dark .ku-mini-onay, .dark .ku-btn-birincil { color: #EAF4EC; }
 
         /* Denetim akışı */
-        .ku-denetim-satir { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--cam-kenar); font-size: 11.5px; }
+        .ku-denetim-satir { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--cam-kenar); font-size: 13px; }
         .ku-denetim-satir:last-child { border-bottom: none; }
-        .ku-denetim-satir .zaman { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--metin3);
+        .ku-denetim-satir .zaman { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3);
           white-space: nowrap; flex-shrink: 0; }
         .ku-denetim-satir .eylem { color: var(--metin2); line-height: 1.5; }
         .ku-denetim-satir .eylem b { color: var(--metin1); font-weight: 600; }
 
         /* Diyalog (Radix Portal → body; <style> belge-global) */
-        .ku-overlay { position: fixed; inset: 0; z-index: 85; background: rgba(12,18,14,.5); backdrop-filter: blur(3px); }
+        .ku-overlay { position: fixed; inset: 0; z-index: 85; background: rgba(12,18,14,.5); }
         .ku-modal { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 86; width: min(92vw, 440px);
-          background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--cam-kenar);
+          background: var(--cam); border: 1px solid var(--cam-kenar);
           border-radius: 24px; box-shadow: var(--golge); padding: 22px 24px; }
         .ku-modal.ku-genis { width: min(92vw, 460px); max-height: 82vh; display: flex; flex-direction: column; }
-        .ku-modal h2 { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 800; color: var(--metin1); }
-        .ku-modal .aciklama { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--metin2); }
+        .ku-modal h2 { font-family: Bricolage, Outfit, sans-serif; font-size: 16px; font-weight: 800; color: var(--metin1); }
+        .ku-modal .aciklama { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--metin2); }
         .ku-modal .uyari-kutu { margin-top: 16px; border: 1px solid color-mix(in srgb, var(--uyari) 25%, transparent);
           background: color-mix(in srgb, var(--uyari) 6%, transparent); border-radius: 12px; padding: 10px 12px;
-          font-size: 12px; line-height: 1.5; color: var(--uyari); }
+          font-size: 14px; line-height: 1.5; color: var(--uyari); }
         .ku-modal .dugmeler { margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px; }
 
         /* Seçenek satırı (sınıf ata) */
@@ -426,11 +424,11 @@ export function Kullanicilar() {
         .ku-secenek.ku-secili { background: var(--v1); }
         .ku-secenek .tik { width: 16px; flex-shrink: 0; color: var(--vurgu); display: inline-grid; place-items: center; }
         .ku-secenek .govde { min-width: 0; flex: 1; }
-        .ku-secenek .govde .b { display: block; font-size: 13px; font-weight: 600; color: var(--metin1);
+        .ku-secenek .govde .b { display: block; font-size: 14px; font-weight: 600; color: var(--metin1);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ku-secenek .govde .a { display: block; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3);
+        .ku-secenek .govde .a { display: block; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ku-secenek .isaret { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 8px;
+        .ku-secenek .isaret { flex-shrink: 0; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); }
 
         @media (prefers-reduced-motion: reduce) { .ku-btn { transition: none; } }
@@ -438,16 +436,16 @@ export function Kullanicilar() {
 
       {/* ═══ BAŞLIK + bekleyen durumu ═══ */}
       <Reveal>
-        <section className="ku-kart ku-baslik">
-          <span className={cn('ku-durum', durumSakin && 'ku-sakin')}>{durumMetin}</span>
-          <h1>Kullanıcılar</h1>
-          <p className="alt">Hesaplar, roller ve sınıf bağları — sistemdeki her yetkinin tek yönetim noktası.</p>
-        </section>
+        <section className="pn-bas"><div>
+          <h1>{d.bekleyenOnay + d.bekleyenBasvuru > 0 ? `${d.bekleyenOnay + d.bekleyenBasvuru} kişi onayını bekliyor.` : 'Bekleyen kimse yok.'}</h1>
+          <p className="alt">Hesaplar, roller ve sınıf bağları.</p></div>
+          <span className={cn('pn-yan', durumSakin && 'ku-sakin')}>{durumMetin}</span>
+<img className="pn-resim" src="/dunya/raf/streak_7.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ═══ STAT ŞERİDİ (4) — tek neon = onay bekleyen (tıkla→filtrele) ═══ */}
       <Reveal delay={0.04}>
-        <div className="ku-statlar">
+        <div className="ku-statlar pn-serit">
           {/* Sayfanın TEK neonu, bekleyen onay varken: yöneticinin bakması gereken tek sayı. */}
           {bekleyenVar ? (
             <button
@@ -457,26 +455,26 @@ export function Kullanicilar() {
                 setBekleyen(true); setBasvuruBekleyen(false); setAskidakiler(false); setRol('hepsi'); setSayfa(0)
               }}
             >
-              <div className="etiket">Onay Bekleyen</div>
+              <div className="etiket">Onay bekleyen</div>
               <div className="deger uyari"><CanliSayi value={d.bekleyenOnay} /></div>
-              <div className="alt">öğretmen panele giremiyor — filtrelemek için tıkla</div>
+              <div className="alt">öğretmen panele giremiyor, görmek için tıkla</div>
             </button>
           ) : (
             <section className="ku-kart ku-stat">
-              <div className="etiket">Onay Bekleyen</div>
+              <div className="etiket">Onay bekleyen</div>
               <div className="deger"><CanliSayi value={0} /></div>
               <div className="alt">tüm öğretmenler panelde</div>
             </section>
           )}
 
           <section className="ku-kart ku-stat">
-            <div className="etiket">Toplam Hesap</div>
+            <div className="etiket">Toplam hesap</div>
             <div className="deger"><CanliSayi value={d.total} /></div>
             <div className="alt">filtresiz</div>
           </section>
 
           <section className="ku-kart ku-stat">
-            <div className="etiket">Bu Sayfada</div>
+            <div className="etiket">Bu sayfada</div>
             <div className="deger"><CanliSayi value={d.users.length} /></div>
             <div className="alt">{sayfa + 1}/{sayfaSayisi}. sayfa</div>
           </section>
@@ -494,7 +492,7 @@ export function Kullanicilar() {
             >
               <div className="etiket">Askıda</div>
               <div className="deger uyari"><CanliSayi value={d.askidaSayisi} /></div>
-              <div className="alt">hiçbir ekranı açamıyor — filtrelemek için tıkla</div>
+              <div className="alt">hiçbir ekranı açamıyor, görmek için tıkla</div>
             </button>
           ) : (
             <section className="ku-kart ku-stat">
@@ -711,13 +709,13 @@ function KullaniciDetay({
         <div className="etiket">Sınıf</div>
         {k.role === 'teacher' ? (
           <p className="metin">
-            Kod <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{k.classCode ?? '—'}</span> ·{' '}
+            Kod <span style={{ fontFamily: "Inter, sans-serif" }}>{k.classCode ?? '—'}</span>,{' '}
             <Sayi value={detay.sinif?.ogrenciSayisi ?? 0} /> öğrenci
           </p>
         ) : k.role === 'student' ? (
           <p className="metin">
             {detay.ogretmen
-              ? <>{detay.ogretmen.name ?? 'İsimsiz öğretmen'} · <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{detay.ogretmen.classCode ?? '—'}</span></>
+              ? <>{detay.ogretmen.name ?? 'İsimsiz öğretmen'}, <span style={{ fontFamily: "Inter, sans-serif" }}>{detay.ogretmen.classCode ?? '—'}</span></>
               : <span className="silik">Sınıfa kayıtlı değil</span>}
           </p>
         ) : (
@@ -729,12 +727,12 @@ function KullaniciDetay({
       <div className="ku-bolum">
         <div className="etiket">Etkinlik</div>
         {!detay.etkinlik ? (
-          <p className="silik">Hiç soru çözmemiş — ölçülecek veri yok.</p>
+          <p className="silik">Hiç soru çözmemiş, ölçülecek veri yok.</p>
         ) : (
           <div className="ku-aktif-izgara">
             <div className="s"><span>Toplam cevap</span><span><Sayi value={detay.etkinlik.toplamCevap} /></span></div>
             <div className="s"><span>Son 7 gün</span><span><Sayi value={detay.etkinlik.son7Gun} /></span></div>
-            <div className="s"><span>Takip kazanım</span><span><Sayi value={detay.etkinlik.takipEdilenKazanim} /></span></div>
+            <div className="s"><span>Çalıştığı konu</span><span><Sayi value={detay.etkinlik.takipEdilenKazanim} /></span></div>
             <div className="s">
               <span>Son görülme</span>
               <span>{detay.etkinlik.sonGorulme ? new Date(detay.etkinlik.sonGorulme).toLocaleDateString('tr-TR') : '—'}</span>
@@ -790,7 +788,7 @@ function KullaniciDetay({
         <div className="ku-bolum ku-mini-liste">
           <div className="etiket">Bu hesapta yapılanlar</div>
           {detay.denetim.slice(0, 5).map((x) => (
-            <p key={x.id}>{new Date(x.createdAt).toLocaleDateString('tr-TR')} · {x.eylem} · {x.adminAdi ?? 'yönetici'}</p>
+            <p key={x.id}>{new Date(x.createdAt).toLocaleDateString('tr-TR')}, {x.eylem}, {x.adminAdi ?? 'yönetici'}</p>
           ))}
         </div>
       )}
@@ -834,7 +832,7 @@ function BasvuruBolumu({ basvuru, kullanici, kendisiMi, onOnayla, onReddet }: {
           </span>
         )}
         {basvuru.tarih && (
-          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: 'var(--metin3)' }}>
+          <span style={{ fontFamily: "Inter, sans-serif", fontSize: 12.5, color: 'var(--metin3)' }}>
             {new Date(basvuru.tarih).toLocaleDateString('tr-TR')}
           </span>
         )}

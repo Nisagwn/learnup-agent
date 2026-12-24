@@ -30,6 +30,8 @@ export interface CevapSonucu {
   correctOption: string | null
   /** Çözüm/açıklama metni. */
   solution: string | null
+  /** Bu cevabın coin kazancı (yanlış, tekrar ya da doğrulanamayan cevapta 0). */
+  coinGained?: number
   /** Doğruluk DB'den doğrulanabildi mi (false ise XP verilmez). */
   dogrulandi: boolean
   /** Bu soru bugün zaten cevaplanmıştı → kayıt alındı ama PUANLANMADI. */

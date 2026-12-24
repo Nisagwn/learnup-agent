@@ -36,7 +36,7 @@ export function SubjectName({ subject, anahtar, className }: {
 }) {
   const hex = SUBJECT_UI[anahtar]?.hex ?? '#64748B'
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300', className)}>
+    <span className={cn('inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-600 dark:text-slate-300', className)}>
       <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: hex }} />
       {subject}
     </span>
@@ -67,7 +67,7 @@ export function GlassCard({
 
 const BTN = {
   primary:
-    'bg-sky-600 text-white font-bold shadow-glow-sky hover:bg-sky-500 active:translate-y-px dark:bg-sky-500 dark:text-ocean-950 dark:hover:bg-sky-400',
+    'bg-[var(--cta)] text-[var(--cta-yazi)] font-bold hover:brightness-105 active:translate-y-px',
   outline:
     'border border-sky-600/25 text-sky-700 hover:bg-sky-500/10 dark:border-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-400/10',
   ghost:
@@ -75,7 +75,7 @@ const BTN = {
 } as const
 
 const BTN_SIZE = {
-  sm: 'px-3.5 py-2 text-xs gap-1.5',
+  sm: 'px-3.5 py-2 text-[13px] gap-1.5',
   md: 'px-5 py-2.5 text-sm gap-2',
   lg: 'px-7 py-3.5 text-base gap-2',
 } as const
@@ -105,7 +105,7 @@ export function Chip({ tone = 'slate', icon, className, children }: {
 }) {
   return (
     <span className={cn(
-      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-xs font-semibold',
+      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-[13px] font-semibold',
       TONE[tone], className,
     )}>
       {icon && <Icon name={icon} size={13} color="currentColor" />}
@@ -119,7 +119,7 @@ export function Badge({ tone = 'slate', className, children }: {
 }) {
   return (
     <span className={cn(
-      'inline-flex items-center rounded-md border px-1.5 py-0.5 font-display text-[10.5px] font-bold lowercase tracking-wide',
+      'inline-flex items-center rounded-md border px-1.5 py-0.5 font-display text-[13px] font-bold lowercase',
       TONE[tone], className,
     )}>
       {children}
@@ -132,12 +132,12 @@ export function SectionLabel({ children, action, onAction, className }: {
 }) {
   return (
     <div className={cn('mb-3 flex items-center justify-between', className)}>
-      <span className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+      <span className="font-display text-[13px] font-semibold text-slate-400 dark:text-slate-500">
         {children}
       </span>
       {action && (
         <button onClick={onAction}
-          className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300">
+          className="inline-flex cursor-pointer items-center gap-0.5 text-[13px] font-medium text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300">
           {action}
           <Icon name="chevronRight" size={13} color="currentColor" />
         </button>
@@ -161,7 +161,7 @@ export function StatusLine({ active = true, className, children }: {
   active?: boolean; className?: string; children: ReactNode
 }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 font-mono text-[11px] text-teal-700 dark:text-teal-300/90', className)}>
+    <span className={cn('inline-flex items-center gap-1.5 font-mono text-[13px] text-teal-700 dark:text-teal-300/90', className)}>
       <span className={cn('size-1.5 rounded-full bg-teal-500 dark:bg-teal-400', active && 'motion-safe:animate-pulse-soft')} />
       {children}
     </span>
@@ -194,7 +194,7 @@ export function SegmentGecis<T extends string>({ secenekler, deger, onDegis, cla
           aria-pressed={deger === v}
           onClick={() => onDegis(v)}
           className={cn(
-            'cursor-pointer rounded-md px-2 py-0.5 font-display text-[11px] font-semibold transition-colors',
+            'cursor-pointer rounded-md px-2 py-0.5 font-display text-[13px] font-semibold transition-colors',
             deger === v
               ? 'bg-white text-slate-700 shadow-sm dark:bg-ocean-800 dark:text-slate-200'
               : 'text-slate-400 hover:text-slate-600 dark:text-slate-500',
@@ -223,7 +223,7 @@ export function FiltreCipi({ aktif, onClick, children, className }: {
       aria-pressed={aktif}
       onClick={onClick}
       className={cn(
-        'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[12.5px] font-semibold transition-colors',
+        'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[14px] font-semibold transition-colors',
         aktif
           ? 'border-sky-600/40 bg-sky-500/10 text-sky-700 dark:border-sky-400/30 dark:text-sky-300'
           : 'border-slate-300/50 text-slate-400 hover:text-slate-600 dark:border-ocean-700 dark:hover:text-slate-300',

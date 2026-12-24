@@ -6,6 +6,9 @@ import { webglVarMi } from '../lib/webgl'
 const Bahce = lazy(() => import('./Bahce').then((m) => ({ default: m.Bahce })))
 const BahceOyun = lazy(() => import('./BahceOyun').then((m) => ({ default: m.BahceOyun })))
 
+/** Menüde Bahçem'in üstüne gelince/dokununca: oyunun kodu ve modelleri tıklamadan inmeye başlar. */
+export const bahceOnYukle = () => { if (webglVarMi()) { void import('./BahceOyun').catch(() => {}); void import('../components/bahce-oyun/OyunTuvali').catch(() => {}) } }
+
 const Bekle = () => <div className="grid min-h-[60vh] place-items-center text-sm" style={{ color: 'var(--metin2)' }}>Bahçen açılıyor…</div>
 
 /**

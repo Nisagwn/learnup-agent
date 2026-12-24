@@ -4,11 +4,12 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { StaticCollider } from 'bvhecctrl'
 import { evreHesapla, useBahce } from './durum'
-import { onizleme, oyuncuKonum } from './kamera'
+import { kamera, onizleme, oyuncuKonum } from './kamera'
+import { golgeTazele, lambertle } from './hafif'
 import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
 import { patlat } from './Parcacik'
 import { dikilenleriIsle, izgaraAl, tabanSerbest, zemineIsin } from './yol'
-import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, VARLIK, yukseklik, type Dikili, type Evre, type Harita } from './veri'
+import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, varlik, yukseklik, type Dikili, type Evre, type Harita } from './veri'
 
 /*
  * DİKİM VE YERLEŞTİRME
@@ -133,6 +134,7 @@ function DikiliNesne({ har, d, kaliplar }: { har: Harita; d: Dikili; kaliplar: R
   useFrame((_, dt) => {
     const g = grup.current, b = buyume.current
     if (!g || b.t >= 1) return
+    golgeTazele(0.4)
     b.t = Math.min(1, b.t + Math.min(0.05, dt) / b.sure)
     const p = b.t - 1, k = 1 + 2.2 * p * p * p + 1.2 * p * p
     g.scale.setScalar(Math.max(0.001, b.bas + (1 - b.bas) * k))
@@ -208,6 +210,7 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
     const tasinan = y.tasiId ? useBahce.getState().dikili.find((d) => d.id === y.tasiId) : undefined
     if (tasinan) { onizleme.x = tasinan.x; onizleme.z = tasinan.z; onizleme.yon = tasinan.yon; return }
     onizleme.yon = 0
+    if (y.yer) { [onizleme.x, onizleme.z] = y.yer; return }
     const ileri = 1.6
     onizleme.x = oyuncuKonum.x + Math.sin(oyuncuKonum.yon) * ileri
     onizleme.z = oyuncuKonum.z + Math.cos(oyuncuKonum.yon) * ileri
@@ -239,6 +242,14 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
     return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up) }
   }, [y, gl, camera, har])
 
+  // çukuru uzaktaysa kamera önden oraya gider; dikilince yeni ağaç görülsün diye biraz kalır
+  useEffect(() => {
+    if (!y?.yer || Math.hypot(y.yer[0] - oyuncuKonum.x, y.yer[1] - oyuncuKonum.z) < 5) return
+    const odak = { x: y.yer[0], z: y.yer[1] }
+    kamera.odak = odak
+    return () => { window.setTimeout(() => { if (kamera.odak === odak) kamera.odak = null }, 2600) }
+  }, [y])
+
   const sayac = useRef(0)
   useFrame(() => {
     if (!hayalet) return
@@ -258,8 +269,8 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
 /* ---------------- dikim katmanı ---------------- */
 export default function Dikim({ har }: { har: Harita }) {
   const { gl } = useThree()
-  const kit = useGLTF(VARLIK + 'agac-kit.glb')
-  const kaliplar = useMemo(() => kaliplariKur(kit.scene, Math.min(8, gl.capabilities.getMaxAnisotropy())), [kit, gl])
+  const kit = useGLTF(varlik('agac-kit.glb'))
+  const kaliplar = useMemo(() => { lambertle(kit.scene); return kaliplariKur(kit.scene, Math.min(8, gl.capabilities.getMaxAnisotropy())) }, [kit, gl])
   const dikili = useBahce((s) => s.dikili)
   const yerlestirme = useBahce((s) => s.yerlestirme)
 
@@ -277,4 +288,4 @@ export default function Dikim({ har }: { har: Harita }) {
   )
 }
 
-useGLTF.preload(VARLIK + 'agac-kit.glb')
+useGLTF.preload(varlik('agac-kit.glb'))

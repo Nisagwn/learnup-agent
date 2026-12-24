@@ -1,7 +1,7 @@
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
 import {
-  todayISO, gunBaslangiciISO, getWeekId, ensureGamification, generateDailyQuests, xpForAnswer, applyStreak, applyAnswerToQuests,
+  todayISO, gunBaslangiciISO, getWeekId, ensureGamification, generateDailyQuests, xpForAnswer, coinForAnswer, coinDevri, applyStreak, applyAnswerToQuests,
   evaluateBadges, levelFromCorrect, displayName, isStudent, applySrsAnswer, type SubjectStats,
 } from './gamification.js'
 import { pushSignal } from './signals.js'
@@ -279,10 +279,12 @@ export async function processAnswer(userId: string, body: AnswerBody) {
 
   // ── 2) SRS kartı (önceki kart okunur; hesap saf) ──
   let srsRow: Record<string, unknown> | null = null
+  let onceCozuldu = false
   if (questionId && isCorrect !== null && isCorrect !== undefined) {
     try {
       const { data: prevCard } = await supabase
         .from('srs_cards').select('*').eq('user_id', userId).eq('question_id', String(questionId)).maybeSingle()
+      onceCozuldu = Number(prevCard?.total_attempts) > 0
       if (!prevCard || prevCard.last_attempt_id == null || prevCard.last_attempt_id !== attemptId || attemptId == null) {
         const now = Date.now()
         const nextC = applySrsAnswer(prevCard, { isCorrect: isCorrect === true, now })
@@ -307,6 +309,14 @@ export async function processAnswer(userId: string, body: AnswerBody) {
     }
   }
 
+  // ── 2.5) COIN — XP ile aynı kapıdan geçer (doğrulanmamış ya da aynı gün tekrarı: 0) ──
+  const coinGained = puanlanabilir
+    ? coinForAnswer({ isCorrect: isCorrect === true, isSkipped: !!isSkipped, difficulty, onceCozuldu })
+    : 0
+  const coinArtis = coinGained + coinDevri({ ...g, correctAnswers: (g.correctAnswers || 0) - (puanlanabilir && isCorrect === true ? 1 : 0) })
+  g.coinDevri = true
+  g.coins = (Number(g.coins) || 0) + coinArtis
+
   // ── 3) Yazım payload'ları ──
   const logRow = {
     teacher_id: userData.teacher_id || null,
@@ -328,16 +338,24 @@ export async function processAnswer(userId: string, body: AnswerBody) {
     : null
 
   // ── 4) Atomik yazım (record_answer RPC) → yoksa legacy fallback ──
-  const { error: rpcError } = await supabase.rpc('record_answer', {
-    p_user_id: userId,
-    p_log: logRow,
-    p_srs: srsRow,
-    p_gamification: g,
-    p_mastery_scores: null,
-    p_stats: null,
-    p_unlocked_badges: unlocked,
-    p_league: leagueRow,
+  // Coin'li sürüm (0042) bakiyeyi kilitli satırdan okur: o sırada yapılan bir alışveriş geri sarılmaz.
+  // 0042 henüz basılmadıysa eski RPC'ye düşülür; coin yine yazılır, yalnız o yarış koruması eksik kalır.
+  let { error: rpcError } = await supabase.rpc('record_answer_coin', {
+    p_coin: coinArtis, p_user_id: userId, p_log: logRow, p_srs: srsRow,
+    p_gamification: g, p_unlocked_badges: unlocked, p_league: leagueRow,
   })
+  if (rpcError?.code === 'PGRST202') {
+    ;({ error: rpcError } = await supabase.rpc('record_answer', {
+      p_user_id: userId,
+      p_log: logRow,
+      p_srs: srsRow,
+      p_gamification: g,
+      p_mastery_scores: null,
+      p_stats: null,
+      p_unlocked_badges: unlocked,
+      p_league: leagueRow,
+    }))
+  }
   if (rpcError) {
     // PGRST202 = fonksiyon yok (0004 henüz uygulanmadı) → legacy doğrudan yazım.
     if (rpcError.code === 'PGRST202') {
@@ -390,6 +408,7 @@ export async function processAnswer(userId: string, body: AnswerBody) {
     /** Aynı soru bugün zaten cevaplanmıştı → bu cevap kaydedildi ama PUANLANMADI. */
     tekrar,
     xpGained,
+    coinGained,
     totalXp: g.xp,
     level,
     streak: {

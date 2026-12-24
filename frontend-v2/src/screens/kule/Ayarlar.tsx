@@ -30,36 +30,35 @@ export function Ayarlar() {
   return (
     <Sayfa>
       <style>{`
-        .ay-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .ay-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
         .ay-baslik { padding: 16px 22px; }
-        .ay-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .ay-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
+        .ay-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .ay-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
 
         .ay-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; align-items: start; }
         @media (max-width: 1020px) { .ay-izgara { grid-template-columns: 1fr; } }
         .ay-kolon { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
         .ay-panel { padding: 18px 22px; }
-        .ay-panel h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1); }
-        .ay-panel .aciklama { font-size: 12px; color: var(--metin3); line-height: 1.55; margin-top: 4px; }
+        .ay-panel h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .ay-panel .aciklama { font-size: 14px; color: var(--metin3); line-height: 1.55; margin-top: 4px; }
         .ay-bolum { margin-top: 15px; }
 
         .ay-alan { display: block; margin-top: 11px; }
-        .ay-alan .etiket { display: block; font-size: 10px; font-weight: 600; letter-spacing: .1em;
-          text-transform: uppercase; color: var(--metin3); margin-bottom: 5px; }
-        .ay-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin1);
+        .ay-alan .etiket { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); margin-bottom: 5px; }
+        .ay-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
           background: var(--v0); border: 1.5px solid var(--cam-kenar); border-radius: 11px;
           padding: 10px 12px; min-height: 44px; outline: none; }
         .ay-alan input:focus { border-color: var(--adacayi); }
         .ay-alan input:disabled { opacity: .6; }
-        .ay-ipucu { font-size: 11px; color: var(--metin3); line-height: 1.5; margin-top: 6px; }
+        .ay-ipucu { font-size: 13px; color: var(--metin3); line-height: 1.5; margin-top: 6px; }
 
-        .ay-btn { font-family: Outfit, sans-serif; font-weight: 600; font-size: 12px; border-radius: 11px;
+        .ay-btn { font-family: Bricolage, Outfit, sans-serif; font-weight: 600; font-size: 14px; border-radius: 11px;
           cursor: pointer; border: none; min-height: 42px; padding: 10px 16px; margin-top: 13px;
           display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .ay-btn:disabled { opacity: .5; cursor: default; }
-        .ay-btn-birincil { background: var(--cta); color: #F2F7F3; }
+        .ay-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
         .ay-btn-birincil:not(:disabled):hover { box-shadow: var(--parilti); }
         .ay-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
         .ay-btn-soluk:not(:disabled):hover { color: var(--metin1); border-color: var(--adacayi); }
@@ -68,35 +67,35 @@ export function Ayarlar() {
         .ay-esik-satir { display: flex; align-items: center; gap: 10px; padding: 9px 0;
           border-bottom: 1px solid var(--cam-kenar); }
         .ay-esik-satir:last-child { border-bottom: none; }
-        .ay-esik-satir .ders { flex: 1; min-width: 0; font-size: 12.5px; color: var(--metin1);
+        .ay-esik-satir .ders { flex: 1; min-width: 0; font-size: 14px; color: var(--metin1);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ay-esik-satir .adet { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); }
-        .ay-esik-satir input { width: 74px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+        .ay-esik-satir .adet { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+        .ay-esik-satir input { width: 74px; font-family: Inter, sans-serif; font-size: 14px;
           color: var(--metin1); background: var(--v0); border: 1.5px solid var(--cam-kenar);
           border-radius: 10px; padding: 7px 9px; min-height: 38px; outline: none; text-align: center; }
         .ay-esik-satir input:focus { border-color: var(--adacayi); }
-        .ay-esik-satir .taban { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+        .ay-esik-satir .taban { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
           background: var(--v0); color: var(--metin3); }
-        .ay-esik-kaydet { font-family: Outfit, sans-serif; font-size: 11px; font-weight: 600; cursor: pointer;
-          border: none; border-radius: 9px; padding: 7px 11px; min-height: 38px; background: var(--cta); color: #F2F7F3; }
+        .ay-esik-kaydet { font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
+          border: none; border-radius: 9px; padding: 7px 11px; min-height: 38px; background: var(--cta); color: var(--cta-yazi); }
         .ay-esik-kaydet:disabled { opacity: .35; cursor: default; }
 
         .ay-uyari { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--uyari) 28%, transparent);
           background: color-mix(in srgb, var(--uyari) 7%, transparent); border-radius: 12px;
-          padding: 10px 12px; font-size: 11.5px; line-height: 1.55; color: var(--uyari); }
+          padding: 10px 12px; font-size: 13px; line-height: 1.55; color: var(--uyari); }
         .ay-ops { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 13px; }
-        .ay-sonuc { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--metin3);
+        .ay-sonuc { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3);
           line-height: 1.6; margin-top: 10px; }
       `}</style>
 
       <Reveal>
-        <section className="ay-kart ay-baslik">
+        <section className="pn-bas"><div>
           <h1>Ayarlar</h1>
           <p className="alt">
-            Kendi hesabın ve sistemin ayar kolları. Eşik değişimleri ile ops eylemleri denetim
-            defterine işlenir.
-          </p>
-        </section>
+            Kendi hesabın ve sistemin ayarları. Eşik değişiklikleri ve sistem işlemleri denetim
+            defterine yazılır.
+          </p></div>
+<img className="pn-resim" src="/dunya/raf/solved_25.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       <div className="ay-izgara">
@@ -197,7 +196,7 @@ function SifrePaneli() {
       <h3>Şifre</h3>
       <p className="aciklama">
         Değişiklik anında geçerli olur. Diğer hesapların şifresini sıfırlamak için Kullanıcılar
-        ekranını kullan — orada bağlantı yalnız kullanıcının e-postasına gider.
+        ekranını kullan, orada bağlantı yalnız kullanıcının e-postasına gider.
       </p>
 
       <label className="ay-alan">
@@ -245,7 +244,7 @@ function EsikPaneli() {
       const y: EsikDegisYanit = await apiPut('/admin/ozgunluk/esik', { subject, esik: yeni })
       toast.success(`${subject}: ${y.onceki ?? 'taban'} → ${y.yeni}`)
       if (!y.denetimYazildi) {
-        toast.warning('Eşik değişti ama denetim defterine yazılamadı — 0020 uygulanmamış olabilir.', { duration: 9000 })
+        toast.warning('Eşik değişti ama denetim defterine yazılamadı.', { duration: 9000 })
       }
       setTaslak((t) => { const k = { ...t }; delete k[subject]; return k })
       oz.reload()
@@ -262,7 +261,7 @@ function EsikPaneli() {
       <section className="ay-kart ay-panel">
         <h3>Özgünlük Eşikleri</h3>
         <p className="aciklama">Eşikler alınamadı: {oz.error}</p>
-        <GlowButton className="mt-3" variant="outline" onClick={() => oz.reload()}>Tekrar dene</GlowButton>
+        <GlowButton className="mt-3" variant="outline" onClick={() => oz.reload()}>Yeniden dene</GlowButton>
       </section>
     )
   }
@@ -273,7 +272,7 @@ function EsikPaneli() {
       <h3>Özgünlük Eşikleri</h3>
       <p className="aciklama">
         Aday soru, aynı dersteki en yakın komşusuna bu eşiğin üstünde benziyorsa <strong>elenir</strong>.
-        Eşiği yükseltmek kapıyı gevşetir, düşürmek sıkılaştırır — değerler gerçek ÖSYM'nin
+        Eşiği yükseltmek kapıyı gevşetir, düşürmek sıkılaştırır, değerler gerçek ÖSYM'nin
         en-yakın-komşu p99'undan türetildi.
       </p>
 
@@ -281,8 +280,8 @@ function EsikPaneli() {
           değiştirdiğini sanıp yürürlükte olmayan bir değer kaydeder. */}
       {!d.kaynakDB && (
         <div className="ay-uyari">
-          Eşikler şu an <strong>koddaki varsayılanlardan</strong> okunuyor —
-          <span style={{ fontFamily: "'JetBrains Mono', monospace" }}> ozgunluk_esikleri</span> tablosu boş
+          Eşikler şu an <strong>koddaki varsayılanlardan</strong> okunuyor,
+          <span style={{ fontFamily: "Inter, sans-serif" }}> ozgunluk_esikleri</span> tablosu boş
           ya da erişilemiyor (0025 uygulanmamış olabilir). Kaydettiğin değer tablo gelene kadar
           yürürlüğe girmez.
         </div>
@@ -329,11 +328,11 @@ function EsikPaneli() {
 /** Yoklama durumunu yöneticinin okuyacağı cümleye çevirir. */
 const GOREV_METNI: Record<string, string> = {
   PENDING: 'Kuyrukta bekliyor…',
-  RUNNING: 'İşleniyor — havuz taranıyor, dakikalar sürebilir…',
+  RUNNING: 'İşleniyor, havuz taranıyor, dakikalar sürebilir…',
   COMPLETED: 'Ölçüm tamamlandı. Sonuç Yönetim ekranında.',
   FAILED: 'Ölçüm başarısız oldu.',
   // ⚠️ "Başarısız" DEĞİL: görev arka planda sürüyor olabilir, yalnız bu ekran beklemeyi bıraktı.
-  zaman_asimi: 'Takip bırakıldı (2 dk). Görev arka planda sürüyor olabilir — Yönetim ekranından bak.',
+  zaman_asimi: 'Takip bırakıldı (2 dk). Görev arka planda sürüyor olabilir, Yönetim ekranından bak.',
 }
 
 function OpsPaneli() {
@@ -357,7 +356,7 @@ function OpsPaneli() {
       const y: OnbellekDusYanit = await apiPost('/admin/onbellek/dus', {})
       // Sonuç SAYIYLA gösterilir: basıldıktan sonra bir şey olup olmadığı
       // bilinemeyen bir ops düğmesi, olmayan bir düğmeden farksızdır.
-      setSonuc(`panel ${y.panel} · kimlik ${y.kimlik} · sınıf ${y.sinif} · redis ${y.redis} anahtar düştü`)
+      setSonuc(`panel ${y.panel}, kimlik ${y.kimlik}, sınıf ${y.sinif}, redis ${y.redis} anahtar düştü`)
       toast.success('Önbellekler düşürüldü')
     } catch (err: any) {
       toast.error(err?.message ?? 'Önbellek düşürülemedi')
@@ -370,9 +369,9 @@ function OpsPaneli() {
     setMesgul('eval')
     try {
       const y: EvalTetikYanit = await apiPost('/admin/eval/kosum', {})
-      setSonuc(`eval görevi kuyruğa alındı: ${y.taskId.slice(0, 8)}…`)
+      setSonuc(`kalite ölçümü sıraya alındı: ${y.taskId.slice(0, 8)}…`)
       setEvalTaskId(y.taskId) // → useAgentTaskStatus yoklamayı başlatır
-      toast.success('Eval ölçümü kuyruğa alındı — durumu aşağıda izleyebilirsin', { duration: 7000 })
+      toast.success('Kalite ölçümü sıraya alındı, durumu aşağıda izleyebilirsin', { duration: 7000 })
     } catch (err: any) {
       toast.error(err?.message ?? 'Eval tetiklenemedi', { duration: 7000 })
     } finally {
@@ -396,7 +395,7 @@ function OpsPaneli() {
           onClick={onbellekDus}
         >
           <Icon name="scan" size={14} color="currentColor" />
-          {mesgul === 'onbellek' ? 'Düşürülüyor…' : 'Önbelleği düşür'}
+          {mesgul === 'onbellek' ? 'Düşürülüyor…' : 'Önbelleği temizle'}
         </button>
         <button
           type="button"
@@ -405,7 +404,7 @@ function OpsPaneli() {
           onClick={evalKostur}
         >
           <Icon name="gauge" size={14} color="currentColor" />
-          {mesgul === 'eval' ? 'Kuyruğa alınıyor…' : 'Eval ölçümünü koştur'}
+          {mesgul === 'eval' ? 'Kuyruğa alınıyor…' : 'Kaliteyi yeniden ölç'}
         </button>
       </div>
 
@@ -416,7 +415,7 @@ function OpsPaneli() {
         <p className="ay-sonuc" role="status" aria-live="polite">
           {evalGorev.yokluyor && <span className="ay-spin" aria-hidden="true">◌</span>}{' '}
           {GOREV_METNI[evalGorev.durum] ?? evalGorev.durum}
-          {evalGorev.hata && ` — ${evalGorev.hata}`}
+          {evalGorev.hata && `, ${evalGorev.hata}`}
         </p>
       )}
     </section>

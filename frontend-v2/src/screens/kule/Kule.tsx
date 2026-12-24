@@ -43,12 +43,12 @@ export function Kule() {
       const y: GorevYenidenYanit = await apiPost(`/admin/gorev/${id}/yeniden`, {})
       toast.success(
         y.akisaItildi
-          ? 'Görev kuyruğa alındı — worker birazdan devralacak.'
-          : 'Görev PENDING yapıldı. Redis kapalı olduğu için bekçi 5 dk içinde toplayacak.',
+          ? 'İş yeniden sıraya alındı.'
+          : 'İş sıraya alındı, en geç 5 dakika içinde başlar.',
         { duration: y.akisaItildi ? 4000 : 8000 },
       )
       if (!y.denetimYazildi) {
-        toast.warning('İşlem tamam ama denetim defterine yazılamadı — 0020 uygulanmamış olabilir.', { duration: 9000 })
+        toast.warning('İşlem tamam ama denetim defterine yazılamadı.', { duration: 9000 })
       }
       gorev.reload()
     } catch (e: any) {
@@ -66,7 +66,7 @@ export function Kule() {
           style={{ background: 'var(--cam)', border: '1px solid var(--cam-kenar)', boxShadow: 'var(--golge)' }}
         >
           <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sistem verisi alınamadı: {havuz.error}</p>
-          <GlowButton className="mt-4" variant="outline" onClick={() => havuz.reload()}>Tekrar dene</GlowButton>
+          <GlowButton className="mt-4" variant="outline" onClick={() => havuz.reload()}>Yeniden dene</GlowButton>
         </div>
       </Sayfa>
     )
@@ -86,10 +86,14 @@ export function Kule() {
     ? 'var(--metin3)'
     : evalBayat || !saglikIyi ? 'var(--uyari)' : 'var(--dogru)'
   const durumMetin = ev.error
-    ? 'eval durumu okunamadı'
+    ? 'kalite ölçümü okunamadı'
     : evalKosmadi
-      ? 'eval hiç koşmadı'
-      : `son eval ${Math.round(yasSaat ?? 0)} saat önce`
+      ? 'kalite hiç ölçülmedi'
+      : `kalite ${Math.round(yasSaat ?? 0)} saat önce ölçüldü`
+
+  // Başlık durumu söyler; ölçülmeyen şeye "iyi" denmez.
+  const takilan = gorev.data?.takilanlar.length ?? 0
+  const baslik = !gorev.data ? 'Yönetim' : takilan > 0 ? `${takilan} iş takılmış.` : saglikIyi ? 'Her şey çalışıyor.' : 'Bakman gereken bir şey var.'
 
   // ── Şık sızıntısı: değer + DELTA (ters ölçüt: ▲ = kötü). Delta gerçek trendden
   // türetilir; iki ölçüm yoksa gösterilmez (uydurma yön çizilmez). ──
@@ -103,68 +107,67 @@ export function Kule() {
   return (
     <Sayfa>
       <style>{`
-        .yp-kart { background: var(--cam); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        .yp-kart { background: var(--cam);
           border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
         .yp-baslik { padding: 16px 22px; display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
-        .yp-baslik h1 { font-family: Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .yp-baslik .alt { font-size: 12.5px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 540px; }
+        .yp-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
+        .yp-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 540px; }
         .yp-durum { margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
-          font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); white-space: nowrap; }
+          font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); white-space: nowrap; }
         .yp-durum i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
         .yp-statlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
         @media (max-width: 980px) { .yp-statlar { grid-template-columns: repeat(2, 1fr); } }
         .yp-stat { padding: 15px 18px; display: flex; align-items: center; gap: 13px; }
         .yp-stat .icerik { min-width: 0; }
-        .yp-stat .deger { font-family: Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
+        .yp-stat .deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
           color: var(--metin1); display: inline-flex; align-items: baseline; gap: 6px; }
-        .yp-stat .etiket { margin-top: 5px; font-size: 10px; font-weight: 600; letter-spacing: .1em;
-          text-transform: uppercase; color: var(--metin3); }
-        .yp-stat .subalt { margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--metin3); }
-        .yp-delta { font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; }
+        .yp-stat .etiket { margin-top: 5px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); }
+        .yp-stat .subalt { margin-top: 4px; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
+        .yp-delta { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; }
         .yp-izgara { display: grid; grid-template-columns: 1.9fr 1fr; gap: 14px; margin-top: 20px; align-items: start; }
         @media (max-width: 1020px) { .yp-izgara { grid-template-columns: 1fr; } }
         .yp-kolon { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
         .yp-uyari-kart { border-color: color-mix(in srgb, var(--uyari) 25%, transparent) !important; padding: 18px 22px; }
-        .yp-uyari-kart h3 { font-family: Outfit, sans-serif; font-size: 13px; font-weight: 700; color: var(--metin1);
+        .yp-uyari-kart h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1);
           display: flex; align-items: center; gap: 7px; }
-        .yp-uyari-kart p { font-size: 12px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
+        .yp-uyari-kart p { font-size: 14px; line-height: 1.6; color: var(--metin2); margin-top: 8px; }
         .yp-uyari-kart b { color: var(--metin1); font-weight: 600; }
         .yp-eval-uyari { border-color: color-mix(in srgb, var(--uyari) 25%, transparent) !important; padding: 14px 18px; }
-        .yp-eval-uyari p { font-size: 12.5px; line-height: 1.6; color: var(--uyari); }
+        .yp-eval-uyari p { font-size: 14px; line-height: 1.6; color: var(--uyari); }
         .yp-panel-ic { padding: 18px 22px; }
         .yp-panel-bas { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-        .yp-panel-bas h3 { font-family: Outfit, sans-serif; font-size: 14px; font-weight: 700; color: var(--metin1); }
-        .yp-panel-bas .say { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--metin3); }
+        .yp-panel-bas h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
+        .yp-panel-bas .say { margin-left: auto; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
         .yp-servis-satir { display: flex; align-items: center; gap: 10px; padding: 9px 0;
-          border-bottom: 1px solid var(--cizgi); font-size: 12.5px; }
+          border-bottom: 1px solid var(--cizgi); font-size: 14px; }
         .yp-servis-satir:last-child { border-bottom: none; }
         .yp-servis-satir .nokta { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
         .yp-servis-satir .ad { font-weight: 600; color: var(--metin1); }
-        .yp-servis-satir .not { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--metin3); }
+        .yp-servis-satir .not { margin-left: auto; font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
       `}</style>
 
       {/* ═══ BAŞLIK + son-eval durumu ═══ */}
       <Reveal>
-        <section className="yp-kart yp-baslik">
+        <section className="pn-bas">
           <div>
-            <h1>Yönetim</h1>
-            <p className="alt">Havuz, kalite kapıları ve ajan sağlığı — motorun bütün göstergeleri tek ekranda.</p>
+            <h1>{baslik}</h1>
+            <p className="alt">Soru havuzu, kalite ölçümleri ve arka plandaki işler.</p>
           </div>
-          <span className="yp-durum">
+          <span className="pn-yan">
             <i style={{ background: durumRengi }} />
             {durumMetin}
           </span>
-        </section>
+<img className="pn-resim" src="/dunya/raf/streak_30.webp?v=1" alt="" width={150} height={150} /></section>
       </Reveal>
 
       {/* ═══ STAT ŞERİDİ (4) ═══ */}
-      <div className="yp-statlar">
+      <div className="yp-statlar pn-serit">
         <Reveal delay={0.04}>
           <section className="yp-kart yp-stat">
             <OranHalka oran={oran} />
             <div className="icerik">
-              <div className="etiket">Doğrulanmış Oran</div>
-              <div className="subalt">{dogrulanmis}/{toplamHavuz} soru kapılardan geçti</div>
+              <div className="etiket">Doğrulanan soru</div>
+              <div className="subalt">{dogrulanmis}/{toplamHavuz} soru kontrolden geçti</div>
             </div>
           </section>
         </Reveal>
@@ -173,9 +176,9 @@ export function Kule() {
           <section className="yp-kart yp-stat">
             <div className="icerik">
               <div className="deger"><CanliSayi value={toplamHavuz} /></div>
-              <div className="etiket">Havuz Hacmi</div>
+              <div className="etiket">Havuzdaki soru</div>
               {/* Telif (§18): ÖSYM sayısı YÖNETİCİ iç operasyonudur — öğrenci/öğretmen yüzüne yayın yok. */}
-              <div className="subalt">ÖSYM {h.osym.toplam} · AI {h.ai.toplam}</div>
+              <div className="subalt">ÖSYM {h.osym.toplam}, AI {h.ai.toplam}</div>
             </div>
           </section>
         </Reveal>
@@ -184,8 +187,8 @@ export function Kule() {
           <section className="yp-kart yp-stat">
             <div className="icerik">
               <div className="deger">%<CanliSayi value={Math.round(h.kapsama.kapsamaOrani * 100)} /></div>
-              <div className="etiket">Müfredat Kapsaması</div>
-              <div className="subalt">{h.kapsama.herhangiKapsanan}/{h.kapsama.kazanimToplam} kazanımda soru var</div>
+              <div className="etiket">Müfredatın kapsanan kısmı</div>
+              <div className="subalt">{h.kapsama.herhangiKapsanan}/{h.kapsama.kazanimToplam} konuda soru var</div>
             </div>
           </section>
         </Reveal>
@@ -206,8 +209,8 @@ export function Kule() {
                   </span>
                 )}
               </div>
-              <div className="etiket">Şık Uzunluk Sızıntısı</div>
-              <div className="subalt">{ev.data?.sonuncu ? `son eval · n=${ev.data.sonuncu.ai.n}` : 'eval koşmadı'}</div>
+              <div className="etiket">Uzunluğundan belli olan şık</div>
+              <div className="subalt">{ev.data?.sonuncu ? `son ölçümde ${ev.data.sonuncu.ai.n} soru incelendi` : 'henüz ölçülmedi'}</div>
             </div>
           </section>
         </Reveal>
@@ -224,14 +227,10 @@ export function Kule() {
             <section className="yp-kart yp-uyari-kart">
               <h3>
                 <UyariUcgen />
-                Üretim hunisi henüz ölçülmüyor
+                Elenen sorular henüz sayılmıyor
               </h3>
               <p>
-                "Kaç aday üretildi, hangi kapı kaçını eledi, kaç onarım tuttu" sorusu şu an
-                yanıtsız: elenen adaylar üretim döngüsünde bellekte eleniyor ve hiçbir yere
-                yazılmıyor. Bu sayıları eval anlıklarından türetmek uydurma olurdu — eval
-                yalnız <b>havuza girmiş</b> soruları ölçer, elenenleri tanım gereği göremez.
-                Huni, üretim hattına telemetri eklendiğinde burada belirecek.
+                Üretim sırasında elenen soru adayları kaydedilmediği için kaçının neden elendiğini gösteremiyoruz. Bu panodaki sayılar yalnız <b>havuza girmiş</b> soruları anlatır.
               </p>
             </section>
           </Reveal>
@@ -300,7 +299,7 @@ function OranHalka({ oran }: { oran: number }) {
         />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 14, color: 'var(--metin1)' }}>
+        <span style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontWeight: 800, fontSize: 14, color: 'var(--metin1)' }}>
           %<CanliSayi value={Math.round(oran * 100)} />
         </span>
       </div>
@@ -339,7 +338,7 @@ function ServisSagligi({ havuzVar, gorev, gorevHata }: {
   const workerKelime = workerYok
     ? null
     : takilanN > 0
-      ? `takılma var · ${takilanN} görev`
+      ? `takılma var, ${takilanN} görev`
       : gorev!.saglik === 'iyi' ? 'çalışıyor' : gorev!.saglik === 'uyari' ? 'gecikmeli' : 'takılma var'
   const workerNokta = workerYok
     ? 'var(--metin3)'
@@ -349,7 +348,7 @@ function ServisSagligi({ havuzVar, gorev, gorevHata }: {
     <section className="yp-kart yp-panel-ic">
       <div className="yp-panel-bas">
         <Icon name="pulse" size={14} color="var(--vurgu)" />
-        <h3>Servis Sağlığı</h3>
+        <h3>Servisler</h3>
       </div>
 
       <div className="yp-servis-satir">
@@ -360,21 +359,21 @@ function ServisSagligi({ havuzVar, gorev, gorevHata }: {
 
       <div className="yp-servis-satir">
         <span className="nokta" style={{ background: havuzVar ? 'var(--dogru)' : 'var(--metin3)' }} />
-        <span className="ad">Supabase</span>
+        <span className="ad">Veritabanı</span>
         <span className="not">{havuzVar ? 'bağlı' : 'okunamadı'}</span>
       </div>
 
       <div className="yp-servis-satir">
         <span className="nokta" style={{ background: workerNokta }} />
-        <span className="ad">Worker</span>
+        <span className="ad">Arka plan işçisi</span>
         <span className="not">{workerKelime ?? <OlcumYok />}</span>
       </div>
 
       <div className="yp-servis-satir">
         <span className="nokta" style={{ background: 'var(--metin3)' }} />
-        <span className="ad">Redis</span>
+        <span className="ad">Kuyruk</span>
         {/* Anlık durum ölçülmez (3 uçta yok). Reaktif: görev kuyruklarken görünür; kapalıysa bekçi modu. */}
-        <span className="not"><OlcumYok not="ölçüm yok · yeniden kuyruklarken görünür" /></span>
+        <span className="not"><OlcumYok not="ölçüm yok" /></span>
       </div>
     </section>
   )

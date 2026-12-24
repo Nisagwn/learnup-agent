@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Sitenin başlık yazısı (oyunda da aynısı) */
+@font-face { font-family: 'Bricolage'; font-weight: 200 800; font-display: swap; src: url('/yazi/bricolage-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage'; font-weight: 200 800; font-display: swap; src: url('/yazi/bricolage-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+
 /* ═══════════════════════════════════════════════════════════════════════════
    FİDAN v1.2 "Soft Doğa" — organik doğa teması. İKİ TEMA:
    · Varsayılan: Gün Işığı (AÇIK — adaçayı/keten zemin + derin orman yeşili vurgu)
@@ -24,6 +28,11 @@
   --color-ocean-800: #122334;
   --color-ocean-700: #1a3247;
 
+  /* ── Tailwind'in slate/sky tonları yeşile çekildi: eski sınıflar da aynı paletten konuşur ── */
+  --color-slate-100: #edf4ef; --color-slate-200: #d9e6df; --color-slate-300: #bed1ca; --color-slate-400: #5b7567;
+  --color-slate-500: #4d6759; --color-slate-600: #3f5a4c; --color-slate-700: #2b4436; --color-slate-800: #183121;
+  --color-sky-300: #a9d6bb; --color-sky-400: #7cc29a; --color-sky-500: #3f8f63; --color-sky-600: #245c38; --color-sky-700: #1e4620;
+
   /* ── Brass — YALNIZ ÖSYM mühür kimliği ── */
   --color-brass-300: #e8cd92;
   --color-brass-400: #d9b267;
@@ -32,9 +41,9 @@
   --color-brass-700: #7c591f;
 
   /* ── Tipografi ── */
-  --font-display: "Space Grotesk", "Outfit", sans-serif;
+  --font-display: "Bricolage", "Outfit", sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "Inter", ui-sans-serif, sans-serif;  /* veri etiketleri de Inter: tek yazı ailesi, eşit genişlikli rakam */
 
   /* ── Glow gölgeler ── */
   --shadow-glow-teal: 0 0 18px --alpha(var(--color-teal-500) / 22%),
@@ -74,35 +83,35 @@
     color-scheme: light;
 
     /* ─── FİDAN v1.2 "Soft Doğa" — Gün Işığı (VARSAYILAN) · TASARIM-DILI §2 ─── */
-    --grad-a: #F4F7F4;
-    --grad-b: #E8EFE9;
-    --page-bg: linear-gradient(160deg, var(--grad-a), var(--grad-b));
-    --cam: rgba(255, 255, 255, 0.78);           /* cam/dolgu — STANDART kart */
-    --cam-kenar: rgba(46, 79, 58, 0.08);        /* cam/kenar */
-    --mat: #FBFDFB;                             /* zemin/mat — blur'suz ikiz */
-    --ic: #EDF2ED;                              /* zemin/ic — çökük iç yüzey */
-    --cizgi: rgba(34, 76, 56, 0.06);
+    --grad-a: #dbe9e3;
+    --grad-b: #dbe9e3;
+    --page-bg: #dbe9e3;
+    --cam: #f6faf7;           /* cam/dolgu — STANDART kart */
+    --cam-kenar: rgba(24, 49, 33, 0);        /* cam/kenar */
+    --mat: #f6faf7;                             /* zemin/mat — blur'suz ikiz */
+    --ic: #e5efe9;                              /* zemin/ic — çökük iç yüzey */
+    --cizgi: rgba(24, 49, 33, .13);
     --hairline: var(--cizgi);                   /* §11: cizgi → hairline */
     --metin1: #183121;
-    --metin2: #4A5D4E;
-    --metin3: #7C8F80;
-    --cta: #1E4620;                            /* orman/700 — TEK birincil eylem */
+    --metin2: #3f5a4c;
+    --metin3: #55705f;
+    --cta: #f2b93e; --cta-yazi: #183121;                            /* orman/700 — TEK birincil eylem */
     --vurgu: #2A5A3B;                          /* orman/600 */
     --adacayi: #84A98C;
     --yaprak: #4FA56F;                         /* canliyaprak */
     --toprak: #D4A373;                         /* topraksari — streak/ödül/odak */
-    --dogru: #2E8B57;
-    --yanlis: #D9534F;
-    --uyari: #C77E2E;
+    --dogru: #1f7443;
+    --yanlis: #b3341f;
+    --uyari: #9a5a12;
     --bilgi: #6FA8B5;                          /* yumuşak su */
     --v1: #DCE9DE;
     --v2: #BBD3C0;
     --v3: #9BBEA3;
     --v4: #6FA57F;                             /* veri/ton — ısı matrisi doygun uç */
-    --v0: #EFF3EF;                             /* veri/sifir */
-    --golge: 0 8px 32px rgba(24, 49, 33, 0.04);
-    --golge-h: 0 14px 40px rgba(24, 49, 33, 0.09);
-    --parilti: 0 0 20px rgba(79, 165, 111, 0.25);
+    --v0: #e9f2ed;                             /* veri/sifir */
+    --golge: none;
+    --golge-h: none;
+    --parilti: none;
 
     /* App'in tükettiği köprü değişkenleri (§11 eşleme + utility geçiş dönemi) */
     --heat-zero: var(--v0);
@@ -114,21 +123,22 @@
   }
   .dark {
     color-scheme: dark;
+    --color-slate-400: #a9c0b8; --color-slate-500: #9db5ad;
 
     /* ─── Gece Ormanı (koyu — tercihe bağlı ikincil) · v1.2 türetilmiş ─── */
-    --grad-a: #0C120E;
-    --grad-b: #101A13;
-    --page-bg: linear-gradient(160deg, var(--grad-a), var(--grad-b));
-    --cam: rgba(16, 26, 19, 0.72);
-    --cam-kenar: rgba(167, 199, 172, 0.08);
-    --mat: #121C15;
-    --ic: #18251B;
-    --cizgi: rgba(200, 230, 205, 0.05);
+    --grad-a: #0f272d;
+    --grad-b: #0f272d;
+    --page-bg: #0f272d;
+    --cam: #173840;
+    --cam-kenar: rgba(255, 255, 255, 0);
+    --mat: #173840;
+    --ic: #0f2b32;
+    --cizgi: rgba(230, 244, 239, .14);
     --hairline: var(--cizgi);
-    --metin1: #E6EFE7;
-    --metin2: #A9BCA9;
-    --metin3: #74887A;
-    --cta: #2E6B47;
+    --metin1: #edf4ef;
+    --metin2: #bed1ca;
+    --metin3: #9db5ad;
+    --cta: #f2b93e; --cta-yazi: #183121;
     --vurgu: #7FC79C;
     --adacayi: #8FB49A;
     --yaprak: #5CB781;
@@ -137,14 +147,14 @@
     --yanlis: #E37A72;
     --uyari: #D8A45B;
     --bilgi: #7FB6C4;
-    --v1: #1B2A20;
-    --v2: #24402E;
-    --v3: #2F5A3D;
-    --v4: #3F7A52;
-    --v0: #141F17;
-    --golge: 0 10px 36px rgba(0, 0, 0, 0.5);
-    --golge-h: 0 16px 44px rgba(0, 0, 0, 0.6);
-    --parilti: 0 0 20px rgba(92, 183, 129, 0.28);
+    --v1: #24505a;
+    --v2: #2f6560;
+    --v3: #3f8069;
+    --v4: #5aa57c;
+    --v0: #1d424b;
+    --golge: none;
+    --golge-h: none;
+    --parilti: none;
 
     --heat-zero: var(--v0);
     --data-hue: var(--v4);
@@ -166,6 +176,8 @@
     border-radius: 4px;
   }
 
+  .font-mono, table { font-variant-numeric: tabular-nums; }
+
   ::selection { background: color-mix(in srgb, var(--yaprak) 28%, transparent); }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb {
@@ -186,8 +198,6 @@
      Perf: kaydırılan yoğun listelerde .glass-solid (mat ikiz) kullanılır. */
   .glass {
     background-color: var(--glass-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     border: 1px solid var(--glass-border);
   }
 
