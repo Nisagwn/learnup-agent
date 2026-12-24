@@ -98,11 +98,6 @@
 .pn-govde :is(.sn-ara, .ku-ara, .hm-ara, .oa-ara) { background: var(--ic); }
 .pn-govde :is(.sn-ara, .ku-ara, .hm-ara, .oa-ara) input { background-color: transparent !important; }
 
-@media (min-width: 961px) and (max-width: 1240px) {
-  .kb-sahne .kb-pill { padding-inline: 8px; }
-  .kb-sahne .kb-profil > span:nth-child(2) { display: none; }
-}
-
 .sb-ada { overflow: visible; }
 .sb-ada img { pointer-events: none; }
 
