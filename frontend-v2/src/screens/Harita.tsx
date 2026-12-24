@@ -8,6 +8,7 @@ import type { RontgenNode, RontgenYanit, TrendGunu } from '../lib/types'
 import { cn } from '../lib/cn'
 import { NAV_H } from '../lib/layout'
 import { gunlukHedef } from './Bugun'
+import { TANISMA_YOLU } from '../lib/yon'
 import './analizler.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -79,7 +80,7 @@ export function Harita() {
     <Bosluk>
       <h1>Gökyüzün henüz karanlık.</h1>
       <p>Çözdüğün her konu burada bir yıldız olur; iyi bildiklerin parlak yanar. On soruluk tanışma sınavı ilk yıldızlarını çıkarır.</p>
-      <button type="button" className="an-dugme" onClick={() => nav('/coz', { state: { source: 'tanisma', title: 'Tanışma Sınavı' } })}>Tanışma sınavına başla</button>
+      <button type="button" className="an-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>
     </Bosluk>
   )
 

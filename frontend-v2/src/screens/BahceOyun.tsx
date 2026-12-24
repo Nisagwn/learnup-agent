@@ -1,3 +1,4 @@
+import { TANISMA_YOLU } from '../lib/yon'
 import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
@@ -115,7 +116,10 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
     baslik = `${a.ad} adacığı`
     alt = a.kilitli ? 'Kilitli. Bu derste ilk doğru cevabını verince kapısı açılır.' : `${dersler[a.ad]?.unite ?? a.unite} üniteden ${dikili.filter((x) => x.agac?.ders === a.ad).length} tanesi dikili.`
     const ders = dersler[a.ad]
-    if (a.kilitli && ders) ikincil = [{ ad: 'Bu dersten soru çöz', eylem: () => git(`/konular?ders=${encodeURIComponent(ders.subject)}`) }]
+    if (a.kilitli && !useBahce.getState().acikUniteler.length && !dikili.length) {
+      alt = 'Kilitli. Bir derste ilk doğru cevabını verince o dersin kapısı açılır. Tanışma sınavı birkaçını birden açabilir.'
+      ikincil = [{ ad: 'Tanışma sınavına başla', eylem: () => git(...TANISMA_YOLU) }]
+    } else if (a.kilitli && ders) ikincil = [{ ad: 'Bu dersten soru çöz', eylem: () => git(`/konular?ders=${encodeURIComponent(ders.subject)}`) }]
   }
   if (ziyaret) {
     // arkadaşın bahçesi: tür ve evre görünür; ünite, ustalık ve düzenleme yok

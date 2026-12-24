@@ -78,6 +78,17 @@
 .bd-yer img { display: block; width: auto; max-width: 96%; object-fit: contain; object-position: 50% 100%; }
 .bd-odak { min-width: 250px; }
 
+/* ── yeni öğrencinin ilk günü: üç adım bir yolda ── */
+.bd-ilk { color: var(--alt-yazi); padding: 56px clamp(20px, 4vw, 60px) 96px; }
+.bd-ilk h2 { font-size: clamp(27px, 2.5vw, 36px); font-weight: 700; }
+.bd-ilk ol { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.bd-ilk li { position: relative; }
+.bd-ilk li:not(:last-child)::after { content: ''; position: absolute; top: 118px; left: 214px; right: -20px; border-top: 5px dotted color-mix(in srgb, var(--alt-yazi) 42%, transparent); }
+.bd-ilk img { display: block; height: 210px; width: 200px; object-fit: contain; object-position: 0 60%; filter: saturate(.5); opacity: .72; }
+.bd-ilk .simdi img, .bd-ilk .bitti img { filter: none; opacity: 1; }
+.bd-ilk h3 { font: 700 24px/1.15 var(--baslik); letter-spacing: -.02em; margin-top: 10px; }
+.bd-ilk p { margin-top: 6px; font-size: 16.5px; line-height: 1.45; color: var(--alt-soluk); max-width: 22em; }
+
 /* ── telefon ve tablet: söz üstte, ağaç altta, plan fenerleri alt alta ── */
 .bd-plan { display: none; }
 @media (max-width: 960px) {
@@ -101,6 +112,12 @@
   .bd-plan button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 68px; border: 0; background: none; color: inherit; text-align: left; font: 400 15.5px/1.35 Inter, sans-serif; padding: 6px 0; cursor: pointer; }
   .bd-plan b { display: block; font-size: 17px; font-weight: 700; }
   .bd-alt { grid-template-columns: minmax(0, 1fr); padding: 48px 22px 72px; gap: 52px; }
+  .bd-ilk { padding: 40px 22px 64px; }
+  .bd-ilk ol { grid-template-columns: minmax(0, 1fr); gap: 26px; margin-top: 22px; }
+  .bd-ilk li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; align-items: center; }
+  .bd-ilk li:not(:last-child)::after { top: auto; bottom: -26px; left: 50px; right: auto; height: 26px; border-top: 0; border-left: 5px dotted color-mix(in srgb, var(--alt-yazi) 42%, transparent); }
+  .bd-ilk img { width: 104px; height: 104px; object-position: 50%; }
+  .bd-ilk h3 { font-size: 21px; margin: 0; }
   .bd-dersler { flex-wrap: wrap; row-gap: 26px; }
   .bd-ders { flex: 0 0 25%; }
   .bd-yer { height: 118px; }

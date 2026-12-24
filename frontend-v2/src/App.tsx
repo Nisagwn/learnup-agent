@@ -11,6 +11,7 @@ import { cn } from './lib/cn'
 import { useIsDesktop } from './lib/responsive'
 import { rolBul, ROL_ADI, ROL_ANA_YOL, type Rol } from './lib/rol'
 import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
+import { yolKaydet } from './lib/yon'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
@@ -23,7 +24,7 @@ import { Onboarding, turGerekli } from './components/Onboarding'
 import { CommandPalette } from './components/CommandPalette'
 import { DurtmeZili } from './components/DurtmeZili'
 import { NotFound } from './screens/NotFound'
-import Login from './screens/Login'
+import Login, { YeniSifre } from './screens/Login'
 import './screens/bugun.css' // menü stilleri de burada; ekranla birlikte geç yüklenirse menü yanıp söner
 
 // Ambiyans yaprakları — kendi chunk'ında (lazy); yalnız masaüstü + hareket-serbest ortamda yüklenir.
@@ -66,7 +67,7 @@ const Denetim = lazy(() => import('./screens/kule/Denetim').then((m) => ({ defau
 const Ayarlar = lazy(() => import('./screens/kule/Ayarlar').then((m) => ({ default: m.Ayarlar })))
 
 export default function App() {
-  const { session, loading } = useAuth()
+  const { session, loading, sifreYenileniyor } = useAuth()
   const { theme } = useTheme()
   const loc = useLocation()
   const nav = useNavigate()
@@ -82,6 +83,8 @@ export default function App() {
    * `replace`: geri tuşu kapanmış oturumun sayfasına dönmemeli.
    * Yalnız VAR→YOK geçişinde çalışır; ilk yüklemedeki "henüz oturum yok" hâli tetiklemez.
    */
+  useEffect(() => { yolKaydet(loc.pathname + loc.search) }, [loc.pathname, loc.search])
+
   const oturumVardi = useRef(false)
   useEffect(() => {
     if (oturumVardi.current && !session) { bahceOzetiSifirla(); nav('/giris', { replace: true }) }
@@ -120,7 +123,7 @@ export default function App() {
             <Route path="*" element={<Login />} />
           </Routes>
         </Suspense>
-      ) : (
+      ) : sifreYenileniyor || loc.pathname === '/sifre' ? <YeniSifre /> : (
         <Routes>
           <Route element={<Shell />}>
             <Route index element={<AnaKapi />} />
@@ -294,12 +297,11 @@ function Shell() {
   )
 }
 
-/** Rolün sekmeleri. Ödevler yalnız öğretmeni atanmış ÖĞRENCİDE görünür (teacher_id rol değildir)
-    ve Profil'den önce gelir; Profil hep sondadır. */
+/** Rolün sekmeleri. Ödevler yalnız öğretmeni atanmış ÖĞRENCİDE görünür (teacher_id rol değildir). */
 function navListesi(rol: Rol, ogretmeniVar: boolean): NavOgesi[] {
   const taban = NAV_ROL[rol]
   return rol === 'student' && ogretmeniVar
-    ? [...taban.slice(0, -1), { to: '/odevler', label: 'Ödevler', icon: 'book' }, ...taban.slice(-1)]
+    ? [...taban, { to: '/odevler', label: 'Ödevler', icon: 'book' }]
     : taban
 }
 

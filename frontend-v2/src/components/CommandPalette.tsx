@@ -1,3 +1,4 @@
+import { TANISMA_YOLU } from '../lib/yon'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Command } from 'cmdk'
@@ -143,7 +144,7 @@ export function CommandPalette() {
 
           {rol === 'student' && (
           <Command.Group heading="Öğrenci eylemleri">
-            <Satir icon="scan" onSelect={() => git(() => nav('/coz', { state: { source: 'tanisma', title: 'Tanışma Sınavı' } }))}>
+            <Satir icon="scan" onSelect={() => git(() => nav(...TANISMA_YOLU))}>
               Tanışma Sınavı'nı başlat
             </Satir>
             <Satir icon="bolt" onSelect={() => git(() => nav('/coz', { state: { source: 'antrenman' } }))}>
