@@ -8,6 +8,7 @@ import { apiGet, apiPost } from '../lib/api.js'
 import { sesAcikMi, sesToggle, sesDogru, sesYanlis, sesFanfar } from '../lib/ses'
 import { bahceOzetiYenile, useBahceOzeti } from '../lib/bahceOzet'
 import { donusYeri } from '../lib/yon'
+import { bugunuTazele } from '../lib/veriler'
 import { buyumeBul, ustalikOku, type Buyume } from '../lib/bahceBuyume'
 import { BuyumeAni } from '../components/BuyumeAni'
 import './coz.css'
@@ -53,6 +54,7 @@ function useBuyume(bitti: boolean): Buyume | null {
     const simdi = ustalikOku()
     void Promise.all([once.current, simdi]).then(([o, s]) => { if (!iptal) setB(buyumeBul(o, s)) })
     once.current = simdi // aynı set yeniden çözülürse yeni başlangıç burası
+    void bugunuTazele()
     bahceOzetiYenile()   // tekrar yapıldıysa menüdeki susamış ağaç sayısı düşer
     return () => { iptal = true }
   }, [bitti])
@@ -340,6 +342,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
   }
 
   const ilerle = () => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
     setSonXp(0); setDogruSik(null); setCozum(null); setGonderimHatasi('')
     if (idx + 1 >= sorular.length) { setIdx(sorular.length); return } // özet
     setIdx((i) => i + 1); setSecili(null); setAsama('soru'); basladi.current = Date.now(); setGecen(0)
@@ -597,6 +600,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
   }
 
   const devamEt = () => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
     setSecili(null)
     setDogruSik(null); setCozum(null)
     setAsama('soru')
