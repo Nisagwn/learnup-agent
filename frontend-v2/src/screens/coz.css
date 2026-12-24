@@ -34,6 +34,7 @@
 .cz-konu { font-size: 16px; color: var(--soluk); margin-bottom: 14px; }
 .cz-soru { text-wrap: pretty; overflow-wrap: anywhere; }
 .cz-soru.kisa { font: 600 clamp(26px, 3.1vw, 40px)/1.28 var(--baslik); letter-spacing: -.015em; }
+.cz-soru p + p { margin-top: .9em; font-weight: 650; }
 .cz-soru.orta { font: 500 clamp(19px, 1.7vw, 23px)/1.5 Inter, sans-serif; }
 .cz-soru.uzun { font: 400 18px/1.65 Inter, sans-serif; }
 .cz-soru .katex { font-size: 1.12em; }

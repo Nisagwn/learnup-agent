@@ -35,6 +35,12 @@ const KATEX_AYAR = { throwOnError: false, strict: false }
 const remarkPlugins: Options['remarkPlugins'] = [remarkMath]
 const rehypePlugins: Options['rehypePlugins'] = [[rehypeKatex, KATEX_AYAR]]
 
+/**
+ * Satır içi metinde blok işareti olmaz: "3. periyot" bir liste, "- 5" ya da "# ..." başlık değildir.
+ * Kaçırılmazsa baştaki sayı SİLİNİYOR, "3. periyot" ile "4. periyot" şıkları aynı görünüyordu.
+ */
+const satirIci = (s: string): string => s.replace(/^(\s*\d+)([.)])(?=\s|$)/gm, '$1\\$2').replace(/^(\s*)([-+*#>])(?=\s|$)/gm, '$1\\$2')
+
 export function MathMarkdown({
   children,
   inline = false,
@@ -49,7 +55,7 @@ export function MathMarkdown({
   return (
     <Sarmal className={`math${inline ? ' math--inline' : ''}${className ? ' ' + className : ''}`}>
       <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={inline ? SATIR_ICI : undefined}>
-        {autoWrapLatex(children)}
+        {inline ? satirIci(autoWrapLatex(children) ?? '') : autoWrapLatex(children)}
       </ReactMarkdown>
     </Sarmal>
   )
