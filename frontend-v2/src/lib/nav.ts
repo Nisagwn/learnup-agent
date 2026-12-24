@@ -19,11 +19,11 @@ export const NAV_OGRENCI: NavOgesi[] = [
   // Konular: ders → konu seçerek çözme (0026). Adaptif akış (Bugün → "Çöz") BİRİNCİL
   // kalır; bu ekran öğrencinin kendi seçtiği konuya gitmesi için ikinci yoldur.
   { to: '/konular', label: 'Konular', icon: 'book' },
-  { to: '/harita', label: 'Analizler', icon: 'scan' },
   { to: '/rota', label: 'Plan', icon: 'route' },
   { to: '/kaptan', label: 'Koç', icon: 'chat' },
   { to: '/bahce', label: 'Bahçem', icon: 'sprout' },
-  { to: '/ben', label: 'Profil', icon: 'chart' },
+  { to: '/harita', label: 'Analizler', icon: 'scan' },
+  // Profil sekme DEĞİL: sağ üstteki ad menüsünden açılır. İki kapı aynı ekrana götürüyordu.
 ]
 
 export const NAV_OGRETMEN: NavOgesi[] = [
@@ -31,7 +31,7 @@ export const NAV_OGRETMEN: NavOgesi[] = [
   { to: '/sinif/isi', label: 'Isı Haritası', icon: 'scan' },
   { to: '/sinif/odev', label: 'Ödev Atölyesi', icon: 'book' },
   { to: '/sinif/karsilastir', label: 'Karşılaştır', icon: 'gauge' },
-  // Profil = 'chart' — öğrenci navıyla aynı ikon, aynı yer (NAV_OGRENCI son sekmesi).
+  // Profil = 'chart' — öğrenci navıyla aynı ikon, aynı yer .
   { to: '/ben', label: 'Profil', icon: 'chart' },
 ]
 

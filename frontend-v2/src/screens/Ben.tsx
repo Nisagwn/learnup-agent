@@ -289,20 +289,22 @@ function Gorevler({ quests, onAlindi }: { quests: any[]; onAlindi: () => void })
 function Lig({ lig }: { lig: LigYaniti }) {
   const maks = Math.max(1, ...lig.top.map((s) => s.weeklyXP))
   const ad = `${TIER_TR[lig.tier] ?? lig.tier} ligi`
+  const kosan = lig.top.filter((s) => s.weeklyXP > 0) // hiç XP'si olmayan sıralanmaz: 0 XP ile "1. sıradasın" denmez
+  const sirada = kosan.some((s) => s.ben) || (!!lig.benimSira && !lig.top.some((s) => s.ben))
   return (
     <section>
-      <h2>{lig.benimSira ? `${ad}, ${lig.benimSira}. sıradasın` : ad}</h2>
-      {!lig.benimSira && <p>{lig.katilimci >= 50 ? 'Bu hafta ilk 50’nin dışındasın.' : 'Bu hafta XP kazanınca sıralamaya girersin.'}</p>}
-      {lig.top.length ? (
+      <h2>{sirada && lig.benimSira ? `${ad}, ${lig.benimSira}. sıradasın` : ad}</h2>
+      {!sirada && <p>{lig.katilimci >= 50 ? 'Bu hafta ilk 50’nin dışındasın.' : 'Bu hafta XP kazanınca sıralamaya girersin.'}</p>}
+      {kosan.length > 0 && (
         <ol className="pf-lig">
-          {lig.top.map((s) => (
+          {kosan.map((s) => (
             <li key={s.rank} className={s.ben ? 'ben' : undefined}>
               <b>{s.rank}</b>
               <div><span>{s.name}{s.ben && ' (sen)'}</span><span>{sayi(s.weeklyXP)} XP</span><i aria-hidden style={{ width: `${(s.weeklyXP / maks) * 100}%` }} /></div>
             </li>
           ))}
         </ol>
-      ) : <p>Bu hafta ligde henüz kimse yok.</p>}
+      )}
     </section>
   )
 }

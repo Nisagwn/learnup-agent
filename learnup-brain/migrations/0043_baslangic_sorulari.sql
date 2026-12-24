@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0043: BAŞLANGIÇ SORU SETİ (93 özgün soru, 31 konu, 10 TYT dersi)
+-- 0043: BAŞLANGIÇ SORU SETİ (93 özgün soru, 31 konu, 9 TYT dersi)
 --
 -- NEDEN: çıkmış ÖSYM soruları öğrenciye gösterilmiyor (telif kararı 2026-07-22) ve özgün
 -- havuz boş kurulunca ürünün hiçbir akışı çalışmıyor: tanışma sınavı "soru yok" ile bitiyor,
