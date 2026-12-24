@@ -18,3 +18,6 @@
 
 - Görseller: yukarıdaki CC0 modellerden ve bu repodaki betiklerden render edildi (prototipler/bahce-3d/araclar/arayuz).
 - Yazı yüzü sitenin kendisidir: Bricolage Grotesque (`public/yazi/BRICOLAGE-LISANS.txt`).
+
+Konular ekranındaki Biyoloji adası (`public/dunya/ada/bio.webp`, hazır görüntü):
+- Geyik: Quaternius, CC0 1.0. Baykuş: "Free CC0 low-poly animals" (Vuena), CC0 1.0. Atıf gerekmez. Ördekler, kurbağa, tavşanlar ve kelebekler LearnUp için modellendi.

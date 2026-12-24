@@ -275,8 +275,8 @@ function Adalar() {
   const [dosya, ad, konu, soz] = DERSLER[d]
   return (
     <div className="tn-adalar">
-      <figure key={dosya}><img src={`/dunya/ada/${dosya}.webp?v=1`} alt="" /><figcaption role="status"><strong>{ad}</strong>{konu} konu. {soz}.</figcaption></figure>
-      <ul>{DERSLER.map(([f, a], n) => n !== d && <li key={f}><button type="button" onClick={() => setD(n)} aria-label={`${a} adasına geç`}><img src={`/dunya/ada/${f}.webp?v=1`} alt="" /><span>{a}</span></button></li>)}</ul>
+      <figure key={dosya}><img src={`/dunya/ada/${dosya}.webp?v=2`} alt="" /><figcaption role="status"><strong>{ad}</strong>{konu} konu. {soz}.</figcaption></figure>
+      <ul>{DERSLER.map(([f, a], n) => n !== d && <li key={f}><button type="button" onClick={() => setD(n)} aria-label={`${a} adasına geç`}><img src={`/dunya/ada/${f}.webp?v=2`} alt="" /><span>{a}</span></button></li>)}</ul>
     </div>
   )
 }

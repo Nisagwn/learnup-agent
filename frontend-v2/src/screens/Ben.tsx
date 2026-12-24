@@ -237,7 +237,7 @@ function Seri({ G, onDegisti }: { G: any; onDegisti: () => void }) {
       <ol className="pf-seri" style={{ '--dolu': `${(DURAKLAR.filter((d) => seri >= d.gun).length - 1) / 4 * 100}%` } as CSSProperties}>
         {DURAKLAR.map((d) => (
           <li key={d.gun} className={seri >= d.gun ? 'acik' : undefined}>
-            <img src={`/dunya/ada/${d.ada}.webp?v=1`} alt="" loading="lazy" />
+            <img src={`/dunya/ada/${d.ada}.webp?v=2`} alt="" loading="lazy" />
             <strong>{d.ad}</strong>{d.gun}. gün
           </li>
         ))}
