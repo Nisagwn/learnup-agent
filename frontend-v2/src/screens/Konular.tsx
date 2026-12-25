@@ -41,8 +41,8 @@ const ADA: Record<string, [dosya: string, kisa?: string]> = {
   'Coğrafya': ['cog'], 'Felsefe': ['fel'], 'Din Kültürü ve Ahlak Bilgisi': ['din', 'Din Kültürü'], 'Mantık': ['man'],
   'Psikoloji': ['psi'], 'Sosyoloji': ['sos'],
 }
-const adaGorseli = (ders: string) => `/dunya/ada/${ADA[ders]?.[0] ?? 'u03'}.webp?v=3`
-const kisaAd = (ders: string) => ADA[ders]?.[1] ?? ders
+export const adaGorseli = (ders: string) => `/dunya/ada/${ADA[ders]?.[0] ?? 'u03'}.webp?v=3`
+export const kisaAd = (ders: string) => ADA[ders]?.[1] ?? ders
 
 /** Ünite adasının evresi: 0 soru yok, 1 başlanmadı, 2 yarıdan az, 3 yarısı ve fazlası çözüldü. */
 const evre = (u: KonuUnitesi) => (u.toplam === 0 ? 0 : u.cozulen === 0 ? 1 : u.cozulen / u.toplam < 0.5 ? 2 : 3)
