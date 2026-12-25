@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { enqueueTask, type TaskKind } from '../agents/bus.js'
 import { runPusula } from '../agents/pusula.js'
+import { planYapilan } from '../lib/planner.js'
+import { logger } from '../utils/logger.js'
 import { supabase } from '../clients/supabase.js'
 
 /** Ajan orkestrasyonu — dispatch (async), pusula (senkron), status. */
@@ -45,7 +47,9 @@ agentsRouter.post('/dispatch', async (req, res, next) => {
 // Pusula orkestrasyonu (senkron tool-loop; oturumları Ritim'e delege eder).
 agentsRouter.post('/pusula', async (req, res, next) => {
   try {
-    const result = await runPusula(req.userId!)
+    const t = (req.body as { sinavTarihi?: unknown } | undefined)?.sinavTarihi
+    const tarih = typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(+new Date(t)) ? t : undefined
+    const result = await runPusula(req.userId!, tarih)
     res.json(result)
   } catch (err) {
     next(err)
@@ -53,7 +57,8 @@ agentsRouter.post('/pusula', async (req, res, next) => {
 })
 
 /** GET /api/v1/agents/roadmap — Pusula'nın yazdığı haftalık plan (roadmaps.steps).
- *  Üretim MEVCUT POST /agents/pusula ile; bu uç yalnız okur. */
+ *  Üretim MEVCUT POST /agents/pusula ile; bu uç yalnız okur.
+ *  `yapilan`: plan günlerinde konu başına çözülen soru. Okunamazsa null (bilinmiyor ≠ yapılmadı). */
 agentsRouter.get('/roadmap', async (req, res, next) => {
   try {
     const { data, error } = await supabase
@@ -62,7 +67,9 @@ agentsRouter.get('/roadmap', async (req, res, next) => {
       .eq('user_id', req.userId!)
       .maybeSingle()
     if (error) throw error
-    res.json({ steps: data?.steps ?? null, updatedAt: data?.updated_at ?? null })
+    const ilk = (data?.steps as { days?: { day: string }[] } | null)?.days?.[0]?.day
+    const yapilan = ilk ? await planYapilan(req.userId!, ilk).catch((err) => { logger.warn({ err }, 'plan ilerlemesi okunamadı'); return null }) : null
+    res.json({ steps: data?.steps ?? null, yapilan, updatedAt: data?.updated_at ?? null })
   } catch (err) {
     next(err)
   }
