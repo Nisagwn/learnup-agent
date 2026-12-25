@@ -19,6 +19,7 @@
 /* ── dersler ── */
 .kn-dersler { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 36px 20px; align-items: start; }
 .kn-soz { grid-column: span 2; padding-right: 24px; }
+.kn p { text-wrap: pretty; }
 .kn-soz p { margin-top: 12px; max-width: 26em; }
 .kn-alan { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 22px; }
 .kn-alan button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; font: 500 17px/1 Inter, sans-serif; cursor: pointer; }
@@ -57,13 +58,14 @@
 .kn-patika .bos img { filter: saturate(.3); }
 .kn-patika button:disabled { cursor: default; }
 
+@media (min-width: 1200px) { .kn-patika { --k: 60px; --ada: 104px; } .kn-patika li:not(:last-child)::after { transform: skewX(calc(var(--d) * 51deg)); } }
 @media (max-width: 1200px) { .kn-dersler { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 960px) {
   .kn-dersler { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kn-soz { grid-column: 1 / -1; padding: 0; }
   .kn-ikili { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .kn-yan { position: static; }
-  .kn-yan img { max-width: 210px; margin-top: 0; }
+  .kn-yan img { display: none; }
   .kn-bos { padding-top: 20px; }
   .kn-uniteler { padding-top: 24px; }
   .kn-patika { padding-top: 26px; }
