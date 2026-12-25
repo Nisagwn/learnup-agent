@@ -98,7 +98,7 @@ export function Bugun() {
   const bloklar = haftam.data?.steps?.days?.find((g) => g.day.slice(0, 10) === bugun)?.blocks ?? []
   const planli = bloklar.length > 0
   const plan: PlanDuragi[] = useMemo(() => {
-    if (ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
+    if (!rontgen.data || ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
     if (planli) return bloklar.slice(0, DALLAR.length).map((b, i) => ({
       id: String(i), baslik: kisalt(b.title), ders: b.subject, adet: b.count,
       basla: () => nav('/coz', { state: b.kazanim_id > 0
@@ -111,7 +111,7 @@ export function Bugun() {
       id: String(k.kazanimId), baslik: kisalt(k.title), ders: SUBJECTS[dersAnahtar(k.subject)]?.short ?? k.subject, adet: Math.min(10, k.count),
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
-  }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bugun, review.data, nav])
+  }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bugun, review.data, rontgen.data, nav])
 
   const koru = useMemo(() => KORU.map((d) => {
     const dn = (rontgen.data?.nodes ?? []).filter((n) => dersAnahtar(n.subject) === d.key)
@@ -158,7 +158,7 @@ export function Bugun() {
             {hata ? (
               <button className="bd-dugme" onClick={() => { gami.reload(); haftam.reload(); oneri.reload(); konular.reload(); rontgen.reload() }}>Yeniden dene</button>
             ) : (
-              <button className="bd-dugme" onClick={basla}>
+              <button className="bd-dugme" onClick={basla} style={rontgen.data ? undefined : { visibility: 'hidden' }}>
                 {havuzBos ? 'Konulara bak' : rontgenBos ? 'Tanışma sınavına başla' : dikilecek ? 'Bahçeme git' : plan[0] ? `Başla: ${plan[0].baslik}` : 'Soru çöz'}
               </button>
             )}
