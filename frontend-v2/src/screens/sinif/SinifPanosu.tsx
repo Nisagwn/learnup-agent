@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
@@ -254,9 +254,6 @@ export function SinifPanosu() {
 
   /* ── Yerel durum: kazanım seçimi + öğrenci yönetimi ── */
   const [secilenKazanim, setSecilenKazanim] = useState<number | null>(null)
-  const [email, setEmail] = useState('')
-  const [ekleniyor, setEkleniyor] = useState(false)
-  const [ekleHata, setEkleHata] = useState<string | null>(null)
   const [cikarilacak, setCikarilacak] = useState<OgrenciSatiri | null>(null)
   const [cikariliyor, setCikariliyor] = useState(false)
 
@@ -413,27 +410,6 @@ export function SinifPanosu() {
     }
   }
 
-  const ogrenciEkle = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
-    e.preventDefault()
-    const adres = email.trim()
-    if (!adres || ekleniyor) return
-    setEkleniyor(true)
-    setEkleHata(null)
-    try {
-      const y = await tPost('/teacher/ogrenci', { email: adres })
-      if (!y.eklendi) toast.info(`${y.student?.name ?? 'Öğrenci'} zaten sınıfında`)
-      else toast.success(`${y.student?.name ?? 'Öğrenci'} sınıfa eklendi`)
-      setEmail('')
-      sinifTazele()
-    } catch (hata) {
-      // `baska_sinifta` (409) bir arıza değil, KASITLI SINIR: başka öğretmenin öğrencisi
-      // sessizce devralınamaz. Türkçe tam cümle kalıcı kutuda kalır — toast gibi kaybolmaz.
-      setEkleHata(hata instanceof Error && hata.message ? hata.message : 'Öğrenci eklenemedi')
-    } finally {
-      setEkleniyor(false)
-    }
-  }
-
   const ogrenciCikar = async (): Promise<void> => {
     if (!cikarilacak || cikariliyor) return
     setCikariliyor(true)
@@ -523,20 +499,6 @@ export function SinifPanosu() {
             ) : (
               <p className="sp-alt mt-6">Sınıf kodun henüz oluşmamış görünüyor.</p>
             )}
-            <form className="mx-auto mt-7 flex max-w-sm gap-2.5" onSubmit={(e) => { void ogrenciEkle(e) }}>
-              <input
-                className="sp-ara"
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value) }}
-                placeholder="ya da e-postayla ekle: ogrenci@ornek.com"
-                aria-label="Öğrenci e-postası"
-              />
-              <button className="sp-btn sp-btn-soluk" type="submit" disabled={ekleniyor || !email.trim()}>
-                {ekleniyor ? 'Ekleniyor…' : 'Ekle'}
-              </button>
-            </form>
-            {ekleHata && <div className="sp-hata mx-auto mt-3 max-w-sm text-left">{ekleHata}</div>}
           </section>
         </Reveal>
       ) : (
@@ -905,22 +867,10 @@ export function SinifPanosu() {
               )}
             <Reveal delay={0.28}>
               <section className="sp-mat px-6 py-5" aria-label="Öğrenci yönetimi">
-                <h2 className="sp-h2">Öğrenci ekle</h2>
-                <p className="sp-alt mb-3.5 mt-0.5">E-posta adresiyle sınıfına öğrenci ekle.</p>
-                <form className="flex gap-2.5" onSubmit={(e) => { void ogrenciEkle(e) }}>
-                  <input
-                    className="sp-ara"
-                    type="email"
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value) }}
-                    placeholder="ogrenci@ornek.com"
-                    aria-label="Öğrenci e-postası"
-                  />
-                  <button className="sp-btn sp-btn-soluk" type="submit" disabled={ekleniyor || !email.trim()}>
-                    {ekleniyor ? 'Ekleniyor…' : 'Ekle'}
-                  </button>
-                </form>
-                {ekleHata && <div className="sp-hata mt-3">{ekleHata}</div>}
+                <h2 className="sp-h2">Öğrenciler nasıl katılır?</h2>
+                <p className="sp-alt mt-1">
+                  Sınıf kodunu paylaş. Öğrenci kayıt olurken ya da sonradan profilinden yazar, sen onun adına ekleyemezsin.
+                </p>
                 <p className="sp-alt mt-3">
                   Öğrenci çıkarmak için tablodaki satırda "Çıkar"a bas, onay diyaloğu açılır;
                   kayıtlı veri silinmez, yalnız sınıf bağı kalkar.
