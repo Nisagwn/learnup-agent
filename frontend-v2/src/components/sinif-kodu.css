@@ -1,0 +1,10 @@
+/* Sınıf kodu alanı: Profil ve Ödevler aynısını kullanır. */
+.sinif-kodu { margin-top: 14px; max-width: 420px; }
+.sinif-kodu > div { display: flex; align-items: center; gap: 8px; padding: 0 20px 0 0; border-radius: var(--kose-alan); background: var(--kagit); color: var(--murekkep); text-shadow: none; }
+.sinif-kodu > div:focus-within { outline: 3px solid var(--bal); outline-offset: 3px; }
+.sinif-kodu input { flex: 1; min-width: 0; min-height: 52px; padding: 0 16px; border: 0; background: none; color: inherit; font: 600 17px Inter, sans-serif; letter-spacing: .06em; }
+.sinif-kodu input:focus-visible { outline: none !important; }
+.sinif-kodu input::placeholder { color: #57675b; opacity: 1; font-weight: 400; letter-spacing: 0; }
+.sinif-kodu .yazi-dugme:hover:not(:disabled) { color: #1e6b4c; }
+.sinif-kodu .yazi-dugme:disabled { opacity: 1; color: #57675b; text-decoration: none; }
+.sinif-kodu p { margin-top: 8px; font-size: 16px; }

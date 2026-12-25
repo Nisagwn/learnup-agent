@@ -18,10 +18,10 @@ import { MathMarkdown } from '../components/MathMarkdown'
 import './koc.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   KOÇ — akşam göğünde tek başına Koç, elinde fener (stil: koc.css). Görünüşü öğrencinin
+   KOÇ — bahçede elinde feneriyle Koç (stil: koc.css). Görünüşü öğrencinin
    bahçede seçtiği karakterdir; dinlerken bekler, düşünürken elini çenesine götürür,
-   anlatırken kolunu açar. Koç'un sözü balonsuz, doğrudan göğe
-   yazılır; öğrencininki kâğıttadır. Eski sohbetler solda, telefonda çekmecede.
+   anlatırken kolunu açar. Koç'un sözü balonsuz yazılır,
+   öğrencininki kâğıttadır. Eski sohbetler sağda sessizce durur, telefonda çekmecededir.
    KORUNAN DAVRANIŞLAR (sunum değişti, davranış değişmedi):
    · SÜREKLİLİK: açılışta son oturum yüklenir (GET /chat/history); "yeni sohbet"
      temiz sessionId açar.
@@ -114,6 +114,8 @@ function adimlariKapat(mevcut: Adim[] | undefined): Adim[] {
 interface Msg {
   id: number; role: 'user' | 'kaptan'; text: string
   streaming?: boolean; adimlar?: Adim[]; baglamOzet?: string
+  /** Cevap gelmediyse ya da yarıda kaldıysa sebebi; cevabın metnine karışmaz. */
+  hata?: string
   /** Mesaj gitmediyse: aynı mesajı yeniden yollar. */
   tekrar?: () => void
   /** Balonun altında çizilen tıklanabilir eylemler (SSE 'eylem' olayı + /chat/history). */
@@ -147,8 +149,8 @@ function TestKarti({ ozet, onAnaliz, onKapat }: {
         <strong>{ozet.toplam} soruda {ozet.dogru} doğru.</strong>
         {ozet.yanlislar.length ? 'Yanlışlarına birlikte bakalım mı?' : 'Hepsi doğru. Sırada ne olduğuna bakalım mı?'}
       </p>
-      <button type="button" className="kc-dugme" onClick={onAnaliz}>Birlikte bakalım</button>
-      <button type="button" className="kc-yazi" onClick={onKapat}>Şimdi değil</button>
+      <button type="button" className="dugme az" onClick={onAnaliz}>Birlikte bakalım</button>
+      <button type="button" className="yazi-dugme" onClick={onKapat}>Şimdi değil</button>
     </div>
   )
 }
@@ -208,7 +210,7 @@ function PlanBekleButonu({ eylem, git }: { eylem: EylemTarifi; git: () => void }
 
   if (patladi) return <span role="status">Plan hazırlanamadı. Birazdan yeniden isteyebilirsin.</span>
   if (!hazir) return <div className="kc-adimlar"><span className="suruyor" role="status">Planın hazırlanıyor…</span></div>
-  return <button type="button" className="kc-dugme" onClick={git}>{eylem.etiket}</button>
+  return <button type="button" className="dugme az" onClick={git}>{eylem.etiket}</button>
 }
 
 /** Bir mesajın altındaki buton şeridi. Bilinmeyen türler sessizce atlanır. */
@@ -233,7 +235,7 @@ function EylemSeridi({ eylemler, sessionId }: { eylemler: EylemTarifi[]; session
           return <PlanBekleButonu key={`${e.tur}-${i}`} eylem={e} git={git} />
         }
         return (
-          <button key={`${e.tur}-${i}`} type="button" className={i === 0 ? 'kc-dugme' : 'kc-yazi'} onClick={git}>{e.etiket}</button>
+          <button key={`${e.tur}-${i}`} type="button" className={i === 0 ? 'dugme az' : 'yazi-dugme'} onClick={git}>{e.etiket}</button>
         )
       })}
     </div>
@@ -274,12 +276,12 @@ function SilOnay({ baslik, onSil }: { baslik: string; onSil: () => void }) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="kc-overlay ust" />
-        <Dialog.Content className="kc-modal" aria-describedby="kc-sil-aciklama">
-          <Dialog.Title asChild><h2>Bu sohbeti siliyorsun</h2></Dialog.Title>
+        <Dialog.Content className="kagit kc-modal" aria-describedby="kc-sil-aciklama">
+          <Dialog.Title asChild><h2 className="b2">Bu sohbeti siliyorsun</h2></Dialog.Title>
           <Dialog.Description id="kc-sil-aciklama">“{baslik}” geri getirilemez. Koç'un seni tanıması değişmez.</Dialog.Description>
           <div>
-            <Dialog.Close asChild><button type="button" className="kc-dugme">Kalsın</button></Dialog.Close>
-            <Dialog.Close asChild><button type="button" className="kc-yazi" onClick={onSil}>Sil</button></Dialog.Close>
+            <Dialog.Close asChild><button type="button" className="dugme az">Kalsın</button></Dialog.Close>
+            <Dialog.Close asChild><button type="button" className="yazi-dugme" onClick={onSil}>Sil</button></Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -291,12 +293,15 @@ interface PanelProps {
   oturumlar: SohbetOzeti[]
   aktifId: string
   yukleniyor: boolean
+  hata: boolean
+  onTekrar: () => void
   onSec: (sessionId: string) => void
-  onYeni: () => void
+  /** Boş sohbetteyken yoktur: zaten yeni sohbettesin. */
+  onYeni?: () => void
   onSil: (sessionId: string) => void
 }
 
-function GecmisPanel({ oturumlar, aktifId, yukleniyor, onSec, onYeni, onSil }: PanelProps) {
+function GecmisPanel({ oturumlar, aktifId, yukleniyor, hata, onTekrar, onSec, onYeni, onSil }: PanelProps) {
   // Kümeleri sırayla gez; boş küme başlık basmaz.
   const kumeler = useMemo(() => {
     const harita = new Map<string, SohbetOzeti[]>()
@@ -311,11 +316,14 @@ function GecmisPanel({ oturumlar, aktifId, yukleniyor, onSec, onYeni, onSil }: P
 
   return (
     <div className="kc-gecmis">
-      <button type="button" className="kc-yazi" onClick={onYeni}>Yeni sohbet</button>
+      {onYeni && <button type="button" className="yazi-dugme" onClick={onYeni}>Yeni sohbet</button>}
       <div className="kc-gec-liste">
         {yukleniyor && <p>Yükleniyor…</p>}
         {/* ⚠️ "Henüz yok" YALNIZ yükleme bitince: geçmişi olana bir an "hiç konuşmamışsın" demesin. */}
-        {!yukleniyor && oturumlar.length === 0 && <p>Konuştukların burada saklanır.</p>}
+        {hata && oturumlar.length === 0 && (
+          <div role="alert"><p>Eski sohbetlerin gelmedi.</p><button type="button" className="yazi-dugme" onClick={onTekrar}>Yeniden dene</button></div>
+        )}
+        {!yukleniyor && !hata && oturumlar.length === 0 && <p>Konuştukların burada saklanır.</p>}
         {kumeler.map(([kume, liste]) => (
           <section key={kume}>
             <h3>{kume}</h3>
@@ -369,6 +377,7 @@ export function Kaptan() {
   const masaustu = useIsDesktop()
   const [oturumlar, setOturumlar] = useState<SohbetOzeti[]>([])
   const [oturumlarYukleniyor, setOturumlarYukleniyor] = useState(true)
+  const [oturumlarHata, setOturumlarHata] = useState(false)
   const [panelAcik, setPanelAcik] = useState(false)   // yalnız mobil çekmece
   /** Panelde hangi satır işaretli — `sessionId` bir ref olduğu için ayrı state şart
    *  (ref değişimi yeniden çizim tetiklemez, işaret güncellenmezdi). */
@@ -378,9 +387,10 @@ export function Kaptan() {
     try {
       const y = await apiGet('/chat/oturumlar')
       setOturumlar(Array.isArray(y?.oturumlar) ? y.oturumlar : [])
+      setOturumlarHata(false)
     } catch {
-      // Liste alınamazsa sohbet yine çalışır — panel boş görünür, ekran ölmez.
-      setOturumlar([])
+      // Liste alınamazsa sohbet yine çalışır; eldeki liste silinmez, hiç yoksa gelmediği yazılır.
+      setOturumlarHata(true)
     } finally {
       setOturumlarYukleniyor(false)
     }
@@ -411,13 +421,14 @@ export function Kaptan() {
    *     sabit yerine "konuşmayı sürdüren" genel takipler gösterilir.
    */
   const cipler = useMemo(() => {
+    if (msgs[msgs.length - 1]?.hata) return [] // cevap yokken tek iş yeniden denemek
     if (turOnerileri) return turOnerileri
 
     if (msgs.length === 0) return [] // karşılamada başlangıçlar zaten ekranda
     // Sohbet sürüyor ama model öneri vermedi → konuşmayı sürdüren genel takipler.
     // "Bugünkü planım" burada YANLIŞ olurdu: konuyu değiştirir, sürdürmez.
     return ['Bunu daha basit anlat', 'Bir örnek çöz', 'Neden böyle?']
-  }, [turOnerileri, msgs.length])
+  }, [turOnerileri, msgs])
 
   /** Sunucu mesajlarını balon modeline çevirir (hem ilk yükleme hem oturum geçişi kullanır). */
   const mesajlariBas = useCallback((g: SohbetGecmisi) => {
@@ -459,7 +470,7 @@ export function Kaptan() {
         setAktifId(g.sessionId)
         mesajlariBas(g)
       })
-      .catch(() => { /* açılamazsa temiz sohbette kal — ekran ölmez */ })
+      .catch(() => { if (alive) toast.error('Önceki sohbetin açılamadı', { description: 'Yeni bir sohbetle devam edebilirsin.' }) })
       .finally(() => { if (alive) setGecmisYuklendi(true) })
     return () => { alive = false }
     // location.state yalnız mount'ta okunur (gezinme her seferinde yeni bir mount üretir).
@@ -545,6 +556,9 @@ export function Kaptan() {
     const guncelle = (fn: (msg: Msg) => Msg) =>
       setMsgs((prev) => prev.map((msg) => (msg.id === kaptanId ? fn(msg) : msg)))
 
+    // Aynı mesajı yeniden yollar; yarım kalan soru ve cevap ekrandan kalkar.
+    const tekrar = () => { setMsgs((prev) => prev.filter((x) => x.id !== t && x.id !== kaptanId)); void send(mesaj, testVerisi) }
+
     abortRef.current = new AbortController()
     try {
       await streamChat(
@@ -566,28 +580,27 @@ export function Kaptan() {
           }
           else if (type === 'done') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar) }))
           else if (type === 'error') {
-            // Önce `message` (Türkçe), sonra `error` (kod) — lib/api.js sözleşmesiyle aynı sıra.
-            const detay = String((data && typeof data === 'object' ? (data.message || data.error) : data) || '')
+            // ⚠️ ADIMLAR BURADA DA KAPANIR: kapanmasaydı kopan bir akıştan sonra "Koç düşünüyor"
+            // satırı ekranda sonsuza kadar sürerdi. Sunucunun ayrıntısı öğrenciye gösterilmez.
             guncelle((msg) => ({
-              // ⚠️ ADIMLAR BURADA DA KAPANIR: kapanmasaydı kopan bir akıştan sonra
-              // "Koç düşünüyor" satırı ekranda sonsuza kadar nabız atardı — hata
-              // mesajının yanında hâlâ çalışıyormuş gibi görünen bir gösterge.
-              ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar),
-              text: msg.text
-                ? `${msg.text}\n\n_Bağlantı koptu, devamı gelmedi. Son mesajını yeniden gönderebilirsin._`
-                : `Bağlantı koptu. Son mesajını yeniden gönderebilirsin.${detay ? ` (${detay})` : ''}`,
+              ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), tekrar,
+              hata: msg.text ? 'Bağlantı koptu, cevabın devamı gelmedi.' : 'Bağlantı koptu, cevap gelmedi.',
             }))
           }
         },
         abortRef.current.signal,
       )
-      guncelle((msg) => ({ ...msg, streaming: false, text: msg.text || 'Yanıt gelmedi. Yeniden dener misin?', adimlar: adimlariKapat(msg.adimlar) }))
+      guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), ...(!msg.text && !msg.hata && { hata: 'Koç’tan cevap gelmedi.', tekrar }) }))
     } catch (err: any) {
       if (err?.status === 400) {
         setInput(mesaj) // yazdığı kaybolmasın, düzeltip yeniden göndersin
-        guncelle((msg) => ({ ...msg, streaming: false, adimlar: [], text: err.message }))
-      } else if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text ? `${msg.text}\n\n_Bağlantı koptu, devamı gelmedi._` : String(err?.message),
-        tekrar: () => { setMsgs((prev) => prev.filter((x) => x.id !== t && x.id !== kaptanId)); void send(mesaj, testVerisi) } }))
+        guncelle((msg) => ({ ...msg, streaming: false, adimlar: [], hata: err.message }))
+      } else if (err?.name !== 'AbortError') {
+        guncelle((msg) => ({
+          ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), tekrar,
+          hata: msg.text ? 'Bağlantı koptu, cevabın devamı gelmedi.' : String(err?.message),
+        }))
+      }
     } finally {
       setGonderiliyor(false)
       if (!oneriGeldi) setTurOnerileri(null)
@@ -610,43 +623,40 @@ export function Kaptan() {
   const salt = msgs.length === 0 && gecmisYuklendi
 
   const sonSoz = msgs[msgs.length - 1]
-  const durus: Durus = !sonSoz || input.trim() ? 'dinle' : sonSoz.streaming && !sonSoz.text ? 'dusun' : 'anlat'
+  const durus: Durus = !sonSoz || input.trim() ? 'dinle' : sonSoz.streaming && !sonSoz.text ? 'dusun' : sonSoz.hata ? 'dinle' : 'anlat'
 
   const panel = (
     <GecmisPanel
       oturumlar={oturumlar}
       aktifId={aktifId}
       yukleniyor={oturumlarYukleniyor}
+      hata={oturumlarHata}
+      onTekrar={() => { setOturumlarYukleniyor(true); void oturumlariYenile() }}
       onSec={(id) => void oturumSec(id)}
-      onYeni={yeniSohbet}
+      onYeni={salt ? undefined : yeniSohbet}
       onSil={(id) => void oturumSil(id)}
     />
   )
 
   return (
     <div className="kc" style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
-      {masaustu && (
-        <aside className="kc-yan" aria-label="Eski sohbetler">
-          {panel}
-          {!salt && <KocFigur durus={durus} />}
-        </aside>
-      )}
+      {masaustu && !salt && <KocFigur durus={durus} />}
       <div className={cn('kc-ana', salt && 'salt')}>
         <div className="kc-ust">
-          <button type="button" className="kc-yazi" onClick={() => setPanelAcik(true)}>Eski sohbetler</button>
+          <button type="button" className="yazi-dugme" onClick={() => setPanelAcik(true)}>Eski sohbetler</button>
           {!salt && !masaustu && <KocFigur durus={durus} />}
-          {!salt && <button type="button" className="kc-yazi" onClick={yeniSohbet}>Yeni sohbet</button>}
+          {!salt && <button type="button" className="yazi-dugme" onClick={yeniSohbet}>Yeni sohbet</button>}
         </div>
 
         <div className="kc-akan">
           {salt ? (
             <div className="kc-bos">
               <div>
-                <h1>Otur, biraz konuşalım.</h1>
+                <h1 className="b1">Otur, biraz konuşalım.</h1>
                 <p>{zayifKonu && 'Çalışmalarını görebiliyorum. '}Plan çıkarabilir, soru hazırlayabilir ya da takıldığın yeri anlatabilirim.</p>
                 <ul>
                   {baslangiclar(zayifKonu).map((b) => (
-                    <li key={b.ad}><button type="button" className="kc-yazi" onClick={() => void send(b.mesaj)}>{b.ad}</button></li>
+                    <li key={b.ad}><button type="button" className="yazi-dugme" onClick={() => void send(b.mesaj)}>{b.ad}</button></li>
                   ))}
                 </ul>
               </div>
@@ -654,6 +664,7 @@ export function Kaptan() {
             </div>
           ) : (
             <div className="kc-sozler">
+              {!gecmisYuklendi && <p role="status">Sohbetin açılıyor…</p>}
               {msgs.map((msg) => <Soz key={msg.id} msg={msg} son={msg === sonSoz} sessionId={aktifId || sessionId.current} />)}
               <div ref={endRef} />
             </div>
@@ -677,27 +688,33 @@ export function Kaptan() {
           {baglam && (
             <div className="kc-ek">
               <span>Şu soruyu soruyorsun: {baglam.ozet}</span>
-              <button type="button" className="kc-yazi" onClick={() => setBaglam(null)}>Kaldır</button>
+              <button type="button" className="yazi-dugme" onClick={() => setBaglam(null)}>Kaldır</button>
             </div>
           )}
           {cipler.length > 0 && (
             <div className="kc-oneri">
-              {cipler.map((c) => <button key={c} type="button" className="kc-yazi" disabled={gonderiliyor} onClick={() => void send(c)}>{c}</button>)}
+              {cipler.map((c) => <button key={c} type="button" className="yazi-dugme" disabled={gonderiliyor} onClick={() => void send(c)}>{c}</button>)}
             </div>
           )}
           <form className="kc-satir" onSubmit={(e) => { e.preventDefault(); void send(input) }}>
-            <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Koç'a mesaj" placeholder="Koç'a yaz" autoComplete="off" />
-            <button type="submit" className="kc-dugme" disabled={!input.trim() || gonderiliyor}>Gönder</button>
+            <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Koç'a mesaj" placeholder={gonderiliyor ? 'Koç cevaplıyor…' : 'Koç’a yaz'} autoComplete="off" />
+            <button type="submit" className="dugme az" disabled={!input.trim() || gonderiliyor}>Gönder</button>
           </form>
         </div>
       </div>
 
+      {masaustu && (
+        <aside className="kc-yan" aria-label="Eski sohbetler">
+          <h2 className="b3">Eski sohbetler</h2>
+          {panel}
+        </aside>
+      )}
       {!masaustu && (
         <Drawer.Root open={panelAcik} onOpenChange={setPanelAcik}>
           <Drawer.Portal>
             <Drawer.Overlay className="kc-overlay" />
-            <Drawer.Content className="kc-cekmece" aria-describedby={undefined}>
-              <Drawer.Title asChild><h2>Eski sohbetler</h2></Drawer.Title>
+            <Drawer.Content className="kagit kc-cekmece" aria-describedby={undefined}>
+              <Drawer.Title asChild><h2 className="b2">Eski sohbetler</h2></Drawer.Title>
               {panel}
             </Drawer.Content>
           </Drawer.Portal>
@@ -745,8 +762,13 @@ function Soz({ msg, son, sessionId }: { msg: Msg; son: boolean; sessionId: strin
       {msg.text && (msg.streaming ? <span className="ham">{msg.text}</span> : <MathMarkdown>{msg.text}</MathMarkdown>)}
       {/* Eylemler akış BİTİNCE: Koç konuşurken yarım öneri tıklanmasın. */}
       {!msg.streaming && !!msg.eylemler?.length && <EylemSeridi eylemler={msg.eylemler} sessionId={sessionId} />}
-      {son && msg.tekrar ? <div className="kc-eylemler"><button type="button" className="kc-dugme" onClick={msg.tekrar}>Yeniden dene</button></div>
-        : !msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
+      {msg.hata && (
+        <div className="kc-hata" role="alert">
+          <p>{msg.hata}</p>
+          {son && msg.tekrar && <button type="button" className="dugme az" onClick={msg.tekrar}>Yeniden dene</button>}
+        </div>
+      )}
+      {!msg.hata && !msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
     </div>
   )
 }
