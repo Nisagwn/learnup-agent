@@ -761,7 +761,7 @@ select * from jsonb_to_recordset($soru$
   "soru": "Aynı periyotta soldan sağa doğru gidildikçe aşağıdakilerden hangisi genellikle azalır?",
   "siklar": {
   "A": "Atom numarası",
-  "B": "Ametalik özellik",
+  "B": "Ametallik özellik",
   "C": "Elektron ilgisi",
   "D": "İyonlaşma enerjisi",
   "E": "Atom yarıçapı"
