@@ -122,3 +122,6 @@
   .an-alan > svg { animation: an-ciz .5s .45s backwards; }
   .an-yildiz, .an-ders, .an-hedef { transition: left .6s cubic-bezier(.3, 0, .1, 1), top .6s cubic-bezier(.3, 0, .1, 1); }
 }
+
+/* uzun ders adı ("Din Kültürü ve Ahlak Bilgisi") kendi bölgesinde iki satıra iner, ekrandan taşmaz */
+.an-ders { max-width: max(var(--gw), 96px); white-space: normal; text-align: left; line-height: 1.12; }
