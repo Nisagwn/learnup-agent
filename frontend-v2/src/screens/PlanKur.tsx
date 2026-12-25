@@ -6,7 +6,7 @@ import { apiPost } from '../lib/api.js'
 import { cn } from '../lib/cn'
 import { hedefIso, kalanGun } from '../lib/hedefTarih'
 import { EN_COK_GUN, GUNLUK_TAVAN, gunlukYuk, hazirPlanlar, yeterliGun, type HazirPlan } from '../lib/plan'
-import { adaGorseli, kisaAd } from './Konular'
+import { kisaAd } from './Konular'
 import './plan-kur.css'
 
 /*
@@ -65,7 +65,6 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
     <div className="pl-ust">
       <div className="pl-soz">
         <h1>Hangi yoldan gidelim?</h1>
-        <p>Hazır bir yol seç ya da konularını kendin belirle. Süreyi ve konuları sonra da değiştirebilirsin.</p>
         {varMi && <p>Yeni plan, şu anki planının yerine geçer. <button type="button" className="pl-yazi" onClick={() => git(null)}>Planıma dön</button></p>}
       </div>
       <div className="pl-direk secenek">
@@ -75,7 +74,6 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
           <li className={cn(!cozdu && 'sirada')}><Tahta ad="Konularımı seçeceğim" alt="Kaç günde bitireceğini de sen söyle" onClick={() => git('konu')} /></li>
         </ol>
       </div>
-      <figure className="pl-kapi"><img src="/dunya/ada/sinav.webp?v=1" alt="" /><figcaption>YKS</figcaption></figure>
     </div>
   )
 
@@ -92,7 +90,7 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
             const n = x.uniteler.reduce((t, u) => t + u.konular.filter((k) => secili.has(k.konuId)).length, 0)
             return (
               <button key={x.subject} type="button" className={cn(x === d && 'acik')} aria-pressed={x === d} title={x.subject} onClick={() => setDers(x.subject)}>
-                <img src={adaGorseli(x.subject)} alt="" /><strong>{kisaAd(x.subject)}</strong><span>{n ? `${n} seçili` : `${x.konuSayisi} konu`}</span>
+                {kisaAd(x.subject)}{n > 0 && <span aria-label={`${n} konu seçili`}>{n}</span>}
               </button>
             )
           })}
@@ -130,9 +128,8 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
   const sorusuz = secilen.filter((k) => !k.soruSayisi).length
 
   return (
-    <div className="pl-ust">
-      <div className="pl-soz pk-sure">
-        <h1>Kaç günde bitsin?</h1>
+    <div className="pk-sure">
+        <h1>{secili.size} konu kaç günde bitsin?</h1>
         <div className="pk-gun">
           <button type="button" aria-label="Bir gün azalt" disabled={gun <= 1} onClick={() => ayar(gun - 1)}>−</button>
           <label><input type="number" inputMode="numeric" min={1} max={EN_COK_GUN} value={gun} onChange={(e) => ayar(Number(e.target.value))} aria-label="Gün sayısı" /> gün</label>
@@ -147,15 +144,7 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
           {HAFTA.map(([g, k, tam]) => <button key={g} type="button" aria-label={tam} aria-pressed={bos.includes(g)} className={cn(bos.includes(g) && 'secili')} onClick={() => setBos((b) => (b.includes(g) ? b.filter((x) => x !== g) : b.length < 6 ? [...b, g] : b))}>{k}</button>)}
         </fieldset>
         <button type="button" className="pl-dugme" disabled={!sigiyor || kuruluyor} onClick={() => kur({ tur: 'secim', ad, konular: [...secili], gun, bosGunler: bos })}>{kuruluyor ? 'Planın kuruluyor…' : varMi ? 'Planımı bununla değiştir' : 'Planımı kur'}</button>
-      </div>
-      <div className="pl-direk ozet">
-        <ol>
-          {secilen.slice(0, secilen.length > 4 ? 3 : 4).map((k) => <li key={k.konuId}><div className="dinlen"><strong>{k.ad}</strong></div></li>)}
-          {secilen.length > 4 && <li><div className="dinlen"><strong>{secilen.length - 3} konu daha</strong></div></li>}
-          <li><Tahta ad="Konuları değiştir" onClick={() => git('konu')} /></li>
-        </ol>
-        <p>Her konu iki kez gelir: önce çalışırsın, birkaç gün sonra pekiştirirsin.{sorusuz > 0 && ` ${sorusuz} konunun burada henüz sorusu yok, onları kitabından çalışıp işaretlersin.`}</p>
-      </div>
+        <p className="pk-not">Her konu iki kez gelir, ikincisi pekiştirmek için.{sorusuz > 0 && ` ${sorusuz} konunun burada sorusu yok, onları kitabından çalışırsın.`} <button type="button" className="pl-yazi" onClick={() => git('konu')}>Konuları değiştir</button></p>
     </div>
   )
 }

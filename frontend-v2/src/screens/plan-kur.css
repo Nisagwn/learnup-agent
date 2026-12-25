@@ -1,46 +1,47 @@
-/* PLAN KURMA. Direk ve tahtalar plan.css'ten gelir. */
-.pl-ust:has(.pk-sure) { grid-template-columns: minmax(0, 1fr) minmax(380px, 480px); }
-.pk-gun { display: inline-flex; align-items: center; gap: 14px; margin-top: 18px; }
-.pk-gun > button { width: 58px; height: 58px; padding: 0 0 4px; border: 9px solid transparent; border-image: url('/bahce-oyun/arayuz/tahta_ham.webp') 26 fill / 9px / 0 stretch; background: none; color: #3a2207; font: 700 30px/1 var(--baslik); cursor: pointer; }
-.pk-gun label { display: flex; align-items: baseline; gap: 8px; font: 700 30px/1 var(--baslik); }
-.pk-gun input { width: 2.3ch; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: 700 84px/1 var(--baslik); letter-spacing: -.03em; text-align: right; appearance: textfield; }
-@supports (field-sizing: content) { .pk-gun input { width: auto; field-sizing: content; } }
-.pk-gun input::-webkit-inner-spin-button { display: none; }
-.pk-sure > p { min-height: 3em; }
-.pk-hafta { margin: 14px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.pk-hafta legend { padding: 0 0 8px; font-size: 16.5px; }
-.pk-hafta button { min-width: 52px; min-height: 46px; padding: 0 8px; border: 2px solid #fff6e699; border-radius: 12px; background: #1b354f59; color: inherit; font: 650 15px/1 Inter, sans-serif; cursor: pointer; }
-.pk-hafta button.secili { border-color: var(--krem); background: var(--krem); color: #2b2440; text-decoration: line-through; }
-.pl-direk .dinlen + .dinlen { margin: 0; }
-.pl-direk.ozet .dinlen, .pl-direk.ozet .tahta { min-height: 58px; }
-.pl-direk.ozet > p { position: relative; margin-top: 18px; padding: 14px 18px; border-radius: 14px; background: #17362bd9; font-size: 15.5px; line-height: 1.45; }
+/* PLAN KURMA. Zemin, direk ve tahtalar plan.css'ten gelir. Her durakta tek soru. */
+.secenek .tahta { padding-right: 52px; }
 
-/* konu seçimi */
-.pk { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+/* konu seçimi: ders adları, altında o dersin konuları */
+.pk { flex: 1; display: flex; flex-direction: column; min-width: 0; width: 100%; max-width: 1180px; margin: 0 auto; }
 .pk header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 28px; }
-.pl .pk h1 { font-size: clamp(32px, 3.4vw, 50px); }
-.pk-dersler { display: flex; gap: 4px; margin: 0 calc(clamp(20px, 4vw, 60px) * -1) 0; padding: 18px clamp(20px, 4vw, 60px) 4px; overflow-x: auto; scrollbar-width: none; }
-.pk-dersler button { flex: 1 0 104px; display: grid; justify-items: center; gap: 1px; padding: 0 2px 8px; border: 0; background: none; color: inherit; cursor: pointer; }
-.pk-dersler img { width: 88px; aspect-ratio: 1; transition: translate .16s ease-out, scale .16s ease-out; }
-.pk-dersler button:hover img { translate: 0 -3px; } .pk-dersler .acik img { scale: 1.14; translate: 0 -3px; filter: drop-shadow(0 0 16px #ffdf8a); }
-.pk-dersler strong { font: 700 16px/1.2 var(--baslik); white-space: nowrap; } .pk-dersler span { font-size: 14px; }
-.pk-dersler .acik strong { color: #ffd873; }
-.pk-uniteler { flex: 1; margin-top: 12px; padding: 22px 26px 26px; border-radius: 24px 24px 0 0; background: #15352be8; columns: 2; column-gap: 44px; }
-.dark .pk-uniteler { background: #0c211df0; }
-.pk-uniteler section { break-inside: avoid; margin-bottom: 22px; }
-.pk-uniteler h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font: 700 20px/1.2 var(--baslik); } .pk-uniteler h2 span { font-weight: 500; font-size: 16px; opacity: .85; }
-.pk-uniteler h2 .pl-yazi { margin-left: auto; font-size: 14.5px; }
-.pk-uniteler section > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
-.pk-konu { min-height: 44px; padding: 4px 9px; border: 7px solid transparent; border-image: url('/bahce-oyun/arayuz/tabela.webp') 24 fill / 7px / 0 stretch; background: none; color: #ffeccb; font: 600 15.5px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; transition: translate .14s ease-out; }
-.pk-konu:hover { translate: 0 -2px; }
-.pk-konu.secili { border-image: url('/bahce-oyun/arayuz/tahta_sari.webp') 26 fill / 7px / 0 stretch; color: #35200a; }
-.pk-alt { position: sticky; z-index: 2; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 calc(clamp(20px, 4vw, 60px) * -1) -26px; padding: 12px clamp(20px, 4vw, 60px); background: #10291f; box-shadow: 0 -10px 24px #0a1a1466; }
+.pl .pk h1 { font-size: clamp(32px, 3.6vw, 54px); }
+.pk-dersler { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 14px; }
+.pk-dersler button { min-height: 46px; padding: 0; border: 0; border-bottom: 4px solid transparent; background: none; color: inherit; font: 700 18px/1.2 var(--baslik); white-space: nowrap; text-shadow: 0 1px 3px #1a2742; cursor: pointer; }
+.pk-dersler button:hover { border-color: #fff6e680; } .pk-dersler .acik, .pk-dersler .acik:hover { border-color: var(--bal); color: #ffd873; }
+.pk-dersler span { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 7px; padding: 0 6px; border-radius: 11px; background: var(--bal); color: #183121; font: 700 13.500px/1 Inter, sans-serif; text-shadow: none; vertical-align: 2px; }
+.pk-uniteler { flex: 1; margin-top: 16px; padding: 24px 30px 30px; border-radius: 24px; background: #132e23d9; }
+.dark .pk-uniteler { background: #0a1e1ce0; }
+.pk-uniteler section + section { margin-top: 24px; }
+.pk-uniteler h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; font: 700 20px/1.2 var(--baslik); } .pk-uniteler h2 span { font-weight: 500; font-size: 16px; opacity: .85; }
+.pk-uniteler h2 .pl-yazi { font-size: 14.5px; }
+.pk-uniteler section > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.pk-konu { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 12px; background: #fff6e61c; color: inherit; font: 550 16px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; }
+.pk-konu:hover { background: #fff6e636; }
+.pk-konu.secili { background: var(--bal); color: #183121; }
+.pk-alt { position: sticky; z-index: 2; bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 14px; padding: 10px 12px 10px 26px; border-radius: 20px; background: #0d221a; box-shadow: 0 8px 26px #07140f80; }
 .pk-alt p { font: 700 20px/1.2 var(--baslik); } .pk-alt .pl-dugme { margin: 0; }
 
-@media (min-width: 961px) and (max-height: 780px) { .pk-dersler img { width: 72px; } .pk-gun { margin-top: 10px; } .pk-gun input { font-size: 68px; } .pk-alt { margin-bottom: -14px; } .pk-sure > p { min-height: 0; } }
+/* süre: ekranda tek soru */
+.pk-sure { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; max-width: 760px; margin: 0 auto; padding-bottom: 3svh; }
+.pk-gun { display: inline-flex; align-items: center; gap: 22px; margin-top: 22px; }
+.pk-gun > button { width: 58px; height: 58px; padding: 0 0 4px; border: 9px solid transparent; border-image: url('/bahce-oyun/arayuz/tahta_ham.webp') 26 fill / 9px / 0 stretch; background: none; color: #3a2207; font: 700 30px/1 var(--baslik); cursor: pointer; }
+.pk-gun label { display: flex; align-items: baseline; gap: 10px; font: 700 34px/1 var(--baslik); }
+.pk-gun input { width: 2.3ch; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: 700 104px/1 var(--baslik); letter-spacing: -.03em; text-align: right; appearance: textfield; }
+@supports (field-sizing: content) { .pk-gun input { width: auto; field-sizing: content; } }
+.pk-gun input::-webkit-inner-spin-button { display: none; }
+.pk-sure > p { margin-top: 10px; font-size: 18px; text-shadow: 0 1px 3px #14281c; }
+.pk-hafta { margin: 22px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pk-hafta legend { margin: 0 auto; padding: 0 0 8px; font-size: 16.5px; text-shadow: 0 1px 3px #14281c; }
+.pk-hafta button { min-width: 56px; min-height: 46px; padding: 0 8px; border: 0; border-radius: 12px; background: #132e23c7; color: inherit; font: 650 15px/1 Inter, sans-serif; cursor: pointer; }
+.pk-hafta button.secili { background: var(--krem); color: #2b2440; text-decoration: line-through; }
+.pk-sure .pl-dugme { margin-top: 26px; min-width: 240px; text-align: center; }
+.pk-sure > .pk-not { margin-top: 16px; font-size: 15.5px; max-width: 34em; }
+
+@media (min-width: 961px) and (max-height: 780px) { .pk-gun { margin-top: 10px; } .pk-gun input { font-size: 84px; } .pk-hafta { margin-top: 14px; } .pk-sure .pl-dugme { margin-top: 18px; } .pk-sure > .pk-not { margin-top: 10px; } }
 @media (max-width: 960px) {
-  .pk-uniteler { columns: 1; margin-inline: -20px; padding: 18px 20px 24px; }
-  .pk-dersler button { flex-basis: 92px; } .pk-dersler img { width: 74px; }
-  .pk-alt { bottom: var(--alt-menu, 58px); margin-bottom: -28px; } .pk-alt .pl-dugme { width: auto; } .pk-alt p { font-size: 17px; }
+  .pk-dersler { flex-wrap: nowrap; gap: 22px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scrollbar-width: none; }
+  .pk-uniteler { margin-inline: -8px; padding: 18px 16px 22px; }
+  .pk-alt { bottom: 70px; margin-inline: -8px; } .pk-alt .pl-dugme { width: auto; } .pk-alt p { font-size: 17px; }
   .pk-hafta button { flex: 1 0 40px; min-width: 0; padding: 0 2px; }
+  .pk-sure { justify-content: flex-start; padding-top: 6svh; }
 }
