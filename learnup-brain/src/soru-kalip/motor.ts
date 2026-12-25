@@ -52,8 +52,16 @@ export function kur(k: Kalip, r: Rng): Soru | null {
   // doğru cevabı rastgele bir harfe düşürecek biçimde seçilir: "cevap hep C ya da D" ipucu olmasın.
   const sayisal = [t.dogru, ...aday].every((x) => typeof x === 'number')
   const hedef = r.tam(0, 4)
+  // Hatalı yollar hep aynı yana düşüyorsa araya yakın değerler girer (tam sayıda, sayının yuvarlaklığında).
+  if (sayisal && Number.isInteger(t.dogru)) {
+    const n = t.dogru as number, adim = [100, 50, 10, 5].find((a) => n % a === 0 && n / a > 4) ?? (n > 60 ? 3 : 1)
+    for (const y of [1, 2, 3].flatMap((i) => [n - i * adim, n + i * adim])) {
+      const m = yaz(y)
+      if ((n <= 0 || y > 0) && !gorulen.has(m)) { gorulen.add(m); aday.push(y) }
+    }
+  }
   let hepsi: (number | string)[] = []
-  for (let d = 0; d < 24; d++) {
+  for (let d = 0; d < 60; d++) {
     const dene = [t.dogru, aday[0]!, ...r.karistir(aday.slice(1)).slice(0, 3)]
     hepsi = sayisal ? (dene as number[]).sort((x, y) => x - y) : r.karistir(dene)
     if (esit(hepsi[hedef]!, t.dogru)) break
