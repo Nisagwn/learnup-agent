@@ -20,10 +20,8 @@ interface GizlilikBilgisi {
   /** 18 yaş altı için veli onayının nasıl alındığı, sade cümleyle. */
   veliOnayi: string | null
   /**
-   * "Hesabımı sil" bütün kayıtları gerçekten siliyor mu? Bugün HAYIR: learnup-brain/migrations
-   * 0001 ve 0005'teki sekiz tablo (chat_messages, session_summaries, student_memory, user_mastery,
-   * nudges, roadmaps, agent_tasks, question_states) auth.users'a bağlı değil, hesapla silinmez.
-   * Silme tamamlanınca true yapılır; sayfadaki cümle kendiliğinden değişir.
+   * "Hesabımı sil" bütün kayıtları gerçekten siliyor mu? 0045 (hesap bağları) ve
+   * learnup-brain/src/lib/hesap-sil.ts ile evet; sayfadaki cümle buna göre değişir.
    */
   silmeTam: boolean
   /** Metnin son değiştiği gün. */
@@ -34,9 +32,9 @@ export const GIZLILIK: GizlilikBilgisi = {
   sorumlu: null,
   basvuru: null,
   hukukiSebep: null,
-  ulke: null,
+  ulke: 'Bu kayıtlar Supabase’in İrlanda’daki sunucularında, yani Türkiye dışında durur.',
   saklamaSuresi: null,
   veliOnayi: null,
-  silmeTam: false,
+  silmeTam: true,
   tarih: '25 Aralık 2026',
 }
