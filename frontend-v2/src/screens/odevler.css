@@ -1,5 +1,7 @@
 /* ÖDEVLER — bahçede ipe mandallanmış kâğıtlar. Renk, başlık ve düğmeler ortak.css'ten. */
 .od { padding-inline: max(var(--yan), calc((100% - var(--en)) / 2)); }
+/* Ufuk çizgisi en açık yer: yazı orada da okunsun diye bahçe bir ton koyulur. */
+body:has(.od) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .od header p { margin-top: 12px; font-size: 18px; max-width: 34em; }
 .od header .dugme { margin-top: 24px; }
 .od ul { list-style: none; margin: 0; padding: 0; }
@@ -40,6 +42,8 @@
 
 /* çözerken tam ekran, menüsüz */
 .od-tam { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
+.od-hata { max-width: 800px; margin: 0 auto; }
+body:has(> .od-tam) { overflow: hidden; }
 .od-ustte.cz-overlay { z-index: 70; }
 .od-ustte.cz-modal { z-index: 71; }
 .od-sorular > li { position: relative; }
@@ -47,6 +51,8 @@
 
 @media (max-width: 960px) { .od .ekran-geri { display: inline-flex; } }
 @media (max-width: 620px) {
+  .od-hata { margin-inline: 20px; }
+  .od-bos { display: none; } /* sayı üstte ve onay penceresinde de yazar */
   .od-ip { gap: 62px; }
   .od-ip li, .od-ip li.one { flex-basis: 100%; }
   .od-ip .one article { padding: 42px 26px 28px; }

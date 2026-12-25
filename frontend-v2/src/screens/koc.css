@@ -6,7 +6,7 @@
 }
 /* Okunacak söz varken bahçe geri çekilir (öbür ekranlarda aşağı inince olan kararma). */
 .zemin::after { transition: opacity .5s; }
-body:has(.kc) .zemin::after { opacity: .2; }
+body:has(.kc) .zemin::after { opacity: .24; }
 body:has(.kc-sozler) .zemin::after { opacity: .56; }
 
 /* ── eski sohbetler ── */
@@ -62,7 +62,7 @@ body:has(.kc-sozler) .zemin::after { opacity: .56; }
 .kc-adimlar .suruyor::before { border-color: var(--bal); background: var(--bal); }
 .kc-eylemler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 16px; }
 .kc-hata { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.kc-koc > * + .kc-hata { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--iz); }
+.kc-koc > :not(.sr-only) + .kc-hata { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--iz); }
 .kc-hata p { flex: 0 1 auto; font-weight: 600; }
 .kc-kopya { min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--soluk); font: 500 15px Inter, sans-serif; text-shadow: inherit; cursor: pointer; opacity: 0; }
 .kc-koc:hover .kc-kopya, .kc-kopya:focus-visible { opacity: 1; }
@@ -108,6 +108,7 @@ body:has(.kc-sozler) .zemin::after { opacity: .56; }
 @media (max-width: 999px) {
   .kc { padding-inline: 0; }
   .kc-ust { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 6px 20px 0; }
+  .kc-ust .yazi-dugme { white-space: nowrap; }
   .kc-ust .kc-figur { width: 88px; margin: -6px 0 0; }
   .kc-sozler { padding: 18px 20px 24px; gap: 26px; }
   .kc-giris { padding: 6px 14px 14px; }

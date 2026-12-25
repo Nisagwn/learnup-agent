@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { CizimAlani, KalemKutusu, useKalemlik } from '../components/Kalemlik'
@@ -131,15 +132,17 @@ export function Odevler() {
     return hepsi.find((a) => odevAdi(a) === acik) ?? null
   }, [v, acik])
 
+  // Gövdeye çizilir: ekran geçişi .ekran'a kendi katmanını verir, içeride kalsa menü Çık ve Gönder'in üstüne biner.
   if (aktif) {
-    return (
+    return createPortal(
       <OdevCoz
         key={odevAdi(aktif)}
         aktif={aktif}
         kisi={user?.id ?? ''}
         onGonderildi={() => { gonderildi.current = true }}
         onKapat={kapat}
-      />
+      />,
+      document.body,
     )
   }
 
@@ -301,11 +304,12 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
               ))}
             </ol>
           )}
-        {hata && <p className="cz-not" role="alert">Ödevin gönderilemedi. {hata} Cevapların bu cihazda duruyor.</p>}
       </main>
 
       {!inceleme && qs.length > 0 && (
-        <footer className="cz-alt"><div>
+        <footer className="cz-alt">
+          {hata && <p className="cz-not od-hata" role="alert">Ödevin gönderilemedi. {hata} Cevapların bu cihazda duruyor.</p>}
+        <div>
           <Dialog.Root>
             <Dialog.Trigger asChild>
               <button type="button" className="cz-dugme" disabled={!cevapli || gonderiliyor}>{gonderiliyor ? 'Gönderiliyor…' : cevapli ? 'Ödevi gönder' : 'Bir soru cevapla'}</button>
@@ -322,7 +326,7 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-          {bos > 0 && cevapli > 0 && <span>{bos} soru boş</span>}
+          {bos > 0 && cevapli > 0 && <span className="od-bos">{bos} soru boş</span>}
           <KalemKutusu k={kalemlik} />
         </div></footer>
       )}

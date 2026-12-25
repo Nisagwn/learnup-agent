@@ -1,6 +1,8 @@
 /* PROFİL — bahçede bir raf. Kutu yok; bölümler akar, seyrek işler sonda ve küçük başlıkla durur.
    Renk, başlık ve düğmeler ortak.css'ten. */
 .pf { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(52px, 6vw, 80px); align-content: start; padding-inline: max(var(--yan), calc((100% - var(--en)) / 2)); }
+/* Ufuk çizgisi en açık yer: yazı orada da okunsun diye bahçe bir ton koyulur. */
+body:has(.pf) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .pf p { margin-top: 8px; max-width: 40em; }
 .pf strong { font-weight: 650; }
 .pf ul, .pf ol { list-style: none; margin: 0; padding: 0; }
