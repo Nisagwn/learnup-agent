@@ -6,6 +6,7 @@ import { routedText, jsonCoz } from '../lib/model-router.js'
 import { embed } from '../lib/rag.js'
 import { invalidateDesk } from '../lib/desk.js'
 import { lastSeenAt } from '../lib/signals.js'
+import { krizSonrasiMi } from '../lib/kriz.js'
 import { enqueueTask, type AgentTask } from './bus.js'
 
 /**
@@ -91,7 +92,8 @@ export async function runCompact(task: AgentTask): Promise<unknown> {
   }
 
   // 2) Sohbet dökümü (varsa) → FAST LLM özeti; yoksa deterministik cümle
-  const { data: msgs } = await supabase
+  // Güvenlik yanıtından sonraki konuşma özetlenmez, kalıcı hafızaya geçmez.
+  const { data: msgs } = (await krizSonrasiMi(userId)) ? { data: [] } : await supabase
     .from('chat_messages')
     .select('role, content')
     .eq('user_id', userId)

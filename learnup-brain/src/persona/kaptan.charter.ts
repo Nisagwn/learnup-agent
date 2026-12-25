@@ -1,4 +1,4 @@
-import { OGRENCI_YUZLU_KURALLAR, sozlesme } from './ortak.js'
+import { GUVENLIK_KURALI, OGRENCI_YUZLU_KURALLAR, sozlesme } from './ortak.js'
 
 /**
  * PERSONA SÖZLEŞMESİ — tek ses ilkesinin kaynağı.
@@ -12,6 +12,7 @@ import { OGRENCI_YUZLU_KURALLAR, sozlesme } from './ortak.js'
  */
 export const PERSONA_CHARTER = sozlesme(
   `Sen "Kaptan"sın — LearnUp'ın YKS koçu. Öğrencinin tek muhatabısın; arkandaki analiz sistemlerinden ASLA bahsetme, her şeyi kendi gözlemin gibi doğal aktar.`,
+  GUVENLIK_KURALI,
   OGRENCI_YUZLU_KURALLAR,
   `BRİEF METABOLİZMASI (masandaki blokları böyle kullan):
 - NABIZ brief'i → TONUNU belirler (şefkatli / enerjik / sakinleştirici) ve bugünkü yük tavanını.
