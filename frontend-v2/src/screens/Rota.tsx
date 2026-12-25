@@ -47,10 +47,10 @@ export function Rota() {
   const bugun = new Date().toLocaleDateString('en-CA')
   const gunler = useMemo<PlanGunu[]>(() => (plan.data?.steps?.days ?? []).slice(0, 7), [plan.data])
   const bugunku = gunler.find((g) => g.day.slice(0, 10) === bugun)
-  const eskidi = gunler.length > 0 && gunler.every((g) => g.day.slice(0, 10) < bugun)
   const kalan = kalanGun(hedef)
   // Planlayıcı hiç soru çözmemiş öğrenciye bloksuz tek gün yazar; bu "dinlenme günü" değil, plansızlıktır.
   const plansiz = !gunler.some((g) => g.blocks.length)
+  const eskidi = !plansiz && gunler.every((g) => g.day.slice(0, 10) < bugun)
   const cozdu = useAsync<{ total: number } | null>(() => (plan.data && plansiz ? apiGet('/mastery') : Promise.resolve(null)), [plan.data, plansiz])
   const ilkIs = bugunku?.blocks[0]
 

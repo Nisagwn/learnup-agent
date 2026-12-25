@@ -75,3 +75,9 @@
   .pl-yol img, .pl-kapi img { animation: pl-suzul 5s ease-in-out infinite alternate; }
   .pl-yol li:nth-child(even) img { animation-duration: 6.6s; animation-delay: -3s; }
 }
+
+/* kısa dizüstü ekranı: plan kurulmadan önceki tek düğme de ilk bakışta görünsün */
+@media (min-width: 961px) and (max-height: 780px) {
+  .pl-kapi { width: clamp(220px, 20vw, 300px); }
+  .pl-orta { padding-top: 6px; }
+}
