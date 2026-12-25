@@ -74,8 +74,26 @@ export const llmLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: kullaniciAnahtari,
-  message: { error: 'cok_fazla_uretim', message: 'Dakikada 10 üretim isteği sınırı aşıldı.' },
+  // Bu limiter'ın arkasındaki GET uçları yalnız veritabanı okur; model bütçesinden yemesin.
+  skip: (req) => req.method === 'GET',
+  message: { error: 'cok_fazla_uretim', message: 'Çok hızlı istek gönderdin. Bir dakika bekleyip yeniden dene.' },
   store: buildStore('llm'),
+  ...storeHatasindaGec,
+})
+
+/**
+ * ANTRENMAN İPUCU: yalnız modelin GERÇEKTEN çağrılacağı istek sayılır (yanlış cevap + soru metni).
+ * Sınır aşılırsa istek reddedilmez, ipucu üretilmeden sıradaki soru verilir: öğrenci takılmaz.
+ */
+export const ipucuLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 10,
+  standardHeaders: false,
+  legacyHeaders: false,
+  keyGenerator: kullaniciAnahtari,
+  skip: (req) => !(req.body?.isCorrect === false && req.body?.questionText),
+  handler: (_req, res, next) => { res.locals.ipucuSiniri = true; next() },
+  store: buildStore('ipucu'),
   ...storeHatasindaGec,
 })
 
@@ -88,6 +106,7 @@ export const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: kullaniciAnahtari,
+  message: { error: 'cok_fazla_mesaj', message: 'çok hızlı mesaj gönderdin' },
   store: buildStore('chat'),
   ...storeHatasindaGec,
 })

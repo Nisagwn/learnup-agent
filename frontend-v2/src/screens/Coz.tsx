@@ -544,7 +544,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         // yeniden gösteriyor, "Kontrol Et" tıklanabilir kalıyordu. Öğrenci aynı soruyu
         // tekrar cevaplıyor, sayaç ikinci kez artıyor ve /answers'a ikinci POST gidiyordu.
         // Yazılan hata metni ise hiç görünmüyordu (hata ekranı yalnız `!aktifSoru` iken çizilir).
-        setHata('Havuzda uygun soru kalmadı, Koç yenilerini hazırlıyor.')
+        setHata(String(r?.bitis ?? 'Bu derste çözülmemiş soru kalmadı.'))
         setHavuzBitti(true)
         setAsama(cevap ? 'geri' : 'soru')
       }
@@ -610,7 +610,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
   if (hata && !aktifSoru) {
     return (
       <Merkez>
-        <h1>Antrenman açılmadı.</h1>
+        <h1>{havuzBitti ? 'Yeni soru yok.' : 'Antrenman açılmadı.'}</h1>
         <p>{hata}</p>
         <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={cikis}>Geri dön</button></div>
       </Merkez>

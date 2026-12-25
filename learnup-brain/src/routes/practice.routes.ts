@@ -1,12 +1,13 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
-import {
-  llmChat, CHAT_MODEL, GEN_MODEL, GEN_MODES, buildModePromptConfig, parseTaggedQuestions,
-} from '../lib/questions-ai.js'
+import { llmChat, CHAT_MODEL } from '../lib/questions-ai.js'
 import { processAnswer } from '../lib/answers.js'
 import { resolveKazanimByTopic } from '../lib/curriculum.js'
-import { buildMicroTest } from '../lib/test-modes.js'
+import { antrenmanSorusu } from '../lib/test-modes.js'
+import { cozulenSorular } from '../lib/cozulenler.js'
+import { ipucuLimiter } from '../middleware/rateLimit.js'
+import { MESAJ_SINIRI } from '../lib/mesaj-siniri.js'
 import { poolTopics } from './aiquestions.routes.js'
 import { fetchAll } from '../lib/pg.js'
 import { dengeliSec } from '../lib/dengeli-sec.js'
@@ -179,7 +180,7 @@ practiceRouter.get('/review', async (req, res, next) => {
 })
 
 // POST /api/practice/next — cevabı analitik kaydeder ve SIRADAKI adaptif soruyu döndürür.
-practiceRouter.post('/next', async (req, res, next) => {
+practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
   try {
     const userId = req.userId!
     const body = req.body ?? {}
@@ -216,11 +217,11 @@ practiceRouter.post('/next', async (req, res, next) => {
 
     // Pedagojik ipucu (yanlış cevapta)
     let pedagogicalHint: string | null = null
-    if (isCorrect === false && questionText) {
+    if (isCorrect === false && questionText && !res.locals.ipucuSiniri) {
       try {
         const hintPrompt = `Öğrenci şu soruyu yanlış cevapladı:
-Soru: ${questionText}
-Seçtiği Yanlış Cevap: ${givenAnswer || 'Belirtilmedi'}
+Soru: ${String(questionText).slice(0, MESAJ_SINIRI)}
+Seçtiği Yanlış Cevap: ${String(givenAnswer || 'Belirtilmedi').slice(0, 300)}
 
 Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlamasını sağlayacak tam 2 cümlelik pedagojik bir ipucu üret.`
         pedagogicalHint = (await llmChat([{ role: 'user', content: hintPrompt }], {
@@ -256,66 +257,47 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
     if (isCorrect === true) nextDifficultyNum = Math.min(3, difficultyNum + 1)
     else if (isCorrect === false) nextDifficultyNum = Math.max(1, difficultyNum - 1)
 
-    // Sonraki soru seçimi (havuz → yoksa üret)
-    const pick = (rows: any[] | null) => {
-      const list = (rows || []).filter((q) => !excludeIds.has(String(q.id)))
-      return list.length ? list[Math.floor(Math.random() * list.length)] : null
-    }
-
-    const diffLabel = nextDifficultyNum === 1 ? 'kolay' : nextDifficultyNum === 3 ? 'zor' : 'orta'
-    let newQuestion: any = null
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // HAT BİRLEŞTİRME — bu akış ESKİ, DENETİMSİZ hattı kullanıyordu:
-    //   · `questions` tablosundan `verified` filtresi OLMADAN okuyordu,
-    //   · havuz boşsa tek llmChat çağrısıyla üretip ÖĞRENCİYE DOĞRUDAN veriyordu:
-    //     müfredat grounding'i YOK, çıkmış soru örneği YOK, bağımsız doğrulama YOK.
-    // Yani 907 kazanımlık müfredat, 1730 çıkmış soru ve beş kapılı denetçi — hiçbiri
-    // öğrencinin gerçekte gördüğü sorulara dokunmuyordu.
-    //
-    // Artık: serbest metin konu → kazanım (eşikli). Çözülürse DENETİMLİ hat (assembleSegment:
-    // havuzdan oku, eksiği grounded+doğrulanmış üret, havuza yaz). Çözülemezse eski hatta
-    // düşeriz — ama o zaman bile denetimsiz soruyu öğrenciye VERMEYİZ (aşağı bak).
-    // ═══════════════════════════════════════════════════════════════════════
-    const eslesme = await resolveKazanimByTopic(subject, sub_topic !== 'Genel' ? sub_topic : topic)
+    // ── Sonraki soru: YALNIZ denetlenmiş havuzdan, öğrencinin çözmediği ──
+    // Soru üretimi burada beklenmez; havuzu yönetici doldurur.
+    const cozulenler = await cozulenSorular(userId)
+    const haric = new Set<string>([...excludeIds, ...cozulenler.keys()])
+    const zorluk = nextDifficultyNum === 1 ? 'kolay' : nextDifficultyNum === 3 ? 'zor' : 'orta'
+    // Konu verilmediyse dersin tamamı: ders adını konu gibi eşlemek seti tek konuya hapsediyordu.
+    const konu = sub_topic !== 'Genel' ? sub_topic : topic
+    const eslesme = konu === subject ? null : await resolveKazanimByTopic(subject, konu)
       .catch((err) => { logger.warn({ err }, 'kazanım çözümlenemedi'); return null })
 
-    if (eslesme) {
-      try {
-        const set = await buildMicroTest({
-          userId, kazanimId: eslesme.node.id, difficulty: diffLabel, count: 1,
-        })
-        const q = set.find((x) => !excludeIds.has(String(x.id ?? '')))
-        if (q) {
-          // Doğru şık ve çözüm BİLEREK taşınmıyor — cevap sonrası /answers'tan döner.
-          newQuestion = {
-            id: q.id ?? null,
-            question_text: q.soru,
-            options: ['A', 'B', 'C', 'D', 'E'].map((L) => q.siklar[L as 'A']),
-            category: subject, subject, topic, sub_topic,
-            difficulty: diffLabel, is_ai_generated: true,
-            kazanim_id: eslesme.node.id, kazanim: eslesme.node.code,
-          }
-          logger.info({ kazanim: eslesme.node.code, sim: eslesme.similarity.toFixed(3) },
-            'pratik: denetimli hattan soru')
-        }
-      } catch (err) {
-        logger.warn({ err, kazanim: eslesme.node.code }, 'denetimli hat başarısız — eski havuza düşülüyor')
-      }
+    const secilen =
+      (eslesme ? await antrenmanSorusu({ subject, kazanimId: eslesme.node.id, zorluk, haric }) : null) ??
+      (await antrenmanSorusu({ subject, zorluk, haric }))
+    let newQuestion: any = secilen && {
+      ...secilen,
+      options: ['A', 'B', 'C', 'D', 'E'].map((L) => secilen.options[L as 'A']),
+      subject, sub_topic, topic: secilen.topic ?? topic, is_ai_generated: true,
+    }
+    // Komşu zorluktan soru geldiyse gösterilen ve saklanan seviye GERÇEK zorluktur.
+    if (secilen) nextDifficultyNum = { kolay: 1, orta: 2, zor: 3 }[secilen.difficulty] ?? nextDifficultyNum
+
+    // Yedek: eski `questions` havuzu, yine yalnız denetlenmiş ve çözülmemiş satırlar.
+    if (!newQuestion) {
+      const { data } = await supabase.from('questions').select('*')
+        .eq('category', subject).eq('verified', true).limit(500)
+      const kalan = (data ?? []).filter((q: any) => !haric.has(String(q.id)))
+      const yakinlik = (q: any) => (q.sub_topic === sub_topic ? 2 : q.topic === topic ? 1 : 0)
+      const enYakin = Math.max(...kalan.map(yakinlik))
+      const aday = kalan.filter((q: any) => yakinlik(q) === enYakin)
+      newQuestion = aday[Math.floor(Math.random() * aday.length)] ?? null
     }
 
-    // ── Yedek: eski `questions` havuzu — ama YALNIZ DENETLENMİŞ satırlar ──
-    // Denetimsiz AI çıktısını öğrenciye vermek, yanlış cevaplı soru göstermek demektir.
-    // Öğretmen soruları (source_type='ogretmen') ve doğrulanmış olanlar geçerlidir.
-    const havuzdanSec = async (filtre: (q: any) => any): Promise<any> => {
-      const { data } = await filtre(
-        supabase.from('questions').select('*').eq('category', subject).eq('verified', true),
-      ).limit(10)
-      return pick(data)
+    // Soru gerçekten bittiyse nedenini söyle: hepsi çözüldü mü, bu derste hiç soru yok mu?
+    let bitis: string | null = null
+    if (!newQuestion) {
+      const { count } = await supabase.from('yks_ai_questions').select('id', { count: 'exact', head: true })
+        .eq('subject', subject).eq('verified', true).eq('karantina', false)
+      bitis = count
+        ? 'Bu dersteki antrenman sorularının hepsini çözdün. Eski sorulara tekrar destesinden dönebilirsin.'
+        : 'Bu ders için henüz antrenman sorusu yok.'
     }
-    if (!newQuestion && sub_topic) newQuestion = await havuzdanSec((q: any) => q.eq('sub_topic', sub_topic))
-    if (!newQuestion) newQuestion = await havuzdanSec((q: any) => q.eq('topic', topic))
-    if (!newQuestion) newQuestion = await havuzdanSec((q: any) => q)
 
     // Session güncelle (7 gün TTL) — aynı ölü-catch hatası burada da vardı.
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
@@ -333,6 +315,7 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
         wrongStreak: isCorrect === false ? 1 : 0,
       },
       nextQuestion: shapeQuestion(newQuestion),
+      bitis,
       pedagogicalHint,
       mastery: { topic, value: null, levelUp: false, levelName: null },
     })
