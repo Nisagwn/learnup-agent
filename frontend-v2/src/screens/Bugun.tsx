@@ -1,28 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { SUBJECTS } from '../ui'
 import { gunlukHedef, useAuth } from '../lib/auth'
 import { useVeri } from '../lib/useAsync'
 import { blokOturumu } from '../lib/plan'
 import { GUNLUK, HAVUZ, ONERI, PLAN, RONTGEN, TEKRAR } from '../lib/veriler'
 import { selam, dersAnahtar, sayi } from '../lib/format'
 import { kalanGun } from '../lib/hedefTarih'
-import { NAV_H } from '../lib/layout'
 import { useBahceOzeti } from '../lib/bahceOzet'
 import { TANISMA_YOLU } from '../lib/yon'
-import { TIER_TR, type ReviewYaniti, type RontgenYanit, type CozSpec } from '../lib/types'
-import { OdakZamanlayici, bugunkuOdakDk } from '../components/OdakZamanlayici'
+import { TIER_TR, type CozSpec } from '../lib/types'
+import { OdakZamanlayici } from '../components/OdakZamanlayici'
+import { Durum } from '../components/Durum'
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   BUGÜN — "gökyüzündeki ağaç". Kart yok; veri manzaranın kendisi:
-   güneş = günlük hedef (çözdükçe dolar) · dallardaki fenerler = bugünün planı
-   (plan yoksa öneriler) ·
-   ağacın altındaki koru = derslerdeki ustalık. Koyu temada aynı sahnenin gecesi.
-   Veri: /agents/roadmap · /gamification/daily · /practice/suggest · /questions/ai/topics ·
-   /mastery/rontgen · /practice/review.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/*
+ * BUGÜN: bahçenin önünde duran ağaç. Tek soru: "bugün ne yapacağım?" Başlık onu söyler, tek ana düğme
+ * onu başlatır. Güneş = günlük hedef (çözdükçe dolar), fenerler = bugünün planı (plan yoksa öneriler).
+ * Aşağıda: tekrar, derslerin ustalığı, odak süresi, sayılar.
+ */
 
-const kisalt = (s: string, n = 44) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
+/** Dar fener yazısında uzun sözcük heceden bölünür; tarayıcıların çoğunda Türkçe heceleme sözlüğü yok. */
+const hecele = (s: string) => s.replace(/\p{L}{11,}/gu, (w) => w.slice(0, 2) + w.slice(2).replace(/([aeıioöuü][^aeıioöuü]*)(?=[^aeıioöuü][aeıioöuü].)/gi, '$1\u00AD'))
 
 const buyukHarf = (s: string) =>
   s.split(' ').map((w) => (w ? w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1) : w)).join(' ')
@@ -54,10 +51,12 @@ const KORU: { key: string; ad: string; agac: string }[] = [
   { key: 'tar', ad: 'Tarih', agac: 'akca_agac' },
 ]
 
-/** Fenerlerin ağaçtaki yeri (resmin yüzdesi) ve ip uzunluğu. */
-const DALLAR = [{ x: 27, y: 53, ip: 40 }, { x: 67.5, y: 54.5, ip: 26 }, { x: 83.5, y: 50.5, ip: 104 }]
+/** Fenerlerin geniş ekranda ağaçtaki yeri (resmin yüzdesi) ve ip uzunluğu. Yazıları gövdeye ve filize değmez. */
+const DALLAR = [{ x: 20, y: 50, ip: 44 }, { x: 70.5, y: 53, ip: 14 }, { x: 86, y: 43.5, ip: 118 }]
 
-interface PlanDuragi { id: string; baslik: string; ders: string; adet: number; basla: () => void }
+/** `adet` 0: burada sorusu yok, kitaptan çalışılır. null: sunucu göndermedi. */
+interface PlanDuragi { id: string; baslik: string; adet: number | null; basla: () => void }
+const adetSozu = (n: number | null) => (n == null ? '' : n ? `${n} soru` : 'Kitaptan çalış')
 
 export function Bugun() {
   const nav = useNavigate()
@@ -73,42 +72,39 @@ export function Bugun() {
 
   const G = gami.data?.gamification
   const odak = oneri.data?.kazanim
-  const seri = G?.streak?.count ?? 0
   const devam = useMemo(devamKaydiOku, [])
   const hedef = gunlukHedef(profile)
-  const odakDk = bugunkuOdakDk()
-  // Yalnız çözdüklerin gelmeyince gök kapanır; öteki istekler düşerse kendi yerleri susar.
-  const hata = rontgen.error
+  // Çözdüklerin gelmeyince ekran kapanır; öteki istekler düşerse yalnız kendi yerleri susar.
+  // `nodes` hiç yoksa cevap eksiktir: "yeni öğrenci" sanılmaz.
+  const hata = rontgen.error || (!!rontgen.data && !rontgen.data.nodes)
 
   const bugun = new Date().toLocaleDateString('en-CA')
-  const cozulen = useMemo(() => {
-    return (rontgen.data?.trend ?? []).find((g) => g.date === bugun)?.solved ?? 0
-  }, [rontgen.data, bugun])
-  const dogruluk = (G?.totalSolved ?? 0) > 0 ? Math.round(100 * (G?.correctAnswers ?? 0) / G.totalSolved) : null
+  const cozulen = rontgen.data?.trend ? rontgen.data.trend.find((g) => g.date === bugun)?.solved ?? 0 : null
+  const dogruluk = G?.totalSolved > 0 && G.correctAnswers != null ? Math.round((100 * G.correctAnswers) / G.totalSolved) : null
 
-  const rontgenBos = !!rontgen.data && (rontgen.data.nodes?.length ?? 0) === 0
+  const rontgenBos = rontgen.data?.nodes?.length === 0
   // İlk yolculuk: tanışma sınavı, ilk ağaç, haftalık plan. Ağaç dikilene kadar ekran yalnız
   // sıradaki adımı gösterir; ölçümü olmayan dersler ve 0 XP'lik lig yeni öğrenciye bir şey anlatmaz.
   const bahce = useBahceOzeti()
   const dikilecek = !!rontgen.data && !rontgenBos && !!bahce?.acik && bahce.agac === 0 && (G?.correctAnswers ?? 0) > 0
   const ilkYol = rontgenBos || dikilecek
   const havuzBos = konular.data?.total === 0
-  const kalan = Math.max(0, hedef - cozulen)
-  const tamam = !!rontgen.data && kalan === 0
+  const kalan = cozulen == null ? null : Math.max(0, hedef - cozulen)
+  const tamam = kalan === 0
 
-  const bloklar = haftam.data?.steps?.days?.find((g) => g.day.slice(0, 10) === bugun)?.blocks.filter((b) => !b.bitti) ?? []
+  const bloklar = haftam.data?.steps?.days?.find((g) => g.day?.slice(0, 10) === bugun)?.blocks?.filter((b) => !b.bitti) ?? []
   const planli = bloklar.length > 0
   const plan: PlanDuragi[] = useMemo(() => {
-    if (!rontgen.data || ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
+    if (!rontgen.data || ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım
     if (planli) return bloklar.slice(0, DALLAR.length).map((b, i) => ({
-      id: String(i), baslik: kisalt(b.title), ders: b.subject, adet: b.count,
+      id: String(i), baslik: b.title, adet: b.count ?? null,
       // burada sorusu olmayan konu kitaptan çalışılır, işareti Plan'dadır
       basla: () => (b.count ? nav('/coz', { state: blokOturumu(b, review.data) }) : nav('/rota')),
     }))
     if (!odak) return []
-    const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics)
+    const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics ?? [])
     return [odak, ...hepsi.filter((k) => k.kazanimId !== odak.kazanimId).slice(0, 2)].map((k) => ({
-      id: String(k.kazanimId), baslik: kisalt(k.title), ders: SUBJECTS[dersAnahtar(k.subject)]?.short ?? k.subject, adet: Math.min(10, k.count),
+      id: String(k.kazanimId), baslik: k.title, adet: k.count > 0 ? Math.min(10, k.count) : null,
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
   }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bugun, review.data, rontgen.data, nav])
@@ -118,128 +114,118 @@ export function Bugun() {
     return { ...d, oran: dn.length ? dn.reduce((t, n) => t + n.mastery, 0) / dn.length : null }
   }), [rontgen.data])
 
-  const basla = () => {
-    if (havuzBos) return nav('/konular')
-    if (rontgenBos) return nav(...TANISMA_YOLU)
-    if (dikilecek) return nav('/bahce')
-    if (plan[0]) return plan[0].basla()
-    nav('/coz', { state: { source: 'ai' } })
-  }
+  // Başlık sıradaki işi söyler; iş belli olmadan yazılırsa gözün önünde değişirdi. Yan istek uzarsa beklenmez.
+  const [yeter, setYeter] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setYeter(true), 2500); return () => clearTimeout(t) }, [])
+  const bekliyor = !rontgen.data || (!yeter && !ilkYol && !plan.length && (haftam.loading || oneri.loading))
 
-  const [baslik, soz] = hata
-    ? ['Gökyüzü şu an kapalı.', 'Sunucuya ulaşamadık. Bağlantını kontrol edip yeniden dene.']
-    : !rontgen.data
-      ? ['Bahçen uyanıyor.', '']
-      : havuzBos
-        ? ['Sorular yolda.', 'Soru havuzu henüz boş. Konulara bakıp istediğini sıraya aldırabilirsin.']
-      : rontgenBos
-        ? ['İlk güneşini doğuralım.', 'On karma soruyla başla. Hangi konuda ne durumda olduğun ortaya çıksın.']
-        : dikilecek
-          ? ['İlk ağacını dikme vakti.', 'Doğru yaptığın derslerin adacıkları açıldı, coinin de hazır. Bir tohum seç ve bahçene dik.']
-        : tamam
-          ? ['Bugünün güneşi doldu.', 'Günlük hedefini tamamladın. Devam edersen ağaçların biraz daha büyür.']
-          : [`Güneşi doldurmana ${kalan} soru kaldı.`, plan[0]
-            ? `Dallardaki fenerler ${planli ? 'bugünkü planın' : 'sana önerdiğimiz konular'}. Işığı yanan sırada.`
-            : oneri.error ? 'Önerilerin şu an gelmedi. Yine de soru çözmeye başlayabilirsin.'
-            : haftam.loading || oneri.loading || konular.loading ? '' : 'Önerdiğimiz konular, soru havuzu dolunca dallarda belirir.']
+  if (hata) return (
+    <div className="ekran-ust bd">
+      <Durum baslik="Bahçene ulaşamadık." soz="Bağlantını kontrol edip yeniden dene." eylem="Yeniden dene"
+        yap={() => { gami.reload(); haftam.reload(); oneri.reload(); konular.reload(); rontgen.reload(); review.reload() }} />
+    </div>
+  )
 
-  const haftalik = (G?.league?.weeklyXP ?? 0) > 0
-    ? `${TIER_TR[G.league.tier] ?? G.league.tier} Ligi’ndesin, bu hafta ${sayi(G.league.weeklyXP)} XP topladın.` : ''
-  const genel = dogruluk != null ? ` Toplam doğruluğun %${dogruluk}.` : ''
+  const ilk = plan[0]
+  const kalanSoz = kalan ? ` Günlük hedefine ${kalan} soru kaldı.` : ''
+  const is: { baslik: string; soz: string; eylem: string; yap: () => void } =
+    havuzBos ? { baslik: 'Sorular yolda.', soz: 'Soru havuzu henüz boş. Konulara bakıp istediğini sıraya aldırabilirsin.', eylem: 'Konulara bak', yap: () => nav('/konular') }
+    : rontgenBos ? { baslik: 'On soruyla başlayalım.', soz: 'Hangi konuda ne durumda olduğun ortaya çıksın, planın ona göre kurulsun.', eylem: 'Tanışma sınavına başla', yap: () => nav(...TANISMA_YOLU) }
+    : dikilecek ? { baslik: 'İlk ağacını dikme vakti.', soz: 'Doğru yaptığın derslerin adacıkları açıldı, coinin de hazır. Bir tohum seç ve bahçene dik.', eylem: 'Bahçeme git', yap: () => nav('/bahce') }
+    : tamam ? { baslik: 'Bugünün hedefi tamam.', soz: ilk ? `Devam etmek istersen sırada ${ilk.baslik} var.` : 'Devam edersen ağaçların biraz daha büyür.', eylem: 'Devam et', yap: ilk?.basla ?? (() => nav('/coz', { state: { source: 'ai' } })) }
+    : ilk ? {
+      baslik: `Sırada ${ilk.baslik} var.`,
+      soz: (ilk.adet === 0 ? 'Bu konunun burada sorusu yok, kitabından çalışıp planında işaretle.' : `${planli ? 'Bugünkü planından' : 'Sana önerdiğimiz konu'}${ilk.adet ? `, ${ilk.adet} soru` : ''}.`) + kalanSoz,
+      eylem: ilk.adet === 0 ? 'Planıma git' : 'Çalışmaya başla', yap: ilk.basla,
+    }
+    : { baslik: 'Biraz soru çözelim.', soz: `Karışık sorularla başlayabilirsin.${kalanSoz}`, eylem: 'Soru çöz', yap: () => nav('/coz', { state: { source: 'ai' } }) }
+
+  const haftalikXp = G?.league?.weeklyXP ?? 0
 
   return (
-    <div className="bd" style={{ '--nav': `${NAV_H}px` } as React.CSSProperties}>
+    <div className="ekran-ust bd">
       <section className="bd-sahne" aria-label="Bugün">
         <div className="bd-soz">
-          <div className="bd-selam">{selam()}, {ad}</div>
-          <h1>{baslik}</h1>
-          {soz && <p>{soz}</p>}
-          <div className="bd-eylem">
-            {hata ? (
-              <button className="bd-dugme" onClick={() => { gami.reload(); haftam.reload(); oneri.reload(); konular.reload(); rontgen.reload() }}>Yeniden dene</button>
-            ) : (
-              <button className="bd-dugme" onClick={basla} style={rontgen.data ? undefined : { visibility: 'hidden' }}>
-                {havuzBos ? 'Konulara bak' : rontgenBos ? 'Tanışma sınavına başla' : dikilecek ? 'Bahçeme git' : plan[0] ? `Başla: ${plan[0].baslik}` : 'Soru çöz'}
-              </button>
-            )}
-            {devam && (
-              <button className="bd-ikinci" onClick={() => nav('/coz', { state: { ...devam.spec, startIndex: devam.idx } })}>
-                Yarım kalan teste dön ({devam.idx}/{devam.toplam})
-              </button>
-            )}
-          </div>
+          <div>{selam()}, {ad}</div>
+          {bekliyor ? <p role="status" className="durum-bekle">Bugünün hazırlanıyor.</p> : (
+            <>
+              <h1 className={is.baslik.length > 34 ? 'b1 uzun' : 'b1'}>{is.baslik}</h1>
+              <p>{is.soz}</p>
+              <div className="bd-eylem">
+                <button type="button" className="dugme" onClick={is.yap}>{is.eylem}</button>
+                {devam && (
+                  <button type="button" className="yazi-dugme" onClick={() => nav('/coz', { state: { ...devam.spec, startIndex: devam.idx } })}>
+                    Yarım kalan teste dön, {devam.toplam - devam.idx} soru kaldı
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="bd-gok">
           <div className="bd-agac">
             <img className="gunduz" src="/dunya/agac.webp?v=2" alt="" />
             <img className="gece" src="/dunya/agac-gece.webp?v=2" alt="" loading="lazy" />
-            <Gunes cozulen={rontgen.data ? cozulen : null} hedef={rontgenBos ? 10 : hedef} />
-            {plan.map((d, i) => (
-              <button key={d.id} className={`bd-fener${i === 0 ? ' sirada' : ''}`} onClick={d.basla}
-                style={{ left: `${DALLAR[i].x}%`, top: `${DALLAR[i].y}%` }}>
-                <Fener ip={DALLAR[i].ip} r={i === 0 ? 30 : 21} yanik={i === 0} />
-                <span><b>{d.baslik}</b>{d.adet} soru{i === 0 ? ', sırada' : ''}</span>
+            <Gunes cozulen={cozulen} hedef={rontgenBos ? 10 : hedef} />
+          </div>
+          {plan.length > 0 && (
+            <div className="bd-plan">
+              <h2 className="b2">{planli ? 'Bugünün planı' : 'Sana önerilenler'}</h2>
+              <ol>
+                {plan.map((d, i) => (
+                  <li key={d.id} style={{ '--x': `${DALLAR[i].x}%`, '--y': `${DALLAR[i].y}%`, '--ip': `${DALLAR[i].ip}px` } as CSSProperties}>
+                    <button type="button" className={i === 0 ? 'bd-fener sirada' : 'bd-fener'} aria-current={i === 0 ? 'step' : undefined} onClick={d.basla}>
+                      <Fener yanik={i === 0} />
+                      <b>{hecele(d.baslik)}</b>
+                      <span>{adetSozu(d.adet)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {bekliyor ? null : ilkYol ? <IlkYol adim={rontgenBos ? 0 : 1} /> : (
+        <div className="bd-alt">
+          {/* Koşul SERVİS EDİLEBİLEN soru sayısıdır, vadeli kart sayısı değil: kartlar elemede
+              düşünce buton boş bir Çöz ekranı açıyordu. */}
+          {(review.data?.count ?? 0) > 0 && (
+            <section className="bd-tekrar">
+              <h2 className="b2">{review.data!.count} sorunun tekrar vakti geldi.</h2>
+              <button type="button" className="bd-tahta" onClick={() => nav('/coz', { state: { source: 'review', title: 'Tekrar Zamanı', questions: review.data!.questions } })}>
+                Tekrarı başlat
               </button>
-            ))}
-          </div>
-        </div>
-
-        {plan.length > 0 && (
-          <div className="bd-plan">
-            <h2>{planli ? 'Bugünün planı' : 'Sana önerilenler'}</h2>
-            <ol>
-              {plan.map((d, i) => (
-                <li key={d.id}><button onClick={d.basla}>
-                  <Fener ip={0} r={18} yanik={i === 0} />
-                  <span><b>{d.baslik}</b>{d.adet} soru{i === 0 ? ', sırada' : ''}</span>
-                </button></li>
+            </section>
+          )}
+          <section>
+            <h2 className="b2">Derslerin</h2>
+            <ul className="bd-dersler">
+              {koru.map((d) => (
+                <li key={d.key}>
+                  <span className="bd-yer">
+                    {d.oran == null
+                      ? <img src="/bahce-oyun/arayuz/filiz.webp" alt="" style={{ height: '17%' }} />
+                      : <img src={`/bahce-oyun/arayuz/agac_${d.agac}.webp`} alt="" style={{ height: `${34 + d.oran * 64}%` }} />}
+                  </span>
+                  <b>{d.ad}</b>{d.oran == null ? 'Başlamadın' : `%${Math.round(d.oran * 100)}`}
+                </li>
               ))}
-            </ol>
-          </div>
-        )}
-
-        <div className="bd-sayilar">
-          {seri > 0 && <span><b>{seri} gün</b>aralıksız çalıştın</span>}
-          <span><b>{kalanGun()} gün</b>YKS’ye kaldı</span>
-          {odakDk > 0 && <span><b>{odakDk} dk</b>bugün odaklandın</span>}
+            </ul>
+            <button type="button" className="yazi-dugme" onClick={() => nav('/harita')}>Analizlere bak</button>
+          </section>
+          <section className="bd-odak">
+            <h2 className="b2">Odaklan</h2>
+            <OdakZamanlayici />
+          </section>
+          <section className="bd-sayilar" aria-label="Sayıların">
+            <span><b>{kalanGun()} gün</b>YKS’ye kaldı</span>
+            {dogruluk != null && <span><b>%{dogruluk}</b>toplam doğruluğun</span>}
+            {haftalikXp > 0 && <span><b>{sayi(haftalikXp)} XP</b>bu hafta, {TIER_TR[G.league.tier] ?? G.league.tier} Ligi</span>}
+          </section>
         </div>
-      </section>
-
-      {ilkYol ? <IlkYol adim={rontgenBos ? 0 : 1} /> : (
-      <section className="bd-alt" aria-label="Derslerin ve odak süresi">
-        {/* Koşul SERVİS EDİLEBİLEN soru sayısıdır, vadeli kart sayısı değil: kartlar elemede
-            düşünce buton boş bir Çöz ekranı açıyordu. */}
-        {(review.data?.count ?? 0) > 0 && (
-          <div className="bd-tekrar">
-            <h2>{review.data!.count} sorunun tekrar vakti geldi.</h2>
-            <button className="bd-koyu" onClick={() => nav('/coz', { state: { source: 'review', title: 'Tekrar Zamanı', questions: review.data!.questions } })}>
-              Tekrarı başlat
-            </button>
-          </div>
-        )}
-        <div>
-          <h2>Derslerin</h2>
-          <div className="bd-dersler">
-            {koru.map((d) => (
-              <span className="bd-ders" key={d.key}>
-                <span className="bd-yer">
-                  {!rontgen.data ? null : d.oran == null
-                    ? <img src="/bahce-oyun/arayuz/filiz.webp" alt="" style={{ height: '17%' }} />
-                    : <img src={`/bahce-oyun/arayuz/agac_${d.agac}.webp`} alt="" style={{ height: `${34 + d.oran * 64}%` }} />}
-                </span>
-                <b>{d.ad}</b>{!rontgen.data ? null : d.oran == null ? 'ölçüm yok' : `%${Math.round(d.oran * 100)}`}
-              </span>
-            ))}
-          </div>
-          <p style={{ marginTop: 20 }}>{!rontgen.data && (hata ? 'Ağaçların şu an gelmedi. ' : 'Ağaçların yükleniyor. ')}{haftalik}{genel}</p>
-          <button className="bd-ikinci" onClick={() => nav('/harita')}>Analizlere bak</button>
-        </div>
-        <div className="bd-odak">
-          <h2>Odaklan</h2>
-          <OdakZamanlayici />
-        </div>
-      </section>
       )}
     </div>
   )
@@ -255,12 +241,12 @@ const ILK_ADIMLAR = [
 function IlkYol({ adim }: { adim: number }) {
   return (
     <section className="bd-ilk" aria-label="İlk günün">
-      <h2>{adim ? 'Bir adımı bitirdin.' : 'İlk günün üç adım.'}</h2>
+      <h2 className="b2">{adim ? 'Bir adımı bitirdin.' : 'İlk günün üç adım.'}</h2>
       <ol>
         {ILK_ADIMLAR.map((a, i) => (
           <li key={a.ad} className={i < adim ? 'bitti' : i === adim ? 'simdi' : undefined} aria-current={i === adim ? 'step' : undefined}>
             <img src={a.gorsel} alt="" />
-            <div><h3>{a.ad}</h3><p>{i < adim ? 'Tamamlandı.' : a.soz}</p></div>
+            <div><h3 className="b3">{a.ad}</h3><p>{i < adim ? 'Tamamlandı.' : a.soz}</p></div>
           </li>
         ))}
       </ol>
@@ -285,27 +271,28 @@ function Gunes({ cozulen, hedef }: { cozulen: number | null; hedef: number }) {
           <circle className="yol" cx="50" cy="50" r="47" />
           {o > 0 && <circle className="dolu" cx="50" cy="50" r="47" strokeDasharray={cevre} strokeDashoffset={cevre * (1 - o)} transform="rotate(-90 50 50)" />}
         </svg>
-        <span><b>{cozulen ?? '–'}/{hedef}</b><small>soru</small></span>
+        {cozulen != null && <span><b>{cozulen >= hedef ? sayi(cozulen) : `${cozulen}/${hedef}`}</b><small>soru</small></span>}
       </div>
     </>
   )
 }
 
-function Fener({ ip, r, yanik }: { ip: number; r: number; yanik: boolean }) {
-  const g = r * 2 + 8, c = g / 2, y = ip + r + 7, h = ip + r * 2 + 12
-  const id = `fener-${r}-${ip}`
+/** Fener: ipinden sarkar. İpin boyu ve fenerin eni CSS'ten gelir (telefonda kısalır). */
+function Fener({ yanik }: { yanik: boolean }) {
+  const id = `fener-${yanik ? 1 : 0}`
   return (
-    <svg width={g} height={h} viewBox={`0 0 ${g} ${h}`} aria-hidden style={{ flex: '0 0 auto' }}>
-      <defs>
-        <radialGradient id={id}><stop stopColor="#fffbe0" /><stop offset=".55" stopColor="#ffd76a" /><stop offset="1" stopColor="#f0a531" /></radialGradient>
-        <radialGradient id={id + 'h'}><stop stopColor="#ffd35c" /><stop offset=".45" stopColor="#ffd35c" stopOpacity=".55" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" /></radialGradient>
-      </defs>
-      <circle className="bd-hale" cx={c} cy={y} r={r * 2} fill={`url(#${id}h)`} />
-      {ip > 0 && <path d={`M${c} 0V${ip}`} stroke="var(--fener-cizgi)" strokeWidth="2.5" />}
-      <path d={`M${c - 9} ${ip + 9}q9 -13 18 0z`} fill="var(--fener-cizgi)" />
-      <circle cx={c} cy={y} r={r} fill={yanik ? `url(#${id})` : 'var(--fener-sonuk)'} stroke="var(--fener-cizgi)" strokeWidth="2.5" />
-      <path d={`M${c - r * .5} ${y - r * .8}Q${c - r * .95} ${y} ${c - r * .5} ${y + r * .8}M${c + r * .5} ${y - r * .8}Q${c + r * .95} ${y} ${c + r * .5} ${y + r * .8}`} stroke="var(--fener-cizgi)" strokeOpacity=".45" strokeWidth="2" fill="none" />
-      <path d={`M${c - r * .33} ${y + r - 1}h${r * .66}`} stroke="var(--fener-cizgi)" strokeWidth="5" strokeLinecap="round" />
-    </svg>
+    <span className="bd-ip" aria-hidden>
+      <svg viewBox="0 0 68 72">
+        <defs>
+          <radialGradient id={id}><stop stopColor="#fffbe0" /><stop offset=".55" stopColor="#ffd76a" /><stop offset="1" stopColor="#f0a531" /></radialGradient>
+          <radialGradient id={id + 'h'}><stop stopColor="#ffd35c" /><stop offset=".45" stopColor="#ffd35c" stopOpacity=".55" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" /></radialGradient>
+        </defs>
+        <circle className="bd-hale" cx="34" cy="37" r="60" fill={`url(#${id}h)`} />
+        <path d="M25 9q9 -13 18 0z" fill="var(--fener-cizgi)" />
+        <circle cx="34" cy="37" r="30" fill={yanik ? `url(#${id})` : 'var(--fener-sonuk)'} stroke="var(--fener-cizgi)" strokeWidth="2.5" />
+        <path d="M19 13Q5.5 37 19 61M49 13Q62.5 37 49 61" stroke="var(--fener-cizgi)" strokeOpacity=".45" strokeWidth="2" fill="none" />
+        <path d="M24 66h20" stroke="var(--fener-cizgi)" strokeWidth="5" strokeLinecap="round" />
+      </svg>
+    </span>
   )
 }
