@@ -1,13 +1,14 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { cn } from '../lib/cn'
 import { useAuth } from '../lib/auth'
 import { useAsync, useVeri } from '../lib/useAsync'
 import { ODEVLER } from '../lib/veriler'
 import { apiGet, apiPost } from '../lib/api.js'
 import { tarihKisa } from '../lib/format'
+import { odevCevapOku, odevCevapYaz } from '../lib/odevCevap'
 import { NAV_H } from '../lib/layout'
 import type { OdevListesi, OdevOzeti, HedefliSetOzeti, OdevSorusu } from '../lib/types'
 import { Siklar, SoruMetni, Yol } from './Coz'
@@ -17,7 +18,7 @@ import './odevler.css'
    ÖDEVLER — ipe mandallanmış kâğıtlar. En acil çözülebilir ödev başta ve büyük;
    gönderilenler altta. Yalnız öğretmeni olan öğrencide görünür.
    · Veri: tek istek GET /assignments (assignments + targeted)
-   · Sorular CEVAPSIZ gelir, cevaplar yerelde toplanır, TEK gönderim (onaylı) → puan sunucudan
+   · Sorular CEVAPSIZ gelir, cevaplar yerelde saklanır (lib/odevCevap.ts), TEK gönderim (onaylı) → puan sunucudan
    · Tarihi olmayan ödevde kalan gün yazılmaz (null ≠ 0); sorusu kalmamış ödev görünür ama çözülmez
    · Çözerken soru ekranının sade dili kullanılır (Coz.tsx parçaları, coz.css)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -27,6 +28,9 @@ const HARFLER = ['A', 'B', 'C', 'D', 'E']
 type Aktif =
   | { tur: 'sinif'; odev: OdevOzeti; inceleme?: boolean }
   | { tur: 'hedefli'; odev: HedefliSetOzeti; inceleme?: boolean }
+
+/** Açık ödevin adresteki adı (`?odev=sinif-…`) ve cevap kaydının anahtarı. */
+const odevAdi = (a: Aktif) => `${a.tur}-${a.odev.id}`
 
 /* ── Saf tarih yardımcıları — sayı uydurulmaz, sunucu değerinden hesap ─────── */
 
@@ -53,8 +57,12 @@ const kalanYaz = (g: number) => (g < 0 ? 'Süresi geçti' : g === 0 ? 'Son gün 
 export function Odevler() {
   const git = useNavigate()
   const liste = useVeri<OdevListesi>(ODEVLER)
-  const { profile } = useAuth()
-  const [aktif, setAktif] = useState<Aktif | null>(null)
+  const { profile, user } = useAuth()
+  // Açık ödev adreste durur: geri tuşu listeye döner, yenileme aynı ödevi açar.
+  const [params, setParams] = useSearchParams()
+  const { state } = useLocation()
+  const acik = params.get('odev')
+  const gonderildi = useRef(false)
 
   // Öğretmen adı profil satırından (teacher_name cache'i); yoksa GÖSTERİLMEZ — uydurma yok.
   const ogretmenAdi: string | null =
@@ -101,14 +109,29 @@ export function Odevler() {
     )
   }, [v])
 
+  const ac = (a: Aktif) => setParams({ odev: odevAdi(a) }, { state: { listeden: true } })
+  const kapat = () => (state?.listeden ? git(-1) : setParams({}, { replace: true }))
+  const { reload } = liste
+  useEffect(() => {
+    if (!acik && gonderildi.current) { gonderildi.current = false; reload() }
+  }, [acik, reload])
+
+  const aktif = useMemo<Aktif | null>(() => {
+    const hepsi: Aktif[] = [
+      ...(v?.assignments ?? []).map((a) => ({ tur: 'sinif' as const, odev: a, inceleme: a.submission != null })),
+      ...(v?.targeted ?? []).map((t) => ({ tur: 'hedefli' as const, odev: t, inceleme: t.status === 'completed' })),
+    ]
+    return hepsi.find((a) => odevAdi(a) === acik) ?? null
+  }, [v, acik])
+
   if (aktif) {
     return (
       <OdevCoz
+        key={odevAdi(aktif)}
         aktif={aktif}
-        onKapat={(gonderildi) => {
-          setAktif(null)
-          if (gonderildi) liste.reload()
-        }}
+        kisi={user?.id ?? ''}
+        onGonderildi={() => { gonderildi.current = true }}
+        onKapat={kapat}
       />
     )
   }
@@ -139,7 +162,7 @@ export function Odevler() {
                       {k.kalan != null ? <p className={cn('od-kalan', k.kalan <= 2 && 'acil')}>{kalanYaz(k.kalan)}</p> : k.ozel && <p className="od-kalan">Sana özel</p>}
                       <h2>{k.ad}</h2>
                       <p>{k.soru ? `${k.soru} soru` : 'Şu an sorusu yok, öğretmenin güncelleyecek.'}{k.son && `, son teslim ${k.son}`}</p>
-                      {k.soru > 0 && <button type="button" className={i === 0 ? 'od-dugme' : 'od-yazi'} onClick={() => setAktif(k.ac)}>{i === 0 ? 'Çözmeye başla' : 'Çöz'}</button>}
+                      {k.soru > 0 && <button type="button" className={i === 0 ? 'od-dugme' : 'od-yazi'} onClick={() => ac(k.ac)}>{i === 0 ? 'Çözmeye başla' : 'Çöz'}</button>}
                     </article>
                   </li>
                 ))}
@@ -154,7 +177,7 @@ export function Odevler() {
                     <li key={g.anahtar}>
                       <b>{g.skor ? `${g.skor.puan}/${g.skor.max}` : 'Puansız'}</b>
                       <span><strong>{g.ad}</strong>{g.tarih && !Number.isNaN(Date.parse(g.tarih)) && tarihKisa(new Date(g.tarih))}</span>
-                      <button type="button" className="od-yazi" onClick={() => setAktif(g.hedef)}>Sorulara bak</button>
+                      <button type="button" className="od-yazi" onClick={() => ac(g.hedef)}>Sorulara bak</button>
                     </li>
                   ))}
                 </ul>
@@ -171,18 +194,23 @@ const Soz = ({ baslik, metin, children }: { baslik: string; metin: string; child
 )
 
 /* ═══ Çözüm: tek gönderim ve onay ════════════════════════════════════════════ */
-function OdevCoz({ aktif, onKapat }: { aktif: Aktif; onKapat: (gonderildi: boolean) => void }) {
+function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: string; onGonderildi: () => void; onKapat: () => void }) {
   const inceleme = aktif.inceleme === true
   const yol = aktif.tur === 'sinif'
     ? `/assignments/${aktif.odev.id}/questions`
     : `/assignments/targeted/${aktif.odev.id}/questions`
   const sorular = useAsync<{ title: string; questions: OdevSorusu[] }>(() => apiGet(yol), [yol])
-  const [cevaplar, setCevaplar] = useState<Record<string, number>>({})
+  const [cevaplar, setCevaplar] = useState(() => (inceleme ? {} : odevCevapOku(kisi, odevAdi(aktif))))
+  const sec = (soru: string, sik: number) => {
+    const yeni = { ...cevaplar, [soru]: sik }
+    setCevaplar(yeni)
+    odevCevapYaz(kisi, odevAdi(aktif), yeni)
+  }
   const [gonderiliyor, setGonderiliyor] = useState(false)
   const [sonuc, setSonuc] = useState<{ dogru: number; toplam: number } | null>(null)
 
   const qs = sorular.data?.questions ?? []
-  const cevapli = Object.keys(cevaplar).length
+  const cevapli = qs.filter((q) => cevaplar[q.id] != null).length
 
   // İnceleme modunda skor liste verisinden (gerçek sonuç; yoksa gösterilmez).
   const skor = aktif.tur === 'sinif'
@@ -208,6 +236,8 @@ function OdevCoz({ aktif, onKapat }: { aktif: Aktif; onKapat: (gonderildi: boole
       const r = aktif.tur === 'sinif'
         ? await apiPost('/assignments/submit', { assignmentId: aktif.odev.id, answers })
         : await apiPost('/assignments/targeted/submit', { targetedAssignmentId: aktif.odev.id, answers })
+      odevCevapYaz(kisi, odevAdi(aktif), null)
+      onGonderildi()
       setSonuc({ dogru: Number(r?.correctCount ?? r?.autoScore ?? 0), toplam: Number(r?.maxScore ?? qs.length) })
     } catch (e: any) {
       toast.error('Gönderilemedi', { description: e?.message })
@@ -220,7 +250,7 @@ function OdevCoz({ aktif, onKapat }: { aktif: Aktif; onKapat: (gonderildi: boole
     <div className="cz od-tam"><div className="cz-orta">
       <h1>{sonuc.toplam} soruda {sonuc.dogru} doğru.</h1>
       <p>Ödevin gönderildi, sonucunu öğretmenin de görüyor.</p>
-      <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={() => onKapat(true)}>Ödevlere dön</button></div>
+      <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={onKapat}>Ödevlere dön</button></div>
     </div></div>
   )
 
@@ -228,7 +258,7 @@ function OdevCoz({ aktif, onKapat }: { aktif: Aktif; onKapat: (gonderildi: boole
   return (
     <div className="cz od-tam"><div className="cz-ekran">
       <header className="cz-ust">
-        <button type="button" className="cz-yazi" onClick={() => onKapat(false)}>{inceleme ? 'Ödevlere dön' : 'Çık'}</button>
+        <button type="button" className="cz-yazi" onClick={onKapat}>{inceleme ? 'Ödevlere dön' : 'Çık'}</button>
         {!inceleme && qs.length > 0 ? <Yol toplam={qs.length} biten={cevapli} /> : <span />}
         <div className="cz-sag">{inceleme ? skor : qs.length > 0 && `${cevapli}/${qs.length}`}</div>
       </header>
@@ -250,7 +280,7 @@ function OdevCoz({ aktif, onKapat }: { aktif: Aktif; onKapat: (gonderildi: boole
                     siklar={q.options.map((o, j) => [HARFLER[j] ?? String(j + 1), String(o)])}
                     secili={cevaplar[q.id] == null ? null : HARFLER[cevaplar[q.id]] ?? String(cevaplar[q.id] + 1)}
                     geri={inceleme} dogruSik={null}
-                    onSec={(L) => setCevaplar((c) => ({ ...c, [q.id]: HARFLER.includes(L) ? HARFLER.indexOf(L) : Number(L) - 1 }))}
+                    onSec={(L) => sec(q.id, HARFLER.includes(L) ? HARFLER.indexOf(L) : Number(L) - 1)}
                   />
                 </li>
               ))}

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase.js'
+import { ODEV_ONEKI } from './odevCevap'
 
 interface AuthValue {
   session: Session | null
@@ -59,7 +60,7 @@ const AuthCtx = createContext<AuthValue | null>(null)
  * değil — çıkışta sıfırlamak kullanıcıyı şaşırtırdı.
  */
 const KULLANICI_ANAHTARLARI = ['learnup.devam', 'learnup.hedef', 'learnup.tur', 'learnup.hedefTarih']
-const KULLANICI_ONEKLERI = ['learnup.odak.']
+const KULLANICI_ONEKLERI = ['learnup.odak.', ODEV_ONEKI]
 
 export function kullaniciVerisiniTemizle(): void {
   try {
