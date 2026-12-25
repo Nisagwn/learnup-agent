@@ -1,0 +1,2978 @@
+[
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar",
+  "kalip": "carpim-en-az",
+  "zorluk": "orta",
+  "soru": "$a$, $b$ ve $c$ birbirinden farklı pozitif tam sayılar olmak üzere\n\n$$a\\cdot b=60\\qquad b\\cdot c=84$$\n\neşitlikleri veriliyor. Buna göre $a+b+c$ toplamı en az kaçtır?",
+  "cozum": "$b$ iki çarpımda da ortaktır, yani $60$ ile $84$ sayılarının ortak bölenidir. Toplam küçük olsun diye $b$ büyük seçilir ve sayıların birbirinden farklı olduğu denetlenir. En küçük toplam $b=12$ için $24$ olur.",
+  "siklar": {
+   "A": "$23$",
+   "B": "$24$",
+   "C": "$27$",
+   "D": "$30$",
+   "E": "$40$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar",
+  "kalip": "carpim-en-az",
+  "zorluk": "orta",
+  "soru": "$a$, $b$ ve $c$ birbirinden farklı pozitif tam sayılar olmak üzere\n\n$$a\\cdot b=36\\qquad b\\cdot c=84$$\n\neşitlikleri veriliyor. Buna göre $a+b+c$ toplamı en az kaçtır?",
+  "cozum": "$b$ iki çarpımda da ortaktır, yani $36$ ile $84$ sayılarının ortak bölenidir. Toplam küçük olsun diye $b$ büyük seçilir ve sayıların birbirinden farklı olduğu denetlenir. En küçük toplam $b=12$ için $22$ olur.",
+  "siklar": {
+   "A": "$22$",
+   "B": "$24$",
+   "C": "$25$",
+   "D": "$27$",
+   "E": "$34$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar",
+  "kalip": "carpim-en-az",
+  "zorluk": "orta",
+  "soru": "$a$, $b$ ve $c$ birbirinden farklı pozitif tam sayılar olmak üzere\n\n$$a\\cdot b=48\\qquad b\\cdot c=84$$\n\neşitlikleri veriliyor. Buna göre $a+b+c$ toplamı en az kaçtır?",
+  "cozum": "$b$ iki çarpımda da ortaktır, yani $48$ ile $84$ sayılarının ortak bölenidir. Toplam küçük olsun diye $b$ büyük seçilir ve sayıların birbirinden farklı olduğu denetlenir. En küçük toplam $b=12$ için $23$ olur.",
+  "siklar": {
+   "A": "$23$",
+   "B": "$25$",
+   "C": "$26$",
+   "D": "$28$",
+   "E": "$37$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar",
+  "kalip": "carpim-en-az",
+  "zorluk": "orta",
+  "soru": "$a$, $b$ ve $c$ birbirinden farklı pozitif tam sayılar olmak üzere\n\n$$a\\cdot b=54\\qquad b\\cdot c=84$$\n\neşitlikleri veriliyor. Buna göre $a+b+c$ toplamı en az kaçtır?",
+  "cozum": "$b$ iki çarpımda da ortaktır, yani $54$ ile $84$ sayılarının ortak bölenidir. Toplam küçük olsun diye $b$ büyük seçilir ve sayıların birbirinden farklı olduğu denetlenir. En küçük toplam $b=6$ için $29$ olur.",
+  "siklar": {
+   "A": "$29$",
+   "B": "$31$",
+   "C": "$34$",
+   "D": "$49$",
+   "E": "$71$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar",
+  "kalip": "carpim-en-az",
+  "zorluk": "orta",
+  "soru": "$a$, $b$ ve $c$ birbirinden farklı pozitif tam sayılar olmak üzere\n\n$$a\\cdot b=18\\qquad b\\cdot c=42$$\n\neşitlikleri veriliyor. Buna göre $a+b+c$ toplamı en az kaçtır?",
+  "cozum": "$b$ iki çarpımda da ortaktır, yani $18$ ile $42$ sayılarının ortak bölenidir. Toplam küçük olsun diye $b$ büyük seçilir ve sayıların birbirinden farklı olduğu denetlenir. En küçük toplam $b=6$ için $16$ olur.",
+  "siklar": {
+   "A": "$15$",
+   "B": "$16$",
+   "C": "$18$",
+   "D": "$21$",
+   "E": "$23$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Temel Kavramlar",
+  "kalip": "carpim-en-az",
+  "zorluk": "orta",
+  "soru": "$a$, $b$ ve $c$ birbirinden farklı pozitif tam sayılar olmak üzere\n\n$$a\\cdot b=36\\qquad b\\cdot c=48$$\n\neşitlikleri veriliyor. Buna göre $a+b+c$ toplamı en az kaçtır?",
+  "cozum": "$b$ iki çarpımda da ortaktır, yani $36$ ile $48$ sayılarının ortak bölenidir. Toplam küçük olsun diye $b$ büyük seçilir ve sayıların birbirinden farklı olduğu denetlenir. En küçük toplam $b=12$ için $19$ olur.",
+  "siklar": {
+   "A": "$18$",
+   "B": "$19$",
+   "C": "$24$",
+   "D": "$25$",
+   "E": "$31$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "kalip": "rakam-yer-degistir",
+  "zorluk": "orta",
+  "soru": "İki basamaklı bir doğal sayının rakamları yer değiştirdiğinde iki basamaklı yeni bir sayı elde ediliyor ve bu sayı ilk sayıdan $45$ küçük oluyor. Buna göre bu koşulu sağlayan kaç farklı doğal sayı vardır?",
+  "cozum": "Sayı $AB$ olsun. $AB-BA=9(A-B)=45$ olduğundan $A-B=5$ bulunur. $B$ sıfır olamaz, çünkü $BA$ iki basamaklıdır. $B$ rakamı $1$ ile $4$ arasındaki $4$ değeri alabilir. $B=0$ sayılırsa yanlışlıkla $5$ bulunur.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$8$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "kalip": "rakam-yer-degistir",
+  "zorluk": "orta",
+  "soru": "İki basamaklı bir doğal sayının rakamları yer değiştirdiğinde iki basamaklı yeni bir sayı elde ediliyor ve bu sayı ilk sayıdan $54$ küçük oluyor. Buna göre bu koşulu sağlayan kaç farklı doğal sayı vardır?",
+  "cozum": "Sayı $AB$ olsun. $AB-BA=9(A-B)=54$ olduğundan $A-B=6$ bulunur. $B$ sıfır olamaz, çünkü $BA$ iki basamaklıdır. $B$ rakamı $1$ ile $3$ arasındaki $3$ değeri alabilir. $B=0$ sayılırsa yanlışlıkla $4$ bulunur.",
+  "siklar": {
+   "A": "$2$",
+   "B": "$3$",
+   "C": "$4$",
+   "D": "$6$",
+   "E": "$7$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "kalip": "rakam-yer-degistir",
+  "zorluk": "orta",
+  "soru": "İki basamaklı bir doğal sayının rakamları yer değiştirdiğinde iki basamaklı yeni bir sayı elde ediliyor ve bu sayı ilk sayıdan $18$ küçük oluyor. Buna göre bu koşulu sağlayan kaç farklı doğal sayı vardır?",
+  "cozum": "Sayı $AB$ olsun. $AB-BA=9(A-B)=18$ olduğundan $A-B=2$ bulunur. $B$ sıfır olamaz, çünkü $BA$ iki basamaklıdır. $B$ rakamı $1$ ile $7$ arasındaki $7$ değeri alabilir. $B=0$ sayılırsa yanlışlıkla $8$ bulunur.",
+  "siklar": {
+   "A": "$7$",
+   "B": "$8$",
+   "C": "$9$",
+   "D": "$10$",
+   "E": "$11$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "kalip": "rakam-yer-degistir",
+  "zorluk": "orta",
+  "soru": "İki basamaklı bir doğal sayının rakamları yer değiştirdiğinde iki basamaklı yeni bir sayı elde ediliyor ve bu sayı ilk sayıdan $63$ küçük oluyor. Buna göre bu koşulu sağlayan kaç farklı doğal sayı vardır?",
+  "cozum": "Sayı $AB$ olsun. $AB-BA=9(A-B)=63$ olduğundan $A-B=7$ bulunur. $B$ sıfır olamaz, çünkü $BA$ iki basamaklıdır. $B$ rakamı $1$ ile $2$ arasındaki $2$ değeri alabilir. $B=0$ sayılırsa yanlışlıkla $3$ bulunur.",
+  "siklar": {
+   "A": "$1$",
+   "B": "$2$",
+   "C": "$3$",
+   "D": "$4$",
+   "E": "$5$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "kalip": "rakam-yer-degistir",
+  "zorluk": "orta",
+  "soru": "İki basamaklı bir doğal sayının rakamları yer değiştirdiğinde iki basamaklı yeni bir sayı elde ediliyor ve bu sayı ilk sayıdan $36$ küçük oluyor. Buna göre bu koşulu sağlayan kaç farklı doğal sayı vardır?",
+  "cozum": "Sayı $AB$ olsun. $AB-BA=9(A-B)=36$ olduğundan $A-B=4$ bulunur. $B$ sıfır olamaz, çünkü $BA$ iki basamaklıdır. $B$ rakamı $1$ ile $5$ arasındaki $5$ değeri alabilir. $B=0$ sayılırsa yanlışlıkla $6$ bulunur.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$8$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Sayı Basamakları",
+  "kalip": "rakam-yer-degistir",
+  "zorluk": "orta",
+  "soru": "İki basamaklı bir doğal sayının rakamları yer değiştirdiğinde iki basamaklı yeni bir sayı elde ediliyor ve bu sayı ilk sayıdan $27$ küçük oluyor. Buna göre bu koşulu sağlayan kaç farklı doğal sayı vardır?",
+  "cozum": "Sayı $AB$ olsun. $AB-BA=9(A-B)=27$ olduğundan $A-B=3$ bulunur. $B$ sıfır olamaz, çünkü $BA$ iki basamaklıdır. $B$ rakamı $1$ ile $6$ arasındaki $6$ değeri alabilir. $B=0$ sayılırsa yanlışlıkla $7$ bulunur.",
+  "siklar": {
+   "A": "$3$",
+   "B": "$5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$10$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "kalip": "bolunme-rakam",
+  "zorluk": "orta",
+  "soru": "Dört basamaklı $1a5b$ doğal sayısı $18$ ile tam bölünebilmektedir. Buna göre $a$'nın alabileceği farklı değerlerin toplamı kaçtır?",
+  "cozum": "$18=2\\cdot 9$ olduğundan sayı hem $2$ hem $9$ ile bölünmelidir. Önce $b$, sonra rakamlar toplamından $a$ bulunur: $b=2$ için $a=1$, $b=0$ için $a=3$, $b=8$ için $a=4$, $b=6$ için $a=6$, $b=4$ için $a=8$. Farklı $a$ değerlerinin toplamı $22$ olur.",
+  "siklar": {
+   "A": "$21$",
+   "B": "$22$",
+   "C": "$23$",
+   "D": "$24$",
+   "E": "$25$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "kalip": "bolunme-rakam",
+  "zorluk": "orta",
+  "soru": "Dört basamaklı $2a1b$ doğal sayısı $45$ ile tam bölünebilmektedir. Buna göre $a$'nın alabileceği farklı değerlerin toplamı kaçtır?",
+  "cozum": "$45=5\\cdot 9$ olduğundan sayı hem $5$ hem $9$ ile bölünmelidir. Önce $b$, sonra rakamlar toplamından $a$ bulunur: $b=5$ için $a=1$, $b=0$ için $a=6$. Farklı $a$ değerlerinin toplamı $7$ olur.",
+  "siklar": {
+   "A": "$1$",
+   "B": "$6$",
+   "C": "$7$",
+   "D": "$8$",
+   "E": "$16$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "kalip": "bolunme-rakam",
+  "zorluk": "orta",
+  "soru": "Dört basamaklı $8a5b$ doğal sayısı $18$ ile tam bölünebilmektedir. Buna göre $a$'nın alabileceği farklı değerlerin toplamı kaçtır?",
+  "cozum": "$18=2\\cdot 9$ olduğundan sayı hem $2$ hem $9$ ile bölünmelidir. Önce $b$, sonra rakamlar toplamından $a$ bulunur: $b=4$ için $a=1$, $b=2$ için $a=3$, $b=0$ için $a=5$, $b=8$ için $a=6$, $b=6$ için $a=8$. Farklı $a$ değerlerinin toplamı $23$ olur.",
+  "siklar": {
+   "A": "$15$",
+   "B": "$22$",
+   "C": "$23$",
+   "D": "$25$",
+   "E": "$26$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "kalip": "bolunme-rakam",
+  "zorluk": "orta",
+  "soru": "Dört basamaklı $8a9b$ doğal sayısı $36$ ile tam bölünebilmektedir. Buna göre $a$'nın alabileceği farklı değerlerin toplamı kaçtır?",
+  "cozum": "$36=4\\cdot 9$ olduğundan sayı hem $4$ hem $9$ ile bölünmelidir. Önce $b$, sonra rakamlar toplamından $a$ bulunur: $b=6$ için $a=4$, $b=2$ için $a=8$. Farklı $a$ değerlerinin toplamı $12$ olur.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$9$",
+   "C": "$12$",
+   "D": "$14$",
+   "E": "$15$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "kalip": "bolunme-rakam",
+  "zorluk": "orta",
+  "soru": "Dört basamaklı $3a1b$ doğal sayısı $36$ ile tam bölünebilmektedir. Buna göre $a$'nın alabileceği farklı değerlerin toplamı kaçtır?",
+  "cozum": "$36=4\\cdot 9$ olduğundan sayı hem $4$ hem $9$ ile bölünmelidir. Önce $b$, sonra rakamlar toplamından $a$ bulunur: $b=2$ için $a=3$, $b=6$ için $a=8$. Farklı $a$ değerlerinin toplamı $11$ olur.",
+  "siklar": {
+   "A": "$3$",
+   "B": "$8$",
+   "C": "$11$",
+   "D": "$13$",
+   "E": "$14$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Bölme ve Bölünebilme",
+  "kalip": "bolunme-rakam",
+  "zorluk": "orta",
+  "soru": "Dört basamaklı $4a9b$ doğal sayısı $45$ ile tam bölünebilmektedir. Buna göre $a$'nın alabileceği farklı değerlerin toplamı kaçtır?",
+  "cozum": "$45=5\\cdot 9$ olduğundan sayı hem $5$ hem $9$ ile bölünmelidir. Önce $b$, sonra rakamlar toplamından $a$ bulunur: $b=5$ için $a=0$, $b=0$ için $a=5$, $b=5$ için $a=9$. Farklı $a$ değerlerinin toplamı $14$ olur.",
+  "siklar": {
+   "A": "$5$",
+   "B": "$14$",
+   "C": "$15$",
+   "D": "$16$",
+   "E": "$23$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "sefer-okek",
+  "zorluk": "orta",
+  "soru": "Bir terminalden üç farklı hatta sırasıyla $15$, $20$ ve $45$ dakikada bir otobüs kalkmaktadır. Üç hattın otobüsleri saat 08.00'de aynı anda kalktığına göre, bir sonraki kez aynı anda kalkacakları saat kaçtır?",
+  "cozum": "Aynı anda kalkış, üç sürenin en küçük ortak katında olur. $\\text{EKOK}(15,20,45)=180$ dakikadır. 08.00'e $180$ dakika eklenince 11.00 bulunur.",
+  "siklar": {
+   "A": "11.00",
+   "B": "12.00",
+   "C": "09.00",
+   "D": "09.20",
+   "E": "08.45"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "sefer-okek",
+  "zorluk": "orta",
+  "soru": "Bir terminalden üç farklı hatta sırasıyla $15$, $18$ ve $30$ dakikada bir otobüs kalkmaktadır. Üç hattın otobüsleri saat 08.00'de aynı anda kalktığına göre, bir sonraki kez aynı anda kalkacakları saat kaçtır?",
+  "cozum": "Aynı anda kalkış, üç sürenin en küçük ortak katında olur. $\\text{EKOK}(15,18,30)=90$ dakikadır. 08.00'e $90$ dakika eklenince 09.30 bulunur.",
+  "siklar": {
+   "A": "10.30",
+   "B": "09.30",
+   "C": "09.03",
+   "D": "08.45",
+   "E": "08.30"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "sefer-okek",
+  "zorluk": "orta",
+  "soru": "Bir terminalden üç farklı hatta sırasıyla $18$, $40$ ve $45$ dakikada bir otobüs kalkmaktadır. Üç hattın otobüsleri saat 08.00'de aynı anda kalktığına göre, bir sonraki kez aynı anda kalkacakları saat kaçtır?",
+  "cozum": "Aynı anda kalkış, üç sürenin en küçük ortak katında olur. $\\text{EKOK}(18,40,45)=360$ dakikadır. 08.00'e $360$ dakika eklenince 14.00 bulunur.",
+  "siklar": {
+   "A": "09.43",
+   "B": "15.00",
+   "C": "14.00",
+   "D": "13.00",
+   "E": "09.30"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "sefer-okek",
+  "zorluk": "orta",
+  "soru": "Bir terminalden üç farklı hatta sırasıyla $18$, $20$ ve $36$ dakikada bir otobüs kalkmaktadır. Üç hattın otobüsleri saat 08.00'de aynı anda kalktığına göre, bir sonraki kez aynı anda kalkacakları saat kaçtır?",
+  "cozum": "Aynı anda kalkış, üç sürenin en küçük ortak katında olur. $\\text{EKOK}(18,20,36)=180$ dakikadır. 08.00'e $180$ dakika eklenince 11.00 bulunur.",
+  "siklar": {
+   "A": "11.00",
+   "B": "08.36",
+   "C": "12.00",
+   "D": "09.14",
+   "E": "10.00"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "sefer-okek",
+  "zorluk": "orta",
+  "soru": "Bir terminalden üç farklı hatta sırasıyla $12$, $30$ ve $45$ dakikada bir otobüs kalkmaktadır. Üç hattın otobüsleri saat 08.00'de aynı anda kalktığına göre, bir sonraki kez aynı anda kalkacakları saat kaçtır?",
+  "cozum": "Aynı anda kalkış, üç sürenin en küçük ortak katında olur. $\\text{EKOK}(12,30,45)=180$ dakikadır. 08.00'e $180$ dakika eklenince 11.00 bulunur.",
+  "siklar": {
+   "A": "09.00",
+   "B": "11.00",
+   "C": "10.00",
+   "D": "12.00",
+   "E": "09.30"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "sefer-okek",
+  "zorluk": "orta",
+  "soru": "Bir terminalden üç farklı hatta sırasıyla $24$, $40$ ve $45$ dakikada bir otobüs kalkmaktadır. Üç hattın otobüsleri saat 08.00'de aynı anda kalktığına göre, bir sonraki kez aynı anda kalkacakları saat kaçtır?",
+  "cozum": "Aynı anda kalkış, üç sürenin en küçük ortak katında olur. $\\text{EKOK}(24,40,45)=360$ dakikadır. 08.00'e $360$ dakika eklenince 14.00 bulunur.",
+  "siklar": {
+   "A": "15.00",
+   "B": "14.00",
+   "C": "10.00",
+   "D": "11.00",
+   "E": "13.00"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "fidan-obeb",
+  "zorluk": "orta",
+  "soru": "Kenar uzunlukları $66$ metre ve $48$ metre olan dikdörtgen biçimindeki bir bahçenin çevresine, köşelere de birer tane gelecek ve aralarındaki uzaklık metre cinsinden aynı tam sayı olacak biçimde fidan dikilecektir. Buna göre en az kaç fidan gerekir?",
+  "cozum": "Fidan sayısı en az olsun diye aralık en büyük seçilir: $\\text{EBOB}(66,48)=6$ metre. Çevre $2(66+48)=228$ metredir. Kapalı bir çevrede fidan sayısı aralık sayısına eşittir: $228:6=38$.",
+  "siklar": {
+   "A": "$34$",
+   "B": "$38$",
+   "C": "$39$",
+   "D": "$42$",
+   "E": "$76$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "fidan-obeb",
+  "zorluk": "orta",
+  "soru": "Kenar uzunlukları $32$ metre ve $20$ metre olan dikdörtgen biçimindeki bir bahçenin çevresine, köşelere de birer tane gelecek ve aralarındaki uzaklık metre cinsinden aynı tam sayı olacak biçimde fidan dikilecektir. Buna göre en az kaç fidan gerekir?",
+  "cozum": "Fidan sayısı en az olsun diye aralık en büyük seçilir: $\\text{EBOB}(32,20)=4$ metre. Çevre $2(32+20)=104$ metredir. Kapalı bir çevrede fidan sayısı aralık sayısına eşittir: $104:4=26$.",
+  "siklar": {
+   "A": "$22$",
+   "B": "$26$",
+   "C": "$27$",
+   "D": "$30$",
+   "E": "$52$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "fidan-obeb",
+  "zorluk": "orta",
+  "soru": "Kenar uzunlukları $80$ metre ve $56$ metre olan dikdörtgen biçimindeki bir bahçenin çevresine, köşelere de birer tane gelecek ve aralarındaki uzaklık metre cinsinden aynı tam sayı olacak biçimde fidan dikilecektir. Buna göre en az kaç fidan gerekir?",
+  "cozum": "Fidan sayısı en az olsun diye aralık en büyük seçilir: $\\text{EBOB}(80,56)=8$ metre. Çevre $2(80+56)=272$ metredir. Kapalı bir çevrede fidan sayısı aralık sayısına eşittir: $272:8=34$.",
+  "siklar": {
+   "A": "$30$",
+   "B": "$34$",
+   "C": "$35$",
+   "D": "$38$",
+   "E": "$68$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "fidan-obeb",
+  "zorluk": "orta",
+  "soru": "Kenar uzunlukları $30$ metre ve $24$ metre olan dikdörtgen biçimindeki bir bahçenin çevresine, köşelere de birer tane gelecek ve aralarındaki uzaklık metre cinsinden aynı tam sayı olacak biçimde fidan dikilecektir. Buna göre en az kaç fidan gerekir?",
+  "cozum": "Fidan sayısı en az olsun diye aralık en büyük seçilir: $\\text{EBOB}(30,24)=6$ metre. Çevre $2(30+24)=108$ metredir. Kapalı bir çevrede fidan sayısı aralık sayısına eşittir: $108:6=18$.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$18$",
+   "C": "$19$",
+   "D": "$22$",
+   "E": "$36$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "fidan-obeb",
+  "zorluk": "orta",
+  "soru": "Kenar uzunlukları $132$ metre ve $84$ metre olan dikdörtgen biçimindeki bir bahçenin çevresine, köşelere de birer tane gelecek ve aralarındaki uzaklık metre cinsinden aynı tam sayı olacak biçimde fidan dikilecektir. Buna göre en az kaç fidan gerekir?",
+  "cozum": "Fidan sayısı en az olsun diye aralık en büyük seçilir: $\\text{EBOB}(132,84)=12$ metre. Çevre $2(132+84)=432$ metredir. Kapalı bir çevrede fidan sayısı aralık sayısına eşittir: $432:12=36$.",
+  "siklar": {
+   "A": "$18$",
+   "B": "$32$",
+   "C": "$36$",
+   "D": "$37$",
+   "E": "$40$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "EBOB ve EKOK",
+  "kalip": "fidan-obeb",
+  "zorluk": "orta",
+  "soru": "Kenar uzunlukları $88$ metre ve $72$ metre olan dikdörtgen biçimindeki bir bahçenin çevresine, köşelere de birer tane gelecek ve aralarındaki uzaklık metre cinsinden aynı tam sayı olacak biçimde fidan dikilecektir. Buna göre en az kaç fidan gerekir?",
+  "cozum": "Fidan sayısı en az olsun diye aralık en büyük seçilir: $\\text{EBOB}(88,72)=8$ metre. Çevre $2(88+72)=320$ metredir. Kapalı bir çevrede fidan sayısı aralık sayısına eşittir: $320:8=40$.",
+  "siklar": {
+   "A": "$36$",
+   "B": "$40$",
+   "C": "$41$",
+   "D": "$44$",
+   "E": "$80$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel Sayılar",
+  "kalip": "depo-kesir",
+  "zorluk": "orta",
+  "soru": "Bir su deposunun $\\dfrac{3}{8}$'i doludur. Depoya $15$ litre su eklendiğinde deponun $\\dfrac{3}{4}$'ü dolmaktadır. Buna göre deponun tamamı kaç litre su alır?",
+  "cozum": "Eklenen su, iki doluluk arasındaki farktır: $\\dfrac{3}{4}$ $-$ $\\dfrac{3}{8}$ $=$ $\\dfrac{3}{8}$. Bu kesrin karşılığı $15$ litre olduğundan deponun tamamı $40$ litredir.",
+  "siklar": {
+   "A": "$25$",
+   "B": "$30$",
+   "C": "$40$",
+   "D": "$55$",
+   "E": "$72$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel Sayılar",
+  "kalip": "depo-kesir",
+  "zorluk": "orta",
+  "soru": "Bir su deposunun $\\dfrac{3}{8}$'i doludur. Depoya $35$ litre su eklendiğinde deponun $\\dfrac{2}{3}$'ü dolmaktadır. Buna göre deponun tamamı kaç litre su alır?",
+  "cozum": "Eklenen su, iki doluluk arasındaki farktır: $\\dfrac{2}{3}$ $-$ $\\dfrac{3}{8}$ $=$ $\\dfrac{7}{24}$. Bu kesrin karşılığı $35$ litre olduğundan deponun tamamı $120$ litredir.",
+  "siklar": {
+   "A": "$52{,}5$",
+   "B": "$80$",
+   "C": "$85$",
+   "D": "$120$",
+   "E": "$144$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel Sayılar",
+  "kalip": "depo-kesir",
+  "zorluk": "orta",
+  "soru": "Bir su deposunun $\\dfrac{1}{3}$'i doludur. Depoya $18$ litre su eklendiğinde deponun $\\dfrac{5}{6}$'sı dolmaktadır. Buna göre deponun tamamı kaç litre su alır?",
+  "cozum": "Eklenen su, iki doluluk arasındaki farktır: $\\dfrac{5}{6}$ $-$ $\\dfrac{1}{3}$ $=$ $\\dfrac{1}{2}$. Bu kesrin karşılığı $18$ litre olduğundan deponun tamamı $36$ litredir.",
+  "siklar": {
+   "A": "$12$",
+   "B": "$18$",
+   "C": "$21{,}6$",
+   "D": "$30$",
+   "E": "$36$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel Sayılar",
+  "kalip": "depo-kesir",
+  "zorluk": "orta",
+  "soru": "Bir su deposunun $\\dfrac{1}{6}$'sı doludur. Depoya $18$ litre su eklendiğinde deponun $\\dfrac{2}{3}$'ü dolmaktadır. Buna göre deponun tamamı kaç litre su alır?",
+  "cozum": "Eklenen su, iki doluluk arasındaki farktır: $\\dfrac{2}{3}$ $-$ $\\dfrac{1}{6}$ $=$ $\\dfrac{1}{2}$. Bu kesrin karşılığı $18$ litre olduğundan deponun tamamı $36$ litredir.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$18$",
+   "C": "$24$",
+   "D": "$27$",
+   "E": "$36$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel Sayılar",
+  "kalip": "depo-kesir",
+  "zorluk": "orta",
+  "soru": "Bir su deposunun $\\dfrac{2}{5}$'i doludur. Depoya $8$ litre su eklendiğinde deponun $\\dfrac{4}{5}$'ü dolmaktadır. Buna göre deponun tamamı kaç litre su alır?",
+  "cozum": "Eklenen su, iki doluluk arasındaki farktır: $\\dfrac{4}{5}$ $-$ $\\dfrac{2}{5}$ $=$ $\\dfrac{2}{5}$. Bu kesrin karşılığı $8$ litre olduğundan deponun tamamı $20$ litredir.",
+  "siklar": {
+   "A": "$10$",
+   "B": "$12$",
+   "C": "$16$",
+   "D": "$20$",
+   "E": "$45$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Rasyonel Sayılar",
+  "kalip": "depo-kesir",
+  "zorluk": "orta",
+  "soru": "Bir su deposunun $\\dfrac{1}{3}$'i doludur. Depoya $65$ litre su eklendiğinde deponun $\\dfrac{7}{8}$'i dolmaktadır. Buna göre deponun tamamı kaç litre su alır?",
+  "cozum": "Eklenen su, iki doluluk arasındaki farktır: $\\dfrac{7}{8}$ $-$ $\\dfrac{1}{3}$ $=$ $\\dfrac{13}{24}$. Bu kesrin karşılığı $65$ litre olduğundan deponun tamamı $120$ litredir.",
+  "siklar": {
+   "A": "$40$",
+   "B": "$55$",
+   "C": "$105$",
+   "D": "$120$",
+   "E": "$144$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "kalip": "esitsizlik-en-buyuk",
+  "zorluk": "orta",
+  "soru": "$x$ ve $y$ birer gerçel sayı olmak üzere\n\n$$0<x<7\\qquad 1<y<7$$\n\neşitsizlikleri veriliyor. Buna göre $4x-3y$ ifadesinin alabileceği en büyük tam sayı değeri kaçtır?",
+  "cozum": "En büyük değer için $x$ üst sınıra, $y$ alt sınıra yaklaşır: $4x-3y<4\\cdot(7)-3\\cdot(1)=25$. Sınır değer alınmadığı için en büyük tam sayı $24$ olur. $x$ ve $y$ değerlerini tam sayı sanan $18$ bulur.",
+  "siklar": {
+   "A": "$18$",
+   "B": "$22$",
+   "C": "$23$",
+   "D": "$24$",
+   "E": "$25$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "kalip": "esitsizlik-en-buyuk",
+  "zorluk": "orta",
+  "soru": "$x$ ve $y$ birer gerçel sayı olmak üzere\n\n$$0<x<6\\qquad -2<y<5$$\n\neşitsizlikleri veriliyor. Buna göre $2x-3y$ ifadesinin alabileceği en büyük tam sayı değeri kaçtır?",
+  "cozum": "En büyük değer için $x$ üst sınıra, $y$ alt sınıra yaklaşır: $2x-3y<2\\cdot(6)-3\\cdot(-2)=18$. Sınır değer alınmadığı için en büyük tam sayı $17$ olur. $x$ ve $y$ değerlerini tam sayı sanan $13$ bulur.",
+  "siklar": {
+   "A": "$13$",
+   "B": "$15$",
+   "C": "$17$",
+   "D": "$18$",
+   "E": "$19$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "kalip": "esitsizlik-en-buyuk",
+  "zorluk": "orta",
+  "soru": "$x$ ve $y$ birer gerçel sayı olmak üzere\n\n$$-4<x<2\\qquad -5<y<-1$$\n\neşitsizlikleri veriliyor. Buna göre $3x-3y$ ifadesinin alabileceği en büyük tam sayı değeri kaçtır?",
+  "cozum": "En büyük değer için $x$ üst sınıra, $y$ alt sınıra yaklaşır: $3x-3y<3\\cdot(2)-3\\cdot(-5)=21$. Sınır değer alınmadığı için en büyük tam sayı $20$ olur. $x$ ve $y$ değerlerini tam sayı sanan $15$ bulur.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$15$",
+   "C": "$20$",
+   "D": "$21$",
+   "E": "$22$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "kalip": "esitsizlik-en-buyuk",
+  "zorluk": "orta",
+  "soru": "$x$ ve $y$ birer gerçel sayı olmak üzere\n\n$$0<x<5\\qquad -2<y<4$$\n\neşitsizlikleri veriliyor. Buna göre $3x-2y$ ifadesinin alabileceği en büyük tam sayı değeri kaçtır?",
+  "cozum": "En büyük değer için $x$ üst sınıra, $y$ alt sınıra yaklaşır: $3x-2y<3\\cdot(5)-2\\cdot(-2)=19$. Sınır değer alınmadığı için en büyük tam sayı $18$ olur. $x$ ve $y$ değerlerini tam sayı sanan $14$ bulur.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$14$",
+   "C": "$17$",
+   "D": "$18$",
+   "E": "$19$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "kalip": "esitsizlik-en-buyuk",
+  "zorluk": "orta",
+  "soru": "$x$ ve $y$ birer gerçel sayı olmak üzere\n\n$$0<x<7\\qquad -4<y<3$$\n\neşitsizlikleri veriliyor. Buna göre $3x-2y$ ifadesinin alabileceği en büyük tam sayı değeri kaçtır?",
+  "cozum": "En büyük değer için $x$ üst sınıra, $y$ alt sınıra yaklaşır: $3x-2y<3\\cdot(7)-2\\cdot(-4)=29$. Sınır değer alınmadığı için en büyük tam sayı $28$ olur. $x$ ve $y$ değerlerini tam sayı sanan $24$ bulur.",
+  "siklar": {
+   "A": "$14$",
+   "B": "$24$",
+   "C": "$28$",
+   "D": "$29$",
+   "E": "$30$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Basit Eşitsizlikler",
+  "kalip": "esitsizlik-en-buyuk",
+  "zorluk": "orta",
+  "soru": "$x$ ve $y$ birer gerçel sayı olmak üzere\n\n$$1<x<5\\qquad -2<y<1$$\n\neşitsizlikleri veriliyor. Buna göre $4x-3y$ ifadesinin alabileceği en büyük tam sayı değeri kaçtır?",
+  "cozum": "En büyük değer için $x$ üst sınıra, $y$ alt sınıra yaklaşır: $4x-3y<4\\cdot(5)-3\\cdot(-2)=26$. Sınır değer alınmadığı için en büyük tam sayı $25$ olur. $x$ ve $y$ değerlerini tam sayı sanan $19$ bulur.",
+  "siklar": {
+   "A": "$19$",
+   "B": "$23$",
+   "C": "$25$",
+   "D": "$26$",
+   "E": "$27$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "kalip": "mutlak-iki-kosul",
+  "zorluk": "zor",
+  "soru": "$$|x-5|\\le 4$$\n\n$$|x-7|>2$$\n\neşitsizliklerinin ikisini de sağlayan kaç farklı $x$ tam sayısı vardır?",
+  "cozum": "Birinci koşul $1\\le x\\le 9$ verir, burada $9$ tam sayı vardır. İkinci koşul $5\\le x\\le 9$ aralığındaki sayıları dışarıda bırakır. İki aralığın ortağında $5$ tam sayı olduğundan geriye $4$ kalır.",
+  "siklar": {
+   "A": "$3$",
+   "B": "$4$",
+   "C": "$5$",
+   "D": "$6$",
+   "E": "$9$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "kalip": "mutlak-iki-kosul",
+  "zorluk": "zor",
+  "soru": "$$|x-1|\\le 7$$\n\n$$|x-3|>3$$\n\neşitsizliklerinin ikisini de sağlayan kaç farklı $x$ tam sayısı vardır?",
+  "cozum": "Birinci koşul $-6\\le x\\le 8$ verir, burada $15$ tam sayı vardır. İkinci koşul $0\\le x\\le 6$ aralığındaki sayıları dışarıda bırakır. İki aralığın ortağında $7$ tam sayı olduğundan geriye $8$ kalır.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$7$",
+   "C": "$8$",
+   "D": "$10$",
+   "E": "$15$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "kalip": "mutlak-iki-kosul",
+  "zorluk": "zor",
+  "soru": "$$|x-1|\\le 5$$\n\n$$|x-5|>4$$\n\neşitsizliklerinin ikisini de sağlayan kaç farklı $x$ tam sayısı vardır?",
+  "cozum": "Birinci koşul $-4\\le x\\le 6$ verir, burada $11$ tam sayı vardır. İkinci koşul $1\\le x\\le 9$ aralığındaki sayıları dışarıda bırakır. İki aralığın ortağında $6$ tam sayı olduğundan geriye $5$ kalır.",
+  "siklar": {
+   "A": "$5$",
+   "B": "$6$",
+   "C": "$7$",
+   "D": "$9$",
+   "E": "$11$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "kalip": "mutlak-iki-kosul",
+  "zorluk": "zor",
+  "soru": "$$|x-1|\\le 7$$\n\n$$|x-5|>2$$\n\neşitsizliklerinin ikisini de sağlayan kaç farklı $x$ tam sayısı vardır?",
+  "cozum": "Birinci koşul $-6\\le x\\le 8$ verir, burada $15$ tam sayı vardır. İkinci koşul $3\\le x\\le 7$ aralığındaki sayıları dışarıda bırakır. İki aralığın ortağında $5$ tam sayı olduğundan geriye $10$ kalır.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$10$",
+   "C": "$11$",
+   "D": "$12$",
+   "E": "$15$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "kalip": "mutlak-iki-kosul",
+  "zorluk": "zor",
+  "soru": "$$|x-2|\\le 7$$\n\n$$|x-5|>3$$\n\neşitsizliklerinin ikisini de sağlayan kaç farklı $x$ tam sayısı vardır?",
+  "cozum": "Birinci koşul $-5\\le x\\le 9$ verir, burada $15$ tam sayı vardır. İkinci koşul $2\\le x\\le 8$ aralığındaki sayıları dışarıda bırakır. İki aralığın ortağında $7$ tam sayı olduğundan geriye $8$ kalır.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$8$",
+   "C": "$9$",
+   "D": "$10$",
+   "E": "$15$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Mutlak Değer",
+  "kalip": "mutlak-iki-kosul",
+  "zorluk": "zor",
+  "soru": "$$|x-4|\\le 5$$\n\n$$|x-5|>2$$\n\neşitsizliklerinin ikisini de sağlayan kaç farklı $x$ tam sayısı vardır?",
+  "cozum": "Birinci koşul $-1\\le x\\le 9$ verir, burada $11$ tam sayı vardır. İkinci koşul $3\\le x\\le 7$ aralığındaki sayıları dışarıda bırakır. İki aralığın ortağında $5$ tam sayı olduğundan geriye $6$ kalır.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$11$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "kalip": "uslu-yerine-koy",
+  "zorluk": "orta",
+  "soru": "$$5^{x}=3$$\n\nolduğuna göre $25^{\\,x+1}-5^{\\,x+1}$ ifadesinin değeri kaçtır?",
+  "cozum": "$25^{x+1}=(5^{x})^2\\cdot 5^{2}=9\\cdot 25=225$ ve $5^{x+1}=3\\cdot 5=15$ olur. Fark $210$ bulunur.",
+  "siklar": {
+   "A": "$30$",
+   "B": "$207$",
+   "C": "$210$",
+   "D": "$213$",
+   "E": "$217$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "kalip": "uslu-yerine-koy",
+  "zorluk": "orta",
+  "soru": "$$2^{x}=5$$\n\nolduğuna göre $4^{\\,x+1}-2^{\\,x+1}$ ifadesinin değeri kaçtır?",
+  "cozum": "$4^{x+1}=(2^{x})^2\\cdot 2^{2}=25\\cdot 4=100$ ve $2^{x+1}=5\\cdot 2=10$ olur. Fark $90$ bulunur.",
+  "siklar": {
+   "A": "$22$",
+   "B": "$30$",
+   "C": "$40$",
+   "D": "$85$",
+   "E": "$90$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "kalip": "uslu-yerine-koy",
+  "zorluk": "orta",
+  "soru": "$$2^{x}=7$$\n\nolduğuna göre $4^{\\,x+1}-2^{\\,x+1}$ ifadesinin değeri kaçtır?",
+  "cozum": "$4^{x+1}=(2^{x})^2\\cdot 2^{2}=49\\cdot 4=196$ ve $2^{x+1}=7\\cdot 2=14$ olur. Fark $182$ bulunur.",
+  "siklar": {
+   "A": "$42$",
+   "B": "$84$",
+   "C": "$175$",
+   "D": "$182$",
+   "E": "$187$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "kalip": "uslu-yerine-koy",
+  "zorluk": "orta",
+  "soru": "$$5^{x}=4$$\n\nolduğuna göre $25^{\\,x+1}-5^{\\,x+2}$ ifadesinin değeri kaçtır?",
+  "cozum": "$25^{x+1}=(5^{x})^2\\cdot 5^{2}=16\\cdot 25=400$ ve $5^{x+2}=4\\cdot 25=100$ olur. Fark $300$ bulunur.",
+  "siklar": {
+   "A": "$100$",
+   "B": "$296$",
+   "C": "$300$",
+   "D": "$304$",
+   "E": "$371$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "kalip": "uslu-yerine-koy",
+  "zorluk": "orta",
+  "soru": "$$3^{x}=7$$\n\nolduğuna göre $9^{\\,x+1}-3^{\\,x+1}$ ifadesinin değeri kaçtır?",
+  "cozum": "$9^{x+1}=(3^{x})^2\\cdot 3^{2}=49\\cdot 9=441$ ve $3^{x+1}=7\\cdot 3=21$ olur. Fark $420$ bulunur.",
+  "siklar": {
+   "A": "$48$",
+   "B": "$105$",
+   "C": "$126$",
+   "D": "$413$",
+   "E": "$420$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Üslü Sayılar",
+  "kalip": "uslu-yerine-koy",
+  "zorluk": "orta",
+  "soru": "$$2^{x}=5$$\n\nolduğuna göre $4^{\\,x+2}-2^{\\,x+1}$ ifadesinin değeri kaçtır?",
+  "cozum": "$4^{x+2}=(2^{x})^2\\cdot 2^{4}=25\\cdot 16=400$ ve $2^{x+1}=5\\cdot 2=10$ olur. Fark $390$ bulunur.",
+  "siklar": {
+   "A": "$34$",
+   "B": "$90$",
+   "C": "$150$",
+   "D": "$385$",
+   "E": "$390$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "kalip": "koklu-toplam",
+  "zorluk": "kolay",
+  "soru": "$$\\sqrt{20}+\\sqrt{80}-\\sqrt{45}$$\n\nişleminin sonucu kaçtır?",
+  "cozum": "Kök içindeki tam kareler dışarı çıkar: $2\\sqrt{5}+4\\sqrt{5}-3\\sqrt{5}$. Aynı köklerin katsayıları toplanır, sonuç $3\\sqrt{5}$ olur.",
+  "siklar": {
+   "A": "$2\\sqrt{5}$",
+   "B": "$3\\sqrt{5}$",
+   "C": "$4\\sqrt{5}$",
+   "D": "$5\\sqrt{5}$",
+   "E": "$9\\sqrt{5}$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "kalip": "koklu-toplam",
+  "zorluk": "kolay",
+  "soru": "$$\\sqrt{54}+\\sqrt{150}-\\sqrt{96}$$\n\nişleminin sonucu kaçtır?",
+  "cozum": "Kök içindeki tam kareler dışarı çıkar: $3\\sqrt{6}+5\\sqrt{6}-4\\sqrt{6}$. Aynı köklerin katsayıları toplanır, sonuç $4\\sqrt{6}$ olur.",
+  "siklar": {
+   "A": "$3\\sqrt{6}$",
+   "B": "$4\\sqrt{6}$",
+   "C": "$5\\sqrt{6}$",
+   "D": "$8\\sqrt{6}$",
+   "E": "$12\\sqrt{6}$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "kalip": "koklu-toplam",
+  "zorluk": "kolay",
+  "soru": "$$\\sqrt{28}+\\sqrt{343}-\\sqrt{252}$$\n\nişleminin sonucu kaçtır?",
+  "cozum": "Kök içindeki tam kareler dışarı çıkar: $2\\sqrt{7}+7\\sqrt{7}-6\\sqrt{7}$. Aynı köklerin katsayıları toplanır, sonuç $3\\sqrt{7}$ olur.",
+  "siklar": {
+   "A": "$3\\sqrt{7}$",
+   "B": "$4\\sqrt{7}$",
+   "C": "$6\\sqrt{7}$",
+   "D": "$9\\sqrt{7}$",
+   "E": "$15\\sqrt{7}$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "kalip": "koklu-toplam",
+  "zorluk": "kolay",
+  "soru": "$$\\sqrt{18}+\\sqrt{32}-\\sqrt{8}$$\n\nişleminin sonucu kaçtır?",
+  "cozum": "Kök içindeki tam kareler dışarı çıkar: $3\\sqrt{2}+4\\sqrt{2}-2\\sqrt{2}$. Aynı köklerin katsayıları toplanır, sonuç $5\\sqrt{2}$ olur.",
+  "siklar": {
+   "A": "$4\\sqrt{2}$",
+   "B": "$5\\sqrt{2}$",
+   "C": "$7\\sqrt{2}$",
+   "D": "$8\\sqrt{2}$",
+   "E": "$9\\sqrt{2}$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "kalip": "koklu-toplam",
+  "zorluk": "kolay",
+  "soru": "$$\\sqrt{24}+\\sqrt{96}-\\sqrt{54}$$\n\nişleminin sonucu kaçtır?",
+  "cozum": "Kök içindeki tam kareler dışarı çıkar: $2\\sqrt{6}+4\\sqrt{6}-3\\sqrt{6}$. Aynı köklerin katsayıları toplanır, sonuç $3\\sqrt{6}$ olur.",
+  "siklar": {
+   "A": "$3\\sqrt{6}$",
+   "B": "$4\\sqrt{6}$",
+   "C": "$5\\sqrt{6}$",
+   "D": "$6\\sqrt{6}$",
+   "E": "$9\\sqrt{6}$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Köklü Sayılar",
+  "kalip": "koklu-toplam",
+  "zorluk": "kolay",
+  "soru": "$$\\sqrt{80}+\\sqrt{180}-\\sqrt{245}$$\n\nişleminin sonucu kaçtır?",
+  "cozum": "Kök içindeki tam kareler dışarı çıkar: $4\\sqrt{5}+6\\sqrt{5}-7\\sqrt{5}$. Aynı köklerin katsayıları toplanır, sonuç $3\\sqrt{5}$ olur.",
+  "siklar": {
+   "A": "$3\\sqrt{5}$",
+   "B": "$4\\sqrt{5}$",
+   "C": "$6\\sqrt{5}$",
+   "D": "$10\\sqrt{5}$",
+   "E": "$17\\sqrt{5}$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma",
+  "kalip": "ozdeslik",
+  "zorluk": "orta",
+  "soru": "$$x-y=5\\qquad x\\cdot y=14$$\n\nolduğuna göre $x^2+y^2$ ifadesinin değeri kaçtır?",
+  "cozum": "$(x-y)^2=x^2-2xy+y^2$ olduğundan $x^2+y^2=(x-y)^2+2xy=25+28=53$ bulunur. İşareti ters alan $-3$ bulur.",
+  "siklar": {
+   "A": "$25$",
+   "B": "$39$",
+   "C": "$53$",
+   "D": "$58$",
+   "E": "$81$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma",
+  "kalip": "ozdeslik",
+  "zorluk": "orta",
+  "soru": "$$x-y=3\\qquad x\\cdot y=4$$\n\nolduğuna göre $x^2+y^2$ ifadesinin değeri kaçtır?",
+  "cozum": "$(x-y)^2=x^2-2xy+y^2$ olduğundan $x^2+y^2=(x-y)^2+2xy=9+8=17$ bulunur. İşareti ters alan $1$ bulur.",
+  "siklar": {
+   "A": "$1$",
+   "B": "$13$",
+   "C": "$17$",
+   "D": "$20$",
+   "E": "$25$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma",
+  "kalip": "ozdeslik",
+  "zorluk": "orta",
+  "soru": "$$x-y=3\\qquad x\\cdot y=10$$\n\nolduğuna göre $x^2+y^2$ ifadesinin değeri kaçtır?",
+  "cozum": "$(x-y)^2=x^2-2xy+y^2$ olduğundan $x^2+y^2=(x-y)^2+2xy=9+20=29$ bulunur. İşareti ters alan $-11$ bulur.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$19$",
+   "C": "$29$",
+   "D": "$32$",
+   "E": "$49$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma",
+  "kalip": "ozdeslik",
+  "zorluk": "orta",
+  "soru": "$$x-y=3\\qquad x\\cdot y=70$$\n\nolduğuna göre $x^2+y^2$ ifadesinin değeri kaçtır?",
+  "cozum": "$(x-y)^2=x^2-2xy+y^2$ olduğundan $x^2+y^2=(x-y)^2+2xy=9+140=149$ bulunur. İşareti ters alan $-131$ bulur.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$79$",
+   "C": "$149$",
+   "D": "$152$",
+   "E": "$289$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma",
+  "kalip": "ozdeslik",
+  "zorluk": "orta",
+  "soru": "$$x-y=3\\qquad x\\cdot y=40$$\n\nolduğuna göre $x^2+y^2$ ifadesinin değeri kaçtır?",
+  "cozum": "$(x-y)^2=x^2-2xy+y^2$ olduğundan $x^2+y^2=(x-y)^2+2xy=9+80=89$ bulunur. İşareti ters alan $-71$ bulur.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$49$",
+   "C": "$89$",
+   "D": "$92$",
+   "E": "$169$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Çarpanlara Ayırma",
+  "kalip": "ozdeslik",
+  "zorluk": "orta",
+  "soru": "$$x-y=9\\qquad x\\cdot y=10$$\n\nolduğuna göre $x^2+y^2$ ifadesinin değeri kaçtır?",
+  "cozum": "$(x-y)^2=x^2-2xy+y^2$ olduğundan $x^2+y^2=(x-y)^2+2xy=81+20=101$ bulunur. İşareti ters alan $61$ bulur.",
+  "siklar": {
+   "A": "$61$",
+   "B": "$81$",
+   "C": "$91$",
+   "D": "$101$",
+   "E": "$110$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "kalip": "ters-oranti",
+  "zorluk": "orta",
+  "soru": "Bir dede, $300$ lirayı yaşları $4$, $6$ ve $12$ olan üç torununa yaşlarıyla ters orantılı olacak biçimde paylaştırıyor. Buna göre en küçük torun kaç lira alır?",
+  "cozum": "Ters orantıda paylar $\\dfrac{1}{4},\\ \\dfrac{1}{6},\\ \\dfrac{1}{12}$ ile, yani $3,\\ 2,\\ 1$ ile doğru orantılıdır. $3+2+1=6$ pay $300$ lira ise bir pay $50$ liradır. En küçük torun $3$ pay, yani $150$ lira alır.",
+  "siklar": {
+   "A": "$50$",
+   "B": "$100$",
+   "C": "$150$",
+   "D": "$200$",
+   "E": "$250$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "kalip": "ters-oranti",
+  "zorluk": "orta",
+  "soru": "Bir dede, $360$ lirayı yaşları $4$, $6$ ve $12$ olan üç torununa yaşlarıyla ters orantılı olacak biçimde paylaştırıyor. Buna göre en küçük torun kaç lira alır?",
+  "cozum": "Ters orantıda paylar $\\dfrac{1}{4},\\ \\dfrac{1}{6},\\ \\dfrac{1}{12}$ ile, yani $3,\\ 2,\\ 1$ ile doğru orantılıdır. $3+2+1=6$ pay $360$ lira ise bir pay $60$ liradır. En küçük torun $3$ pay, yani $180$ lira alır.",
+  "siklar": {
+   "A": "$60$",
+   "B": "$120$",
+   "C": "$180$",
+   "D": "$240$",
+   "E": "$300$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "kalip": "ters-oranti",
+  "zorluk": "orta",
+  "soru": "Bir dede, $300$ lirayı yaşları $2$, $3$ ve $6$ olan üç torununa yaşlarıyla ters orantılı olacak biçimde paylaştırıyor. Buna göre en küçük torun kaç lira alır?",
+  "cozum": "Ters orantıda paylar $\\dfrac{1}{2},\\ \\dfrac{1}{3},\\ \\dfrac{1}{6}$ ile, yani $3,\\ 2,\\ 1$ ile doğru orantılıdır. $3+2+1=6$ pay $300$ lira ise bir pay $50$ liradır. En küçük torun $3$ pay, yani $150$ lira alır.",
+  "siklar": {
+   "A": "$50$",
+   "B": "$100$",
+   "C": "$150$",
+   "D": "$200$",
+   "E": "$250$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "kalip": "ters-oranti",
+  "zorluk": "orta",
+  "soru": "Bir dede, $550$ lirayı yaşları $4$, $5$ ve $10$ olan üç torununa yaşlarıyla ters orantılı olacak biçimde paylaştırıyor. Buna göre en küçük torun kaç lira alır?",
+  "cozum": "Ters orantıda paylar $\\dfrac{1}{4},\\ \\dfrac{1}{5},\\ \\dfrac{1}{10}$ ile, yani $5,\\ 4,\\ 2$ ile doğru orantılıdır. $5+4+2=11$ pay $550$ lira ise bir pay $50$ liradır. En küçük torun $5$ pay, yani $250$ lira alır.",
+  "siklar": {
+   "A": "$100$",
+   "B": "$200$",
+   "C": "$250$",
+   "D": "$300$",
+   "E": "$350$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "kalip": "ters-oranti",
+  "zorluk": "orta",
+  "soru": "Bir dede, $420$ lirayı yaşları $2$, $3$ ve $6$ olan üç torununa yaşlarıyla ters orantılı olacak biçimde paylaştırıyor. Buna göre en küçük torun kaç lira alır?",
+  "cozum": "Ters orantıda paylar $\\dfrac{1}{2},\\ \\dfrac{1}{3},\\ \\dfrac{1}{6}$ ile, yani $3,\\ 2,\\ 1$ ile doğru orantılıdır. $3+2+1=6$ pay $420$ lira ise bir pay $70$ liradır. En küçük torun $3$ pay, yani $210$ lira alır.",
+  "siklar": {
+   "A": "$70$",
+   "B": "$140$",
+   "C": "$210$",
+   "D": "$280$",
+   "E": "$350$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Oran ve Orantı",
+  "kalip": "ters-oranti",
+  "zorluk": "orta",
+  "soru": "Bir dede, $560$ lirayı yaşları $2$, $5$ ve $10$ olan üç torununa yaşlarıyla ters orantılı olacak biçimde paylaştırıyor. Buna göre en küçük torun kaç lira alır?",
+  "cozum": "Ters orantıda paylar $\\dfrac{1}{2},\\ \\dfrac{1}{5},\\ \\dfrac{1}{10}$ ile, yani $5,\\ 2,\\ 1$ ile doğru orantılıdır. $5+2+1=8$ pay $560$ lira ise bir pay $70$ liradır. En küçük torun $5$ pay, yani $350$ lira alır.",
+  "siklar": {
+   "A": "$140$",
+   "B": "$280$",
+   "C": "$350$",
+   "D": "$420$",
+   "E": "$490$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "zam-indirim",
+  "zorluk": "orta",
+  "soru": "Bir mağaza, bir ürünün fiyatına önce yüzde $60$ zam yapmış, bir süre sonra zamlı fiyat üzerinden yüzde $25$ indirim uygulamıştır. Ürünün son fiyatı $504$ lira olduğuna göre, zamdan önceki fiyatı kaç liradır?",
+  "cozum": "Fiyat $x$ olsun. $x\\cdot\\dfrac{160}{100}\\cdot\\dfrac{75}{100}=504$ eşitliğinden $x=420$ bulunur. İndirim zamlı fiyattan yapıldığı için yüzdeler doğrudan çıkarılamaz.",
+  "siklar": {
+   "A": "$420$",
+   "B": "$440$",
+   "C": "$460$",
+   "D": "$504$",
+   "E": "$672$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "zam-indirim",
+  "zorluk": "orta",
+  "soru": "Bir mağaza, bir ürünün fiyatına önce yüzde $50$ zam yapmış, bir süre sonra zamlı fiyat üzerinden yüzde $40$ indirim uygulamıştır. Ürünün son fiyatı $144$ lira olduğuna göre, zamdan önceki fiyatı kaç liradır?",
+  "cozum": "Fiyat $x$ olsun. $x\\cdot\\dfrac{150}{100}\\cdot\\dfrac{60}{100}=144$ eşitliğinden $x=160$ bulunur. İndirim zamlı fiyattan yapıldığı için yüzdeler doğrudan çıkarılamaz.",
+  "siklar": {
+   "A": "$140$",
+   "B": "$144$",
+   "C": "$160$",
+   "D": "$200$",
+   "E": "$240$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "zam-indirim",
+  "zorluk": "orta",
+  "soru": "Bir mağaza, bir ürünün fiyatına önce yüzde $25$ zam yapmış, bir süre sonra zamlı fiyat üzerinden yüzde $40$ indirim uygulamıştır. Ürünün son fiyatı $300$ lira olduğuna göre, zamdan önceki fiyatı kaç liradır?",
+  "cozum": "Fiyat $x$ olsun. $x\\cdot\\dfrac{125}{100}\\cdot\\dfrac{60}{100}=300$ eşitliğinden $x=400$ bulunur. İndirim zamlı fiyattan yapıldığı için yüzdeler doğrudan çıkarılamaz.",
+  "siklar": {
+   "A": "$300$",
+   "B": "$400$",
+   "C": "$420$",
+   "D": "$440$",
+   "E": "$500$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "zam-indirim",
+  "zorluk": "orta",
+  "soru": "Bir mağaza, bir ürünün fiyatına önce yüzde $50$ zam yapmış, bir süre sonra zamlı fiyat üzerinden yüzde $10$ indirim uygulamıştır. Ürünün son fiyatı $648$ lira olduğuna göre, zamdan önceki fiyatı kaç liradır?",
+  "cozum": "Fiyat $x$ olsun. $x\\cdot\\dfrac{150}{100}\\cdot\\dfrac{90}{100}=648$ eşitliğinden $x=480$ bulunur. İndirim zamlı fiyattan yapıldığı için yüzdeler doğrudan çıkarılamaz.",
+  "siklar": {
+   "A": "$480$",
+   "B": "$500$",
+   "C": "$520$",
+   "D": "$648$",
+   "E": "$720$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "zam-indirim",
+  "zorluk": "orta",
+  "soru": "Bir mağaza, bir ürünün fiyatına önce yüzde $25$ zam yapmış, bir süre sonra zamlı fiyat üzerinden yüzde $10$ indirim uygulamıştır. Ürünün son fiyatı $675$ lira olduğuna göre, zamdan önceki fiyatı kaç liradır?",
+  "cozum": "Fiyat $x$ olsun. $x\\cdot\\dfrac{125}{100}\\cdot\\dfrac{90}{100}=675$ eşitliğinden $x=600$ bulunur. İndirim zamlı fiyattan yapıldığı için yüzdeler doğrudan çıkarılamaz.",
+  "siklar": {
+   "A": "$580$",
+   "B": "$600$",
+   "C": "$620$",
+   "D": "$675$",
+   "E": "$750$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "zam-indirim",
+  "zorluk": "orta",
+  "soru": "Bir mağaza, bir ürünün fiyatına önce yüzde $60$ zam yapmış, bir süre sonra zamlı fiyat üzerinden yüzde $25$ indirim uygulamıştır. Ürünün son fiyatı $552$ lira olduğuna göre, zamdan önceki fiyatı kaç liradır?",
+  "cozum": "Fiyat $x$ olsun. $x\\cdot\\dfrac{160}{100}\\cdot\\dfrac{75}{100}=552$ eşitliğinden $x=460$ bulunur. İndirim zamlı fiyattan yapıldığı için yüzdeler doğrudan çıkarılamaz.",
+  "siklar": {
+   "A": "$440$",
+   "B": "$460$",
+   "C": "$500$",
+   "D": "$552$",
+   "E": "$736$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "gidis-donus",
+  "zorluk": "orta",
+  "soru": "Bir araç, $A$ kentinden $B$ kentine saatte ortalama $40$ kilometre hızla gitmiş, hiç beklemeden aynı yoldan saatte ortalama $60$ kilometre hızla dönmüştür. Yolculuğun tamamı $2$ saat sürdüğüne göre $A$ ile $B$ arası kaç kilometredir?",
+  "cozum": "Yol $x$ km olsun. $\\dfrac{x}{40}+\\dfrac{x}{60}=2$ eşitliğinden $x=48$ bulunur. Hızların ortalamasını almak yanıltır, çünkü araç yavaş giderken daha uzun süre harcar.",
+  "siklar": {
+   "A": "$48$",
+   "B": "$50$",
+   "C": "$60$",
+   "D": "$78$",
+   "E": "$96$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "gidis-donus",
+  "zorluk": "orta",
+  "soru": "Bir araç, $A$ kentinden $B$ kentine saatte ortalama $60$ kilometre hızla gitmiş, hiç beklemeden aynı yoldan saatte ortalama $120$ kilometre hızla dönmüştür. Yolculuğun tamamı $5$ saat sürdüğüne göre $A$ ile $B$ arası kaç kilometredir?",
+  "cozum": "Yol $x$ km olsun. $\\dfrac{x}{60}+\\dfrac{x}{120}=5$ eşitliğinden $x=200$ bulunur. Hızların ortalamasını almak yanıltır, çünkü araç yavaş giderken daha uzun süre harcar.",
+  "siklar": {
+   "A": "$150$",
+   "B": "$180$",
+   "C": "$200$",
+   "D": "$225$",
+   "E": "$400$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "gidis-donus",
+  "zorluk": "orta",
+  "soru": "Bir araç, $A$ kentinden $B$ kentine saatte ortalama $60$ kilometre hızla gitmiş, hiç beklemeden aynı yoldan saatte ortalama $120$ kilometre hızla dönmüştür. Yolculuğun tamamı $9$ saat sürdüğüne göre $A$ ile $B$ arası kaç kilometredir?",
+  "cozum": "Yol $x$ km olsun. $\\dfrac{x}{60}+\\dfrac{x}{120}=9$ eşitliğinden $x=360$ bulunur. Hızların ortalamasını almak yanıltır, çünkü araç yavaş giderken daha uzun süre harcar.",
+  "siklar": {
+   "A": "$270$",
+   "B": "$340$",
+   "C": "$360$",
+   "D": "$405$",
+   "E": "$540$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "gidis-donus",
+  "zorluk": "orta",
+  "soru": "Bir araç, $A$ kentinden $B$ kentine saatte ortalama $60$ kilometre hızla gitmiş, hiç beklemeden aynı yoldan saatte ortalama $90$ kilometre hızla dönmüştür. Yolculuğun tamamı $7$ saat sürdüğüne göre $A$ ile $B$ arası kaç kilometredir?",
+  "cozum": "Yol $x$ km olsun. $\\dfrac{x}{60}+\\dfrac{x}{90}=7$ eşitliğinden $x=252$ bulunur. Hızların ortalamasını almak yanıltır, çünkü araç yavaş giderken daha uzun süre harcar.",
+  "siklar": {
+   "A": "$232$",
+   "B": "$252$",
+   "C": "$262{,}5$",
+   "D": "$315$",
+   "E": "$504$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "gidis-donus",
+  "zorluk": "orta",
+  "soru": "Bir araç, $A$ kentinden $B$ kentine saatte ortalama $50$ kilometre hızla gitmiş, hiç beklemeden aynı yoldan saatte ortalama $75$ kilometre hızla dönmüştür. Yolculuğun tamamı $6$ saat sürdüğüne göre $A$ ile $B$ arası kaç kilometredir?",
+  "cozum": "Yol $x$ km olsun. $\\dfrac{x}{50}+\\dfrac{x}{75}=6$ eşitliğinden $x=180$ bulunur. Hızların ortalamasını almak yanıltır, çünkü araç yavaş giderken daha uzun süre harcar.",
+  "siklar": {
+   "A": "$160$",
+   "B": "$180$",
+   "C": "$187{,}5$",
+   "D": "$210$",
+   "E": "$360$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "gidis-donus",
+  "zorluk": "orta",
+  "soru": "Bir araç, $A$ kentinden $B$ kentine saatte ortalama $50$ kilometre hızla gitmiş, hiç beklemeden aynı yoldan saatte ortalama $75$ kilometre hızla dönmüştür. Yolculuğun tamamı $3$ saat sürdüğüne göre $A$ ile $B$ arası kaç kilometredir?",
+  "cozum": "Yol $x$ km olsun. $\\dfrac{x}{50}+\\dfrac{x}{75}=3$ eşitliğinden $x=90$ bulunur. Hızların ortalamasını almak yanıltır, çünkü araç yavaş giderken daha uzun süre harcar.",
+  "siklar": {
+   "A": "$75$",
+   "B": "$90$",
+   "C": "$93{,}75$",
+   "D": "$112{,}5$",
+   "E": "$120$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "tarife-esitlik",
+  "zorluk": "orta",
+  "soru": "Bir kentteki iki kurye şirketinden birincisi $65$ lira sabit ücrete ek olarak kilometre başına $6$ lira, ikincisi $35$ lira sabit ücrete ek olarak kilometre başına $9$ lira almaktadır. Aynı uzaklığa gönderilen bir paket için iki şirketin istediği ücret eşit olduğuna göre bu ücret kaç liradır?",
+  "cozum": "Uzaklık $x$ km olsun. $65+6x=35+9x$ eşitliğinden $x=10$ bulunur. Sorulan uzaklık değil ücrettir: $65+6\\cdot 10=125$ lira.",
+  "siklar": {
+   "A": "$10$",
+   "B": "$95$",
+   "C": "$100$",
+   "D": "$125$",
+   "E": "$155$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "tarife-esitlik",
+  "zorluk": "orta",
+  "soru": "Bir kentteki iki kurye şirketinden birincisi $52$ lira sabit ücrete ek olarak kilometre başına $9$ lira, ikincisi $40$ lira sabit ücrete ek olarak kilometre başına $12$ lira almaktadır. Aynı uzaklığa gönderilen bir paket için iki şirketin istediği ücret eşit olduğuna göre bu ücret kaç liradır?",
+  "cozum": "Uzaklık $x$ km olsun. $52+9x=40+12x$ eşitliğinden $x=4$ bulunur. Sorulan uzaklık değil ücrettir: $52+9\\cdot 4=88$ lira.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$76$",
+   "C": "$79$",
+   "D": "$88$",
+   "E": "$97$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "tarife-esitlik",
+  "zorluk": "orta",
+  "soru": "Bir kentteki iki kurye şirketinden birincisi $45$ lira sabit ücrete ek olarak kilometre başına $10$ lira, ikincisi $25$ lira sabit ücrete ek olarak kilometre başına $14$ lira almaktadır. Aynı uzaklığa gönderilen bir paket için iki şirketin istediği ücret eşit olduğuna göre bu ücret kaç liradır?",
+  "cozum": "Uzaklık $x$ km olsun. $45+10x=25+14x$ eşitliğinden $x=5$ bulunur. Sorulan uzaklık değil ücrettir: $45+10\\cdot 5=95$ lira.",
+  "siklar": {
+   "A": "$5$",
+   "B": "$70$",
+   "C": "$75$",
+   "D": "$95$",
+   "E": "$105$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "tarife-esitlik",
+  "zorluk": "orta",
+  "soru": "Bir kentteki iki kurye şirketinden birincisi $56$ lira sabit ücrete ek olarak kilometre başına $6$ lira, ikincisi $20$ lira sabit ücrete ek olarak kilometre başına $9$ lira almaktadır. Aynı uzaklığa gönderilen bir paket için iki şirketin istediği ücret eşit olduğuna göre bu ücret kaç liradır?",
+  "cozum": "Uzaklık $x$ km olsun. $56+6x=20+9x$ eşitliğinden $x=12$ bulunur. Sorulan uzaklık değil ücrettir: $56+6\\cdot 12=128$ lira.",
+  "siklar": {
+   "A": "$12$",
+   "B": "$76$",
+   "C": "$92$",
+   "D": "$122$",
+   "E": "$128$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "tarife-esitlik",
+  "zorluk": "orta",
+  "soru": "Bir kentteki iki kurye şirketinden birincisi $63$ lira sabit ücrete ek olarak kilometre başına $7$ lira, ikincisi $15$ lira sabit ücrete ek olarak kilometre başına $11$ lira almaktadır. Aynı uzaklığa gönderilen bir paket için iki şirketin istediği ücret eşit olduğuna göre bu ücret kaç liradır?",
+  "cozum": "Uzaklık $x$ km olsun. $63+7x=15+11x$ eşitliğinden $x=12$ bulunur. Sorulan uzaklık değil ücrettir: $63+7\\cdot 12=147$ lira.",
+  "siklar": {
+   "A": "$12$",
+   "B": "$78$",
+   "C": "$147$",
+   "D": "$154$",
+   "E": "$195$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "tarife-esitlik",
+  "zorluk": "orta",
+  "soru": "Bir kentteki iki kurye şirketinden birincisi $56$ lira sabit ücrete ek olarak kilometre başına $8$ lira, ikincisi $30$ lira sabit ücrete ek olarak kilometre başına $10$ lira almaktadır. Aynı uzaklığa gönderilen bir paket için iki şirketin istediği ücret eşit olduğuna göre bu ücret kaç liradır?",
+  "cozum": "Uzaklık $x$ km olsun. $56+8x=30+10x$ eşitliğinden $x=13$ bulunur. Sorulan uzaklık değil ücrettir: $56+8\\cdot 13=160$ lira.",
+  "siklar": {
+   "A": "$13$",
+   "B": "$152$",
+   "C": "$160$",
+   "D": "$168$",
+   "E": "$186$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "yas-toplam",
+  "zorluk": "orta",
+  "soru": "Bugün bir annenin yaşı, kızının yaşının $5$ katıdır. $6$ yıl sonra annenin yaşı, kızının yaşının $3$ katı olacaktır. Buna göre anne bugün kaç yaşındadır?",
+  "cozum": "Kızın yaşı $x$ ise annenin yaşı $5x$ olur. $5x+6=3(x+6)$ eşitliğinden $x=6$ bulunur. Annenin bugünkü yaşı $5\\cdot 6=30$ olur.",
+  "siklar": {
+   "A": "$12$",
+   "B": "$20$",
+   "C": "$25$",
+   "D": "$30$",
+   "E": "$36$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "yas-toplam",
+  "zorluk": "orta",
+  "soru": "Bugün bir annenin yaşı, kızının yaşının $3$ katıdır. $10$ yıl sonra annenin yaşı, kızının yaşının $2$ katı olacaktır. Buna göre anne bugün kaç yaşındadır?",
+  "cozum": "Kızın yaşı $x$ ise annenin yaşı $3x$ olur. $3x+10=2(x+10)$ eşitliğinden $x=10$ bulunur. Annenin bugünkü yaşı $3\\cdot 10=30$ olur.",
+  "siklar": {
+   "A": "$20$",
+   "B": "$24$",
+   "C": "$27$",
+   "D": "$30$",
+   "E": "$40$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "yas-toplam",
+  "zorluk": "orta",
+  "soru": "Bugün bir annenin yaşı, kızının yaşının $4$ katıdır. $4$ yıl sonra annenin yaşı, kızının yaşının $3$ katı olacaktır. Buna göre anne bugün kaç yaşındadır?",
+  "cozum": "Kızın yaşı $x$ ise annenin yaşı $4x$ olur. $4x+4=3(x+4)$ eşitliğinden $x=8$ bulunur. Annenin bugünkü yaşı $4\\cdot 8=32$ olur.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$12$",
+   "C": "$28$",
+   "D": "$32$",
+   "E": "$36$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "yas-toplam",
+  "zorluk": "orta",
+  "soru": "Bugün bir annenin yaşı, kızının yaşının $4$ katıdır. $6$ yıl sonra annenin yaşı, kızının yaşının $3$ katı olacaktır. Buna göre anne bugün kaç yaşındadır?",
+  "cozum": "Kızın yaşı $x$ ise annenin yaşı $4x$ olur. $4x+6=3(x+6)$ eşitliğinden $x=12$ bulunur. Annenin bugünkü yaşı $4\\cdot 12=48$ olur.",
+  "siklar": {
+   "A": "$40$",
+   "B": "$44$",
+   "C": "$48$",
+   "D": "$52$",
+   "E": "$54$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "yas-toplam",
+  "zorluk": "orta",
+  "soru": "Bugün bir annenin yaşı, kızının yaşının $5$ katıdır. $9$ yıl sonra annenin yaşı, kızının yaşının $3$ katı olacaktır. Buna göre anne bugün kaç yaşındadır?",
+  "cozum": "Kızın yaşı $x$ ise annenin yaşı $5x$ olur. $5x+9=3(x+9)$ eşitliğinden $x=9$ bulunur. Annenin bugünkü yaşı $5\\cdot 9=45$ olur.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$35$",
+   "C": "$40$",
+   "D": "$45$",
+   "E": "$54$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "yas-toplam",
+  "zorluk": "orta",
+  "soru": "Bugün bir annenin yaşı, kızının yaşının $5$ katıdır. $8$ yıl sonra annenin yaşı, kızının yaşının $3$ katı olacaktır. Buna göre anne bugün kaç yaşındadır?",
+  "cozum": "Kızın yaşı $x$ ise annenin yaşı $5x$ olur. $5x+8=3(x+8)$ eşitliğinden $x=8$ bulunur. Annenin bugünkü yaşı $5\\cdot 8=40$ olur.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$30$",
+   "C": "$40$",
+   "D": "$45$",
+   "E": "$48$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "isci-havuz",
+  "zorluk": "zor",
+  "soru": "Bir işi tek başına usta $12$ günde, çırak $24$ günde bitirebilmektedir. İşe önce çırak başlamış ve $3$ gün tek başına çalışmış, sonra usta da ona katılmıştır. Buna göre işin tamamı kaç günde bitmiştir?",
+  "cozum": "Çırak $3$ günde işin $\\dfrac{1}{8}$ kadarını yapar. İkisi birlikte bir günde $\\dfrac{1}{8}$ iş yapar, kalan $\\dfrac{7}{8}$ iş $7$ günde biter. İşin tamamı $3+7=10$ gün sürer.",
+  "siklar": {
+   "A": "$7$",
+   "B": "$8$",
+   "C": "$9$",
+   "D": "$10$",
+   "E": "$12$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "isci-havuz",
+  "zorluk": "zor",
+  "soru": "Bir işi tek başına usta $6$ günde, çırak $12$ günde bitirebilmektedir. İşe önce çırak başlamış ve $3$ gün tek başına çalışmış, sonra usta da ona katılmıştır. Buna göre işin tamamı kaç günde bitmiştir?",
+  "cozum": "Çırak $3$ günde işin $\\dfrac{1}{4}$ kadarını yapar. İkisi birlikte bir günde $\\dfrac{1}{4}$ iş yapar, kalan $\\dfrac{3}{4}$ iş $3$ günde biter. İşin tamamı $3+3=6$ gün sürer.",
+  "siklar": {
+   "A": "$3$",
+   "B": "$4$",
+   "C": "$5$",
+   "D": "$6$",
+   "E": "$8$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "isci-havuz",
+  "zorluk": "zor",
+  "soru": "Bir işi tek başına usta $20$ günde, çırak $60$ günde bitirebilmektedir. İşe önce çırak başlamış ve $4$ gün tek başına çalışmış, sonra usta da ona katılmıştır. Buna göre işin tamamı kaç günde bitmiştir?",
+  "cozum": "Çırak $4$ günde işin $\\dfrac{1}{15}$ kadarını yapar. İkisi birlikte bir günde $\\dfrac{1}{15}$ iş yapar, kalan $\\dfrac{14}{15}$ iş $14$ günde biter. İşin tamamı $4+14=18$ gün sürer.",
+  "siklar": {
+   "A": "$14$",
+   "B": "$15$",
+   "C": "$17$",
+   "D": "$18$",
+   "E": "$20$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "isci-havuz",
+  "zorluk": "zor",
+  "soru": "Bir işi tek başına usta $10$ günde, çırak $15$ günde bitirebilmektedir. İşe önce çırak başlamış ve $5$ gün tek başına çalışmış, sonra usta da ona katılmıştır. Buna göre işin tamamı kaç günde bitmiştir?",
+  "cozum": "Çırak $5$ günde işin $\\dfrac{1}{3}$ kadarını yapar. İkisi birlikte bir günde $\\dfrac{1}{6}$ iş yapar, kalan $\\dfrac{2}{3}$ iş $4$ günde biter. İşin tamamı $5+4=9$ gün sürer.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$8$",
+   "C": "$9$",
+   "D": "$10$",
+   "E": "$11$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "isci-havuz",
+  "zorluk": "zor",
+  "soru": "Bir işi tek başına usta $12$ günde, çırak $36$ günde bitirebilmektedir. İşe önce çırak başlamış ve $4$ gün tek başına çalışmış, sonra usta da ona katılmıştır. Buna göre işin tamamı kaç günde bitmiştir?",
+  "cozum": "Çırak $4$ günde işin $\\dfrac{1}{9}$ kadarını yapar. İkisi birlikte bir günde $\\dfrac{1}{9}$ iş yapar, kalan $\\dfrac{8}{9}$ iş $8$ günde biter. İşin tamamı $4+8=12$ gün sürer.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$11$",
+   "C": "$12$",
+   "D": "$13$",
+   "E": "$14$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Problemler",
+  "kalip": "isci-havuz",
+  "zorluk": "zor",
+  "soru": "Bir işi tek başına usta $12$ günde, çırak $24$ günde bitirebilmektedir. İşe önce çırak başlamış ve $6$ gün tek başına çalışmış, sonra usta da ona katılmıştır. Buna göre işin tamamı kaç günde bitmiştir?",
+  "cozum": "Çırak $6$ günde işin $\\dfrac{1}{4}$ kadarını yapar. İkisi birlikte bir günde $\\dfrac{1}{8}$ iş yapar, kalan $\\dfrac{3}{4}$ iş $6$ günde biter. İşin tamamı $6+6=12$ gün sürer.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$8$",
+   "C": "$11$",
+   "D": "$12$",
+   "E": "$14$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "kalip": "kume-ikisi",
+  "zorluk": "orta",
+  "soru": "$29$ kişilik bir sınıfta satranç kulübüne üye $14$, tiyatro kulübüne üye $16$ öğrenci vardır. Bu iki kulüpten hiçbirine üye olmayan $6$ öğrenci olduğuna göre, yalnızca satranç kulübüne üye olan kaç öğrenci vardır?",
+  "cozum": "En az bir kulübe üye $29-6=23$ öğrenci vardır. İkisine de üye olan $14+16-23=7$ öğrencidir. Yalnızca satranca üye olan $14-7=7$ öğrencidir.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$7$",
+   "C": "$8$",
+   "D": "$9$",
+   "E": "$14$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "kalip": "kume-ikisi",
+  "zorluk": "orta",
+  "soru": "$30$ kişilik bir sınıfta satranç kulübüne üye $16$, tiyatro kulübüne üye $15$ öğrenci vardır. Bu iki kulüpten hiçbirine üye olmayan $2$ öğrenci olduğuna göre, yalnızca satranç kulübüne üye olan kaç öğrenci vardır?",
+  "cozum": "En az bir kulübe üye $30-2=28$ öğrenci vardır. İkisine de üye olan $16+15-28=3$ öğrencidir. Yalnızca satranca üye olan $16-3=13$ öğrencidir.",
+  "siklar": {
+   "A": "$3$",
+   "B": "$12$",
+   "C": "$13$",
+   "D": "$14$",
+   "E": "$15$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "kalip": "kume-ikisi",
+  "zorluk": "orta",
+  "soru": "$37$ kişilik bir sınıfta satranç kulübüne üye $16$, tiyatro kulübüne üye $18$ öğrenci vardır. Bu iki kulüpten hiçbirine üye olmayan $7$ öğrenci olduğuna göre, yalnızca satranç kulübüne üye olan kaç öğrenci vardır?",
+  "cozum": "En az bir kulübe üye $37-7=30$ öğrenci vardır. İkisine de üye olan $16+18-30=4$ öğrencidir. Yalnızca satranca üye olan $16-4=12$ öğrencidir.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$11$",
+   "C": "$12$",
+   "D": "$14$",
+   "E": "$19$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "kalip": "kume-ikisi",
+  "zorluk": "orta",
+  "soru": "$26$ kişilik bir sınıfta satranç kulübüne üye $13$, tiyatro kulübüne üye $16$ öğrenci vardır. Bu iki kulüpten hiçbirine üye olmayan $3$ öğrenci olduğuna göre, yalnızca satranç kulübüne üye olan kaç öğrenci vardır?",
+  "cozum": "En az bir kulübe üye $26-3=23$ öğrenci vardır. İkisine de üye olan $13+16-23=6$ öğrencidir. Yalnızca satranca üye olan $13-6=7$ öğrencidir.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$6$",
+   "C": "$7$",
+   "D": "$10$",
+   "E": "$13$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "kalip": "kume-ikisi",
+  "zorluk": "orta",
+  "soru": "$18$ kişilik bir sınıfta satranç kulübüne üye $12$, tiyatro kulübüne üye $10$ öğrenci vardır. Bu iki kulüpten hiçbirine üye olmayan $2$ öğrenci olduğuna göre, yalnızca satranç kulübüne üye olan kaç öğrenci vardır?",
+  "cozum": "En az bir kulübe üye $18-2=16$ öğrenci vardır. İkisine de üye olan $12+10-16=6$ öğrencidir. Yalnızca satranca üye olan $12-6=6$ öğrencidir.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$8$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Kümeler",
+  "kalip": "kume-ikisi",
+  "zorluk": "orta",
+  "soru": "$35$ kişilik bir sınıfta satranç kulübüne üye $17$, tiyatro kulübüne üye $18$ öğrenci vardır. Bu iki kulüpten hiçbirine üye olmayan $4$ öğrenci olduğuna göre, yalnızca satranç kulübüne üye olan kaç öğrenci vardır?",
+  "cozum": "En az bir kulübe üye $35-4=31$ öğrenci vardır. İkisine de üye olan $17+18-31=4$ öğrencidir. Yalnızca satranca üye olan $17-4=13$ öğrencidir.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$9$",
+   "C": "$12$",
+   "D": "$13$",
+   "E": "$14$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "kalip": "fonksiyon-ic",
+  "zorluk": "orta",
+  "soru": "Gerçel sayılar kümesinde tanımlı $f$ fonksiyonu için\n\n$$f(3x+1)=3x+3$$\n\neşitliği sağlanıyor. Buna göre $f(7)$ değeri kaçtır?",
+  "cozum": "$f(7)$ için içerideki ifade $7$ olmalıdır: $3x+1=7$, $x=2$. Bu değer sağ tarafa yazılır: $3\\cdot 2+3=9$. $x$ yerine $7$ yazan $24$ bulur.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$9$",
+   "C": "$12$",
+   "D": "$21$",
+   "E": "$24$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "kalip": "fonksiyon-ic",
+  "zorluk": "orta",
+  "soru": "Gerçel sayılar kümesinde tanımlı $f$ fonksiyonu için\n\n$$f(2x+4)=3x+5$$\n\neşitliği sağlanıyor. Buna göre $f(10)$ değeri kaçtır?",
+  "cozum": "$f(10)$ için içerideki ifade $10$ olmalıdır: $2x+4=10$, $x=3$. Bu değer sağ tarafa yazılır: $3\\cdot 3+5=14$. $x$ yerine $10$ yazan $35$ bulur.",
+  "siklar": {
+   "A": "$12$",
+   "B": "$14$",
+   "C": "$16$",
+   "D": "$23$",
+   "E": "$35$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "kalip": "fonksiyon-ic",
+  "zorluk": "orta",
+  "soru": "Gerçel sayılar kümesinde tanımlı $f$ fonksiyonu için\n\n$$f(4x+3)=4x+8$$\n\neşitliği sağlanıyor. Buna göre $f(23)$ değeri kaçtır?",
+  "cozum": "$f(23)$ için içerideki ifade $23$ olmalıdır: $4x+3=23$, $x=5$. Bu değer sağ tarafa yazılır: $4\\cdot 5+8=28$. $x$ yerine $23$ yazan $100$ bulur.",
+  "siklar": {
+   "A": "$28$",
+   "B": "$29$",
+   "C": "$32$",
+   "D": "$88$",
+   "E": "$100$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "kalip": "fonksiyon-ic",
+  "zorluk": "orta",
+  "soru": "Gerçel sayılar kümesinde tanımlı $f$ fonksiyonu için\n\n$$f(2x+3)=3x+2$$\n\neşitliği sağlanıyor. Buna göre $f(15)$ değeri kaçtır?",
+  "cozum": "$f(15)$ için içerideki ifade $15$ olmalıdır: $2x+3=15$, $x=6$. Bu değer sağ tarafa yazılır: $3\\cdot 6+2=20$. $x$ yerine $15$ yazan $47$ bulur.",
+  "siklar": {
+   "A": "$18$",
+   "B": "$20$",
+   "C": "$23$",
+   "D": "$38$",
+   "E": "$47$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "kalip": "fonksiyon-ic",
+  "zorluk": "orta",
+  "soru": "Gerçel sayılar kümesinde tanımlı $f$ fonksiyonu için\n\n$$f(2x+1)=5x-5$$\n\neşitliği sağlanıyor. Buna göre $f(7)$ değeri kaçtır?",
+  "cozum": "$f(7)$ için içerideki ifade $7$ olmalıdır: $2x+1=7$, $x=3$. Bu değer sağ tarafa yazılır: $5\\cdot 3-5=10$. $x$ yerine $7$ yazan $30$ bulur.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$10$",
+   "C": "$11$",
+   "D": "$12$",
+   "E": "$30$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Fonksiyonlar",
+  "kalip": "fonksiyon-ic",
+  "zorluk": "orta",
+  "soru": "Gerçel sayılar kümesinde tanımlı $f$ fonksiyonu için\n\n$$f(3x+5)=5x+2$$\n\neşitliği sağlanıyor. Buna göre $f(14)$ değeri kaçtır?",
+  "cozum": "$f(14)$ için içerideki ifade $14$ olmalıdır: $3x+5=14$, $x=3$. Bu değer sağ tarafa yazılır: $5\\cdot 3+2=17$. $x$ yerine $14$ yazan $72$ bulur.",
+  "siklar": {
+   "A": "$17$",
+   "B": "$18$",
+   "C": "$20$",
+   "D": "$47$",
+   "E": "$72$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Polinomlar",
+  "kalip": "polinom-kalan",
+  "zorluk": "orta",
+  "soru": "Bir $P(x)$ polinomunun $x-1$ ile bölümünden $7$, $x-3$ ile bölümünden $13$ kalanı elde ediliyor. Buna göre $P(x)$ polinomunun $(x-1)(x-3)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+  "cozum": "Kalan en çok birinci derecedendir: $mx+n$. $P(1)=7$ ve $P(3)=13$ olduğundan $m+n=7$, $3m+n=13$ yazılır. Buradan $m=3$, $n=4$ ve kalan $3x+4$ bulunur.",
+  "siklar": {
+   "A": "$-3x+4$",
+   "B": "$4x+3$",
+   "C": "$3x+5$",
+   "D": "$3x+4$",
+   "E": "$4x+4$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Polinomlar",
+  "kalip": "polinom-kalan",
+  "zorluk": "orta",
+  "soru": "Bir $P(x)$ polinomunun $x-1$ ile bölümünden $-7$, $x-4$ ile bölümünden $-16$ kalanı elde ediliyor. Buna göre $P(x)$ polinomunun $(x-1)(x-4)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+  "cozum": "Kalan en çok birinci derecedendir: $mx+n$. $P(1)=-7$ ve $P(4)=-16$ olduğundan $m+n=-7$, $4m+n=-16$ yazılır. Buradan $m=-3$, $n=-4$ ve kalan $-3x-4$ bulunur.",
+  "siklar": {
+   "A": "$-3x-4$",
+   "B": "$-4x-3$",
+   "C": "$-3x+4$",
+   "D": "$-3x-3$",
+   "E": "$-7x-16$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Polinomlar",
+  "kalip": "polinom-kalan",
+  "zorluk": "orta",
+  "soru": "Bir $P(x)$ polinomunun $x-2$ ile bölümünden $6$, $x-3$ ile bölümünden $10$ kalanı elde ediliyor. Buna göre $P(x)$ polinomunun $(x-2)(x-3)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+  "cozum": "Kalan en çok birinci derecedendir: $mx+n$. $P(2)=6$ ve $P(3)=10$ olduğundan $2m+n=6$, $3m+n=10$ yazılır. Buradan $m=4$, $n=-2$ ve kalan $4x-2$ bulunur.",
+  "siklar": {
+   "A": "$-2x+4$",
+   "B": "$5x-2$",
+   "C": "$6x+10$",
+   "D": "$4x-2$",
+   "E": "$-4x-2$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Polinomlar",
+  "kalip": "polinom-kalan",
+  "zorluk": "orta",
+  "soru": "Bir $P(x)$ polinomunun $x-4$ ile bölümünden $14$, $x-5$ ile bölümünden $17$ kalanı elde ediliyor. Buna göre $P(x)$ polinomunun $(x-4)(x-5)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+  "cozum": "Kalan en çok birinci derecedendir: $mx+n$. $P(4)=14$ ve $P(5)=17$ olduğundan $4m+n=14$, $5m+n=17$ yazılır. Buradan $m=3$, $n=2$ ve kalan $3x+2$ bulunur.",
+  "siklar": {
+   "A": "$4x+2$",
+   "B": "$3x-2$",
+   "C": "$3x+2$",
+   "D": "$14x+17$",
+   "E": "$2x+3$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Polinomlar",
+  "kalip": "polinom-kalan",
+  "zorluk": "orta",
+  "soru": "Bir $P(x)$ polinomunun $x-4$ ile bölümünden $9$, $x-6$ ile bölümünden $13$ kalanı elde ediliyor. Buna göre $P(x)$ polinomunun $(x-4)(x-6)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+  "cozum": "Kalan en çok birinci derecedendir: $mx+n$. $P(4)=9$ ve $P(6)=13$ olduğundan $4m+n=9$, $6m+n=13$ yazılır. Buradan $m=2$, $n=1$ ve kalan $2x+1$ bulunur.",
+  "siklar": {
+   "A": "$3x+1$",
+   "B": "$2x+2$",
+   "C": "$-2x+1$",
+   "D": "$x+2$",
+   "E": "$2x+1$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Polinomlar",
+  "kalip": "polinom-kalan",
+  "zorluk": "orta",
+  "soru": "Bir $P(x)$ polinomunun $x-3$ ile bölümünden $10$, $x-5$ ile bölümünden $14$ kalanı elde ediliyor. Buna göre $P(x)$ polinomunun $(x-3)(x-5)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+  "cozum": "Kalan en çok birinci derecedendir: $mx+n$. $P(3)=10$ ve $P(5)=14$ olduğundan $3m+n=10$, $5m+n=14$ yazılır. Buradan $m=2$, $n=4$ ve kalan $2x+4$ bulunur.",
+  "siklar": {
+   "A": "$2x-4$",
+   "B": "$2x+5$",
+   "C": "$2x+4$",
+   "D": "$4x+2$",
+   "E": "$3x+4$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler",
+  "kalip": "kokler-toplam",
+  "zorluk": "orta",
+  "soru": "$$x^2-5x+5=0$$\n\ndenkleminin kökleri $x_1$ ve $x_2$'dir. Buna göre $(x_1+3)(x_2+3)$ çarpımı kaçtır?",
+  "cozum": "$x_1+x_2=5$ ve $x_1x_2=5$ olur. Çarpım açılır: $x_1x_2+3(x_1+x_2)+9=5+15+9=29$.",
+  "siklar": {
+   "A": "$14$",
+   "B": "$20$",
+   "C": "$29$",
+   "D": "$31$",
+   "E": "$32$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler",
+  "kalip": "kokler-toplam",
+  "zorluk": "orta",
+  "soru": "$$x^2-7x+4=0$$\n\ndenkleminin kökleri $x_1$ ve $x_2$'dir. Buna göre $(x_1+1)(x_2+1)$ çarpımı kaçtır?",
+  "cozum": "$x_1+x_2=7$ ve $x_1x_2=4$ olur. Çarpım açılır: $x_1x_2+(x_1+x_2)+1=4+7+1=12$.",
+  "siklar": {
+   "A": "$5$",
+   "B": "$11$",
+   "C": "$12$",
+   "D": "$13$",
+   "E": "$14$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler",
+  "kalip": "kokler-toplam",
+  "zorluk": "orta",
+  "soru": "$$x^2-6x+1=0$$\n\ndenkleminin kökleri $x_1$ ve $x_2$'dir. Buna göre $(x_1+1)(x_2+1)$ çarpımı kaçtır?",
+  "cozum": "$x_1+x_2=6$ ve $x_1x_2=1$ olur. Çarpım açılır: $x_1x_2+(x_1+x_2)+1=1+6+1=8$.",
+  "siklar": {
+   "A": "$2$",
+   "B": "$7$",
+   "C": "$8$",
+   "D": "$9$",
+   "E": "$10$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler",
+  "kalip": "kokler-toplam",
+  "zorluk": "orta",
+  "soru": "$$x^2-9x+3=0$$\n\ndenkleminin kökleri $x_1$ ve $x_2$'dir. Buna göre $(x_1+2)(x_2+2)$ çarpımı kaçtır?",
+  "cozum": "$x_1+x_2=9$ ve $x_1x_2=3$ olur. Çarpım açılır: $x_1x_2+2(x_1+x_2)+4=3+18+4=25$.",
+  "siklar": {
+   "A": "$7$",
+   "B": "$21$",
+   "C": "$24$",
+   "D": "$25$",
+   "E": "$27$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler",
+  "kalip": "kokler-toplam",
+  "zorluk": "orta",
+  "soru": "$$x^2-7x+3=0$$\n\ndenkleminin kökleri $x_1$ ve $x_2$'dir. Buna göre $(x_1+2)(x_2+2)$ çarpımı kaçtır?",
+  "cozum": "$x_1+x_2=7$ ve $x_1x_2=3$ olur. Çarpım açılır: $x_1x_2+2(x_1+x_2)+4=3+14+4=21$.",
+  "siklar": {
+   "A": "$7$",
+   "B": "$17$",
+   "C": "$20$",
+   "D": "$21$",
+   "E": "$23$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "İkinci Dereceden Denklemler",
+  "kalip": "kokler-toplam",
+  "zorluk": "orta",
+  "soru": "$$x^2-6x+6=0$$\n\ndenkleminin kökleri $x_1$ ve $x_2$'dir. Buna göre $(x_1+3)(x_2+3)$ çarpımı kaçtır?",
+  "cozum": "$x_1+x_2=6$ ve $x_1x_2=6$ olur. Çarpım açılır: $x_1x_2+3(x_1+x_2)+9=6+18+9=33$.",
+  "siklar": {
+   "A": "$24$",
+   "B": "$32$",
+   "C": "$33$",
+   "D": "$35$",
+   "E": "$36$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon ve Kombinasyon",
+  "kalip": "raf-yan-yana",
+  "zorluk": "orta",
+  "soru": "Birbirinden farklı $3$ matematik ve $2$ tarih kitabı bir rafa yan yana dizilecektir. Matematik kitaplarının tamamı yan yana olacak biçimde bu kitaplar kaç farklı şekilde dizilebilir?",
+  "cozum": "Yan yana duracak $3$ matematik kitabı tek kitap sayılır. Böylece $3$ nesne $3!$ biçimde, matematik kitapları kendi içinde $3!$ biçimde dizilir: $6\\cdot 6=36$.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$36$",
+   "C": "$72$",
+   "D": "$84$",
+   "E": "$120$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon ve Kombinasyon",
+  "kalip": "raf-yan-yana",
+  "zorluk": "orta",
+  "soru": "Birbirinden farklı $2$ matematik ve $4$ tarih kitabı bir rafa yan yana dizilecektir. Matematik kitaplarının tamamı yan yana olacak biçimde bu kitaplar kaç farklı şekilde dizilebilir?",
+  "cozum": "Yan yana duracak $2$ matematik kitabı tek kitap sayılır. Böylece $5$ nesne $5!$ biçimde, matematik kitapları kendi içinde $2!$ biçimde dizilir: $120\\cdot 2=240$.",
+  "siklar": {
+   "A": "$48$",
+   "B": "$96$",
+   "C": "$120$",
+   "D": "$240$",
+   "E": "$720$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon ve Kombinasyon",
+  "kalip": "raf-yan-yana",
+  "zorluk": "orta",
+  "soru": "Birbirinden farklı $4$ matematik ve $2$ tarih kitabı bir rafa yan yana dizilecektir. Matematik kitaplarının tamamı yan yana olacak biçimde bu kitaplar kaç farklı şekilde dizilebilir?",
+  "cozum": "Yan yana duracak $4$ matematik kitabı tek kitap sayılır. Böylece $3$ nesne $3!$ biçimde, matematik kitapları kendi içinde $4!$ biçimde dizilir: $6\\cdot 24=144$.",
+  "siklar": {
+   "A": "$6$",
+   "B": "$96$",
+   "C": "$144$",
+   "D": "$288$",
+   "E": "$720$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon ve Kombinasyon",
+  "kalip": "raf-yan-yana",
+  "zorluk": "orta",
+  "soru": "Birbirinden farklı $3$ matematik ve $3$ tarih kitabı bir rafa yan yana dizilecektir. Matematik kitaplarının tamamı yan yana olacak biçimde bu kitaplar kaç farklı şekilde dizilebilir?",
+  "cozum": "Yan yana duracak $3$ matematik kitabı tek kitap sayılır. Böylece $4$ nesne $4!$ biçimde, matematik kitapları kendi içinde $3!$ biçimde dizilir: $24\\cdot 6=144$.",
+  "siklar": {
+   "A": "$24$",
+   "B": "$72$",
+   "C": "$144$",
+   "D": "$576$",
+   "E": "$720$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon ve Kombinasyon",
+  "kalip": "raf-yan-yana",
+  "zorluk": "orta",
+  "soru": "Birbirinden farklı $2$ matematik ve $3$ tarih kitabı bir rafa yan yana dizilecektir. Matematik kitaplarının tamamı yan yana olacak biçimde bu kitaplar kaç farklı şekilde dizilebilir?",
+  "cozum": "Yan yana duracak $2$ matematik kitabı tek kitap sayılır. Böylece $4$ nesne $4!$ biçimde, matematik kitapları kendi içinde $2!$ biçimde dizilir: $24\\cdot 2=48$.",
+  "siklar": {
+   "A": "$24$",
+   "B": "$48$",
+   "C": "$72$",
+   "D": "$96$",
+   "E": "$120$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Permütasyon ve Kombinasyon",
+  "kalip": "raf-yan-yana",
+  "zorluk": "orta",
+  "soru": "Birbirinden farklı $2$ matematik ve $2$ tarih kitabı bir rafa yan yana dizilecektir. Matematik kitaplarının tamamı yan yana olacak biçimde bu kitaplar kaç farklı şekilde dizilebilir?",
+  "cozum": "Yan yana duracak $2$ matematik kitabı tek kitap sayılır. Böylece $3$ nesne $3!$ biçimde, matematik kitapları kendi içinde $2!$ biçimde dizilir: $6\\cdot 2=12$.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$6$",
+   "C": "$8$",
+   "D": "$12$",
+   "E": "$24$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "kalip": "iki-torba",
+  "zorluk": "orta",
+  "soru": "Birinci torbada $5$ kırmızı, $2$ beyaz; ikinci torbada $3$ kırmızı, $2$ beyaz bilye vardır. Birinci torbadan rastgele bir bilye alınıp rengine bakılmadan ikinci torbaya atılıyor. Daha sonra ikinci torbadan rastgele çekilen bir bilyenin kırmızı olma olasılığı kaçtır?",
+  "cozum": "Atılan bilye kırmızıysa ikinci torbada $4$, beyazsa $3$ kırmızı olur; toplam $6$ bilye vardır. Olasılık $\\dfrac{5}{7}\\cdot\\dfrac{4}{6}+\\dfrac{2}{7}\\cdot\\dfrac{3}{6}$, yani $\\dfrac{13}{21}$ olur.",
+  "siklar": {
+   "A": "$\\dfrac{13}{21}$",
+   "B": "$\\dfrac{2}{3}$",
+   "C": "$\\dfrac{10}{21}$",
+   "D": "$\\dfrac{1}{7}$",
+   "E": "$\\dfrac{23}{42}$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "kalip": "iki-torba",
+  "zorluk": "orta",
+  "soru": "Birinci torbada $2$ kırmızı, $4$ beyaz; ikinci torbada $4$ kırmızı, $3$ beyaz bilye vardır. Birinci torbadan rastgele bir bilye alınıp rengine bakılmadan ikinci torbaya atılıyor. Daha sonra ikinci torbadan rastgele çekilen bir bilyenin kırmızı olma olasılığı kaçtır?",
+  "cozum": "Atılan bilye kırmızıysa ikinci torbada $5$, beyazsa $4$ kırmızı olur; toplam $8$ bilye vardır. Olasılık $\\dfrac{2}{6}\\cdot\\dfrac{5}{8}+\\dfrac{4}{6}\\cdot\\dfrac{4}{8}$, yani $\\dfrac{13}{24}$ olur.",
+  "siklar": {
+   "A": "$\\dfrac{6}{13}$",
+   "B": "$\\dfrac{13}{24}$",
+   "C": "$\\dfrac{7}{12}$",
+   "D": "$\\dfrac{5}{8}$",
+   "E": "$\\dfrac{5}{24}$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "kalip": "iki-torba",
+  "zorluk": "orta",
+  "soru": "Birinci torbada $3$ kırmızı, $5$ beyaz; ikinci torbada $1$ kırmızı, $3$ beyaz bilye vardır. Birinci torbadan rastgele bir bilye alınıp rengine bakılmadan ikinci torbaya atılıyor. Daha sonra ikinci torbadan rastgele çekilen bir bilyenin kırmızı olma olasılığı kaçtır?",
+  "cozum": "Atılan bilye kırmızıysa ikinci torbada $2$, beyazsa $1$ kırmızı olur; toplam $5$ bilye vardır. Olasılık $\\dfrac{3}{8}\\cdot\\dfrac{2}{5}+\\dfrac{5}{8}\\cdot\\dfrac{1}{5}$, yani $\\dfrac{11}{40}$ olur.",
+  "siklar": {
+   "A": "$\\dfrac{1}{8}$",
+   "B": "$\\dfrac{11}{40}$",
+   "C": "$\\dfrac{3}{20}$",
+   "D": "$\\dfrac{2}{5}$",
+   "E": "$\\dfrac{13}{40}$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "kalip": "iki-torba",
+  "zorluk": "orta",
+  "soru": "Birinci torbada $4$ kırmızı, $2$ beyaz; ikinci torbada $5$ kırmızı, $2$ beyaz bilye vardır. Birinci torbadan rastgele bir bilye alınıp rengine bakılmadan ikinci torbaya atılıyor. Daha sonra ikinci torbadan rastgele çekilen bir bilyenin kırmızı olma olasılığı kaçtır?",
+  "cozum": "Atılan bilye kırmızıysa ikinci torbada $6$, beyazsa $5$ kırmızı olur; toplam $8$ bilye vardır. Olasılık $\\dfrac{4}{6}\\cdot\\dfrac{6}{8}+\\dfrac{2}{6}\\cdot\\dfrac{5}{8}$, yani $\\dfrac{17}{24}$ olur.",
+  "siklar": {
+   "A": "$\\dfrac{5}{24}$",
+   "B": "$\\dfrac{9}{13}$",
+   "C": "$\\dfrac{5}{7}$",
+   "D": "$\\dfrac{2}{3}$",
+   "E": "$\\dfrac{17}{24}$"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "kalip": "iki-torba",
+  "zorluk": "orta",
+  "soru": "Birinci torbada $4$ kırmızı, $5$ beyaz; ikinci torbada $3$ kırmızı, $4$ beyaz bilye vardır. Birinci torbadan rastgele bir bilye alınıp rengine bakılmadan ikinci torbaya atılıyor. Daha sonra ikinci torbadan rastgele çekilen bir bilyenin kırmızı olma olasılığı kaçtır?",
+  "cozum": "Atılan bilye kırmızıysa ikinci torbada $4$, beyazsa $3$ kırmızı olur; toplam $8$ bilye vardır. Olasılık $\\dfrac{4}{9}\\cdot\\dfrac{4}{8}+\\dfrac{5}{9}\\cdot\\dfrac{3}{8}$, yani $\\dfrac{31}{72}$ olur.",
+  "siklar": {
+   "A": "$\\dfrac{3}{7}$",
+   "B": "$\\dfrac{4}{9}$",
+   "C": "$\\dfrac{31}{72}$",
+   "D": "$\\dfrac{2}{9}$",
+   "E": "$\\dfrac{1}{2}$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Olasılık",
+  "kalip": "iki-torba",
+  "zorluk": "orta",
+  "soru": "Birinci torbada $5$ kırmızı, $5$ beyaz; ikinci torbada $2$ kırmızı, $5$ beyaz bilye vardır. Birinci torbadan rastgele bir bilye alınıp rengine bakılmadan ikinci torbaya atılıyor. Daha sonra ikinci torbadan rastgele çekilen bir bilyenin kırmızı olma olasılığı kaçtır?",
+  "cozum": "Atılan bilye kırmızıysa ikinci torbada $3$, beyazsa $2$ kırmızı olur; toplam $8$ bilye vardır. Olasılık $\\dfrac{5}{10}\\cdot\\dfrac{3}{8}+\\dfrac{5}{10}\\cdot\\dfrac{2}{8}$, yani $\\dfrac{5}{16}$ olur.",
+  "siklar": {
+   "A": "$\\dfrac{3}{8}$",
+   "B": "$\\dfrac{5}{16}$",
+   "C": "$\\dfrac{7}{17}$",
+   "D": "$\\dfrac{3}{16}$",
+   "E": "$\\dfrac{2}{7}$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "kalip": "ortalama-ayrilan",
+  "zorluk": "orta",
+  "soru": "$10$ öğrencinin girdiği bir sınavın not ortalaması $80$ olarak hesaplanıyor. Bir öğrencinin notu çıkarıldığında kalan notların ortalaması $83$ olmaktadır. Buna göre çıkarılan not kaçtır?",
+  "cozum": "Notların toplamı $10\\cdot 80=800$, kalanların toplamı $9\\cdot 83=747$ olur. Aradaki fark $53$ çıkarılan nottur.",
+  "siklar": {
+   "A": "$48$",
+   "B": "$53$",
+   "C": "$58$",
+   "D": "$77$",
+   "E": "$80$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "kalip": "ortalama-ayrilan",
+  "zorluk": "orta",
+  "soru": "$8$ öğrencinin girdiği bir sınavın not ortalaması $80$ olarak hesaplanıyor. İki öğrencinin notu çıkarıldığında kalan notların ortalaması $83$ olmaktadır. Buna göre çıkarılan iki notun ortalaması kaçtır?",
+  "cozum": "Notların toplamı $8\\cdot 80=640$, kalanların toplamı $6\\cdot 83=498$ olur. Aradaki fark $142$ iki notun toplamıdır, ortalaması $71$ olur.",
+  "siklar": {
+   "A": "$56$",
+   "B": "$71$",
+   "C": "$76$",
+   "D": "$77$",
+   "E": "$80$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "kalip": "ortalama-ayrilan",
+  "zorluk": "orta",
+  "soru": "$9$ öğrencinin girdiği bir sınavın not ortalaması $61$ olarak hesaplanıyor. Bir öğrencinin notu çıkarıldığında kalan notların ortalaması $64$ olmaktadır. Buna göre çıkarılan not kaçtır?",
+  "cozum": "Notların toplamı $9\\cdot 61=549$, kalanların toplamı $8\\cdot 64=512$ olur. Aradaki fark $37$ çıkarılan nottur.",
+  "siklar": {
+   "A": "$34$",
+   "B": "$37$",
+   "C": "$39$",
+   "D": "$58$",
+   "E": "$61$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "kalip": "ortalama-ayrilan",
+  "zorluk": "orta",
+  "soru": "$11$ öğrencinin girdiği bir sınavın not ortalaması $65$ olarak hesaplanıyor. İki öğrencinin notu çıkarıldığında kalan notların ortalaması $63$ olmaktadır. Buna göre çıkarılan iki notun ortalaması kaçtır?",
+  "cozum": "Notların toplamı $11\\cdot 65=715$, kalanların toplamı $9\\cdot 63=567$ olur. Aradaki fark $148$ iki notun toplamıdır, ortalaması $74$ olur.",
+  "siklar": {
+   "A": "$67$",
+   "B": "$71$",
+   "C": "$74$",
+   "D": "$79$",
+   "E": "$87$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "kalip": "ortalama-ayrilan",
+  "zorluk": "orta",
+  "soru": "$10$ öğrencinin girdiği bir sınavın not ortalaması $78$ olarak hesaplanıyor. İki öğrencinin notu çıkarıldığında kalan notların ortalaması $77$ olmaktadır. Buna göre çıkarılan iki notun ortalaması kaçtır?",
+  "cozum": "Notların toplamı $10\\cdot 78=780$, kalanların toplamı $8\\cdot 77=616$ olur. Aradaki fark $164$ iki notun toplamıdır, ortalaması $82$ olur.",
+  "siklar": {
+   "A": "$78$",
+   "B": "$79$",
+   "C": "$82$",
+   "D": "$87$",
+   "E": "$88$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Matematik",
+  "konu": "Veri ve İstatistik",
+  "kalip": "ortalama-ayrilan",
+  "zorluk": "orta",
+  "soru": "$11$ öğrencinin girdiği bir sınavın not ortalaması $71$ olarak hesaplanıyor. İki öğrencinin notu çıkarıldığında kalan notların ortalaması $73$ olmaktadır. Buna göre çıkarılan iki notun ortalaması kaçtır?",
+  "cozum": "Notların toplamı $11\\cdot 71=781$, kalanların toplamı $9\\cdot 73=657$ olur. Aradaki fark $124$ iki notun toplamıdır, ortalaması $62$ olur.",
+  "siklar": {
+   "A": "$62$",
+   "B": "$64$",
+   "C": "$67$",
+   "D": "$69$",
+   "E": "$71$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı Sıcaklık ve Genleşme",
+  "kalip": "isi-denge",
+  "zorluk": "orta",
+  "soru": "Isıca yalıtılmış bir kapta $20\\ ^{\\circ}\\text{C}$ sıcaklığındaki $100$ gram su ile $50\\ ^{\\circ}\\text{C}$ sıcaklığındaki $400$ gram su karıştırılıyor. Isı alışverişi yalnızca sular arasında olduğuna göre karışımın denge sıcaklığı kaç $^{\\circ}\\text{C}$ olur?",
+  "cozum": "Alınan ısı verilen ısıya eşittir: $100\\cdot(T-20)=400\\cdot(50-T)$. Buradan $T=44\\ ^{\\circ}\\text{C}$ bulunur. Kütleler farklı olduğu için sıcaklıkların ortalaması alınamaz.",
+  "siklar": {
+   "A": "$30$",
+   "B": "$35$",
+   "C": "$39$",
+   "D": "$44$",
+   "E": "$49$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı Sıcaklık ve Genleşme",
+  "kalip": "isi-denge",
+  "zorluk": "orta",
+  "soru": "Isıca yalıtılmış bir kapta $10\\ ^{\\circ}\\text{C}$ sıcaklığındaki $500$ gram su ile $80\\ ^{\\circ}\\text{C}$ sıcaklığındaki $200$ gram su karıştırılıyor. Isı alışverişi yalnızca sular arasında olduğuna göre karışımın denge sıcaklığı kaç $^{\\circ}\\text{C}$ olur?",
+  "cozum": "Alınan ısı verilen ısıya eşittir: $500\\cdot(T-10)=200\\cdot(80-T)$. Buradan $T=30\\ ^{\\circ}\\text{C}$ bulunur. Kütleler farklı olduğu için sıcaklıkların ortalaması alınamaz.",
+  "siklar": {
+   "A": "$25$",
+   "B": "$30$",
+   "C": "$35$",
+   "D": "$45$",
+   "E": "$60$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı Sıcaklık ve Genleşme",
+  "kalip": "isi-denge",
+  "zorluk": "orta",
+  "soru": "Isıca yalıtılmış bir kapta $10\\ ^{\\circ}\\text{C}$ sıcaklığındaki $400$ gram su ile $90\\ ^{\\circ}\\text{C}$ sıcaklığındaki $100$ gram su karıştırılıyor. Isı alışverişi yalnızca sular arasında olduğuna göre karışımın denge sıcaklığı kaç $^{\\circ}\\text{C}$ olur?",
+  "cozum": "Alınan ısı verilen ısıya eşittir: $400\\cdot(T-10)=100\\cdot(90-T)$. Buradan $T=26\\ ^{\\circ}\\text{C}$ bulunur. Kütleler farklı olduğu için sıcaklıkların ortalaması alınamaz.",
+  "siklar": {
+   "A": "$21$",
+   "B": "$26$",
+   "C": "$50$",
+   "D": "$74$",
+   "E": "$80$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı Sıcaklık ve Genleşme",
+  "kalip": "isi-denge",
+  "zorluk": "orta",
+  "soru": "Isıca yalıtılmış bir kapta $30\\ ^{\\circ}\\text{C}$ sıcaklığındaki $100$ gram su ile $60\\ ^{\\circ}\\text{C}$ sıcaklığındaki $200$ gram su karıştırılıyor. Isı alışverişi yalnızca sular arasında olduğuna göre karışımın denge sıcaklığı kaç $^{\\circ}\\text{C}$ olur?",
+  "cozum": "Alınan ısı verilen ısıya eşittir: $100\\cdot(T-30)=200\\cdot(60-T)$. Buradan $T=50\\ ^{\\circ}\\text{C}$ bulunur. Kütleler farklı olduğu için sıcaklıkların ortalaması alınamaz.",
+  "siklar": {
+   "A": "$30$",
+   "B": "$45$",
+   "C": "$50$",
+   "D": "$55$",
+   "E": "$60$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı Sıcaklık ve Genleşme",
+  "kalip": "isi-denge",
+  "zorluk": "orta",
+  "soru": "Isıca yalıtılmış bir kapta $20\\ ^{\\circ}\\text{C}$ sıcaklığındaki $100$ gram su ile $50\\ ^{\\circ}\\text{C}$ sıcaklığındaki $500$ gram su karıştırılıyor. Isı alışverişi yalnızca sular arasında olduğuna göre karışımın denge sıcaklığı kaç $^{\\circ}\\text{C}$ olur?",
+  "cozum": "Alınan ısı verilen ısıya eşittir: $100\\cdot(T-20)=500\\cdot(50-T)$. Buradan $T=45\\ ^{\\circ}\\text{C}$ bulunur. Kütleler farklı olduğu için sıcaklıkların ortalaması alınamaz.",
+  "siklar": {
+   "A": "$30$",
+   "B": "$35$",
+   "C": "$40$",
+   "D": "$45$",
+   "E": "$55$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Isı Sıcaklık ve Genleşme",
+  "kalip": "isi-denge",
+  "zorluk": "orta",
+  "soru": "Isıca yalıtılmış bir kapta $10\\ ^{\\circ}\\text{C}$ sıcaklığındaki $200$ gram su ile $70\\ ^{\\circ}\\text{C}$ sıcaklığındaki $400$ gram su karıştırılıyor. Isı alışverişi yalnızca sular arasında olduğuna göre karışımın denge sıcaklığı kaç $^{\\circ}\\text{C}$ olur?",
+  "cozum": "Alınan ısı verilen ısıya eşittir: $200\\cdot(T-10)=400\\cdot(70-T)$. Buradan $T=50\\ ^{\\circ}\\text{C}$ bulunur. Kütleler farklı olduğu için sıcaklıkların ortalaması alınamaz.",
+  "siklar": {
+   "A": "$40$",
+   "B": "$45$",
+   "C": "$50$",
+   "D": "$55$",
+   "E": "$60$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Sıvıların Kaldırma Kuvveti",
+  "kalip": "yuzen-cisim",
+  "zorluk": "orta",
+  "soru": "Türdeş bir cisim, özkütlesi $1{,}5\\ \\text{g/cm}^3$ olan sıvıya bırakıldığında hacminin $\\dfrac{2}{4}$ kadarı sıvının dışında kalacak biçimde dengede duruyor. Buna göre cismin özkütlesi kaç $\\text{g/cm}^3$'tür?",
+  "cozum": "Yüzen cisimde ağırlık kaldırma kuvvetine eşittir: $d_c\\cdot V=d_s\\cdot V_{\\text{batan}}$. Batan hacim $\\dfrac{2}{4}V$ olduğundan $d_c=1{,}5\\cdot\\dfrac{2}{4}=0{,}75$ bulunur. Dışarıda kalan kesri kullanmak en sık yapılan hatadır.",
+  "siklar": {
+   "A": "$0{,}75$",
+   "B": "$0{,}85$",
+   "C": "$0{,}95$",
+   "D": "$1{,}5$",
+   "E": "$3$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Sıvıların Kaldırma Kuvveti",
+  "kalip": "yuzen-cisim",
+  "zorluk": "orta",
+  "soru": "Türdeş bir cisim, özkütlesi $1{,}2\\ \\text{g/cm}^3$ olan sıvıya bırakıldığında hacminin $\\dfrac{2}{3}$ kadarı sıvının dışında kalacak biçimde dengede duruyor. Buna göre cismin özkütlesi kaç $\\text{g/cm}^3$'tür?",
+  "cozum": "Yüzen cisimde ağırlık kaldırma kuvvetine eşittir: $d_c\\cdot V=d_s\\cdot V_{\\text{batan}}$. Batan hacim $\\dfrac{1}{3}V$ olduğundan $d_c=1{,}2\\cdot\\dfrac{1}{3}=0{,}4$ bulunur. Dışarıda kalan kesri kullanmak en sık yapılan hatadır.",
+  "siklar": {
+   "A": "$0{,}3$",
+   "B": "$0{,}4$",
+   "C": "$0{,}5$",
+   "D": "$0{,}8$",
+   "E": "$1{,}2$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Sıvıların Kaldırma Kuvveti",
+  "kalip": "yuzen-cisim",
+  "zorluk": "orta",
+  "soru": "Türdeş bir cisim, özkütlesi $1{,}5\\ \\text{g/cm}^3$ olan sıvıya bırakıldığında hacminin $\\dfrac{1}{3}$ kadarı sıvının dışında kalacak biçimde dengede duruyor. Buna göre cismin özkütlesi kaç $\\text{g/cm}^3$'tür?",
+  "cozum": "Yüzen cisimde ağırlık kaldırma kuvvetine eşittir: $d_c\\cdot V=d_s\\cdot V_{\\text{batan}}$. Batan hacim $\\dfrac{2}{3}V$ olduğundan $d_c=1{,}5\\cdot\\dfrac{2}{3}=1$ bulunur. Dışarıda kalan kesri kullanmak en sık yapılan hatadır.",
+  "siklar": {
+   "A": "$0{,}5$",
+   "B": "$1$",
+   "C": "$1{,}1$",
+   "D": "$1{,}5$",
+   "E": "$2{,}25$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Sıvıların Kaldırma Kuvveti",
+  "kalip": "yuzen-cisim",
+  "zorluk": "orta",
+  "soru": "Türdeş bir cisim, özkütlesi $1{,}5\\ \\text{g/cm}^3$ olan sıvıya bırakıldığında hacminin $\\dfrac{2}{3}$ kadarı sıvının dışında kalacak biçimde dengede duruyor. Buna göre cismin özkütlesi kaç $\\text{g/cm}^3$'tür?",
+  "cozum": "Yüzen cisimde ağırlık kaldırma kuvvetine eşittir: $d_c\\cdot V=d_s\\cdot V_{\\text{batan}}$. Batan hacim $\\dfrac{1}{3}V$ olduğundan $d_c=1{,}5\\cdot\\dfrac{1}{3}=0{,}5$ bulunur. Dışarıda kalan kesri kullanmak en sık yapılan hatadır.",
+  "siklar": {
+   "A": "$0{,}4$",
+   "B": "$0{,}5$",
+   "C": "$0{,}6$",
+   "D": "$0{,}7$",
+   "E": "$1$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Sıvıların Kaldırma Kuvveti",
+  "kalip": "yuzen-cisim",
+  "zorluk": "orta",
+  "soru": "Türdeş bir cisim, özkütlesi $1\\ \\text{g/cm}^3$ olan sıvıya bırakıldığında hacminin $\\dfrac{2}{5}$ kadarı sıvının dışında kalacak biçimde dengede duruyor. Buna göre cismin özkütlesi kaç $\\text{g/cm}^3$'tür?",
+  "cozum": "Yüzen cisimde ağırlık kaldırma kuvvetine eşittir: $d_c\\cdot V=d_s\\cdot V_{\\text{batan}}$. Batan hacim $\\dfrac{3}{5}V$ olduğundan $d_c=1\\cdot\\dfrac{3}{5}=0{,}6$ bulunur. Dışarıda kalan kesri kullanmak en sık yapılan hatadır.",
+  "siklar": {
+   "A": "$0{,}4$",
+   "B": "$0{,}6$",
+   "C": "$0{,}7$",
+   "D": "$0{,}8$",
+   "E": "$1$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Sıvıların Kaldırma Kuvveti",
+  "kalip": "yuzen-cisim",
+  "zorluk": "orta",
+  "soru": "Türdeş bir cisim, özkütlesi $1{,}5\\ \\text{g/cm}^3$ olan sıvıya bırakıldığında hacminin $\\dfrac{3}{5}$ kadarı sıvının dışında kalacak biçimde dengede duruyor. Buna göre cismin özkütlesi kaç $\\text{g/cm}^3$'tür?",
+  "cozum": "Yüzen cisimde ağırlık kaldırma kuvvetine eşittir: $d_c\\cdot V=d_s\\cdot V_{\\text{batan}}$. Batan hacim $\\dfrac{2}{5}V$ olduğundan $d_c=1{,}5\\cdot\\dfrac{2}{5}=0{,}6$ bulunur. Dışarıda kalan kesri kullanmak en sık yapılan hatadır.",
+  "siklar": {
+   "A": "$0{,}6$",
+   "B": "$0{,}7$",
+   "C": "$0{,}8$",
+   "D": "$0{,}9$",
+   "E": "$1{,}5$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik",
+  "kalip": "direnc-akim",
+  "zorluk": "orta",
+  "soru": "$3\\ \\Omega$ ve $6\\ \\Omega$'luk iki direnç birbirine paralel bağlanıyor, bunlara $5\\ \\Omega$'luk üçüncü bir direnç seri ekleniyor. Devrenin uçlarına $14$ volt gerilim uygulandığında $5\\ \\Omega$'luk dirençten geçen akım kaç amper olur? (Üretecin iç direnci önemsizdir.)",
+  "cozum": "Paralel bölümün eşdeğeri $\\dfrac{3\\cdot 6}{9}=2\\ \\Omega$, devrenin eşdeğeri $2+5=7\\ \\Omega$ olur. Seri direnç ana kol üzerindedir: $I=\\dfrac{14}{7}=2$ A.",
+  "siklar": {
+   "A": "$1$",
+   "B": "$2$",
+   "C": "$2{,}5$",
+   "D": "$3$",
+   "E": "$4$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik",
+  "kalip": "direnc-akim",
+  "zorluk": "orta",
+  "soru": "$10\\ \\Omega$ ve $15\\ \\Omega$'luk iki direnç birbirine paralel bağlanıyor, bunlara $4\\ \\Omega$'luk üçüncü bir direnç seri ekleniyor. Devrenin uçlarına $40$ volt gerilim uygulandığında $4\\ \\Omega$'luk dirençten geçen akım kaç amper olur? (Üretecin iç direnci önemsizdir.)",
+  "cozum": "Paralel bölümün eşdeğeri $\\dfrac{10\\cdot 15}{25}=6\\ \\Omega$, devrenin eşdeğeri $6+4=10\\ \\Omega$ olur. Seri direnç ana kol üzerindedir: $I=\\dfrac{40}{10}=4$ A.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$4{,}5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$10$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik",
+  "kalip": "direnc-akim",
+  "zorluk": "orta",
+  "soru": "$12\\ \\Omega$ ve $24\\ \\Omega$'luk iki direnç birbirine paralel bağlanıyor, bunlara $4\\ \\Omega$'luk üçüncü bir direnç seri ekleniyor. Devrenin uçlarına $12$ volt gerilim uygulandığında $4\\ \\Omega$'luk dirençten geçen akım kaç amper olur? (Üretecin iç direnci önemsizdir.)",
+  "cozum": "Paralel bölümün eşdeğeri $\\dfrac{12\\cdot 24}{36}=8\\ \\Omega$, devrenin eşdeğeri $8+4=12\\ \\Omega$ olur. Seri direnç ana kol üzerindedir: $I=\\dfrac{12}{12}=1$ A.",
+  "siklar": {
+   "A": "$0{,}3$",
+   "B": "$1$",
+   "C": "$1{,}5$",
+   "D": "$2$",
+   "E": "$3$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik",
+  "kalip": "direnc-akim",
+  "zorluk": "orta",
+  "soru": "$12\\ \\Omega$ ve $24\\ \\Omega$'luk iki direnç birbirine paralel bağlanıyor, bunlara $2\\ \\Omega$'luk üçüncü bir direnç seri ekleniyor. Devrenin uçlarına $40$ volt gerilim uygulandığında $2\\ \\Omega$'luk dirençten geçen akım kaç amper olur? (Üretecin iç direnci önemsizdir.)",
+  "cozum": "Paralel bölümün eşdeğeri $\\dfrac{12\\cdot 24}{36}=8\\ \\Omega$, devrenin eşdeğeri $8+2=10\\ \\Omega$ olur. Seri direnç ana kol üzerindedir: $I=\\dfrac{40}{10}=4$ A.",
+  "siklar": {
+   "A": "$4$",
+   "B": "$5$",
+   "C": "$6$",
+   "D": "$7$",
+   "E": "$20$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik",
+  "kalip": "direnc-akim",
+  "zorluk": "orta",
+  "soru": "$12\\ \\Omega$ ve $24\\ \\Omega$'luk iki direnç birbirine paralel bağlanıyor, bunlara $3\\ \\Omega$'luk üçüncü bir direnç seri ekleniyor. Devrenin uçlarına $11$ volt gerilim uygulandığında $3\\ \\Omega$'luk dirençten geçen akım kaç amper olur? (Üretecin iç direnci önemsizdir.)",
+  "cozum": "Paralel bölümün eşdeğeri $\\dfrac{12\\cdot 24}{36}=8\\ \\Omega$, devrenin eşdeğeri $8+3=11\\ \\Omega$ olur. Seri direnç ana kol üzerindedir: $I=\\dfrac{11}{11}=1$ A.",
+  "siklar": {
+   "A": "$1$",
+   "B": "$1{,}5$",
+   "C": "$2$",
+   "D": "$3$",
+   "E": "$4$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "Elektrik",
+  "kalip": "direnc-akim",
+  "zorluk": "orta",
+  "soru": "$6\\ \\Omega$ ve $12\\ \\Omega$'luk iki direnç birbirine paralel bağlanıyor, bunlara $3\\ \\Omega$'luk üçüncü bir direnç seri ekleniyor. Devrenin uçlarına $14$ volt gerilim uygulandığında $3\\ \\Omega$'luk dirençten geçen akım kaç amper olur? (Üretecin iç direnci önemsizdir.)",
+  "cozum": "Paralel bölümün eşdeğeri $\\dfrac{6\\cdot 12}{18}=4\\ \\Omega$, devrenin eşdeğeri $4+3=7\\ \\Omega$ olur. Seri direnç ana kol üzerindedir: $I=\\dfrac{14}{7}=2$ A.",
+  "siklar": {
+   "A": "$2$",
+   "B": "$3$",
+   "C": "$3{,}5$",
+   "D": "$4$",
+   "E": "$5$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş Güç ve Enerji",
+  "kalip": "surtunme-oncul",
+  "zorluk": "orta",
+  "soru": "Kütlesi $4$ kg olan bir cisim, yerden $4$ m yükseklikten durgun hâldeyken eğik bir düzlem üzerinde serbest bırakılıyor ve yere $3$ m/s hızla ulaşıyor. Yer çekimi ivmesi $10\\ \\text{m/s}^2$ alındığına göre\n\nI. Cismin başlangıçta yere göre potansiyel enerjisi $160$ J'dür.\n\nII. Cismin yere ulaştığı andaki kinetik enerjisi $160$ J'dür.\n\nIII. Yol boyunca ısıya dönüşen enerji $142$ J'dür.\n\nyargılarından hangileri doğrudur?",
+  "cozum": "Potansiyel enerji $mgh=160$ J, kinetik enerji $\\dfrac{1}{2}mv^2=18$ J olur. Aradaki $142$ J ısıya dönüşmüştür. Buna göre doğru olanlar: I ve III.",
+  "siklar": {
+   "A": "Yalnız III",
+   "B": "I ve III",
+   "C": "I, II ve III",
+   "D": "I ve II",
+   "E": "Yalnız II"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş Güç ve Enerji",
+  "kalip": "surtunme-oncul",
+  "zorluk": "orta",
+  "soru": "Kütlesi $2$ kg olan bir cisim, yerden $2$ m yükseklikten durgun hâldeyken eğik bir düzlem üzerinde serbest bırakılıyor ve yere $6$ m/s hızla ulaşıyor. Yer çekimi ivmesi $10\\ \\text{m/s}^2$ alındığına göre\n\nI. Cismin başlangıçta yere göre potansiyel enerjisi $40$ J'dür.\n\nII. Cismin yere ulaştığı andaki kinetik enerjisi $4$ J'dür.\n\nIII. Yol boyunca ısıya dönüşen enerji $36$ J'dür.\n\nyargılarından hangileri doğrudur?",
+  "cozum": "Potansiyel enerji $mgh=40$ J, kinetik enerji $\\dfrac{1}{2}mv^2=36$ J olur. Aradaki $4$ J ısıya dönüşmüştür. Buna göre doğru olanlar: Yalnız I.",
+  "siklar": {
+   "A": "I ve II",
+   "B": "Yalnız III",
+   "C": "Yalnız II",
+   "D": "II ve III",
+   "E": "Yalnız I"
+  },
+  "dogru": "E"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş Güç ve Enerji",
+  "kalip": "surtunme-oncul",
+  "zorluk": "orta",
+  "soru": "Kütlesi $2$ kg olan bir cisim, yerden $2$ m yükseklikten durgun hâldeyken eğik bir düzlem üzerinde serbest bırakılıyor ve yere $5$ m/s hızla ulaşıyor. Yer çekimi ivmesi $10\\ \\text{m/s}^2$ alındığına göre\n\nI. Cismin başlangıçta yere göre potansiyel enerjisi $40$ J'dür.\n\nII. Cismin yere ulaştığı andaki kinetik enerjisi $25$ J'dür.\n\nIII. Yol boyunca ısıya dönüşen enerji $40$ J'dür.\n\nyargılarından hangileri doğrudur?",
+  "cozum": "Potansiyel enerji $mgh=40$ J, kinetik enerji $\\dfrac{1}{2}mv^2=25$ J olur. Aradaki $15$ J ısıya dönüşmüştür. Buna göre doğru olanlar: I ve II.",
+  "siklar": {
+   "A": "II ve III",
+   "B": "I ve II",
+   "C": "Yalnız I",
+   "D": "Yalnız II",
+   "E": "I, II ve III"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş Güç ve Enerji",
+  "kalip": "surtunme-oncul",
+  "zorluk": "orta",
+  "soru": "Kütlesi $2$ kg olan bir cisim, yerden $2$ m yükseklikten durgun hâldeyken eğik bir düzlem üzerinde serbest bırakılıyor ve yere $3$ m/s hızla ulaşıyor. Yer çekimi ivmesi $10\\ \\text{m/s}^2$ alındığına göre\n\nI. Cismin başlangıçta yere göre potansiyel enerjisi $9$ J'dür.\n\nII. Cismin yere ulaştığı andaki kinetik enerjisi $9$ J'dür.\n\nIII. Yol boyunca ısıya dönüşen enerji $31$ J'dür.\n\nyargılarından hangileri doğrudur?",
+  "cozum": "Potansiyel enerji $mgh=40$ J, kinetik enerji $\\dfrac{1}{2}mv^2=9$ J olur. Aradaki $31$ J ısıya dönüşmüştür. Buna göre doğru olanlar: II ve III.",
+  "siklar": {
+   "A": "Yalnız III",
+   "B": "Yalnız I",
+   "C": "II ve III",
+   "D": "I, II ve III",
+   "E": "I ve III"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş Güç ve Enerji",
+  "kalip": "surtunme-oncul",
+  "zorluk": "orta",
+  "soru": "Kütlesi $4$ kg olan bir cisim, yerden $5$ m yükseklikten durgun hâldeyken eğik bir düzlem üzerinde serbest bırakılıyor ve yere $9$ m/s hızla ulaşıyor. Yer çekimi ivmesi $10\\ \\text{m/s}^2$ alındığına göre\n\nI. Cismin başlangıçta yere göre potansiyel enerjisi $200$ J'dür.\n\nII. Cismin yere ulaştığı andaki kinetik enerjisi $162$ J'dür.\n\nIII. Yol boyunca ısıya dönüşen enerji $38$ J'dür.\n\nyargılarından hangileri doğrudur?",
+  "cozum": "Potansiyel enerji $mgh=200$ J, kinetik enerji $\\dfrac{1}{2}mv^2=162$ J olur. Aradaki $38$ J ısıya dönüşmüştür. Buna göre doğru olanlar: I, II ve III.",
+  "siklar": {
+   "A": "Yalnız III",
+   "B": "I ve III",
+   "C": "I, II ve III",
+   "D": "Yalnız I",
+   "E": "Yalnız II"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Fizik",
+  "konu": "İş Güç ve Enerji",
+  "kalip": "surtunme-oncul",
+  "zorluk": "orta",
+  "soru": "Kütlesi $5$ kg olan bir cisim, yerden $3$ m yükseklikten durgun hâldeyken eğik bir düzlem üzerinde serbest bırakılıyor ve yere $4$ m/s hızla ulaşıyor. Yer çekimi ivmesi $10\\ \\text{m/s}^2$ alındığına göre\n\nI. Cismin başlangıçta yere göre potansiyel enerjisi $150$ J'dür.\n\nII. Cismin yere ulaştığı andaki kinetik enerjisi $150$ J'dür.\n\nIII. Yol boyunca ısıya dönüşen enerji $110$ J'dür.\n\nyargılarından hangileri doğrudur?",
+  "cozum": "Potansiyel enerji $mgh=150$ J, kinetik enerji $\\dfrac{1}{2}mv^2=40$ J olur. Aradaki $110$ J ısıya dönüşmüştür. Buna göre doğru olanlar: I ve III.",
+  "siklar": {
+   "A": "I ve III",
+   "B": "I ve II",
+   "C": "II ve III",
+   "D": "I, II ve III",
+   "E": "Yalnız I"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "kalip": "iyon-parcacik",
+  "zorluk": "orta",
+  "soru": "$X^{3-}$ iyonunda $18$ elektron ve $16$ nötron bulunmaktadır. Buna göre $X$ atomunun kütle numarası kaçtır?",
+  "cozum": "İyon $3$ elektron almıştır, proton sayısı $18-3=15$ olur. Kütle numarası $15+16=31$ bulunur.",
+  "siklar": {
+   "A": "$31$",
+   "B": "$32$",
+   "C": "$33$",
+   "D": "$34$",
+   "E": "$37$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "kalip": "iyon-parcacik",
+  "zorluk": "orta",
+  "soru": "$X^{3+}$ iyonunda $36$ elektron ve $41$ nötron bulunmaktadır. Buna göre $X$ atomunun kütle numarası kaçtır?",
+  "cozum": "İyon $3$ elektron vermiştir, proton sayısı $36+3=39$ olur. Kütle numarası $39+41=80$ bulunur.",
+  "siklar": {
+   "A": "$74$",
+   "B": "$77$",
+   "C": "$80$",
+   "D": "$81$",
+   "E": "$82$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "kalip": "iyon-parcacik",
+  "zorluk": "orta",
+  "soru": "$X^{2-}$ iyonunda $36$ elektron ve $40$ nötron bulunmaktadır. Buna göre $X$ atomunun kütle numarası kaçtır?",
+  "cozum": "İyon $2$ elektron almıştır, proton sayısı $36-2=34$ olur. Kütle numarası $34+40=74$ bulunur.",
+  "siklar": {
+   "A": "$34$",
+   "B": "$73$",
+   "C": "$74$",
+   "D": "$75$",
+   "E": "$76$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "kalip": "iyon-parcacik",
+  "zorluk": "orta",
+  "soru": "$X^{-}$ iyonunda $18$ elektron ve $20$ nötron bulunmaktadır. Buna göre $X$ atomunun kütle numarası kaçtır?",
+  "cozum": "İyon $1$ elektron almıştır, proton sayısı $18-1=17$ olur. Kütle numarası $17+20=37$ bulunur.",
+  "siklar": {
+   "A": "$17$",
+   "B": "$36$",
+   "C": "$37$",
+   "D": "$38$",
+   "E": "$39$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "kalip": "iyon-parcacik",
+  "zorluk": "orta",
+  "soru": "$X^{+}$ iyonunda $18$ elektron ve $19$ nötron bulunmaktadır. Buna göre $X$ atomunun kütle numarası kaçtır?",
+  "cozum": "İyon $1$ elektron vermiştir, proton sayısı $18+1=19$ olur. Kütle numarası $19+19=38$ bulunur.",
+  "siklar": {
+   "A": "$19$",
+   "B": "$36$",
+   "C": "$37$",
+   "D": "$38$",
+   "E": "$40$"
+  },
+  "dogru": "D"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Atom ve Periyodik Sistem",
+  "kalip": "iyon-parcacik",
+  "zorluk": "orta",
+  "soru": "$X^{-}$ iyonunda $18$ elektron ve $22$ nötron bulunmaktadır. Buna göre $X$ atomunun kütle numarası kaçtır?",
+  "cozum": "İyon $1$ elektron almıştır, proton sayısı $18-1=17$ olur. Kütle numarası $17+22=39$ bulunur.",
+  "siklar": {
+   "A": "$17$",
+   "B": "$38$",
+   "C": "$39$",
+   "D": "$40$",
+   "E": "$41$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Hesaplamalar",
+  "kalip": "mol-atom",
+  "zorluk": "orta",
+  "soru": "$24$ gram $\\text{CH}_4$ bileşiğinde kaç mol hidrojen atomu bulunur? (Bileşiğin mol kütlesi: $16$ g/mol)",
+  "cozum": "Bileşiğin mol sayısı $\\dfrac{24}{16}=1{,}5$ olur. Bir molekülde $4$ hidrojen atomu olduğundan hidrojen atomu $1{,}5\\cdot 4=6$ mol olur.",
+  "siklar": {
+   "A": "$1{,}5$",
+   "B": "$6$",
+   "C": "$6{,}5$",
+   "D": "$7$",
+   "E": "$7{,}5$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Hesaplamalar",
+  "kalip": "mol-atom",
+  "zorluk": "orta",
+  "soru": "$162$ gram $\\text{N}_2\\text{O}_5$ bileşiğinde kaç mol oksijen atomu bulunur? (Bileşiğin mol kütlesi: $108$ g/mol)",
+  "cozum": "Bileşiğin mol sayısı $\\dfrac{162}{108}=1{,}5$ olur. Bir molekülde $5$ oksijen atomu olduğundan oksijen atomu $1{,}5\\cdot 5=7{,}5$ mol olur.",
+  "siklar": {
+   "A": "$1{,}5$",
+   "B": "$3{,}75$",
+   "C": "$7{,}5$",
+   "D": "$8{,}5$",
+   "E": "$9$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Hesaplamalar",
+  "kalip": "mol-atom",
+  "zorluk": "orta",
+  "soru": "$27$ gram $\\text{N}_2\\text{O}_5$ bileşiğinde kaç mol oksijen atomu bulunur? (Bileşiğin mol kütlesi: $108$ g/mol)",
+  "cozum": "Bileşiğin mol sayısı $\\dfrac{27}{108}=0{,}25$ olur. Bir molekülde $5$ oksijen atomu olduğundan oksijen atomu $0{,}25\\cdot 5=1{,}25$ mol olur.",
+  "siklar": {
+   "A": "$0{,}25$",
+   "B": "$1{,}25$",
+   "C": "$1{,}5$",
+   "D": "$1{,}75$",
+   "E": "$2{,}5$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Hesaplamalar",
+  "kalip": "mol-atom",
+  "zorluk": "orta",
+  "soru": "$40$ gram $\\text{CH}_4$ bileşiğinde kaç mol hidrojen atomu bulunur? (Bileşiğin mol kütlesi: $16$ g/mol)",
+  "cozum": "Bileşiğin mol sayısı $\\dfrac{40}{16}=2{,}5$ olur. Bir molekülde $4$ hidrojen atomu olduğundan hidrojen atomu $2{,}5\\cdot 4=10$ mol olur.",
+  "siklar": {
+   "A": "$2{,}5$",
+   "B": "$5$",
+   "C": "$10$",
+   "D": "$10{,}5$",
+   "E": "$20$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Hesaplamalar",
+  "kalip": "mol-atom",
+  "zorluk": "orta",
+  "soru": "$120$ gram $\\text{SO}_3$ bileşiğinde kaç mol oksijen atomu bulunur? (Bileşiğin mol kütlesi: $80$ g/mol)",
+  "cozum": "Bileşiğin mol sayısı $\\dfrac{120}{80}=1{,}5$ olur. Bir molekülde $3$ oksijen atomu olduğundan oksijen atomu $1{,}5\\cdot 3=4{,}5$ mol olur.",
+  "siklar": {
+   "A": "$1{,}5$",
+   "B": "$2{,}25$",
+   "C": "$4{,}5$",
+   "D": "$5{,}5$",
+   "E": "$6$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Kimyasal Hesaplamalar",
+  "kalip": "mol-atom",
+  "zorluk": "orta",
+  "soru": "$4$ gram $\\text{CH}_4$ bileşiğinde kaç mol hidrojen atomu bulunur? (Bileşiğin mol kütlesi: $16$ g/mol)",
+  "cozum": "Bileşiğin mol sayısı $\\dfrac{4}{16}=0{,}25$ olur. Bir molekülde $4$ hidrojen atomu olduğundan hidrojen atomu $0{,}25\\cdot 4=1$ mol olur.",
+  "siklar": {
+   "A": "$0{,}25$",
+   "B": "$0{,}5$",
+   "C": "$1$",
+   "D": "$1{,}5$",
+   "E": "$2$"
+  },
+  "dogru": "C"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "kalip": "derisim-su",
+  "zorluk": "orta",
+  "soru": "Kütlece yüzde $40$'lik $300$ gram tuzlu su çözeltisine aynı sıcaklıkta $100$ gram saf su ekleniyor. Buna göre oluşan çözelti kütlece yüzde kaçlıktır?",
+  "cozum": "Tuz miktarı değişmez: $300\\cdot\\dfrac{40}{100}=120$ gram. Çözeltinin yeni kütlesi $400$ gramdır. Yüzde $\\dfrac{120}{400}\\cdot 100=30$ bulunur.",
+  "siklar": {
+   "A": "$20$",
+   "B": "$30$",
+   "C": "$32$",
+   "D": "$33$",
+   "E": "$35$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "kalip": "derisim-su",
+  "zorluk": "orta",
+  "soru": "Kütlece yüzde $20$'lik $200$ gram tuzlu su çözeltisine aynı sıcaklıkta $200$ gram saf su ekleniyor. Buna göre oluşan çözelti kütlece yüzde kaçlıktır?",
+  "cozum": "Tuz miktarı değişmez: $200\\cdot\\dfrac{20}{100}=40$ gram. Çözeltinin yeni kütlesi $400$ gramdır. Yüzde $\\dfrac{40}{400}\\cdot 100=10$ bulunur.",
+  "siklar": {
+   "A": "$9$",
+   "B": "$10$",
+   "C": "$12$",
+   "D": "$13$",
+   "E": "$15$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "kalip": "derisim-su",
+  "zorluk": "orta",
+  "soru": "Kütlece yüzde $20$'lik $200$ gram tuzlu su çözeltisine aynı sıcaklıkta $300$ gram saf su ekleniyor. Buna göre oluşan çözelti kütlece yüzde kaçlıktır?",
+  "cozum": "Tuz miktarı değişmez: $200\\cdot\\dfrac{20}{100}=40$ gram. Çözeltinin yeni kütlesi $500$ gramdır. Yüzde $\\dfrac{40}{500}\\cdot 100=8$ bulunur.",
+  "siklar": {
+   "A": "$8$",
+   "B": "$10$",
+   "C": "$11$",
+   "D": "$12$",
+   "E": "$13$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "kalip": "derisim-su",
+  "zorluk": "orta",
+  "soru": "Kütlece yüzde $20$'lik $150$ gram tuzlu su çözeltisine aynı sıcaklıkta $350$ gram saf su ekleniyor. Buna göre oluşan çözelti kütlece yüzde kaçlıktır?",
+  "cozum": "Tuz miktarı değişmez: $150\\cdot\\dfrac{20}{100}=30$ gram. Çözeltinin yeni kütlesi $500$ gramdır. Yüzde $\\dfrac{30}{500}\\cdot 100=6$ bulunur.",
+  "siklar": {
+   "A": "$5$",
+   "B": "$6$",
+   "C": "$8$",
+   "D": "$9$",
+   "E": "$10$"
+  },
+  "dogru": "B"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "kalip": "derisim-su",
+  "zorluk": "orta",
+  "soru": "Kütlece yüzde $40$'lik $150$ gram tuzlu su çözeltisine aynı sıcaklıkta $350$ gram saf su ekleniyor. Buna göre oluşan çözelti kütlece yüzde kaçlıktır?",
+  "cozum": "Tuz miktarı değişmez: $150\\cdot\\dfrac{40}{100}=60$ gram. Çözeltinin yeni kütlesi $500$ gramdır. Yüzde $\\dfrac{60}{500}\\cdot 100=12$ bulunur.",
+  "siklar": {
+   "A": "$12$",
+   "B": "$15$",
+   "C": "$17$",
+   "D": "$20$",
+   "E": "$28$"
+  },
+  "dogru": "A"
+ },
+ {
+  "ders": "Kimya",
+  "konu": "Karışımlar",
+  "kalip": "derisim-su",
+  "zorluk": "orta",
+  "soru": "Kütlece yüzde $30$'lik $400$ gram tuzlu su çözeltisine aynı sıcaklıkta $350$ gram saf su ekleniyor. Buna göre oluşan çözelti kütlece yüzde kaçlıktır?",
+  "cozum": "Tuz miktarı değişmez: $400\\cdot\\dfrac{30}{100}=120$ gram. Çözeltinin yeni kütlesi $750$ gramdır. Yüzde $\\dfrac{120}{750}\\cdot 100=16$ bulunur.",
+  "siklar": {
+   "A": "$15$",
+   "B": "$16$",
+   "C": "$18$",
+   "D": "$19$",
+   "E": "$21$"
+  },
+  "dogru": "B"
+ }
+]
