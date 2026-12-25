@@ -217,7 +217,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
       // subject GÖNDERİLMEZ: konu zaten tek derse ait; ders adında harf farkı olursa
       // AND filtresi havuzu sessizce boşaltırdı (aynı tuzak kazanimId dalında da var).
       if (kaynak === 'konu' && spec?.konuId) {
-        const r = await apiGet('/questions/ai', { konuId: spec.konuId, limit: 20 })
+        const r = await apiGet('/questions/ai', { konuId: spec.konuId, limit: spec.adet ?? 20 })
         return r.questions ?? []
       }
       if (kaynak === 'review') {

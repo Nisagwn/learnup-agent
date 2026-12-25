@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { SUBJECTS } from '../ui'
 import { gunlukHedef, useAuth } from '../lib/auth'
 import { useVeri } from '../lib/useAsync'
+import { blokOturumu } from '../lib/plan'
 import { GUNLUK, HAVUZ, ONERI, PLAN, RONTGEN, TEKRAR } from '../lib/veriler'
 import { selam, dersAnahtar, sayi } from '../lib/format'
 import { kalanGun } from '../lib/hedefTarih'
@@ -95,15 +96,14 @@ export function Bugun() {
   const kalan = Math.max(0, hedef - cozulen)
   const tamam = !!rontgen.data && kalan === 0
 
-  const bloklar = haftam.data?.steps?.days?.find((g) => g.day.slice(0, 10) === bugun)?.blocks ?? []
+  const bloklar = haftam.data?.steps?.days?.find((g) => g.day.slice(0, 10) === bugun)?.blocks.filter((b) => !b.bitti) ?? []
   const planli = bloklar.length > 0
   const plan: PlanDuragi[] = useMemo(() => {
     if (!rontgen.data || ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
     if (planli) return bloklar.slice(0, DALLAR.length).map((b, i) => ({
       id: String(i), baslik: kisalt(b.title), ders: b.subject, adet: b.count,
-      basla: () => nav('/coz', { state: b.kazanim_id > 0
-        ? { source: 'ai', kazanimId: b.kazanim_id, subject: b.subject, title: b.title, adet: b.count }
-        : { source: 'review', title: 'Tekrar', ...(review.data?.questions?.length ? { questions: review.data.questions } : {}) } }),
+      // burada sorusu olmayan konu kitaptan çalışılır, işareti Plan'dadır
+      basla: () => (b.count ? nav('/coz', { state: blokOturumu(b, review.data) }) : nav('/rota')),
     }))
     if (!odak) return []
     const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics)
