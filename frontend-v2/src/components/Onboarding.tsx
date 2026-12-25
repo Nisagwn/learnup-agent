@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
-import { kayitliKarakter } from './bahce-oyun/durum'
+import { useBahce } from './bahce-oyun/durum'
 import { TANISMA_YOLU } from '../lib/yon'
 import '../screens/kapi.css'
 
@@ -20,6 +20,7 @@ const DURAKLAR: Array<{ baslik: string; metin: string; durus: 'dinle' | 'anlat' 
 
 export function Onboarding({ onKapat }: { onKapat: () => void }) {
   const nav = useNavigate()
+  const kim = useBahce((s) => s.kayitli)
   const [adim, setAdim] = useState(0)
   const son = adim === DURAKLAR.length - 1
   const d = DURAKLAR[adim]
@@ -35,7 +36,7 @@ export function Onboarding({ onKapat }: { onKapat: () => void }) {
       <Dialog.Portal>
         <Dialog.Overlay className="kp-perde" />
         <Dialog.Content className="kp-tur" onPointerDownOutside={(e) => e.preventDefault()}>
-          <img src={`/dunya/koc/${kayitliKarakter() ?? 'ranger'}-${d.durus}.webp?v=1`} alt="" />
+          <img src={`/dunya/koc/${kim ?? 'ranger'}-${d.durus}.webp?v=1`} alt="" />
           <div aria-live="polite">
             <Dialog.Title asChild><h2>{d.baslik}</h2></Dialog.Title>
             <Dialog.Description>{d.metin}</Dialog.Description>

@@ -4,7 +4,7 @@ import { env } from '../config/env.js'
 import { supabase } from '../clients/supabase.js'
 import { getCatalogItem, katalogListesi } from '../lib/market-catalog.js'
 import {
-  acikAdaciklar, DERS_ADACIK, evreHesapla, gununSurprizi, konumGecerli, otVeCicek, SU_FIYAT, SU_ITEM, surprizOdulu, susuzMu,
+  acikAdaciklar, DERS_ADACIK, evreHesapla, gununSurprizi, KARAKTERLER, konumGecerli, otVeCicek, SU_FIYAT, SU_ITEM, surprizOdulu, susuzMu,
   type OtBilgisi, type UniteSayilari, type YanilgiKaydi,
 } from '../lib/bahce-oyunu.js'
 import { todayISO } from '../lib/gamification.js'
@@ -196,6 +196,21 @@ bahceOyunuRouter.post('/tur-degistir', async (req, res, next) => {
       throw error
     }
     res.json({ itemId, kalan: (data as { remaining: number }[])?.[0]?.remaining ?? 0 })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// POST /garden/oyun/karakter { karakter } — seçilen karakter hesaba yazılır (profiles.karakter, 0044).
+bahceOyunuRouter.post('/karakter', async (req, res, next) => {
+  try {
+    const { karakter } = req.body ?? {}
+    if (!KARAKTERLER.includes(karakter)) { hata(res, 400, 'Geçersiz karakter.'); return }
+    const { error } = await supabase.from('profiles').update({ karakter }).eq('id', req.userId!)
+    // 0044 basılmamışsa kolon yok: seçim tarayıcıda kalır, istemci sonra yeniden dener
+    if (error && ['PGRST204', '42703'].includes(error.code)) { res.json({ kayitli: false }); return }
+    if (error) throw error
+    res.json({ kayitli: true })
   } catch (err) {
     next(err)
   }
