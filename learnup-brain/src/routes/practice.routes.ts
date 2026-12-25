@@ -6,6 +6,8 @@ import { processAnswer } from '../lib/answers.js'
 import { resolveKazanimByTopic } from '../lib/curriculum.js'
 import { antrenmanSorusu } from '../lib/test-modes.js'
 import { cozulenSorular } from '../lib/cozulenler.js'
+import { acikOdevSorulari } from '../lib/acik-odev.js'
+import { cevabiDenetle } from '../lib/cevap-anahtari.js'
 import { ipucuLimiter } from '../middleware/rateLimit.js'
 import { MESAJ_SINIRI } from '../lib/mesaj-siniri.js'
 import { poolTopics } from './aiquestions.routes.js'
@@ -207,21 +209,30 @@ practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
       ? sessionData.last_30_ids.map((x: any) => String(x))
       : []
     const difficultyNum = Number(body?.difficulty) || Number(sessionData.current_difficulty) || 2
-    const answered = isCorrect !== null && isCorrect !== undefined
+
+    /**
+     * Doğruluk SUNUCUDA hesaplanır; gövdedeki `isCorrect` yalnız ipucu isteğidir. Açık ödevdeki
+     * soru denetlenmez: dönen seviye "doğru bildin" demek olurdu. null: hesaplanamadı, kayda da
+     * seviyeye de işlemez.
+     */
+    const odevSorulari = await acikOdevSorulari(userId)
+    const denetim = await cevabiDenetle(questionId, givenAnswer)
+    const sonuc = denetim && !odevSorulari.has(denetim.id) ? denetim : null
 
     if (questionId) {
-      last30Ids = Array.from(new Set([...last30Ids, String(questionId)]))
+      last30Ids = Array.from(new Set([...last30Ids, denetim?.id ?? String(questionId)]))
       if (last30Ids.length > 30) last30Ids.shift()
     }
     const excludeIds = new Set<string>([...last30Ids, ...solvedFromClient])
 
     // Pedagojik ipucu (yanlış cevapta)
     let pedagogicalHint: string | null = null
-    if (isCorrect === false && questionText && !res.locals.ipucuSiniri) {
+    // İstemci koşulu ipucuLimiter.skip ile aynı kalmalı: sayılmayan istek modele gitmesin.
+    if (sonuc?.dogru === false && isCorrect === false && questionText && !res.locals.ipucuSiniri) {
       try {
         const hintPrompt = `Öğrenci şu soruyu yanlış cevapladı:
-Soru: ${String(questionText).slice(0, MESAJ_SINIRI)}
-Seçtiği Yanlış Cevap: ${String(givenAnswer || 'Belirtilmedi').slice(0, 300)}
+Soru: ${sonuc.soru.slice(0, MESAJ_SINIRI)}
+Seçtiği Yanlış Cevap: ${String(givenAnswer).slice(0, 300)}
 
 Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlamasını sağlayacak tam 2 cümlelik pedagojik bir ipucu üret.`
         pedagogicalHint = (await llmChat([{ role: 'user', content: hintPrompt }], {
@@ -236,16 +247,15 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
     // ⚠️ supabase-js SORGU HATALARINDA REJECT ETMEZ — `{ data, error }` döndürür.
     // Buradaki try/catch bu yüzden ÖLÜ KODDU: `error` hiç okunmadığı için user_answers
     // insert'i sessizce düşüyor, catch bloğu da hiçbir zaman çalışmıyordu. Bu tablo
-    // admin-havuz'un ampirik zorluk ölçümünü ve /questions/ai/konular ilerleme yüzdelerini
-    // besliyor — yani sessiz kayıp doğrudan yanlış ölçüme dönüşüyordu.
-    if (answered) {
+    // admin-havuz'un ampirik zorluk ölçümünü besliyor: sessiz kayıp doğrudan yanlış ölçüme dönüşür.
+    if (sonuc) {
       const { error: aErr } = await supabase.from('user_answers').insert({
         user_id: userId,
-        question_id: questionId ? String(questionId) : null,
+        question_id: sonuc.id,
         subject,
         sub_topic: sub_topic || null,
-        is_correct: isCorrect === true,
-        given_answer: givenAnswer || null,
+        is_correct: sonuc.dogru,
+        given_answer: String(givenAnswer),
         skipped: false,
         duration: durationValue,
       })
@@ -254,13 +264,13 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
 
     // Sıradaki zorluk — adaptif tier [1,3]
     let nextDifficultyNum = difficultyNum
-    if (isCorrect === true) nextDifficultyNum = Math.min(3, difficultyNum + 1)
-    else if (isCorrect === false) nextDifficultyNum = Math.max(1, difficultyNum - 1)
+    if (sonuc?.dogru === true) nextDifficultyNum = Math.min(3, difficultyNum + 1)
+    else if (sonuc?.dogru === false) nextDifficultyNum = Math.max(1, difficultyNum - 1)
 
     // ── Sonraki soru: YALNIZ denetlenmiş havuzdan, öğrencinin çözmediği ──
     // Soru üretimi burada beklenmez; havuzu yönetici doldurur.
     const cozulenler = await cozulenSorular(userId)
-    const haric = new Set<string>([...excludeIds, ...cozulenler.keys()])
+    const haric = new Set<string>([...excludeIds, ...cozulenler.keys(), ...odevSorulari])
     const zorluk = nextDifficultyNum === 1 ? 'kolay' : nextDifficultyNum === 3 ? 'zor' : 'orta'
     // Konu verilmediyse dersin tamamı: ders adını konu gibi eşlemek seti tek konuya hapsediyordu.
     const konu = sub_topic !== 'Genel' ? sub_topic : topic
@@ -311,8 +321,8 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
       success: true,
       stats: {
         currentLevel: nextDifficultyNum,
-        correctStreak: isCorrect === true ? 1 : 0,
-        wrongStreak: isCorrect === false ? 1 : 0,
+        correctStreak: sonuc?.dogru === true ? 1 : 0,
+        wrongStreak: sonuc?.dogru === false ? 1 : 0,
       },
       nextQuestion: shapeQuestion(newQuestion),
       bitis,

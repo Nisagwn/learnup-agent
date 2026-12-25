@@ -4,15 +4,19 @@ import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 type Satir = Record<string, unknown>
 let tablolar: Record<string, Satir[]> = {}
 let modelCagrisi = 0
+let eklenen: [string, Satir][] = []
 
 // Bellek içi tablo: süzgeçler gerçekten uygulanır, PostgREST gibi en çok 1000 satır döner.
 function sorgu(tablo: string) {
   const suzgec: ((s: Satir) => boolean)[] = []
   let bas = 0, son = 999
-  const satirlar = () => (tablolar[tablo] ?? []).filter((s) => suzgec.every((f) => f(s)))
+  // cevaplanabilir_sorular bir görünümdür: AI havuzunu da içerir.
+  const kaynak = tablo === 'cevaplanabilir_sorular' ? 'yks_ai_questions' : tablo
+  const satirlar = () => (tablolar[kaynak] ?? []).filter((s) => suzgec.every((f) => f(s)))
   const s = {
-    select: () => s, order: () => s, insert: () => s, upsert: () => s,
+    select: () => s, order: () => s, insert: (v: Satir) => { eklenen.push([tablo, v]); return s }, upsert: () => s,
     eq: (k: string, v: unknown) => { suzgec.push((r) => r[k] === v); return s },
+    neq: (k: string, v: unknown) => { suzgec.push((r) => r[k] !== v); return s },
     in: (k: string, v: unknown[]) => { suzgec.push((r) => v.includes(r[k])); return s },
     not: (k: string) => { suzgec.push((r) => r[k] != null); return s },
     limit: (n: number) => { son = Math.min(son, n - 1); return s },
@@ -62,7 +66,7 @@ const soru = (id: string, difficulty: string, ek: Satir = {}): Satir => ({
 })
 const cozdu = (question_id: string, ek: Satir = {}): Satir => ({ student_id: 'ogr', question_id, is_correct: true, is_skipped: false, ...ek })
 
-beforeEach(() => { tablolar = {}; modelCagrisi = 0; kimlik = 'ogr' })
+beforeEach(() => { tablolar = {}; modelCagrisi = 0; eklenen = []; kimlik = 'ogr' })
 
 describe('POST /practice/next', () => {
   test('çözülmüş soruyu değil çözülmemişi verir', async () => {
@@ -72,8 +76,8 @@ describe('POST /practice/next', () => {
   })
 
   test('zor yoksa ortadan verir, seviye gerçek zorluğu gösterir, canlı üretim beklenmez', async () => {
-    tablolar.yks_ai_questions = [soru('a', 'orta'), soru('b', 'kolay')]
-    const r = await sonraki({ isCorrect: true, difficulty: 2, questionId: 'x' })
+    tablolar.yks_ai_questions = [soru('a', 'orta'), soru('b', 'kolay'), soru('x', 'orta')]
+    const r = await sonraki({ isCorrect: true, givenAnswer: '1', difficulty: 2, questionId: 'x' })
     expect(r.nextQuestion?.difficulty).toBe('orta')
     expect(r.nextQuestion?.options).toEqual(['1', '2', '3', '4', '5'])
     expect(r.stats.currentLevel).toBe(2)
@@ -99,17 +103,85 @@ describe('POST /practice/next', () => {
 
   test('ipucu sınırı yalnız yanlış cevapta sayılır ve aşılınca soru gelmeye devam eder', async () => {
     kimlik = 'ipucu-ogr'
-    tablolar.yks_ai_questions = [soru('a', 'kolay')]
-    for (let i = 0; i < 15; i++) await sonraki({ isCorrect: true, questionText: 'S' })
+    tablolar.yks_ai_questions = [soru('a', 'kolay'), soru('x', 'kolay')]
+    // istemci "doğru" dese de cevap yanlış: sayılmayan istek modele gitmez
+    for (let i = 0; i < 15; i++) await sonraki({ isCorrect: true, questionText: 'S', questionId: 'x', givenAnswer: '2' })
     expect(modelCagrisi).toBe(0)
     let ipucu = 0
     for (let i = 0; i < 12; i++) {
-      const r = await sonraki({ isCorrect: false, questionText: 'S' })
+      const r = await sonraki({ isCorrect: false, questionText: 'S', questionId: 'x', givenAnswer: '2' })
       expect(r.nextQuestion?.id).toBe('a')
       if (r.pedagogicalHint) ipucu++
     }
     expect(ipucu).toBe(10)
     expect(modelCagrisi).toBe(10)
+  })
+})
+
+describe('cevabın doğruluğu sunucuda', () => {
+  const kayit = () => eklenen.filter(([t]) => t === 'user_answers').map(([, v]) => v.is_correct)
+
+  test('istemcinin iddiası yok sayılır: yanlış cevap yanlış, doğru cevap doğru yazılır', async () => {
+    tablolar.yks_ai_questions = [soru('x', 'orta')]
+    tablolar.questions = [{ id: 'q', category: 'Matematik', verified: true, question_text: 'S', options: ['bir', 'iki'], correct_answer: 'iki' }]
+    const r = await sonraki({ isCorrect: true, questionId: 'x', givenAnswer: '2', difficulty: 2 })
+    expect(r.stats).toMatchObject({ correctStreak: 0, wrongStreak: 1 })
+    await sonraki({ isCorrect: false, questionId: 'x', givenAnswer: '1' })
+    await sonraki({ questionId: 'x', givenAnswer: 'A' })
+    await sonraki({ isCorrect: false, questionId: 'q', givenAnswer: 'iki' })
+    await sonraki({ isCorrect: true, questionId: 'q', givenAnswer: 'bir' })
+    expect(kayit()).toEqual([false, true, true, true, false])
+  })
+
+  test('hesaplanamayan cevap doğru sayılmaz, kayda ve seriye işlemez', async () => {
+    tablolar.yks_ai_questions = [soru('x', 'orta')]
+    for (const g of [{ questionId: 'yok', givenAnswer: '1' }, { questionId: 'x', givenAnswer: 'şıklarda yok' }, { questionId: 'x' }, {}]) {
+      const r = await sonraki({ isCorrect: true, difficulty: 2, ...g })
+      expect(r.stats).toMatchObject({ correctStreak: 0, wrongStreak: 0, currentLevel: 2 })
+    }
+    expect(kayit()).toEqual([])
+  })
+})
+
+describe('açık ödev soruları', () => {
+  const eski = (id: string): Satir => ({ id, category: 'Matematik', verified: true, question_text: `S ${id}`, options: ['bir', 'iki'], correct_answer: 'iki' })
+  const yarin = new Date(Date.now() + 86_400_000).toISOString(), dun = new Date(Date.now() - 86_400_000).toISOString()
+
+  test('hedefli set ve sınıf ödevi soruları iki havuzdan da gelmez', async () => {
+    tablolar.yks_ai_questions = [soru('a', 'orta')]
+    tablolar.questions = [eski('q1'), eski('q2'), eski('q3')]
+    tablolar.targeted_assignments = [{ id: 't', student_id: 'ogr', status: 'pending', question_ids: ['a', 'q1'] }]
+    tablolar.assignments = [{ id: 'o', status: 'active', due_date: yarin, question_ids: ['q2'] }]
+    for (let i = 0; i < 10; i++) expect((await sonraki()).nextQuestion?.id).toBe('q3')
+    tablolar.questions.pop()
+    expect((await sonraki()).nextQuestion).toBeNull()
+  })
+
+  test('teslim edilen, süresi geçen, kapalı ya da başkasına ait ödev soruyu engellemez', async () => {
+    const verilir = async () => expect((await sonraki()).nextQuestion?.id).toBe('q1')
+    tablolar.questions = [eski('q1')]
+    tablolar.targeted_assignments = [
+      { id: 't1', student_id: 'ogr', status: 'completed', question_ids: ['q1'] },
+      { id: 't2', student_id: 'baskasi', status: 'pending', question_ids: ['q1'] },
+    ]
+    tablolar.assignments = [
+      { id: 'o1', status: 'active', due_date: dun, question_ids: ['q1'] },
+      { id: 'o2', status: 'closed', due_date: null, question_ids: ['q1'] },
+    ]
+    await verilir()
+    tablolar.assignments.push({ id: 'o3', status: 'active', due_date: null, question_ids: ['q1'] })
+    expect((await sonraki()).nextQuestion).toBeNull()
+    tablolar.assignment_submissions = [{ assignment_id: 'o3', student_id: 'ogr' }]
+    await verilir()
+  })
+
+  test('ödev sorusunun doğruluğu bu uçtan yoklanamaz', async () => {
+    tablolar.questions = [eski('q1')]
+    tablolar.assignments = [{ id: 'o', status: 'active', due_date: null, question_ids: ['q1'] }]
+    const cevap = (givenAnswer: string) => sonraki({ isCorrect: false, questionText: 'S', questionId: 'q1', givenAnswer, difficulty: 2 })
+    expect(await cevap('iki')).toEqual(await cevap('bir'))
+    expect(eklenen.filter(([t]) => t === 'user_answers')).toHaveLength(0)
+    expect(modelCagrisi).toBe(0)
   })
 })
 
