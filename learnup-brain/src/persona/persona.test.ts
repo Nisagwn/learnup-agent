@@ -302,3 +302,11 @@ describe('ZORLUK TARİFLERİ — aile bazında üretim reçetesi (kullanıcı ka
     expect(istem).not.toContain('TASARIM')
   })
 })
+
+test('biçim ölçüsü: her müfredat dersinin çeyrekleri artan, öncül tarifi yalnız sık olan derste', async () => {
+  const { bicimOlcusu, bicimTarifi } = await import('./osym-bicim.js')
+  for (const d of ['Matematik', 'Fizik', 'Türkçe', 'Tarih']) { const [a, b, c] = bicimOlcusu(d)!.kelime; expect(a < b && b < c).toBe(true) }
+  expect(bicimTarifi('Fizik')).toContain('I., II., III.')
+  expect(bicimTarifi('Matematik')).not.toContain('I., II., III.')
+  expect(bicimTarifi('Bilinmeyen')).toBe('')
+})

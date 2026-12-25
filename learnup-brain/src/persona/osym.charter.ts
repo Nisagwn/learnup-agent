@@ -78,7 +78,7 @@ Puanı sezgiyle verme. Şu dört maddeyi TEK TEK geçir, sonra cetvele göre pua
  3) ÇELDİRİCİ  : Her çeldirici TANIMLANABİLİR bir yanılgıya mı karşılık geliyor (işlem hatası |
                  kavram yanılgısı | birim-işaret | eksik-adım | yakın-değer)? "Hangi hata bunu
                  üretir?" sorusuna cevap veremediğin her çeldirici RASTGELEDİR.
- 4) DİL        : Kök kısa ve TEK anlamlı mı? Gereksiz kelime, çift anlam ya da cevabı sızdıran
+ 4) DİL        : Kök TEK anlamlı mı? (Uzunluk kusur değildir, DOLGU kusurdur.) Gereksiz kelime, çift anlam ya da cevabı sızdıran
                  ifade var mı?
 ⚠️ TON: ÖSYM ÖĞRETMEZ, ÖLÇER. Didaktik/açıklayıcı/ders anlatan ton ARTI DEĞİL EKSİDİR
    (soruyu ders kitabı sorusuna çevirir). Öğretici cümle kökte yeri yoktur.

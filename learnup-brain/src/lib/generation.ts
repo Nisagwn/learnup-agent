@@ -5,6 +5,7 @@ import { supabase } from '../clients/supabase.js'
 import { redis } from '../clients/redis.js'
 import { TEMP } from './models.js'
 import { routedChat, jsonCoz, type LlmPriority } from './model-router.js'
+import { bicimTarifi } from '../persona/osym-bicim.js'
 import { embed, retrieveGrounding, retrieveExemplars, type GroundingChunk, type Exemplar } from './rag.js'
 import {
   OSYM_YAZAR_SYSTEM,
@@ -480,6 +481,7 @@ export async function generateQuestions(a: {
           `${a.difficulty} zorlukta ${a.count} özgün ÖSYM sorusu üret.` +
           (a.konuGudumlu ? '\n' : ` Konu: ${a.topic}.\n`) +
           `${ZORLUK_TARIFI[dersAilesi(a.subject)][zorlukAnahtari(a.difficulty)]}\n` +
+          bicimTarifi(a.subject) +
           `Biçimi STİL ÖRNEKLERİ'nden, içeriği BİLGİ BAĞLAMI'ndan al. Çıktı sözleşmesine birebir uy.`,
       },
     ],
