@@ -19,12 +19,17 @@ export type PlanBlock = {
   title: string
   subject: string
   /** yeni: hiç soru çözülmemiş · zayif: ustalığı düşük · remediation: açık yanılgı · tekrar: pekiştirme */
-  kind: 'yeni' | 'zayif' | 'tekrar' | 'srs' | 'remediation'
+  kind: 'yeni' | 'zayif' | 'tekrar' | 'srs' | 'remediation' | 'ikinci'
   count: number
   difficulty: 'kolay' | 'orta' | 'zor'
+  /** Seçmeli plan (lib/secim-plan.ts): blok bir KONUYA bağlıdır, konu iki tur gelir. */
+  konu_id?: number
+  tur?: 1 | 2
 }
 export type PlanDay = { day: string; blocks: PlanBlock[]; tactic_notes: string[] }
-export type Plan = { days: PlanDay[]; generated_at: string; inputs: Record<string, unknown> }
+export type Plan = { days: PlanDay[]; generated_at: string; inputs: Record<string, unknown>
+  /** Öğrencinin "çalıştım" dediği işler (iş anahtarı → an). Çözümle ölçülmez, beyandır. */
+  isaretler?: Record<string, string> }
 
 export type YeniKonu = { nodeId: number; title: string; subject: string }
 
@@ -117,6 +122,19 @@ export function yeniKonular(
   return sonuc
 }
 
+/** Otomatik planın bloklarına ilerleme: o gün çözülen farklı soru. Okunamazsa `cozulen: null`. */
+export async function otomatikIlerleme(userId: string, plan: Plan) {
+  const y = plan.days[0] ? await planYapilan(userId, plan.days[0].day).catch((err) => { logger.warn({ err }, 'plan ilerlemesi okunamadı'); return null }) : null
+  return plan.days.map((d) => ({
+    ...d,
+    blocks: d.blocks.map((b) => {
+      const anahtar = b.kazanim_id > 0 ? `${d.day}:${b.kazanim_id}` : null
+      const cozulen = anahtar && y ? y[d.day]?.[b.kazanim_id] ?? 0 : null
+      return { ...b, anahtar, cozulen, bitti: (cozulen ?? 0) >= b.count && !!anahtar || !!(anahtar && plan.isaretler?.[anahtar]) }
+    }),
+  }))
+}
+
 /** Planın günlerinde konu başına kaç FARKLI soru çözüldü: { gün: { kazanım: adet } }. */
 export function yapilanlar(satirlar: { kazanim_id: number | null; question_id: string | null; created_at: string }[]): Record<string, Record<number, number>> {
   const gorulen = new Set<string>()
@@ -141,7 +159,7 @@ export async function planYapilan(userId: string, ilkGun: string) {
 /** `sinavTarihi`: öğrencinin Plan ekranında seçtiği gün. Verilmezse son planda kullanılan geçerlidir. */
 export async function buildPlan(userId: string, sinavTarihi?: string): Promise<Plan> {
   // ── Girdiler ──
-  const [{ data: mastery, error: masteryHata }, { data: blueprint }, { data: mem }, srsDue, loadCap, havuz, { data: tyt }, { data: onceki }] = await Promise.all([
+  const [{ data: mastery, error: masteryHata }, { data: blueprint }, { data: mem }, srsDue, loadCap, havuz, { data: kapsam }, { data: onceki }, { data: profil }] = await Promise.all([
     supabase
       .from('user_mastery')
       .select('node_id, mastery, stability, attempts, misconceptions, updated_at, curriculum_nodes(id, title, subject, path)')
@@ -153,8 +171,9 @@ export async function buildPlan(userId: string, sinavTarihi?: string): Promise<P
     countSrsDue(userId),
     readLoadCap(userId),
     poolTopics(),
-    supabase.from('ders_kapsam').select('subject').eq('tyt', true),
+    supabase.from('ders_kapsam').select('subject, tyt, ayt_alanlar'),
     supabase.from('roadmaps').select('steps').eq('user_id', userId).maybeSingle(),
+    supabase.from('profiles').select('alan').eq('id', userId).maybeSingle(),
   ])
 
   // ⚠️ ustalık okumasının HATASI YUTULMAZ. Promise.all yalnız `{ data }` destructure ediyordu:
@@ -200,16 +219,22 @@ export async function buildPlan(userId: string, sinavTarihi?: string): Promise<P
   }
   scored.sort((a, b) => b.score - a.score)
 
-  // Yeni konu: ortak sınav dersleri ile öğrencinin zaten çözdüğü dersler (alanı profilde yok).
-  const dersler = new Set([...(tyt ?? []).map((d) => String(d.subject)), ...scored.map((n) => n.subject)])
-  const yeniler = yeniKonular(havuz, new Set(scored.map((n) => n.nodeId)), dersler, weightOf)
+  // Yeni konu: ortak sınav dersleri, öğrencinin alan dersleri ve zaten çözdüğü dersler.
+  const alan = profil?.alan as string | null | undefined
+  const kapsamda = (kapsam ?? []).filter((d) => d.tyt || (alan && ((d.ayt_alanlar as string[] | null) ?? []).includes(alan)))
+  const dersler = new Set([...kapsamda.map((d) => String(d.subject)), ...scored.map((n) => n.subject)])
+  // "Çalıştım" denen konu bir ay boyunca yeniden "hiç çözmedin" diye önüne konmaz.
+  const isaretler = Object.fromEntries(Object.entries((onceki?.steps as Plan | null)?.isaretler ?? {})
+    .filter(([k, an]) => /^\d{4}-/.test(k) && Date.now() - +new Date(an) < 30 * GUN_MS))
+  const isaretli = Object.keys(isaretler).map((k) => Number(k.split(':')[1]))
+  const yeniler = yeniKonular(havuz, new Set([...scored.map((n) => n.nodeId), ...isaretli]), dersler, weightOf)
   const days = haftayiKur({
     bugun: todayISO(), konular: scored, yeniler, srsAdet: srsDue.count, hafif: loadCap === 'micro',
     sinavaGun: examDays, havuz: new Map(havuz.map((h) => [h.kazanimId, h.count])),
   })
 
   const plan: Plan = {
-    days,
+    days, isaretler,
     generated_at: new Date().toISOString(),
     inputs: { examDays, urgency, loadCap, srsDue: srsDue.count, scoredNodes: scored.length, yeniKonu: yeniler.length, ...(secilen ? { sinavTarihi: secilen } : {}) },
   }
