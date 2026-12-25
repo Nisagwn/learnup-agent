@@ -1,12 +1,11 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
+import { cakisirsaTekrarla, gamificationYaz, profilOku } from '../lib/profil.js'
 import { todayISO, getWeekId, ensureGamification, displayName, isStudent } from '../lib/gamification.js'
 
 /** Oyunlaştırma — günlük durum / görev ödülü / seri dondurması.
  *  (Edge: ensure-daily-state, claim-quest-reward, use-streak-freeze) */
 export const gamificationRouter = Router()
-
-const MAX_FREEZES = 2
 
 /** GET /api/v1/gamification/league — bu haftanın lig tablosu (kullanıcının tier'ı).
  *  İsimler lider tablosu İÇİN yazılıyor (displayName, league_entries.name) — sızıntı değil ürün. */
@@ -56,31 +55,32 @@ gamificationRouter.post('/daily', async (req, res, next) => {
     const userId = req.userId!
     const today = todayISO()
     const weekId = getWeekId()
-    const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single()
-    const userData: any = profile || {}
-    const onceki: any = userData.gamification ?? null
-    const g = ensureGamification(userData.gamification, today, weekId)
+    const { userData, g } = await cakisirsaTekrarla(async () => {
+      const userData = await profilOku(userId)
+      const onceki: any = userData.gamification ?? null
+      const g = ensureGamification(userData.gamification, today, weekId)
 
-    /**
-     * ⚠️ GEREKSİZ YAZIM = KAYIP XP. Bu uç profili okuyup `gamification`'ın TAMAMINI geri
-     * yazıyordu. `processAnswer` ise aynı JSONB'yi atomik `record_answer` RPC'siyle yazıyor.
-     * Öğrenci arka planda soru çözerken (POST /answers) aynı saniyede sayfa açılışı /daily'yi
-     * tetiklerse, buradaki ESKİ `g` az önce kazanılan XP'yi eziyordu — kullanıcı için
-     * "puanım kayboldu" diye görünen, yeniden üretilemez bir şikâyet.
-     *
-     * ensureGamification yalnız İKİ durumda gerçek bir değişiklik üretir: yeni gün (günlük
-     * görevler yenilenir) ve yeni lig haftası (weeklyXP sıfırlanır). Bunların dışında yazımın
-     * hiçbir faydası yok, tek etkisi yarış penceresi açmak. Yazım artık yalnız gerçekten
-     * gerektiğinde yapılıyor — kullanıcı başına GÜNDE BİR yerine her sayfa açılışında değil.
-     *
-     * (Kalan pencere: o günlük tek yazım. Tam kapatmak `record_answer` gibi satırı kilitleyen
-     * bir RPC ister; oradaki değişiklik zaten bir sıfırlama olduğu için etkisi sınırlı.)
-     */
-    const gunDegisti = !onceki?.dailyQuests || onceki.dailyQuests.date !== today
-    const haftaDegisti = onceki?.league?.weekId !== weekId
-    if (!onceki || gunDegisti || haftaDegisti) {
-      await supabase.from('profiles').update({ gamification: g }).eq('id', userId)
-    }
+      /**
+       * ⚠️ GEREKSİZ YAZIM = KAYIP XP. Bu uç profili okuyup `gamification`'ın TAMAMINI geri
+       * yazıyordu. `processAnswer` ise aynı JSONB'yi atomik `record_answer` RPC'siyle yazıyor.
+       * Öğrenci arka planda soru çözerken (POST /answers) aynı saniyede sayfa açılışı /daily'yi
+       * tetiklerse, buradaki ESKİ `g` az önce kazanılan XP'yi eziyordu — kullanıcı için
+       * "puanım kayboldu" diye görünen, yeniden üretilemez bir şikâyet.
+       *
+       * ensureGamification yalnız İKİ durumda gerçek bir değişiklik üretir: yeni gün (günlük
+       * görevler yenilenir) ve yeni lig haftası (weeklyXP sıfırlanır). Bunların dışında yazımın
+       * hiçbir faydası yok, tek etkisi yarış penceresi açmak. Yazım artık yalnız gerçekten
+       * gerektiğinde yapılıyor — kullanıcı başına GÜNDE BİR yerine her sayfa açılışında değil.
+       *
+       * Kalan pencere de kapalı: profil bu arada değiştiyse yazılmaz, taze profille yeniden hesaplanır.
+       */
+      const gunDegisti = !onceki?.dailyQuests || onceki.dailyQuests.date !== today
+      const haftaDegisti = onceki?.league?.weekId !== weekId
+      if (!onceki || gunDegisti || haftaDegisti) {
+        if (!(await gamificationYaz(userData, g))) return null
+      }
+      return { userData, g }
+    })
     if (isStudent(userData)) {
       await supabase.from('league_entries').upsert(
         {
@@ -92,7 +92,8 @@ gamificationRouter.post('/daily', async (req, res, next) => {
           role: 'student',
           updated_at: new Date().toISOString(),
         },
-        { onConflict: 'week_id,uid' },
+        // Yalnız satır yoksa eklenir: bu arada gelen bir cevabın yazdığı puanı eski değerle ezmesin.
+        { onConflict: 'week_id,uid', ignoreDuplicates: true },
       )
     }
     res.json({ success: true, gamification: g, weekId })
@@ -112,8 +113,7 @@ gamificationRouter.post('/quests/claim', async (req, res, next) => {
     }
     const today = todayISO()
     const weekId = getWeekId()
-    const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single()
-    const userData: any = profile || {}
+    const userData = await profilOku(userId)
     const g = ensureGamification(userData.gamification, today, weekId)
 
     // ATOMİK (0011): "oku → claimed mi? → xp += ödül → yaz" bir YARIŞ KOŞULUYDU.
@@ -178,26 +178,7 @@ gamificationRouter.post('/streak/freeze', async (req, res, next) => {
     const userId = req.userId!
     const body = req.body ?? {}
     const consume = body?.consume === true || body?.action === 'consume'
-
-    const today = todayISO()
-    const weekId = getWeekId()
-    const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).single()
-    const userData: any = profile || {}
-    const g = ensureGamification(userData.gamification, today, weekId)
-
-    const s = g.streak
-    s.freezesAvailable = Number(s.freezesAvailable) || 0
-    if (!Array.isArray(s.freezeUsedDates)) s.freezeUsedDates = []
-
-    let changed = false
-    if (consume) {
-      // Bugün için bir dondurma harca (idempotent).
-      if (s.freezesAvailable > 0 && !s.freezeUsedDates.includes(today)) {
-        s.freezesAvailable -= 1
-        s.freezeUsedDates.push(today)
-        changed = true
-      }
-    } else {
+    if (!consume) {
       // ⚠️ BURASI BEDAVA DONDURMA DAĞITIYORDU. Kural (gamification.ts, FREEZE_EARN_EVERY):
       // dondurma 7 GÜNLÜK SERİ ile HAK EDİLİR. Ama bu dal hiçbir koşul aramadan sayacı
       // artırıyordu → öğrenci uca istek atıp kendine 2 dondurma verip serisini sonsuza kadar
@@ -210,11 +191,23 @@ gamificationRouter.post('/streak/freeze', async (req, res, next) => {
       return
     }
 
-    if (changed) {
-      g.streak = s
-      await supabase.from('profiles').update({ gamification: g }).eq('id', userId)
-    }
-    res.json({ success: true, streak: g.streak })
+    const today = todayISO()
+    const weekId = getWeekId()
+    const streak = await cakisirsaTekrarla(async () => {
+      const profil = await profilOku(userId)
+      const g = ensureGamification(profil.gamification, today, weekId)
+      const s = g.streak
+      s.freezesAvailable = Number(s.freezesAvailable) || 0
+      if (!Array.isArray(s.freezeUsedDates)) s.freezeUsedDates = []
+      // Bugün için bir dondurma harca (idempotent).
+      if (s.freezesAvailable > 0 && !s.freezeUsedDates.includes(today)) {
+        s.freezesAvailable -= 1
+        s.freezeUsedDates.push(today)
+        if (!(await gamificationYaz(profil, g))) return null
+      }
+      return s
+    })
+    res.json({ success: true, streak })
   } catch (err) {
     next(err)
   }

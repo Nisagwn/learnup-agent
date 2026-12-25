@@ -76,6 +76,7 @@ export const NAV_AYRAC: Record<Rol, number> = { student: -1, teacher: -1, admin:
 
 const BASLIKLAR: Record<string, string> = {
   '/': 'Bugün',
+  '/konular': 'Konular',
   '/harita': 'Analizler',
   '/rota': 'Plan',
   '/kaptan': 'Koç',
@@ -86,7 +87,7 @@ const BASLIKLAR: Record<string, string> = {
   '/coz': 'Çöz',
   // ── Öğretmen ──
   '/sinif': 'Sınıf Panosu',
-  '/sinif/isi': 'Kazanım Isı Haritası',
+  '/sinif/isi': 'Isı Haritası',
   '/sinif/odev': 'Ödev Atölyesi',
   '/sinif/karsilastir': 'Öğrenci Karşılaştırma',
   // ── Yönetim ──

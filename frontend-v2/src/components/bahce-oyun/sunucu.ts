@@ -2,7 +2,7 @@ import { apiGet, apiPost } from '../../lib/api.js'
 import { supabase } from '../../lib/supabase.js'
 import type { BahceYaniti } from '../../lib/types'
 import type { Surpriz } from './surpriz'
-import type { Evre, Ot } from './veri'
+import type { Evre, KarakterId, Ot } from './veri'
 
 /*
  * Bahçe oyunu sunucu istemcisi — learnup-brain /api/v1/garden/oyun/* (0039).
@@ -63,6 +63,9 @@ export const eskiBahceyiTasi = () => apiPost('/garden/oyun/tasin') as Promise<{ 
 export const paylasimDurumu = () => apiGet('/garden/oyun/paylasim') as Promise<{ kod: string | null }>
 export const paylasimAc = () => apiPost('/garden/oyun/paylasim') as Promise<{ kod: string | null }>
 export const paylasimKapat = () => apiPost('/garden/oyun/paylasim/kapat') as Promise<{ kod: string | null }>
+
+/** kayitli false: sunucuda henüz yeri yok, seçim tarayıcıda kalır. */
+export const karakterKaydet = (karakter: KarakterId) => apiPost('/garden/oyun/karakter', { karakter }) as Promise<{ kayitli: boolean }>
 
 export const oyunDurumu = () => apiGet('/garden/oyun') as Promise<OyunDurumu>
 export const suAlIstegi = () => apiPost('/garden/oyun/su-al') as Promise<{ coins: number; kova: number }>

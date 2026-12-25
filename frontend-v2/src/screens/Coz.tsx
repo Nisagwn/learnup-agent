@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { cn } from '../lib/cn'
@@ -9,6 +9,7 @@ import { sesAcikMi, sesToggle, sesDogru, sesYanlis, sesFanfar } from '../lib/ses
 import { bahceOzetiYenile, useBahceOzeti } from '../lib/bahceOzet'
 import { donusYeri } from '../lib/yon'
 import { bugunuTazele } from '../lib/veriler'
+import { devamYaz, yarimKalan } from '../lib/devam'
 import { buyumeBul, ustalikOku, type Buyume } from '../lib/bahceBuyume'
 import { BuyumeAni } from '../components/BuyumeAni'
 import './coz.css'
@@ -31,7 +32,8 @@ const HARFLER = ['A', 'B', 'C', 'D', 'E'] as const
 export function Coz() {
   const nav = useNavigate()
   const loc = useLocation()
-  const spec = (loc.state as CozSpec | null) ?? null
+  // Sayfa yenilendiyse set baştan başlamaz, bu gezinmede kaldığı yerden sürer.
+  const spec = useMemo(() => yarimKalan(loc.key) ?? (loc.state as CozSpec | null) ?? null, [loc.key]) // eslint-disable-line react-hooks/exhaustive-deps
   const kaynak = spec?.source ?? 'ai'
 
   // loc.key her gezinmede değişir → köprüden ("tekrar önerilir") yeni set gelince remount.
@@ -155,9 +157,11 @@ function CikisOnay({ onCik, onAcikDegisti, aciklama, children }: {
 
 function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }) {
   const nav = useNavigate()
+  const loc = useLocation()
   const [sorular, setSorular] = useState<HavuzSoru[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [hata, setHata] = useState('')
+  const [deneme, setDeneme] = useState(0)
   const [idx, setIdx] = useState(spec?.startIndex ?? 0)
   const [secili, setSecili] = useState<string | null>(null)
   const [asama, setAsama] = useState<'soru' | 'geri'>('soru')
@@ -168,14 +172,15 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
   const [kontrolEdiliyor, setKontrolEdiliyor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState('')
   const [cikisAcik, setCikisAcik] = useState(false)
-  const [istatistik, setIstatistik] = useState({ dogru: 0, toplam: 0, xp: 0, coin: 0 })
+  const onceki = spec?.ilerleme
+  const [istatistik, setIstatistik] = useState({ dogru: onceki?.dogru ?? 0, toplam: onceki?.toplam ?? 0, xp: onceki?.xp ?? 0, coin: onceki?.coin ?? 0 })
   const buyume = useBuyume(sorular.length > 0 && idx >= sorular.length)
   const [sonXp, setSonXp] = useState(0)
   const [sesli, setSesli] = useState(sesAcikMi)
   const basladi = useRef(Date.now())
   const [gecen, setGecen] = useState(0)
   // Per-ders döküm — GERÇEK cevaplardan biriktirilir (özet ekranı); uydurma yok.
-  const dersDurum = useRef<Map<string, { dogru: number; toplam: number }>>(new Map())
+  const dersDurum = useRef<Map<string, { dogru: number; toplam: number }>>(new Map(onceki?.dokum))
   /**
    * Yanlış yapılan sorular — Koç analizinin ham malzemesi.
    *
@@ -183,7 +188,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
    * biriktirmek, analize hiçbir şey katmadan sohbete taşınacak istemi (ve LLM faturasını)
    * şişirirdi. Analizin konusu hatadır.
    */
-  const yanlislar = useRef<TestYanlis[]>([])
+  const yanlislar = useRef<TestYanlis[]>([...(onceki?.yanlislar ?? [])])
 
   const testModu = kaynak === 'osym' // ÖSYM = test: geri bildirim sona kadar SESSİZ
 
@@ -230,7 +235,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         if (s?.kazanim) { kazanimId = s.kazanim.kazanimId; subject = s.kazanim.subject }
       }
       // kazanimId varken subject'i EKLEME: harf uyuşmazlığında AND filtresi havuzu boşaltır.
-      const r = await apiGet('/questions/ai', kazanimId ? { kazanimId, limit: 10 } : { subject, limit: 10 })
+      const r = await apiGet('/questions/ai', { ...(kazanimId ? { kazanimId } : { subject }), limit: spec?.adet ?? 10 })
       return r.questions ?? []
     }
 
@@ -239,36 +244,17 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
       .catch((e) => { if (alive) { setHata(e?.message || 'Sorular yüklenemedi'); setYukleniyor(false) } })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [deneme])
 
   const soru = sorular[idx]
   const geri = asama === 'geri'
 
-  /**
-   * Yarım blok kaydı — Bugün'deki "Devam Et" kartının kaynağı.
-   *
-   * ⚠️ SORULARIN KENDİSİ DE KAYDEDİLİR. Eskiden yalnız `{ spec, idx, toplam }` yazılıyordu;
-   * "devam" tıklandığında sorular SIFIRDAN yeniden çekiliyor ve `startIndex` o TAZE listeye
-   * uygulanıyordu. Kaynak 'ai' ve `kazanimId` yoksa (öneriden gelmiş set) `/practice/suggest`
-   * yeniden çağrılıp BAŞKA bir kazanım önerebiliyordu: öğrenci "5/10 kaldığın yerden" deyip
-   * tıklıyor, hiç görmediği bir setin 6. sorusuyla karşılaşıyordu. Sunucu daha az soru
-   * döndürdüğünde (startIndex >= uzunluk) ekran anında "Test bitti — 0/0" özetine düşüyordu.
-   * Soru listesi taşınınca devam GERÇEKTEN kaldığı yerden sürer (yükleyici `spec.questions`
-   * doluysa ağa hiç gitmez). Sorular artık doğru şık taşımadığı için saklamak da güvenli.
-   */
+  // Yarım kalan set: cevaplanan soru bir daha gelmesin diye her cevaptan sonra yazılır (lib/devam.ts).
+  const biten = idx + (geri ? 1 : 0)
   useEffect(() => {
-    try {
-      if (!sorular.length) return
-      if (idx > 0 && idx < sorular.length) {
-        localStorage.setItem('learnup.devam', JSON.stringify({
-          spec: { ...spec, source: kaynak, startIndex: undefined, questions: sorular },
-          idx, toplam: sorular.length, zaman: Date.now(),
-        }))
-      } else if (idx >= sorular.length) {
-        localStorage.removeItem('learnup.devam')
-      }
-    } catch { /* yut — kota dolabilir; devam kartı kritik değil */ }
-  }, [idx, sorular, spec, kaynak])
+    devamYaz(loc.key, { ...spec, source: kaynak }, sorular, biten, { ...istatistik, dokum: [...dersDurum.current], yanlislar: yanlislar.current })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [biten, sorular])
 
   /**
    * Sunucu-otoriter puanlama VE doğruluk hükmü (havuzdan okur, LLM yok).
@@ -350,10 +336,13 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
 
   const cikis = () => nav(donusYeri().yol)
 
-  // Klavye: A–E seç · Enter/→ kontrol/devam (input yok — köşe durumları için yine korunur)
+  // Klavye: A–E seç · Enter/→ kontrol/devam
   useEffect(() => {
     const dinle = (e: KeyboardEvent) => {
-      if (yukleniyor || !soru || idx >= sorular.length) return
+      // Basılı tutulan Enter soru atlatmasın, odaktaki düğmeye de art arda basmasın.
+      if (e.repeat && e.key === 'Enter') { e.preventDefault(); return }
+      if (yukleniyor || !soru || idx >= sorular.length || kontrolEdiliyor) return
+      if (e.ctrlKey || e.metaKey || e.altKey) return // Ctrl+C kopyalamadır, şık değil
       // ⚠️ MODAL AÇIKKEN KLAVYE SUSAR. Dinleyici window'a bağlı ve çıkış onayı açıkken de
       // çalışıyordu: öğrenci ✕'e basıp "Testten çık?" diyaloğunda kararsız kalıp Enter'a
       // bastığında (odak "Devam et" butonundadır) arkadaki soru CEVAPLANIYOR, /answers'a
@@ -361,24 +350,37 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
       // olduğunu görmüyordu.
       if (cikisAcik) return
       const hedef = e.target as HTMLElement | null
-      if (hedef && (hedef.tagName === 'INPUT' || hedef.tagName === 'TEXTAREA')) return
+      // Enter odaktaki düğmenindir: Çık çıkar, şık seçilir. Seçili şıkta Enter kontrol eder.
+      if (e.key === 'Enter' && hedef?.closest('button') && !hedef.closest('.cz-sik.secili')) return
       const k = e.key.toUpperCase()
-      if (!geri && (HARFLER as readonly string[]).includes(k) && soru.options?.[k] != null) { setSecili(k); return }
+      if (!geri && (HARFLER as readonly string[]).includes(k) && soru.options?.[k] != null) {
+        setSecili(k)
+        hedef?.blur() // odak başka düğmede kalırsa sıradaki Enter ona giderdi
+        return
+      }
       if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); geri ? ilerle() : void kontrol() }
       // ArrowLeft: doğrusal set akışında geri-düzenleme yok — bilinçli olarak devre dışı.
     }
     window.addEventListener('keydown', dinle)
     return () => window.removeEventListener('keydown', dinle)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yukleniyor, soru, geri, secili, idx, sorular.length, cikisAcik])
+  }, [yukleniyor, soru, geri, secili, idx, sorular.length, cikisAcik, kontrolEdiliyor])
 
   /* ── Durumlar ── */
-  if (yukleniyor) return <Merkez><p role="status">Sorular hazırlanıyor…</p></Merkez>
+  if (yukleniyor) return (
+    <Merkez>
+      <p role="status">Sorular hazırlanıyor…</p>
+      <div className="cz-eylem"><button type="button" className="cz-yazi" onClick={cikis}>Çık</button></div>
+    </Merkez>
+  )
   if (hata) return (
     <Merkez>
       <h1>Sorular gelmedi.</h1>
       <p>{hata}</p>
-      <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={cikis}>Geri dön</button></div>
+      <div className="cz-eylem">
+        <button type="button" className="cz-dugme" onClick={() => setDeneme((n) => n + 1)}>Yeniden dene</button>
+        <button type="button" className="cz-yazi" onClick={cikis}>Geri dön</button>
+      </div>
     </Merkez>
   )
   if (!sorular.length) return (
@@ -447,10 +449,10 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
     <div className="cz-ekran">
       <header className="cz-ust">
         <CikisOnay onCik={cikis} onAcikDegisti={setCikisAcik}
-          aciklama={idx > 0 ? 'Cevapladığın sorular kaydedildi. Kalanlara Bugün ekranından dönebilirsin.' : geri ? 'Cevabın kaydedildi.' : 'Henüz soru cevaplamadın, kaybedeceğin bir şey yok.'}>
+          aciklama={biten >= sorular.length ? 'Cevapların kaydedildi.' : biten > 0 ? 'Cevapladığın sorular kaydedildi. Kalanlara Bugün ekranından dönebilirsin.' : 'Henüz soru cevaplamadın, kaybedeceğin bir şey yok.'}>
           <button type="button" className="cz-yazi">Çık</button>
         </CikisOnay>
-        <Yol toplam={sorular.length} biten={idx + (geri ? 1 : 0)} simdi={idx} />
+        <Yol toplam={sorular.length} biten={biten} simdi={idx} />
         <div className="cz-sag">
           <span aria-label="Geçen süre">{Math.floor(gecen / 60)}:{String(gecen % 60).padStart(2, '0')}</span>
           <button type="button" className="cz-ses" onClick={() => setSesli(sesToggle())} aria-label={sesli ? 'Sesi kapat' : 'Sesi aç'}>
@@ -464,7 +466,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         <SoruMetni>{soru.question_text}</SoruMetni>
         <Siklar
           siklar={HARFLER.filter((L) => soru.options?.[L] != null).map((L) => [L, String(soru.options[L])])}
-          secili={secili} geri={geri} dogruSik={dogruSik} onSec={setSecili}
+          secili={secili} geri={geri} dogruSik={dogruSik} onSec={(L) => { if (!kontrolEdiliyor) setSecili(L) }}
         />
         {/* Gönderilemedi: öğrenci soruda kalır, seçimi durur, düğme yeniden denenebilir */}
         {gonderimHatasi && <p className="cz-not" role="alert">{gonderimHatasi}</p>}
@@ -514,12 +516,14 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
   const [kontrolEdiliyor, setKontrolEdiliyor] = useState(false)
   /** Havuz tükendi: mevcut soru cevaplandı ama SIRADAKİ yok → akış dürüstçe biter. */
   const [havuzBitti, setHavuzBitti] = useState(false)
+  /** Sıradaki soru ağ yüzünden gelmedi: havuz bitmiş sayılmaz, yeniden istenebilir. */
+  const [koptu, setKoptu] = useState(false)
   const basladi = useRef(Date.now())
   const subject = spec?.subject ?? 'Matematik'
 
   const getir = async (cevap?: { isCorrect: boolean; givenAnswer: string }) => {
     setAsama('yukleniyor')
-    setIpucu(null)
+    setIpucu(null); setKoptu(false); setHata('')
     try {
       const r = await apiPost('/practice/next', {
         subject,
@@ -536,7 +540,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         setHavuzBitti(false)
         setSoru(r.nextQuestion as AntrenmanSoru)
         // Cevap sonrasında seçim DURUR: geri bildirimde "Senin cevabın" görünsün (devamEt temizler).
-        if (!cevap) setSecili(null)
+        if (!cevap) { setSecili(null); setDogruSik(null); setCozum(null) }
         setAsama(cevap ? 'geri' : 'soru')
         if (!cevap) basladi.current = Date.now()
       } else {
@@ -544,14 +548,14 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         // yeniden gösteriyor, "Kontrol Et" tıklanabilir kalıyordu. Öğrenci aynı soruyu
         // tekrar cevaplıyor, sayaç ikinci kez artıyor ve /answers'a ikinci POST gidiyordu.
         // Yazılan hata metni ise hiç görünmüyordu (hata ekranı yalnız `!aktifSoru` iken çizilir).
-        setHata('Havuzda uygun soru kalmadı, Koç yenilerini hazırlıyor.')
+        setHata(String(r?.bitis ?? 'Bu derste çözülmemiş soru kalmadı.'))
         setHavuzBitti(true)
-        setAsama(cevap ? 'geri' : 'soru')
+        setAsama(cevap || soru ? 'geri' : 'soru')
       }
     } catch (e: any) {
       setHata(e?.message || 'Antrenman başlatılamadı')
-      setHavuzBitti(!!cevap)
-      setAsama(cevap ? 'geri' : 'soru')
+      setKoptu(true)
+      setAsama(cevap || soru ? 'geri' : 'soru')
     }
   }
 
@@ -571,6 +575,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
     // Doğruluk hükmü SUNUCUDAN (soru artık cevabı taşımıyor).
     setKontrolEdiliyor(true)
     let r: CevapSonucu | null = null
+    let neden = 'Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.'
     try {
       r = await apiPost('/answers', {
         questionId: aktifSoru.id,
@@ -580,11 +585,11 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         durationSec: Math.round((Date.now() - basladi.current) / 1000),
         difficulty: aktifSoru.difficulty ?? null,
       }) as CevapSonucu
-    } catch { r = null }
+    } catch (e) { neden = (e as Error).message } // ör. soru bu arada ödeve girdi: nedeni sunucu söyler
     setKontrolEdiliyor(false)
 
     if (!r || r.isCorrect == null) {
-      setHata('Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.')
+      setHata(neden)
       return
     }
     setHata('')
@@ -610,9 +615,12 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
   if (hata && !aktifSoru) {
     return (
       <Merkez>
-        <h1>Antrenman açılmadı.</h1>
+        <h1>{havuzBitti ? 'Yeni soru yok.' : 'Antrenman açılmadı.'}</h1>
         <p>{hata}</p>
-        <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={cikis}>Geri dön</button></div>
+        <div className="cz-eylem">
+          {koptu && <button type="button" className="cz-dugme" onClick={() => void getir()}>Yeniden dene</button>}
+          <button type="button" className={koptu ? 'cz-yazi' : 'cz-dugme'} onClick={cikis}>Geri dön</button>
+        </div>
       </Merkez>
     )
   }
@@ -664,7 +672,8 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
           <button type="button" className="cz-dugme" onClick={() => setBitti(true)}>Bitir</button>
         ) : (
           <>
-            <button type="button" className="cz-dugme" onClick={devamEt}>Sonraki soru</button>
+            {koptu ? <button type="button" className="cz-dugme" onClick={() => void getir()}>Yeniden dene</button>
+              : <button type="button" className="cz-dugme" onClick={devamEt}>Sonraki soru</button>}
             <button type="button" className="cz-yazi" onClick={() => setBitti(true)}>Bitir</button>
           </>
         )}

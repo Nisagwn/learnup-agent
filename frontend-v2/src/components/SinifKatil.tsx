@@ -13,8 +13,8 @@ type SinifDurumu = {
 /**
  * ÖĞRENCİ — SINIFA KATIL / AYRIL.
  *
- * Bu kart, `profiles.teacher_id`'yi dolduran İKİ yoldan biri (diğeri öğretmenin
- * e-postayla eklemesi). Bunlar yazılana kadar sınıf modeli şemada duruyor ama
+ * `profiles.teacher_id`'yi öğrencinin kendisi doldurur; öğretmen ekleyemez. Sınıfsız
+ * öğrenci her ekranı kullanabilir. Bu yazılana kadar sınıf modeli şemada duruyor ama
  * hiçbir kod onu yazmıyordu — öğretmen paneli tanım gereği boştu.
  *
  * ÖĞRENCİ chunk'ında durur: öğretmen bileşenleri (components/sinif.tsx) ayrı

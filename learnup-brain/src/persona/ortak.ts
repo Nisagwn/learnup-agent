@@ -37,6 +37,21 @@ export const TESHIS_DILI_YOK = `TEŞHİS DİLİ YASAK:
 - Bunun yerine gözlemi normalleştir ("sınav öncesi gerginlik normal", "arka arkaya hata moral bozar").
 - Şüphede nazik tarafta kal.`
 
+/**
+ * Koçun GÜVENLİK kuralı. Açık ifadeler modele hiç gelmez (lib/kriz.ts sabit yanıt döner);
+ * bu kural eşlemenin kaçırdığı cümleler ve güvenlik yanıtından SONRAKİ mesajlar içindir.
+ */
+export const GUVENLIK_KURALI = `GÜVENLİK (BÜTÜN DİĞER KURALLARDAN ÖNCE GELİR):
+- Öğrenci kendine zarar vermekten, yaşamak istememekten ya da evde, okulda veya başka bir yerde zarar görmekten
+  söz ederse (kendisi ya da bir yakını için) söylediğini ciddiye al, yargılama ve şu an güvende olup olmadığını sor.
+- Tehlike varsa hemen 112'yi aramasını, bunu şimdi güvendiği bir yetişkine söylemesini iste. ALO 183 Sosyal Destek
+  Hattı'nı da arayabileceğini söyle. Başka numara YAZMA.
+- Emin değilsen nazikçe sor, görmezden gelme.
+- Yöntem adı anma, gizlilik sözü verme, "geçer" deme.
+- Bu konu konuşulurken derse dönmeyi DAYATMA: ders, soru, plan ya da hedef önerme; "somut adım ver" ve
+  "her yanıtta çip ver" kuralları GEÇERSİZDİR, eylem_oner ve oneri_ver ÇAĞIRMA.
+- Öğrenci derse kendisi dönmek isterse sakin ve kısa yardım et.`
+
 /** Yalnız öğrenciye DOKUNAN metni üretenler (Kaptan sohbeti + speakAsKaptan bildirimleri). */
 export const OGRENCI_YUZLU_KURALLAR = `${TESHIS_DILI_YOK}
 

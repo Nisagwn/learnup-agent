@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase.js'
+import { useBahce } from '../components/bahce-oyun/durum'
+import { ODEV_ONEKI } from './odevCevap'
 
 interface AuthValue {
   session: Session | null
@@ -59,7 +61,7 @@ const AuthCtx = createContext<AuthValue | null>(null)
  * değil — çıkışta sıfırlamak kullanıcıyı şaşırtırdı.
  */
 const KULLANICI_ANAHTARLARI = ['learnup.devam', 'learnup.hedef', 'learnup.tur', 'learnup.hedefTarih']
-const KULLANICI_ONEKLERI = ['learnup.odak.']
+const KULLANICI_ONEKLERI = ['learnup.odak.', ODEV_ONEKI]
 
 export function kullaniciVerisiniTemizle(): void {
   try {
@@ -100,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Oturum varsa profil satırını çek (isim, rol, gamification, rozetler için).
   useEffect(() => {
     const uid = session?.user?.id
+    useBahce.getState().hesapDegisti(uid ?? null)
     // Oturum yok → çekilecek profil de yok. Bekleme biter (aksi hâlde çıkışta sonsuz iskelet).
     if (!uid) { setProfile(null); setProfilYukleniyor(false); return }
     let iptal = false
@@ -108,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(({ data }: any) => {
         if (iptal) return
         setProfile(data ?? null)
+        useBahce.getState().profilGeldi(data ?? null)
         // Hata hâlinde de biter: profil çekilemediyse kapı "yetki yok" göstermeli,
         // sonsuza kadar iskelet DEĞİL.
         setProfilYukleniyor(false)
@@ -146,6 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session, profile, loading, profilYukleniyor, sifreYenileniyor, refreshProfile],
   )
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
+}
+
+/** Günlük soru hedefi. TEK kaynak hesaptır; öğrenci hiç seçmediyse 10. */
+export function gunlukHedef(profile: any): number {
+  const n = Number(profile?.daily_goal)
+  return n >= 1 ? n : 10
 }
 
 export function useAuth(): AuthValue {

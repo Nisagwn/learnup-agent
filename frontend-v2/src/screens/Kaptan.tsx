@@ -13,7 +13,7 @@ import { useIsDesktop } from '../lib/responsive'
 import { apiGet, apiDelete, streamChat } from '../lib/api.js'
 import type { SohbetGecmisi, SohbetOzeti, EylemTarifi, TestOzeti } from '../lib/types'
 import { useAgentTaskStatus } from '../lib/useAgentTaskStatus'
-import { kayitliKarakter } from '../components/bahce-oyun/durum'
+import { useBahce } from '../components/bahce-oyun/durum'
 import { MathMarkdown } from '../components/MathMarkdown'
 import './koc.css'
 
@@ -114,6 +114,8 @@ function adimlariKapat(mevcut: Adim[] | undefined): Adim[] {
 interface Msg {
   id: number; role: 'user' | 'kaptan'; text: string
   streaming?: boolean; adimlar?: Adim[]; baglamOzet?: string
+  /** Mesaj gitmediyse: aynı mesajı yeniden yollar. */
+  tekrar?: () => void
   /** Balonun altında çizilen tıklanabilir eylemler (SSE 'eylem' olayı + /chat/history). */
   eylemler?: EylemTarifi[]
 }
@@ -390,8 +392,8 @@ export function Kaptan() {
   const oneri = useVeri(ONERI)
   const zayifKonu = oneri.data?.reason === 'weak' ? oneri.data?.kazanim?.title : null
 
-  /** Son turda Koç'un `oneri_ver` ile verdiği takipler. Boşsa yedeğe düşülür. */
-  const [turOnerileri, setTurOnerileri] = useState<string[]>([])
+  /** Son turda Koç'un verdiği takipler. null: öneri gelmedi, yedek gösterilir. []: bu turda çip OLMASIN. */
+  const [turOnerileri, setTurOnerileri] = useState<string[] | null>(null)
 
   /**
    * ÇİPLER ARTIK SABİT DEĞİL.
@@ -409,7 +411,7 @@ export function Kaptan() {
    *     sabit yerine "konuşmayı sürdüren" genel takipler gösterilir.
    */
   const cipler = useMemo(() => {
-    if (turOnerileri.length) return turOnerileri
+    if (turOnerileri) return turOnerileri
 
     if (msgs.length === 0) return [] // karşılamada başlangıçlar zaten ekranda
     // Sohbet sürüyor ama model öneri vermedi → konuşmayı sürdüren genel takipler.
@@ -477,7 +479,7 @@ export function Kaptan() {
       setAktifId(hedef)
       mesajlariBas(g)
       // Çipler tura özgüdür ve geçmişe yazılmaz → başka sohbete geçince yedeğe düşülür.
-      setTurOnerileri([])
+      setTurOnerileri(null)
     } catch (err: any) {
       toast.error(err?.message ?? 'Sohbet açılamadı')
     }
@@ -516,6 +518,7 @@ export function Kaptan() {
     // Önceki turun çipleri DERHAL düşer: akış sürerken eski takipleri tıklanabilir
     // bırakmak, öğrenciyi cevabı gelmemiş bir konuşmanın devamına yönlendirirdi.
     setTurOnerileri([])
+    let oneriGeldi = false
 
     // Soru bağlamı (varsa) yalnız İSTEMİN başına eklenir; balonda çip olarak görünür.
     const aktifBaglam = baglam
@@ -558,6 +561,7 @@ export function Kaptan() {
           // Takip çipleri — bu turun önerileri bir öncekinin yerini alır (biriktirilmez;
           // eski turun çipleri ekranda kalsaydı şerit hızla alakasız metinle dolardı).
           else if (type === 'oneri' && Array.isArray(data)) {
+            oneriGeldi = true
             setTurOnerileri((data as unknown[]).map(String).filter(Boolean).slice(0, 3))
           }
           else if (type === 'done') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar) }))
@@ -579,9 +583,14 @@ export function Kaptan() {
       )
       guncelle((msg) => ({ ...msg, streaming: false, text: msg.text || 'Yanıt gelmedi. Yeniden dener misin?', adimlar: adimlariKapat(msg.adimlar) }))
     } catch (err: any) {
-      if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text || `Koç'a şu an ulaşılamadı${err?.message ? ` (${err.message})` : ''}. Birazdan yeniden dene.` }))
+      if (err?.status === 400) {
+        setInput(mesaj) // yazdığı kaybolmasın, düzeltip yeniden göndersin
+        guncelle((msg) => ({ ...msg, streaming: false, adimlar: [], text: err.message }))
+      } else if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text ? `${msg.text}\n\n_Bağlantı koptu, devamı gelmedi._` : String(err?.message),
+        tekrar: () => { setMsgs((prev) => prev.filter((x) => x.id !== t && x.id !== kaptanId)); void send(mesaj, testVerisi) } }))
     } finally {
       setGonderiliyor(false)
+      if (!oneriGeldi) setTurOnerileri(null)
       // Liste tazelensin: YENİ sohbetin ilk mesajıydıysa panelde henüz satırı yok, ve her
       // mesaj "son mesaj" zamanını değiştirdiği için sıralama da kayar.
       setAktifId(sessionId.current)
@@ -595,7 +604,7 @@ export function Kaptan() {
     setAktifId('')
     setMsgs([])
     setPanelAcik(false)
-    setTurOnerileri([])   // yeni sohbet → başlangıç çiplerine dön
+    setTurOnerileri(null)   // yeni sohbet → başlangıç çiplerine dön
   }
 
   const salt = msgs.length === 0 && gecmisYuklendi
@@ -645,7 +654,7 @@ export function Kaptan() {
             </div>
           ) : (
             <div className="kc-sozler">
-              {msgs.map((msg) => <Soz key={msg.id} msg={msg} sessionId={aktifId || sessionId.current} />)}
+              {msgs.map((msg) => <Soz key={msg.id} msg={msg} son={msg === sonSoz} sessionId={aktifId || sessionId.current} />)}
               <div ref={endRef} />
             </div>
           )}
@@ -702,7 +711,7 @@ type Durus = 'dinle' | 'dusun' | 'anlat'
 
 /** Koç. Üç duruş üst üste durur, etkin olan görünür: geçişte resim yüklenmesi beklenmez. */
 function KocFigur({ durus }: { durus: Durus }) {
-  const kim = kayitliKarakter() ?? 'ranger' // seçim yoksa oyunun varsayılanı
+  const kim = useBahce((s) => s.kayitli) ?? 'ranger' // seçim yoksa oyunun varsayılanı
   return (
     <div className={cn('kc-figur', durus)} aria-hidden>
       {(['dinle', 'dusun', 'anlat'] as const).map((d) => <img key={d} className={d === durus ? 'acik' : undefined} src={`/dunya/koc/${kim}-${d}.webp?v=1`} alt="" />)}
@@ -710,7 +719,7 @@ function KocFigur({ durus }: { durus: Durus }) {
   )
 }
 
-function Soz({ msg, sessionId }: { msg: Msg; sessionId: string }) {
+function Soz({ msg, son, sessionId }: { msg: Msg; son: boolean; sessionId: string }) {
   const kopyala = async () => {
     try { await navigator.clipboard.writeText(msg.text); toast('Kopyalandı') } catch { toast.error('Kopyalanamadı') }
   }
@@ -736,7 +745,8 @@ function Soz({ msg, sessionId }: { msg: Msg; sessionId: string }) {
       {msg.text && (msg.streaming ? <span className="ham">{msg.text}</span> : <MathMarkdown>{msg.text}</MathMarkdown>)}
       {/* Eylemler akış BİTİNCE: Koç konuşurken yarım öneri tıklanmasın. */}
       {!msg.streaming && !!msg.eylemler?.length && <EylemSeridi eylemler={msg.eylemler} sessionId={sessionId} />}
-      {!msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
+      {son && msg.tekrar ? <div className="kc-eylemler"><button type="button" className="kc-dugme" onClick={msg.tekrar}>Yeniden dene</button></div>
+        : !msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
     </div>
   )
 }

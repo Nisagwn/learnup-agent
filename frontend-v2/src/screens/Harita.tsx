@@ -7,7 +7,7 @@ import { bagla, bol, bulunma, kademe, serp, yaziyla, type Kutu, type Nokta } fro
 import type { RontgenNode, RontgenYanit, TrendGunu } from '../lib/types'
 import { cn } from '../lib/cn'
 import { NAV_H } from '../lib/layout'
-import { gunlukHedef } from './Bugun'
+import { gunlukHedef, useAuth } from '../lib/auth'
 import { TANISMA_YOLU } from '../lib/yon'
 import './analizler.css'
 
@@ -313,7 +313,7 @@ function Gunler({ trend, donem, onDonem, zorluk }: {
   trend: TrendGunu[]; donem: (typeof DONEMLER)[number]; onDonem: (k: string) => void; zorluk?: RontgenYanit['zorluk']
 }) {
   const [, , gun] = donem
-  const hedef = gunlukHedef()
+  const hedef = gunlukHedef(useAuth().profile)
   const gunler = useMemo(() => {
     const m = new Map(trend.map((g) => [g.date, g]))
     return Array.from({ length: gun }, (_, i) => {

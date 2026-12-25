@@ -13,6 +13,7 @@ import {
 } from '../persona/nabiz.charter.js'
 import { upsertBrief } from './katip.js'
 import { enqueueTask, type AgentTask } from './bus.js'
+import { krizMi, krizSonrasiMi } from '../lib/kriz.js'
 
 /**
  * NABIZ — empati nöbetçisi (§2.4). Heuristik-önce: kural ateşlenmeden LLM YOK.
@@ -29,6 +30,8 @@ const EMOTION_RX =
 /** Sohbet duygu kapısı (async — kaptan.persistKullaniciMesaji çağırır; gecikme eklemez). */
 export async function chatGate(userId: string, text: string): Promise<void> {
   if (!EMOTION_RX.test(text)) return
+  // Güvenlik konuşması göreve yazılmaz: ertesi gün "kısa set çözelim" dürtmesine dönüşürdü.
+  if (krizMi(text) || (await krizSonrasiMi(userId))) return
   await enqueueTask({ userId, kind: 'affect', payload: { source: 'chat', text: text.slice(0, 300) } })
     .catch((err) => logger.warn({ err }, 'affect görevi kuyruğa alınamadı'))
 }
@@ -36,6 +39,7 @@ export async function chatGate(userId: string, text: string): Promise<void> {
 /** `affect` işleyicisi — heuristik özellikler + (gerekirse) LLM sınıflaması. */
 export async function runAffect(task: AgentTask): Promise<unknown> {
   const userId = task.userId
+  if (await krizSonrasiMi(userId)) return { skipped: 'güvenlik yanıtı sonrası' }
   const signals = await readSignals(userId)
   const f = computeSessionFeatures(signals)
   const chatText = typeof task.payload.text === 'string' ? task.payload.text : null
@@ -74,7 +78,7 @@ export async function runAffect(task: AgentTask): Promise<unknown> {
   const cozum = AffectSemasi.safeParse(jsonCoz<unknown>(raw))
   if (!cozum.success) {
     logger.warn(
-      { userId, ilk200: raw.slice(0, 200), ihlal: cozum.error.issues.map((i) => i.path.join('.')) },
+      { userId, uzunluk: raw.length, ihlal: cozum.error.issues.map((i) => i.path.join('.')) },
       'Nabız: sınıflama şemaya uymadı — nötr varsayılana düşüldü',
     )
   }
@@ -97,6 +101,7 @@ export async function runAffect(task: AgentTask): Promise<unknown> {
 export async function runNudge(task: AgentTask): Promise<unknown> {
   const userId = task.userId
   const kind = String(task.payload.kind ?? 'genel')
+  if (await krizSonrasiMi(userId)) return { skipped: 'güvenlik yanıtı sonrası' }
 
   // Niyetler charter'da (persona/nabiz.charter.ts) — cümleyi kuran Kaptan'dır, Nabız değil.
   const niyet = (NUDGE_NIYETLERI as Record<string, string>)[kind] ?? `Amaç: ${kind}`

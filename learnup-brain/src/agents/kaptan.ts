@@ -7,6 +7,7 @@ import { supabase } from '../clients/supabase.js'
 import { markActive } from './katip.js'
 import { chatGate } from './nabiz.js'
 import { KAPTAN_TOOLS, runKaptanTool, EYLEM_ANAHTARI, ONERI_ANAHTARI, type EylemTarifi } from './tools.js'
+import { KRIZ_NOTU, KRIZ_YANITI, krizIziBirak } from '../lib/kriz.js'
 import { logger } from '../utils/logger.js'
 
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam
@@ -73,6 +74,22 @@ function accumulate(acc: AccToolCall[], deltas: DeltaToolCall[]): void {
 }
 
 /**
+ * GÜVENLİK AKIŞI: sabit yanıt; model, anı araması ve duygu görevi ÇALIŞMAZ.
+ * Öğrencinin metni hiçbir yere yazılmaz (chat_messages dahil: oradan oturum özetine geçerdi).
+ * Sohbet penceresine yalnız "zor bir şey paylaştı" notu düşer ki sonraki yanıt derse zorlamasın.
+ */
+export async function* krizAkisi(userId: string): AsyncGenerator<ChatEvent> {
+  yield { type: 'token', data: KRIZ_YANITI }
+  yield { type: 'oneri', data: [] } // boş liste: istemci yedek çipleri de göstermez
+  await pushChatTurn(userId, { role: 'user', content: KRIZ_NOTU })
+  await pushChatTurn(userId, { role: 'assistant', content: KRIZ_YANITI })
+  await krizIziBirak(userId)
+}
+
+/** Güvenlik yanıtından sonra modelin elinden alınan araçlar: ders butonu ve takip çipi. */
+const KRIZ_SONRASI_KAPALI = new Set(['eylem_oner', 'oneri_ver'])
+
+/**
  * Kaptan sohbet akışı — 4 halkalı hafıza (§4.3) + stream + tool-loop.
  *   [1] charter + Koç Masası (stabil prefix)  [2] semantik (masada gömülü)
  *   [3] son 12 tur pencere                    [4] episodik recall (anı endeksi)
@@ -100,6 +117,11 @@ export async function* streamKaptan(
   // gereken yerde geciktirirdi.
   yield { type: 'durum', data: 'veri' }
   const ctx = await composeChatContext(userId, userMsg)
+  const krizSonrasi = ctx.window.some((t) => t.content === KRIZ_NOTU)
+  const araclar = krizSonrasi
+    ? KAPTAN_TOOLS.filter((a) => !KRIZ_SONRASI_KAPALI.has(a.function.name))
+    : KAPTAN_TOOLS
+  if (krizSonrasi) yield { type: 'oneri', data: [] }
   const isOnboarding = ctx.desk.includes('ONBOARDING')
   const system = [
     PERSONA_CHARTER,
@@ -149,7 +171,7 @@ export async function* streamKaptan(
       // P0 interaktif: ücretsiz zincir → bütçe dolarsa paid'e düşer, öğrenci hata görmez.
       const { stream } = await routedStream('chat', {
         temperature: TEMP.DERIVE,
-        tools: KAPTAN_TOOLS,
+        tools: araclar,
         messages,
       }, { priority: 'P0' })
 

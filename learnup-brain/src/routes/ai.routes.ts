@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import { llmChat, CHAT_MODEL } from '../lib/questions-ai.js'
+import { krizMi, KRIZ_YANITI } from '../lib/kriz.js'
+import { MESAJ_SINIRI, mesajUzunlukHatasi } from '../lib/mesaj-siniri.js'
 
 /** Basit AI sohbet proxy'si (OpenRouter/DeepSeek). Kaptan'ın SSE `/api/chat`'inden AYRI, non-stream.
  *  (Edge: get-ai-response — orada auth yoktu; burada `requireAuth` altında, LLM proxy'sini korur.) */
@@ -9,8 +11,18 @@ export const aiRouter = Router()
 aiRouter.post('/respond', async (req, res, next) => {
   try {
     const { history, userMessage } = req.body ?? {}
-    if (!userMessage) {
+    if (!userMessage || typeof userMessage !== 'string') {
       res.status(400).json({ error: 'userMessage eksik.' })
+      return
+    }
+
+    if (krizMi(userMessage)) {
+      res.json({ reply: KRIZ_YANITI })
+      return
+    }
+    const uzun = mesajUzunlukHatasi(userMessage)
+    if (uzun) {
+      res.status(400).json(uzun)
       return
     }
 
@@ -22,7 +34,7 @@ aiRouter.post('/respond', async (req, res, next) => {
       history.slice(-4).forEach((item: any) => {
         const role = item.role === 'model' || item.role === 'assistant' ? 'assistant' : 'user'
         const content = (item.parts && item.parts[0] && item.parts[0].text) || item.content || item.text || ''
-        if (content) messages.push({ role, content })
+        if (content) messages.push({ role, content: String(content).slice(0, MESAJ_SINIRI) })
       })
     }
     messages.push({ role: 'user', content: userMessage })

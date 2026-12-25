@@ -8,7 +8,7 @@ const TANISMA = { source: 'tanisma', title: 'Tanışma Sınavı' } as const
 export const TANISMA_YOLU = ['/coz', { state: TANISMA }] as const
 
 let son = '/'
-export function yolKaydet(yol: string): void { if (!/^\/(coz|giris)/.test(yol)) son = yol }
+export function yolKaydet(yol: string): void { if (!/^\/(coz|giris|gizlilik)/.test(yol)) son = yol }
 
 const ADLAR: [RegExp, string][] = [
   [/^\/konular/, 'Konulara dön'], [/^\/harita/, 'Analizlere dön'], [/^\/rota/, 'Plana dön'], [/^\/kaptan/, 'Koç’a dön'],

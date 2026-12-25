@@ -7,6 +7,9 @@
 /** Kuyudan bir kova su. Fiyat otoritesi sunucuda; istemci yalnız gösterir. */
 export const SU_FIYAT = 10
 export const SU_ITEM = 'su_kovasi'
+
+/** Seçilebilen karakterler (frontend-v2 bahce-oyun/veri.ts ile aynı liste). */
+export const KARAKTERLER = ['ranger', 'rogue', 'mage', 'knight', 'barbarian']
 /** Sulanan ağaç bu kadar gün canlı kalır; tekrar yapılmadıysa sonra yeniden susar. */
 export const SULAMA_SURESI_GUN = 3
 /** Ustalık eşikleri: tohum → fidan → ulu ağaç (BAHCE-KURALLARI "Evre eşikleri"). */

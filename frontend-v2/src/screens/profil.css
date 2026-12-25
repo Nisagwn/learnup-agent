@@ -15,6 +15,7 @@
 .pf :focus-visible, .pf-pencere :focus-visible { outline: 3px solid var(--bal); outline-offset: 3px; border-radius: 10px; }
 .pf ul, .pf ol { list-style: none; margin: 0; padding: 0; }
 .pf-yazi { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 16px/1.2 Inter, sans-serif; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
+.pf-bag { display: inline-flex; align-items: center; }
 .pf-dugme { min-height: 48px; padding: 11px 22px; border: 0; border-radius: 14px; background: var(--bal); color: #183121; font: 650 16px/1.2 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
 .pf-dugme:hover:not(:disabled) { background: #ffcd5c; }
 .pf button:disabled, .pf-pencere button:disabled { opacity: .6; cursor: default; }

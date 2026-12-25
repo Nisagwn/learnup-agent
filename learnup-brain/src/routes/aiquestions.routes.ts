@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { supabase } from '../clients/supabase.js'
 import { fetchAll } from '../lib/pg.js'
+import { cozulenSorular } from '../lib/cozulenler.js'
 import { konuAdlari } from '../lib/konu-adi.js'
 // Kalite ucu eval.ts'in AYNI ölçüm fonksiyonlarını kullanır — kod kopyalanmaz,
 // eşikler/desenler tek kaynaktan gelir (bkz. src/scripts/eval.ts 2b).
@@ -189,33 +190,17 @@ aiQuestionsRouter.get('/konular', async (req, res, next) => {
       const konuId = s.kazanim_id == null ? undefined : kazanimKonu.get(Number(s.kazanim_id))
       if (konuId) soruKonu.set(String(s.id), konuId)
     }
-    // Atlananlar sayılmaz: bilmediği için atlayan öğrenci "yanlış yaptı" değildir.
-    //
-    // ⚠️ `.in('question_id', [...soruKonu.keys()])` KALDIRILDI: havuzun TÜM id'leri tek bir
-    // GET sorgu dizesine gömülüyordu. Bugün havuz ~240 satır (≈9 KB URL) olduğu için
-    // çalışıyor; 10 bin soruda ≈370 KB URL → PostgREST/nginx `414 Request-URI Too Large`
-    // döndürür ve öğrencinin ANA KONU LİSTESİ ekranı havuz büyüdüğü gün topluca 500'e
-    // düşerdi. Hata bugün görünmediği için sürprizle gelirdi.
-    // Süzme zaten aşağıda `soruKonu.get(...)` ile yapılıyor: kullanıcının kendi cevapları
-    // havuz boyutuyla değil KENDİ etkinliğiyle sınırlı, o yüzden filtresiz okumak hem
-    // doğru hem ölçeklenebilir.
-    const cevaplar = soruKonu.size
-      ? await fetchAll<{ question_id: string | null; is_correct: boolean | null }>(() =>
-          supabase
-            .from('user_answers')
-            .select('question_id, is_correct')
-            .eq('user_id', String(req.userId))
-            .eq('skipped', false),
-        )
-      : []
-    /** konu_id → { cozulen: farklı soru adedi, dogru: doğru sayısı } */
-    const konuIlerleme = new Map<number, { cozulen: Set<string>; dogru: number }>()
-    for (const c of cevaplar) {
-      const konuId = c.question_id ? soruKonu.get(c.question_id) : undefined
+    // Çözüm sayısı öğrencinin KENDİ kayıtlarından okunur (havuz kimlikleri sorguya gömülmez:
+    // havuz büyüyünce adres satırı sınırı aşılırdı). Süzme aşağıda soruKonu ile yapılır.
+    const cozulenler = soruKonu.size ? await cozulenSorular(String(req.userId)) : new Map<string, boolean>()
+    /** konu_id → { cozulen: farklı soru adedi, dogru: son cevabı doğru olanlar } */
+    const konuIlerleme = new Map<number, { cozulen: number; dogru: number }>()
+    for (const [soruId, dogru] of cozulenler) {
+      const konuId = soruKonu.get(soruId)
       if (!konuId) continue
-      const cur = konuIlerleme.get(konuId) ?? { cozulen: new Set<string>(), dogru: 0 }
-      cur.cozulen.add(String(c.question_id))
-      if (c.is_correct === true) cur.dogru += 1
+      const cur = konuIlerleme.get(konuId) ?? { cozulen: 0, dogru: 0 }
+      cur.cozulen += 1
+      if (dogru) cur.dogru += 1
       konuIlerleme.set(konuId, cur)
     }
 
@@ -309,10 +294,10 @@ aiQuestionsRouter.get('/konular', async (req, res, next) => {
           kolay: Number(k.kolay),
           orta: Number(k.orta),
           zor: Number(k.zor),
-          cozulen: ilerleme?.cozulen.size ?? 0,
+          cozulen: ilerleme?.cozulen ?? 0,
         })
         uniteler[i].toplam += Number(k.soru_sayisi)
-        uniteler[i].cozulen += ilerleme?.cozulen.size ?? 0
+        uniteler[i].cozulen += ilerleme?.cozulen ?? 0
         uniteler[i].dogru += ilerleme?.dogru ?? 0
       }
 

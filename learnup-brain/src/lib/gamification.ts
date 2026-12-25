@@ -134,8 +134,9 @@ export function daysBetween(isoA: string | null, isoB: string): number {
   return Math.round((+b - +a) / 86400000)
 }
 
+/** ISO haftası, öğrenci gününe göre (Europe/Istanbul): lig pazartesi 00.00'da yenilenir, 03.00'te değil. */
 export function getWeekId(date = new Date()): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  const d = new Date(todayISO(date) + 'T00:00:00Z')
   const dayNum = d.getUTCDay() || 7
   d.setUTCDate(d.getUTCDate() + 4 - dayNum)
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
@@ -343,8 +344,9 @@ export function freshGamification(): Gamification {
 
 export function ensureGamification(raw: unknown, today: string, weekId: string): Gamification {
   const base = freshGamification()
-  const g = { ...base, ...(raw as Record<string, unknown> || {}) } as Gamification
-  const rawObj = (raw as Record<string, unknown>) || {}
+  // Kopya üzerinde çalışılır: çağıran, okuduğu ham değeri yazım kilidinde karşılaştırıyor.
+  const rawObj = structuredClone((raw as Record<string, unknown>) || {})
+  const g = { ...base, ...rawObj } as Gamification
   g.streak = { ...base.streak, ...(rawObj.streak as Partial<Streak> || {}) }
   g.league = { ...base.league, ...(rawObj.league as Partial<League> || {}) }
   g.subjects = (rawObj.subjects as Record<string, SubjectStats>) || {}

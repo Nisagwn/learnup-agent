@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAsync, useVeri } from '../lib/useAsync'
@@ -13,7 +13,7 @@ import './plan.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
    PLAN — sınava giden yol. Haftanın her günü gökte bir ada; yol sağ yukarıdaki
-   sınav kapısına çıkar. Bugünün feneri yanar, tek ana düğme onundur.
+   sınav kapısına çıkar. Tek ana düğme başlıktadır: bugünün ilk işi ya da yeni hafta.
    Veri: GET /agents/roadmap + /practice/review. Tamamlanma ve süre planda YOK,
    o yüzden geçmiş güne "yapıldı" denmez, yalnız solar (null ≠ 0).
    Planlayıcı YALNIZ öğrenci isteyince koşar.
@@ -51,7 +51,8 @@ export function Rota() {
   const kalan = kalanGun(hedef)
   // Planlayıcı hiç soru çözmemiş öğrenciye bloksuz tek gün yazar; bu "dinlenme günü" değil, plansızlıktır.
   const plansiz = !gunler.some((g) => g.blocks.length)
-  const cozdu = useAsync<{ total: number }>(() => (plan.data && plansiz ? apiGet('/mastery') : Promise.resolve({ total: 0 })), [plan.data, plansiz])
+  const cozdu = useAsync<{ total: number } | null>(() => (plan.data && plansiz ? apiGet('/mastery') : Promise.resolve(null)), [plan.data, plansiz])
+  const ilkIs = bugunku?.blocks[0]
 
   const tarihKaydet = () => {
     if (!taslak || !hedefTarihYaz(taslak)) return setTarihHata(true)
@@ -75,12 +76,15 @@ export function Rota() {
     state: { source: 'review', title: 'Tekrar', ...(tekrar.data?.questions?.length ? { questions: tekrar.data.questions } : {}) },
   })
   const basla = (b: PlanBlok) => (b.kazanim_id > 0
-    ? nav('/coz', { state: { source: 'ai', kazanimId: b.kazanim_id, subject: b.subject, title: b.title } })
+    ? nav('/coz', { state: { source: 'ai', kazanimId: b.kazanim_id, subject: b.subject, title: b.title, adet: b.count } })
     : tekrarBasla())
 
   const kurDugmesi = (ad: string, ana = false) => (
     <button type="button" className={ana ? 'pl-dugme' : 'pl-yazi'} disabled={kuruluyor} onClick={kur}>{kuruluyor ? 'Planın kuruluyor…' : ad}</button>
   )
+  // Çözüp çözmediği bilinmeden "ilk adımını at" denmez.
+  const hata = plan.error || (plansiz && cozdu.error)
+  const bekliyor = !plan.data || (plansiz && !cozdu.data)
 
   return (
     <div className="pl" style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
@@ -101,6 +105,9 @@ export function Rota() {
           {(tekrar.data?.count ?? 0) > 0 && (
             <p className="pl-tekrar">Bugün tekrar zamanı gelen {tekrar.data!.count} soru var. <button type="button" className="pl-yazi" onClick={tekrarBasla}>Tekrar et</button></p>
           )}
+          {eskidi && <p role="status">Bu plan geçen haftadan kaldı.</p>}
+          {eskidi ? kurDugmesi('Yeni haftamı planla', true)
+            : ilkIs && <button type="button" className="pl-dugme" onClick={() => basla(ilkIs)}>Başla: {ilkIs.title}</button>}
         </div>
         <figure className="pl-kapi">
           <img src="/dunya/ada/sinav.webp?v=1" alt="" />
@@ -108,14 +115,14 @@ export function Rota() {
         </figure>
       </header>
 
-      {plan.loading && !plan.data ? <Orta><p role="status">Haftan yükleniyor…</p></Orta>
-        : plan.error ? (
+      {hata ? (
           <Orta>
             <h2>Planın gelmedi.</h2>
             <p>Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.</p>
-            <button type="button" className="pl-dugme" onClick={() => plan.reload()}>Yeniden dene</button>
+            <button type="button" className="pl-dugme" onClick={() => { plan.reload(); cozdu.reload() }}>Yeniden dene</button>
           </Orta>
-        ) : plansiz ? (
+        ) : bekliyor ? <Orta><p role="status">Haftan yükleniyor…</p></Orta>
+        : plansiz ? (
           <Orta>
             <h2>{cozdu.data?.total ? 'Yolun çizilmeye hazır.' : 'Yolun ilk adımını sen at.'}</h2>
             <p>{cozdu.data?.total
@@ -125,7 +132,6 @@ export function Rota() {
           </Orta>
         ) : (
           <>
-            {eskidi && <p className="pl-eski" role="status">Bu plan geçen haftadan kaldı. {kurDugmesi('Yeni haftamı planla')}</p>}
             <ol className="pl-yol">
               <Iz n={gunler.length} />
               {gunler.map((g, i) => {
@@ -137,9 +143,11 @@ export function Rota() {
                     <div>
                       <h2>{durum === 'bugun' ? 'Bugün' : t ? GUN[t.getDay()] : iso}</h2>
                       {g.blocks.length ? g.blocks.map((b, j) => (
-                        <p key={j}><strong>{b.title}</strong>{b.count} soru, {TUR[b.kind] ?? 'çalışma'}</p>
+                        <Fragment key={j}>
+                          <p><strong>{b.title}</strong>{b.count} soru, {TUR[b.kind] ?? 'çalışma'}</p>
+                          {durum === 'bugun' && <button type="button" className="pl-yazi" aria-label={`Başla: ${b.title}`} onClick={() => basla(b)}>Başla</button>}
+                        </Fragment>
                       )) : <p>Dinlenme günü.</p>}
-                      {durum === 'bugun' && g.blocks[0] && <button type="button" className="pl-dugme" onClick={() => basla(g.blocks[0])}>Başla</button>}
                     </div>
                   </li>
                 )

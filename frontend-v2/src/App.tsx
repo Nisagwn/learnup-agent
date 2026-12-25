@@ -19,7 +19,7 @@ import { ekranVerisi, GUNLUK, ogrenciMi, YOK } from './lib/veriler'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
-import { kayitliKarakter } from './components/bahce-oyun/durum'
+import { useBahce } from './components/bahce-oyun/durum'
 import { RolGecidi, PanoIskeleti } from './components/RolGecidi'
 import { OtomatikKatilim } from './components/OtomatikKatilim'
 import { TipProvider } from './components/cekirdek'
@@ -38,6 +38,9 @@ const Ambiyans = lazy(() => import('./components/Ambiyans'))
 // Tanıtım (landing) — kimliksiz kök; kendi chunk'ında. Yalnız react+router kullanır:
 // three/recharts/katex/framer-motion ÇEKMEZ (animasyonları saf CSS — GOREV-023).
 const Tanitim = ekran(() => import('./screens/Tanitim').then((m) => ({ default: m.Tanitim })))
+// Gizlilik — herkese açık: oturum beklenmeden, kabuğun dışında açılır.
+const Gizlilik = ekran(() => import('./screens/Gizlilik').then((m) => ({ default: m.Gizlilik })))
+const GIZLILIK_YOLU = /^\/gizlilik\/?$/
 
 /* ── Rota-bazlı code-split: her ekran kendi chunk'ında (ana bundle şişmez).
      Ekranlar adlandırılmış export kullanır → default'a eşlenir. ── */
@@ -73,7 +76,7 @@ const Ayarlar = ekran(() => import('./screens/kule/Ayarlar').then((m) => ({ defa
 
 /** Adresin ekran kodu: geçişten önce ve menüde üstüne gelince iner. */
 const KOD: [RegExp, Ekran][] = [
-  [/^\/$/, Bugun], [/^\/konular/, Konular], [/^\/rota/, Rota], [/^\/kaptan/, Kaptan], [/^\/harita/, Harita], [/^\/ben/, Ben], [/^\/coz/, Coz],
+  [GIZLILIK_YOLU, Gizlilik], [/^\/$/, Bugun], [/^\/konular/, Konular], [/^\/rota/, Rota], [/^\/kaptan/, Kaptan], [/^\/harita/, Harita], [/^\/ben/, Ben], [/^\/coz/, Coz],
   [/^\/odevler/, Odevler], [/^\/bahce(\/|$)/, BahceKapisi], [/^\/sinif$/, SinifPanosu], [/^\/sinif\/isi/, SinifIsi], [/^\/sinif\/ogrenci/, OgrenciRontgeni],
   [/^\/sinif\/odev/, OdevAtolyesi], [/^\/sinif\/karsilastir/, Karsilastir], [/^\/kule$/, Kule], [/^\/kule\/kullanicilar/, Kullanicilar],
   [/^\/kule\/siniflar/, Siniflar], [/^\/kule\/havuz/, SoruHavuzu], [/^\/kule\/ozgunluk/, OzgunlukBariyeri], [/^\/kule\/denetim/, Denetim], [/^\/kule\/ayarlar/, Ayarlar],
@@ -110,8 +113,8 @@ export default function App() {
   useEffect(() => {
     // Kimliksiz yüzeyde (Tanıtım/Giriş) rota başlığı basılmaz: ziyaretçi "/"ta
     // "Bugün" gibi uygulama-içi bir ad değil, nötr ürün başlığını görür.
-    const sayfa = session ? baslikBul(loc.pathname) : undefined
-    document.title = sayfa ? `${sayfa} · LearnUp` : 'LearnUp — YKS Hazırlık'
+    const sayfa = GIZLILIK_YOLU.test(loc.pathname) ? 'Gizlilik' : session ? baslikBul(loc.pathname) : undefined
+    document.title = sayfa ? `${sayfa} | LearnUp` : 'LearnUp, YKS hazırlık'
   }, [loc.pathname, session])
 
   return (
@@ -125,7 +128,7 @@ export default function App() {
           className: 'glass-solid !rounded-xl !font-sans !text-[13px] !shadow-card',
         }}
       />
-      {loading ? <Splash /> : !session ? (
+      {GIZLILIK_YOLU.test(loc.pathname) ? <Suspense fallback={<Splash />}><Gizlilik /></Suspense> : loading ? <Splash /> : !session ? (
         /* Kimliksiz yüzey: kök → Tanıtım (landing, GOREV-023); diğer TÜM yollar (derin
            bağlantılar dahil) Giriş'e düşer — URL korunur, girişten sonra hedef rota açılır.
            TEK İSTİSNA ÇIKIŞ: yukarıdaki oturum-kapandı effect'i yolu /giris'e sabitler,
@@ -264,7 +267,7 @@ function Shell() {
         )}
         <TopBar />
         {altMenu && <AltMenu rol={rol} />}
-        <main style={{ paddingTop: NAV_H }}>
+        <main style={{ paddingTop: NAV_H, '--nav': `${NAV_H}px` } as React.CSSProperties}>
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
           <ErrorBoundary sifirlaAnahtari={loc.pathname}>
@@ -443,10 +446,17 @@ function ProfileMenu() {
   const ad = ham.split(' ').map((w: string) => w ? w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1) : w).join(' ')
   const [open, setOpen] = useState(false)
   const azalt = useReducedMotion()
-  useLocation() // bahçede karakter değiştirip çıkınca buradaki de değişsin
-  const karakter = rol === 'student' ? kayitliKarakter() : null
+  const kayitli = useBahce((s) => s.kayitli)
+  const karakter = rol === 'student' ? kayitli : null
   const ref = useRef<HTMLDivElement>(null)
+  const dugme = useRef<HTMLButtonElement>(null)
 
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); dugme.current?.focus() } }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [open])
   useEffect(() => {
     const kapat = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('mousedown', kapat)
@@ -456,6 +466,7 @@ function ProfileMenu() {
   return (
     <div ref={ref} className="relative shrink-0">
       <button
+        ref={dugme}
         onClick={() => setOpen((o) => !o)}
         aria-label={`${ad}, profil menüsü`} aria-expanded={open}
         className="kb-profil"

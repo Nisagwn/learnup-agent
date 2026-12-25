@@ -7,6 +7,8 @@ const durum = {
   rpc: {} as Record<string, (p: Record<string, unknown>) => RpcCevap>,
   tablolar: {} as Record<string, unknown[]>,
   eklenen: [] as [string, unknown][],
+  guncellenen: [] as [string, unknown][],
+  guncelleHatasi: null as { code: string; message: string } | null,
 }
 const ortam = { BAHCE_OYUNU: 'on' as 'on' | 'off' }
 mock.module('../config/env.js', () => ({ env: ortam }))
@@ -15,11 +17,13 @@ mock.module('../config/env.js', () => ({ env: ortam }))
 function sorgu(tablo: string) {
   const s: Record<string, unknown> = {}
   const zincir = () => s
+  let hataVar: typeof durum.guncelleHatasi = null
   Object.assign(s, {
-    select: zincir, eq: zincir, neq: zincir, in: zincir, gt: zincir, update: zincir, delete: zincir, upsert: zincir,
+    select: zincir, eq: zincir, neq: zincir, in: zincir, gt: zincir, delete: zincir, upsert: zincir,
+    update: (v: unknown) => { durum.guncellenen.push([tablo, v]); hataVar = durum.guncelleHatasi; return s },
     insert: (v: unknown) => { durum.eklenen.push([tablo, v]); return s },
     maybeSingle: async () => ({ data: (durum.tablolar[tablo] ?? [])[0] ?? null, error: null }),
-    then: (ok: (v: unknown) => void) => ok({ data: durum.tablolar[tablo] ?? [], error: null }),
+    then: (ok: (v: unknown) => void) => ok({ data: durum.tablolar[tablo] ?? [], error: hataVar }),
   })
   return s
 }
@@ -59,6 +63,8 @@ beforeEach(() => {
   durum.rpc = {}
   durum.tablolar = {}
   durum.eklenen = []
+  durum.guncellenen = []
+  durum.guncelleHatasi = null
   ortam.BAHCE_OYUNU = 'on'
 })
 
@@ -169,6 +175,23 @@ describe('günün sürprizi ve yabani otlar', () => {
     durum.rpc.bahce_tur_degistir = () => ({ data: null, error: { message: 'tohum_yok' } })
     expect((await post('/tur-degistir', { nesneId: 'n1', itemId: 'burgu_seed' })).kod).toBe(400)
     expect((await post('/tur-degistir', { nesneId: 'n1', itemId: 'decor_mushroom_beige' })).kod).toBe(400)
+  })
+})
+
+describe('POST /oyun/karakter', () => {
+  test('bilinen karakter hesaba yazılır', async () => {
+    expect((await post('/karakter', { karakter: 'mage' })).govde).toEqual({ kayitli: true })
+    expect(durum.guncellenen).toEqual([['profiles', { karakter: 'mage' }]])
+  })
+  test('listede olmayan değer yazılmadan reddedilir', async () => {
+    for (const karakter of ['luna', '', null, ['mage'], 'toString']) expect((await post('/karakter', { karakter })).kod).toBe(400)
+    expect(durum.guncellenen).toEqual([])
+  })
+  test('kolon henüz yoksa hatasız "kaydedilmedi" döner, başka hata gizlenmez', async () => {
+    durum.guncelleHatasi = { code: 'PGRST204', message: 'column not found' }
+    expect(await post('/karakter', { karakter: 'mage' })).toEqual({ kod: 200, govde: { kayitli: false } })
+    durum.guncelleHatasi = { code: '08006', message: 'bağlantı yok' }
+    expect((await post('/karakter', { karakter: 'mage' })).kod).toBe(500)
   })
 })
 
