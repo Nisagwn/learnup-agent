@@ -263,12 +263,14 @@ export interface ReviewYaniti { count: number; vadeliKart: number; questions: Ha
 /** Pusula planı — lib/planner.ts Plan şekli (roadmaps.steps'e upsert edilir). */
 export interface PlanBlok {
   kazanim_id: number; title: string; subject: string
-  kind: 'srs' | 'remediation' | 'yeni' | 'tekrar' | string
+  kind: 'srs' | 'remediation' | 'zayif' | 'yeni' | 'tekrar' | string
   count: number; difficulty: string
 }
 export interface PlanGunu { day: string; blocks: PlanBlok[]; tactic_notes: string[] }
 export interface RoadmapYaniti {
   steps: { days: PlanGunu[]; generated_at?: string; inputs?: Record<string, unknown> } | null
+  /** Gün → konu → o gün çözülen farklı soru. null: okunamadı (yapılmadı demek DEĞİL). */
+  yapilan?: Record<string, Record<string, number>> | null
   updatedAt: string | null
 }
 

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAsync, useVeri } from '../lib/useAsync'
@@ -12,17 +12,19 @@ import { TANISMA_YOLU } from '../lib/yon'
 import './plan.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   PLAN — sınava giden yol. Haftanın her günü gökte bir ada; yol sağ yukarıdaki
-   sınav kapısına çıkar. Tek ana düğme başlıktadır: bugünün ilk işi ya da yeni hafta.
-   Veri: GET /agents/roadmap + /practice/review. Tamamlanma ve süre planda YOK,
-   o yüzden geçmiş güne "yapıldı" denmez, yalnız solar (null ≠ 0).
+   PLAN — yol ayrımındaki tabela. Direkte seçili günün konuları (her tahta bir konu,
+   basınca sorular açılır), yolun kıyısında haftanın günleri, ufukta sınav kapısı.
+   Tek ana düğme: günün sıradaki konusu. Veri: GET /agents/roadmap + /practice/review.
+   Biten konu yalnız ölçülünce işaretlenir (yapilan null ise hiçbir şey denmez).
    Planlayıcı YALNIZ öğrenci isteyince koşar.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 
-/** Planlayıcının blok türü → öğrencinin dili. */
-const TUR: Record<string, string> = { remediation: 'zayıf konun', srs: 'tekrar', tekrar: 'pekiştirme', yeni: 'yeni konu' }
+/** Konunun neden planda olduğu, öğrencinin diliyle. */
+const NEDEN: Record<string, string> = {
+  remediation: 'aynı hatan tekrar ediyor', zayif: 'zorlandığın konu', tekrar: 'pekiştirme', yeni: 'hiç çözmedin', srs: 'tekrar zamanı geldi',
+}
 
 /** 'YYYY-MM-DD' → yerel Date (öğlen çıpası: saat dilimi kaymasına karşı). */
 const isoTarih = (iso: string): Date | null => {
@@ -30,16 +32,12 @@ const isoTarih = (iso: string): Date | null => {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-/** Yolun kıvrımı: adaların dikey kayması (0 = en alt, 1 = en üst). Son gün kapıya en yakın olan. */
-const KIVRIM = [0.12, 0, 0.3, 0.16, 0.5, 0.38, 0.78]
-
 export function Rota() {
   const nav = useNavigate()
   const plan = useVeri(PLAN)
   const tekrar = useVeri(TEKRAR)
   const [kuruluyor, setKuruluyor] = useState(false)
-  // Gerekçe yalnız planlayıcı bu oturumda koştuysa bilinir (GET ucu taşımaz).
-  const [gerekce, setGerekce] = useState<string | null>(null)
+  const [secim, setSecim] = useState<string | null>(null)
   const [hedef, setHedef] = useState(() => hedefTarih()) // TEK kaynak: lib/hedefTarih.ts (Bugün de oradan okur)
   const [taslak, setTaslak] = useState<string | null>(null)
   const [tarihHata, setTarihHata] = useState(false)
@@ -52,11 +50,17 @@ export function Rota() {
   const plansiz = !gunler.some((g) => g.blocks.length)
   const eskidi = !plansiz && gunler.every((g) => g.day.slice(0, 10) < bugun)
   const cozdu = useAsync<{ total: number } | null>(() => (plan.data && plansiz ? apiGet('/mastery') : Promise.resolve(null)), [plan.data, plansiz])
-  const ilkIs = bugunku?.blocks[0]
+  const gun = gunler.find((g) => g.day.slice(0, 10) === secim) ?? bugunku ?? gunler.find((g) => g.day.slice(0, 10) > bugun) ?? gunler[gunler.length - 1]
+  const iso = gun?.day.slice(0, 10) ?? bugun
+  const bitti = (g: PlanGunu, b: PlanBlok) => b.kazanim_id > 0 && (plan.data?.yapilan?.[g.day.slice(0, 10)]?.[b.kazanim_id] ?? 0) >= b.count
+  const siradaki = gun?.blocks.find((b) => !bitti(gun, b))
+  const gunBitti = !!gun?.blocks.length && !siradaki
+  const ad = (i: string) => { const t = isoTarih(i); return i === bugun ? 'Bugün' : t ? GUN[t.getDay()] : i }
 
   const tarihKaydet = () => {
     if (!taslak || !hedefTarihYaz(taslak)) return setTarihHata(true)
     setHedef(hedefTarih()); setTaslak(null); setTarihHata(false)
+    if (!plansiz) void kur() // sınav günü, yeni konu açılıp açılmayacağını belirler
   }
 
   /** İyimser güncelleme YOK: eski plan görünür kalır, yanıt gelince yeniden okunur. */
@@ -64,8 +68,8 @@ export function Rota() {
     if (kuruluyor) return
     setKuruluyor(true)
     try {
-      const r = await apiPost('/agents/pusula', {})
-      if (r?.summary) setGerekce(String(r.summary))
+      await apiPost('/agents/pusula', { sinavTarihi: hedefIso() })
+      setSecim(null)
       plan.reload()
     } catch {
       toast.error('Plan kurulamadı', { description: 'Biraz sonra yeniden dene.' })
@@ -86,93 +90,116 @@ export function Rota() {
   const hata = plan.error || (plansiz && cozdu.error)
   const bekliyor = !plan.data || (plansiz && !cozdu.data)
 
-  return (
-    <div className="pl" style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
-      <header className="pl-ust">
-        <div className="pl-soz">
-          <h1>{kalan > 0 ? `Sınava ${kalan} gün var.` : 'Sınav günü geldi.'}</h1>
-          {taslak == null ? (
-            <p>Hedefin {hedefEtiket(hedef)}. <button type="button" className="pl-yazi" onClick={() => setTaslak(hedefIso(hedef))}>Tarihi değiştir</button></p>
-          ) : (
-            <form className="pl-tarih" onSubmit={(e) => { e.preventDefault(); tarihKaydet() }}>
-              <input type="date" value={taslak} min={bugun} aria-label="Sınav tarihi" aria-invalid={tarihHata} onChange={(e) => { setTaslak(e.target.value); setTarihHata(false) }} />
-              <button type="submit" className="pl-yazi">Kaydet</button>
-              <button type="button" className="pl-yazi" onClick={() => { setTaslak(null); setTarihHata(false) }}>Vazgeç</button>
-              {tarihHata && <p role="alert">Bugünden sonraki bir gün seç.</p>}
-            </form>
-          )}
-          {/* Sayı servis edilebilen setten gelir (soru sayısı); 0 ölçülmüş sıfırdır, sessiz kalınır. */}
-          {(tekrar.data?.count ?? 0) > 0 && (
-            <p className="pl-tekrar">Bugün tekrar zamanı gelen {tekrar.data!.count} soru var. <button type="button" className="pl-yazi" onClick={tekrarBasla}>Tekrar et</button></p>
-          )}
-          {eskidi && <p role="status">Bu plan geçen haftadan kaldı.</p>}
-          {eskidi ? kurDugmesi('Yeni haftamı planla', true)
-            : ilkIs && <button type="button" className="pl-dugme" onClick={() => basla(ilkIs)}>Başla: {ilkIs.title}</button>}
-        </div>
-        <figure className="pl-kapi">
-          <img src="/dunya/ada/sinav.webp?v=1" alt="" />
-          <figcaption>YKS</figcaption>
-        </figure>
-      </header>
+  const tarihSatiri = taslak == null ? (
+    <p className="pl-sinav">{kalan > 0 ? `Sınava ${kalan} gün var` : 'Sınav günü geldi'}, {hedefEtiket(hedef)}. <button type="button" className="pl-yazi" onClick={() => setTaslak(hedefIso(hedef))}>Değiştir</button></p>
+  ) : (
+    <form className="pl-tarih" onSubmit={(e) => { e.preventDefault(); tarihKaydet() }}>
+      <input type="date" value={taslak} min={bugun} aria-label="Sınav tarihi" aria-invalid={tarihHata} onChange={(e) => { setTaslak(e.target.value); setTarihHata(false) }} />
+      <button type="submit" className="pl-yazi">Kaydet</button>
+      <button type="button" className="pl-yazi" onClick={() => { setTaslak(null); setTarihHata(false) }}>Vazgeç</button>
+      {tarihHata && <p role="alert">Bugünden sonraki bir gün seç.</p>}
+    </form>
+  )
+  // Telefonda günler yana kayar: seçili gün ortaya gelir.
+  const hafta = useCallback((el: HTMLOListElement | null) => {
+    const s = el?.querySelector<HTMLElement>('[aria-pressed=true]')?.parentElement
+    if (el && s) el.scrollLeft = s.offsetLeft - (el.clientWidth - s.clientWidth) / 2
+  }, [])
+  const yarin = gunler.find((g) => g.day.slice(0, 10) > iso && g.blocks.length)
+  const n = gun?.blocks.length ?? 0
 
-      {hata ? (
-          <Orta>
-            <h2>Planın gelmedi.</h2>
-            <p>Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.</p>
-            <button type="button" className="pl-dugme" onClick={() => { plan.reload(); cozdu.reload() }}>Yeniden dene</button>
-          </Orta>
-        ) : bekliyor ? <Orta><p role="status">Haftan yükleniyor…</p></Orta>
-        : plansiz ? (
-          <Orta>
-            <h2>{cozdu.data?.total ? 'Yolun çizilmeye hazır.' : 'Yolun ilk adımını sen at.'}</h2>
-            <p>{cozdu.data?.total
-              ? 'Çözdüğün sorulara bakıp yedi günlük bir plan kurarız. Zayıf konuların öne gelir.'
-              : 'Plan, nerede olduğunu bilince kurulur. On soruluk tanışma sınavını çöz, haftan buna göre çizilsin.'}</p>
-            {cozdu.data?.total ? kurDugmesi('Haftamı planla', true) : <button type="button" className="pl-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>}
-          </Orta>
-        ) : (
-          <>
-            <ol className="pl-yol">
-              <Iz n={gunler.length} />
-              {gunler.map((g, i) => {
-                const iso = g.day.slice(0, 10), t = isoTarih(iso)
-                const durum = iso === bugun ? 'bugun' : iso < bugun ? 'gecti' : 'sonra'
-                return (
-                  <li key={g.day} className={durum} style={{ '--yuk': KIVRIM[i + 7 - gunler.length] } as CSSProperties} aria-current={durum === 'bugun' ? 'date' : undefined}>
-                    <img src={`/dunya/ada/g${durum === 'gecti' ? 0 : durum === 'bugun' ? 1 : 2}.webp?v=1`} alt="" />
-                    <div>
-                      <h2>{durum === 'bugun' ? 'Bugün' : t ? GUN[t.getDay()] : iso}</h2>
-                      {g.blocks.length ? g.blocks.map((b, j) => (
-                        <Fragment key={j}>
-                          <p><strong>{b.title}</strong>{b.count} soru, {TUR[b.kind] ?? 'çalışma'}</p>
-                          {durum === 'bugun' && <button type="button" className="pl-yazi" aria-label={`Başla: ${b.title}`} onClick={() => basla(b)}>Başla</button>}
-                        </Fragment>
-                      )) : <p>Dinlenme günü.</p>}
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-            <footer className="pl-dip">
-              {gerekce && <p>{gerekce}</p>}
-              {!eskidi && <p>{!bugunku && 'Planında bugün yok. '}Son çözdüklerin planı değiştirebilir. {kurDugmesi('Planı yenile')}</p>}
-            </footer>
-          </>
+  return (
+    <div className={cn('pl', (plansiz || hata || bekliyor) && 'bos')} style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
+      <Manzara />
+      <div className="pl-ust">
+        <div className="pl-soz">
+          {hata ? (
+            <>
+              <h1>Planın gelmedi.</h1>
+              <p>Bağlantını kontrol edip yeniden dene.</p>
+              <button type="button" className="pl-dugme" onClick={() => { plan.reload(); cozdu.reload() }}>Yeniden dene</button>
+            </>
+          ) : bekliyor ? <p role="status">Haftan yükleniyor…</p>
+          : plansiz ? (
+            <>
+              <h1>{cozdu.data?.total ? 'Yolun çizilmeye hazır.' : 'Yolun ilk adımını sen at.'}</h1>
+              <p>{cozdu.data?.total
+                ? 'Çözdüğün sorulara bakıp yedi gününü kurarız. Zorlandığın konular öne gelir, araya hiç çözmediklerin girer.'
+                : 'On soruluk tanışma sınavını çöz. Hangi konularda zorlandığını görünce haftanı ona göre kurarız.'}</p>
+              {cozdu.data?.total ? kurDugmesi('Haftamı planla', true) : <button type="button" className="pl-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>}
+            </>
+          ) : (
+            <>
+              <h1>{eskidi ? 'Yeni haftanı kuralım.' : !n ? `${ad(iso)} dinlen.` : gunBitti ? `${ad(iso)} planın bitti.` : `${ad(iso)} ${iso === bugun ? '' : 'günü '}${n}\u00a0konu\u00a0${iso < bugun ? 'vardı' : 'var'}.`}</h1>
+              {eskidi ? <p>Bu plan geçen haftadan kaldı. Yenisi son çözdüğün sorulara göre kurulur.</p>
+                : iso !== bugun ? <p>{iso < bugun ? 'Kaçırdıklarını yine de çözebilirsin.' : 'İstersen beklemeden başlayabilirsin.'}</p>
+                : gunBitti && yarin ? <p>Sıradaki gün {ad(yarin.day.slice(0, 10))}, {yarin.blocks.length} konu.</p> : null}
+              {eskidi ? kurDugmesi('Yeni haftamı planla', true)
+                : siradaki ? <button type="button" className="pl-dugme" onClick={() => basla(siradaki)}>Başla: {siradaki.title}</button>
+                : gunBitti && yarin && <button type="button" className="pl-dugme" onClick={() => setSecim(yarin.day.slice(0, 10))}>Sıradaki güne bak</button>}
+            </>
+          )}
+          {!hata && !bekliyor && tarihSatiri}
+        </div>
+
+        {!hata && !bekliyor && !plansiz && gun && (
+          <div className="pl-direk" key={iso}>
+            {n ? (
+              <ol>
+                {gun.blocks.map((b, i) => {
+                  const tamam = bitti(gun, b), coz = plan.data?.yapilan?.[iso]?.[b.kazanim_id] ?? 0
+                  return (
+                    <li key={i} className={cn(tamam ? 'bitti' : b === siradaki && !eskidi && 'sirada')}>
+                      <button type="button" onClick={() => basla(b)}>
+                        <strong>{b.title}</strong>
+                        <span>{tamam ? 'Bitti' : `${coz > 0 && b.kazanim_id > 0 ? `${coz}/` : ''}${b.count} soru, ${NEDEN[b.kind] ?? 'çalışma'}`}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : <ol><li className="bitti dinlen"><strong>Dinlenme günü</strong></li></ol>}
+          </div>
         )}
+        <figure className="pl-kapi"><img src="/dunya/ada/sinav.webp?v=1" alt="" /><figcaption>YKS</figcaption></figure>
+      </div>
+
+      {!hata && !bekliyor && !plansiz && (
+        <div className="pl-yer">
+          <ol className="pl-hafta" ref={hafta}>
+            {gunler.map((g) => {
+              const i = g.day.slice(0, 10), b = g.blocks.filter((x) => bitti(g, x)).length
+              return (
+                <li key={i} className={cn(i < bugun && 'gecti')}>
+                  <button type="button" className={cn(i === iso && 'secili')} aria-pressed={i === iso} aria-current={i === bugun ? 'date' : undefined} onClick={() => setSecim(i)}>
+                    <strong>{ad(i)}</strong>
+                    <span>{!g.blocks.length ? 'Dinlen' : b ? `${b}/${g.blocks.length} bitti` : `${g.blocks.length} konu`}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          <p className="pl-dip">
+            Plan burada çözdüğün sorulara bakar, okulda ya da kitaptan çalıştığını göremez. {!eskidi && kurDugmesi('Planı yenile')}
+          </p>
+        </div>
+      )}
     </div>
   )
 }
 
-/** Adaları birleştiren taş izi (yalnız geniş ekran; telefonda günler alt alta). */
-function Iz({ n }: { n: number }) {
-  const p = KIVRIM.slice(7 - n).map((y, i) => [((i + 0.5) / n) * 100, (1 - y) * 100])
-  const son = [87, -22]
-  const d = [...p, son].reduce((s, [x, y], i, a) => {
-    if (!i) return `M${x} ${y}`
-    const [ox, oy] = a[i - 1], m = (ox + x) / 2
-    return `${s}C${m} ${oy} ${m} ${y} ${x} ${y}`
-  }, '')
-  return <li className="pl-iz" aria-hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d={d} /></svg></li>
-}
+const AGACLAR: [string, number, number, number][] = [['mavi_cam', 33, 30, 5], ['sogut', 38.5, 27, 7], ['akca_agac', 80, 29, 6], ['dev_agac', 92, 24, 8.5]]
 
-const Orta = ({ children }: { children: ReactNode }) => <div className="pl-orta">{children}</div>
+/** Tepeler ve sınav kapısına çıkan patika. */
+function Manzara() {
+  return (
+    <>
+    <svg className="pl-manzara" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden>
+      <path className="t1" d="M0 150C190 60 380 70 560 128S960 170 1150 92s320-60 450-14V420H0Z" />
+      <path className="t2" d="M0 232C240 150 470 168 700 206s520 30 900-52V420H0Z" />
+      <path className="yolu" d="M-20 420C120 330 420 356 700 318S1180 296 1290 232c60-36 74-70 62-96 4 28-30 54-96 86C1130 282 940 262 690 284S150 296-20 356Z" />
+    </svg>
+    {AGACLAR.map(([ad, x, y, g]) => <img key={ad} className="pl-agac" src={`/bahce-oyun/arayuz/agac_${ad}.webp`} alt="" style={{ left: `${x}%`, bottom: `${y}%`, '--g': `${g}vw` } as CSSProperties} />)}
+    </>
+  )
+}
