@@ -575,6 +575,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
     // Doğruluk hükmü SUNUCUDAN (soru artık cevabı taşımıyor).
     setKontrolEdiliyor(true)
     let r: CevapSonucu | null = null
+    let neden = 'Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.'
     try {
       r = await apiPost('/answers', {
         questionId: aktifSoru.id,
@@ -584,11 +585,11 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         durationSec: Math.round((Date.now() - basladi.current) / 1000),
         difficulty: aktifSoru.difficulty ?? null,
       }) as CevapSonucu
-    } catch { r = null }
+    } catch (e) { neden = (e as Error).message } // ör. soru bu arada ödeve girdi: nedeni sunucu söyler
     setKontrolEdiliyor(false)
 
     if (!r || r.isCorrect == null) {
-      setHata('Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.')
+      setHata(neden)
       return
     }
     setHata('')
