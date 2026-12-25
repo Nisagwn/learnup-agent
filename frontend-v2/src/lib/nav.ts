@@ -12,7 +12,6 @@ export type NavOgesi = { to: string; label: string; icon: IconName; end?: boolea
  *
  * ÇIKMIŞ SORULAR ARAYÜZDEN KALDIRILDI (2026-07-22 telif kararı — GOREV-015): ÖSYM çıkmışları
  * kullanıcı yüzünde YAYINLANMAZ. Öğrenci pratiği yalnız adaptif AI: Bugün/Plan/Koç → "Çöz".
- * (Arsiv.tsx dosyası korunur — lisans gelirse raftan iner; sunucu ucu kapatma GOREV-016.)
  */
 export const NAV_OGRENCI: NavOgesi[] = [
   { to: '/', label: 'Bugün', icon: 'today', end: true },

@@ -44,3 +44,10 @@ body:has(.zemin) { background: none; }
 .durum .dugme { margin-top: 24px; }
 @media (max-width: 960px) { .durum { min-height: 46svh; } .durum .dugme { width: 100%; max-width: 460px; } }
 .durum-bekle { animation: gec-gel .2s .3s backwards; }
+
+/* telefonda alt menüde yeri olmayan ekranlardan geri yol */
+.ekran-geri { display: none !important; }
+@media (max-width: 960px) { .ekran-geri { display: inline-flex !important; margin-bottom: 6px; } }
+.ekran:focus { outline: none; }
+.icerige-gec { position: fixed; z-index: 70; left: 12px; top: -80px; padding: 14px 20px; border-radius: var(--kose-dugme); background: var(--bal); color: var(--murekkep); font: 650 16px/1.2 Inter, sans-serif; }
+.icerige-gec:focus { top: 10px; }

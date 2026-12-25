@@ -34,6 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(KEY, theme) } catch { /* yut */ }
     document.documentElement.classList.toggle('dark', theme === 'dark')
     document.documentElement.style.colorScheme = theme
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#14254b' : '#1b4d5e')
   }, [theme])
 
   const value = useMemo<ThemeValue>(() => ({
