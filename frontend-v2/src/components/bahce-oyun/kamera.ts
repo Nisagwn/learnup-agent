@@ -29,6 +29,8 @@ export function gozDegis() {
 /** Sahne dışından (mini harita, kart düğmesi) yürüyüş başlatmak için; Yuruyus bileşeni okur. */
 export const yuruyus = {
   istek: null as { x: number; z: number; hamHedef?: boolean } | null,
+  /** Karakter dokunulan yere kendisi yürüyor. */
+  suruyor: false,
   git(x: number, z: number, hamHedef = false) { this.istek = { x, z, hamHedef } },
 }
 

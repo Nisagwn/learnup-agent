@@ -6,7 +6,8 @@ import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type Secim } from './durum'
-import { foto, kamera, oyuncuKonum } from './kamera'
+import { NAV_H } from '../../lib/layout'
+import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import Yuruyus from './Yuruyus'
 import { Lock } from 'lucide-react'
 import type { KademeAyari } from './kademe'
@@ -555,7 +556,7 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
       // sol üstteki harita ve bakiyenin, sağdaki düğmelerin altına giren tabela gizlenir
       _iz.set(e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z).project(camera)
       const ex = ((_iz.x + 1) / 2) * size.width, ey = ((1 - _iz.y) / 2) * size.height
-      const ortulu = secimAcik || (ex < 330 && ey < 180) || (ex > size.width - 120 && ey < 270)
+      const ortulu = secimAcik || (ex < 330 && ey < 180 + NAV_H) || (ex > size.width - 120 && ey < 270 + NAV_H) || ey < NAV_H + 10
       el.style.opacity = ortulu ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
     }
   })
@@ -675,8 +676,9 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     const s = ic.current
     s.zoom += (kamera.zoomH - s.zoom) * Math.min(1, dt * 5)
     const yz = Math.max(0, s.zoom), gz = Math.max(0, -s.zoom)
-    // göz hizasında yürürken kamera karakterin arkasına döner
-    if (gz > 0.55 && hiz > 0.3 && !secimAcik) {
+    // göz hizasında dokunarak yürürken kamera karakterin arkasına döner. Tuşta ve çubukta dönmez:
+    // yön kameraya göre olduğundan kamera döndükçe yol daireye kayardı
+    if (gz > 0.55 && hiz > 0.3 && !secimAcik && yuruyus.suruyor) {
       let f = yon + Math.PI - kamera.yawH
       f = Math.atan2(Math.sin(f), Math.cos(f))
       kamera.yawH += f * Math.min(1, dt * 3 * gz)
@@ -858,7 +860,10 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
         maxWalkSpeed={3.2}
         maxRunSpeed={6}
         jumpVel={4}
-        turnSpeed={12}
+        // yüz ve hız aynı anda döner: yavaş ivmede karakter döndükten sonra eski yönüne kayıyordu
+        turnSpeed={22}
+        acceleration={110}
+        deceleration={60}
         delay={0.3}
         paused={sahneVar || secimAcik || anVar}
       >

@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   Routes, Route, Navigate, NavLink, useNavigate, useLocation, useOutlet,
 } from 'react-router-dom'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import { Toaster } from 'sonner'
 import { useAuth } from './lib/auth'
 import { useTheme } from './lib/theme'
@@ -14,11 +14,12 @@ import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
 import { yolKaydet } from './lib/yon'
 import { ekran, Bekleyis, type Ekran } from './lib/gecis'
 import { onbellekSil } from './lib/onbellek'
-import { ekranVerisi, ogrenciMi } from './lib/veriler'
+import { useVeri } from './lib/useAsync'
+import { ekranVerisi, GUNLUK, ogrenciMi, YOK } from './lib/veriler'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
-import { PingDot } from './components/ui'
+import { kayitliKarakter } from './components/bahce-oyun/durum'
 import { RolGecidi, PanoIskeleti } from './components/RolGecidi'
 import { OtomatikKatilim } from './components/OtomatikKatilim'
 import { TipProvider } from './components/cekirdek'
@@ -28,7 +29,8 @@ import { CommandPalette } from './components/CommandPalette'
 import { DurtmeZili } from './components/DurtmeZili'
 import { NotFound } from './screens/NotFound'
 import Login, { YeniSifre } from './screens/Login'
-import './screens/bugun.css' // menü stilleri de burada; ekranla birlikte geç yüklenirse menü yanıp söner
+import './screens/bugun.css'
+import './components/kabuk.css' // menü: ekranla birlikte geç yüklenirse yanıp söner
 
 // Ambiyans yaprakları — kendi chunk'ında (lazy); yalnız masaüstü + hareket-serbest ortamda yüklenir.
 const Ambiyans = lazy(() => import('./components/Ambiyans'))
@@ -295,7 +297,7 @@ function navListesi(rol: Rol, ogretmeniVar: boolean): NavOgesi[] {
     : taban
 }
 
-// ── Üst navigasyon (FİDAN cam kabuk) ────────────────────────────────────────
+// ── Üst menü: ekranın tepesinden iplerle sarkan tabela ──────────────────────
 function TopBar() {
   const { theme, toggle } = useTheme()
   const azalt = useReducedMotion()
@@ -303,39 +305,40 @@ function TopBar() {
   const rol = rolBul(profile)
   const navOgeleri = navListesi(rol, !!profile?.teacher_id)
   const ayrac = NAV_AYRAC[rol]
-  // Öğrencinin Bugün, Konular, Analizler, Plan, Koç, Profil ve Ödevler ekranları kendi zeminiyle başlar: menü onun üstünde saydam durur, kaydırınca zemin alır.
   const yol = useLocation().pathname
-  const gece = yol === '/harita' // Analizler her temada gece gökyüzüdür
-  const sahne = yol === '/ben' || rol === 'student' && (yol === '/' || gece || yol === '/konular' || yol === '/rota' || yol === '/kaptan' || yol === '/odevler')
+  // Menünün şeridi yoktur; kaydırınca arkasına ekranın kendi göğünden bir sis iner.
+  const sis = { '/harita': 'gece', '/rota': 'plan', '/kaptan': 'aksam', '/ben': 'duvar', '/odevler': 'mercan' }[yol]
+  const pano = rol !== 'student' && yol !== '/ben'
   const [kaydi, setKaydi] = useState(false)
   useEffect(() => {
-    if (!sahne) return
     const bak = () => setKaydi(window.scrollY > 24)
     bak()
     window.addEventListener('scroll', bak, { passive: true })
     return () => window.removeEventListener('scroll', bak)
-  }, [sahne])
+  }, [yol])
+  // Ekran değişince tabela hafifçe sallanır
+  const salla = useAnimationControls()
+  const ilk = useRef(true)
+  useEffect(() => {
+    if (ilk.current) { ilk.current = false; return }
+    if (!azalt) void salla.start({ rotate: [0, 0.9, -0.55, 0.25, 0], transition: { duration: 1.1, ease: 'easeOut' } })
+  }, [yol, azalt, salla])
   return (
-    <header className={cn('glass fixed inset-x-0 top-0 z-50 rounded-none border-x-0 border-t-0', 'kb-sahne', !sahne && 'pano', sahne && gece && 'gece', sahne && yol === '/rota' && 'plan', sahne && yol === '/kaptan' && 'aksam', sahne && yol === '/ben' && 'duvar', sahne && yol === '/odevler' && 'mercan', sahne && kaydi && 'kaydi')} style={{ height: NAV_H }}>
-      <div className="mx-auto flex h-full max-w-[1400px] items-center gap-4 px-[clamp(14px,4vw,28px)]">
-        <KabukStil />
-        <Brand />
-        {rol !== 'student' && (
-          <span className="hidden shrink-0 text-[13px] font-semibold text-[#ffd27a] min-[1360px]:inline">{rol === 'admin' ? 'Yönetici' : ROL_ADI[rol]}</span>
-        )}
-        {/* Dar ekranda pill'ler yatay kayar; kenar fade'i taşmayı yumuşatır */}
-        <nav
-          className="flex flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
-          style={{ maskImage: 'linear-gradient(90deg, black 92%, transparent)' }}
-        >
-          {navOgeleri.map((item, i) => (
-            <Fragment key={item.to}>
-              {/* Yönetimde "Kule" grubu ile "Sınıf" grubunu ayıran ince çizgi (Arsiv.tsx:153 deyimi) */}
-              {i === ayrac && <span className="mx-1 h-5 w-px shrink-0" style={{ background: 'var(--cam-kenar)' }} />}
-              <NavPill item={item} />
-            </Fragment>
-          ))}
-        </nav>
+    <header className={cn('kb', pano ? 'pano' : sis, kaydi && 'kaydi')} style={{ height: NAV_H }}>
+      <KabukStil />
+      <Brand />
+      <m.nav className="kb-tabela" aria-label="Ekranlar" animate={salla}>
+        {navOgeleri.map((item, i) => (
+          <Fragment key={item.to}>
+            {i === ayrac && <span className="kb-ayrac" />}
+            <NavPill item={item} />
+          </Fragment>
+        ))}
+      </m.nav>
+      {/* Telefonda oyunun içinde alt menü yok; çıkış burada */}
+      {yol.startsWith('/bahce') && <NavLink to="/" className="kb-cikis">Bahçeden çık</NavLink>}
+      <div className="kb-sag">
+        {rol === 'student' && <Seri />}
         {rol === 'student' && <DurtmeZili />}
         <button
           onClick={toggle}
@@ -352,13 +355,28 @@ function TopBar() {
               transition={{ duration: azalt ? 0 : 0.28, ease: 'easeOut' }}
               className="grid place-items-center"
             >
-              <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} color="currentColor" />
+              <Icon name={theme === 'light' ? 'moon' : 'sun'} size={19} color="currentColor" />
             </m.span>
           </AnimatePresence>
         </button>
         <ProfileMenu />
       </div>
     </header>
+  )
+}
+
+/** Kaç gündür üst üste çalıştığı. Veri gelmediyse ya da seri yoksa hiç görünmez. */
+function Seri() {
+  const gun = useVeri(GUNLUK).data?.gamification?.streak?.count
+  if (!gun) return null
+  return (
+    <NavLink to="/ben" className="kb-seri" title={`${gun} gündür üst üste çalışıyorsun`}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+        <path d="M12.6 1.8c.7 4-5.9 6.900-5.900 13A5.900 6.600 0 0 0 12 22a6.300 6.600 0 0 0 6.300-6.800c0-3.200-1.700-4.700-2.600-6.600-.6 1.300-1.100 2-2 2.400.5-3.400.500-6.800-1.100-9.200Z" fill="#ffb02e" />
+        <path d="M12.200 12.300c.3 2-2.500 2.900-2.500 5.600a2.600 2.800 0 0 0 5.200 0c0-2.300-1.700-3.500-2.700-5.600Z" fill="#fff1b8" />
+      </svg>
+      {gun} gün
+    </NavLink>
   )
 }
 
@@ -377,15 +395,9 @@ function AltMenu({ rol }: { rol: Rol }) {
 
 function Brand() {
   return (
-    <NavLink to="/" className="flex shrink-0 items-center gap-2.5 no-underline">
-      <img src="/ikon/ikon-192.png?v=1" alt="" width={34} height={34} className="shrink-0 rounded-[9px]" />
-      {/* FİDAN marka gradyanı — orman→yaprak; bg-clip-text + text-transparent harfleri maskeler. */}
-      <span
-        className="kb-ad lu-hide-narrow bg-clip-text font-display text-lg font-bold tracking-tight text-transparent"
-        style={{ backgroundImage: 'linear-gradient(90deg, var(--vurgu), var(--yaprak))' }}
-      >
-        LearnUp
-      </span>
+    <NavLink to="/" className="kb-marka">
+      <img src="/ikon/ikon-192.png?v=1" alt="" width={38} height={38} />
+      <span className="kb-ad">LearnUp</span>
     </NavLink>
   )
 }
@@ -403,30 +415,19 @@ function NavPill({ item }: { item: NavOgesi }) {
       onPointerEnter={onden}
       onFocus={onden}
       className={({ isActive }) => cn(
-        'kb-pill relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5',
-        'font-display text-[13px] font-semibold no-underline transition-colors duration-150',
-        isActive && 'kb-aktif',
+        'kb-pill', isActive && 'kb-aktif',
       )}
     >
       {({ isActive }) => (
         <>
-          <Icon name={item.icon} size={16} color="currentColor" strokeWidth={isActive ? 2 : 1.7} />
-          {item.label}
+          {/* Bulunulan ekranın sarı tahtası: ekran değişince yeni yerine kayar */}
+          {isActive && <m.span layoutId="nav-isik" aria-hidden className="kb-tahta" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
+          <span className="kb-yazi">{item.label}</span>
           {susuz > 0 && (
             <span className="kb-susuz" title={susuz === 1 ? '1 ağacın susadı' : `${susuz} ağacın susadı`}>
               <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden><path d="M12 2.5C8 8 5 11.6 5 15.2a7 7 0 0 0 14 0C19 11.6 16 8 12 2.5Z" fill="currentColor" /></svg>
               {susuz}<span className="sr-only"> ağacın susadı</span>
             </span>
-          )}
-          {/* Aktif alt filiz çizgisi — pill'in altında ince yaprak vurgusu */}
-          {isActive && (
-            <m.span
-              layoutId="nav-isik"
-              aria-hidden
-              className="absolute -bottom-px left-3 right-3 h-px rounded-full"
-              style={{ background: 'linear-gradient(90deg, transparent, var(--yaprak), transparent)' }}
-              transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-            />
           )}
         </>
       )}
@@ -442,6 +443,8 @@ function ProfileMenu() {
   const ad = ham.split(' ').map((w: string) => w ? w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1) : w).join(' ')
   const [open, setOpen] = useState(false)
   const azalt = useReducedMotion()
+  useLocation() // bahçede karakter değiştirip çıkınca buradaki de değişsin
+  const karakter = rol === 'student' ? kayitliKarakter() : null
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -455,20 +458,14 @@ function ProfileMenu() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={`${ad}, profil menüsü`} aria-expanded={open}
-        className="kb-profil glass-solid flex cursor-pointer items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors"
+        className="kb-profil"
       >
-        {/* Avatar + canlı durum halkası. PingDot sayfada TEK (ping bütçesi). */}
-        <span className="relative shrink-0">
-          <span
-            className="grid size-7 place-items-center rounded-full font-display text-xs font-bold text-white"
-            style={{ background: '#2f6b4f' }}
-          >
-            {ad.charAt(0).toUpperCase()}
-          </span>
-          <PingDot className="absolute -bottom-px -right-px rounded-full ring-2 ring-white/90 dark:ring-[#121C15]" />
+        {/* Bahçede seçilen karakter; henüz seçilmediyse adın baş harfi */}
+        <span className="kb-kutuk">
+          {karakter ? <img src={`/bahce-oyun/arayuz/kisi_${karakter}.webp?v=1`} alt="" /> : <b>{ad.charAt(0)}</b>}
         </span>
-        <span className="lu-hide-narrow max-w-28 truncate font-display text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</span>
-        <Icon name="chevronDown" size={13} color="var(--metin3)" />
+        <span className="kb-isim">{ad}</span>
+        <Icon name="chevronDown" size={14} color="currentColor" />
       </button>
 
       <AnimatePresence>
@@ -526,14 +523,6 @@ function MenuItem({ icon, label, onClick, danger, darEkran }: {
 function KabukStil() {
   return (
     <style>{`
-      .kb-ikonbtn { color: var(--metin3); }
-      .kb-ikonbtn:hover { background: var(--ic); color: var(--metin1); }
-      .kb-pill { color: var(--metin3); border-color: transparent; }
-      .kb-susuz { display: inline-flex; align-items: center; gap: 2px; margin-left: 1px; color: #23718f; font-weight: 800; font-size: 12.5px; }
-      .dark .kb-susuz { color: #8fd6f2; }
-      .kb-pill:hover { background: var(--ic); color: var(--metin1); }
-      .kb-pill.kb-aktif { border-color: color-mix(in srgb, var(--vurgu) 28%, transparent); background: color-mix(in srgb, var(--yaprak) 12%, transparent); color: var(--vurgu); }
-      .kb-profil:hover { border-color: color-mix(in srgb, var(--yaprak) 35%, transparent); }
       .kb-menu-item { color: var(--metin2); }
       .kb-menu-item:hover { background: var(--ic); color: var(--metin1); }
       .kb-menu-danger { color: var(--yanlis); }

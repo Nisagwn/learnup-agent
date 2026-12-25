@@ -102,7 +102,8 @@ try {
     for (const [zoom, yaw, x, z] of [[0, 0, -0.6, 15.5], [-0.62, 5.89, -0.5, 15.5], [0.85, 0.4, 1, 3]]) {
       await git(s, x, z)
       await s.evaluate(([a, y]) => { kamera.kamera.zoomH = a; kamera.kamera.yawH = y }, [zoom, yaw])
-      await s.waitForTimeout(6000)
+      // kamera yerine otursun: geçişin ortasında ölçülürse sonuç makinenin hızına göre değişir
+      await s.evaluate(async () => { let son = -1; for (let n = 0; n < 40;) { await new Promise(requestAnimationFrame); const f = bahceGl.info.render.frame; if (f !== son) { son = f; n++ } } })
       // gölgeli kareyi de yakala: birkaç karenin en ağırı
       const [t, c] = await s.evaluate(async () => {
         let t = 0, c = 0, son = -1

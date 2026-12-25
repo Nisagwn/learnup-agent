@@ -130,31 +130,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .bd * { transition: none !important; } }
 
-/* ── üst menü bu sahnenin üstündeyken ── */
-.kb-sahne { background: transparent !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: background .25s; }
-.kb-sahne.pano { background: #1b4a52 !important; }
-.dark .kb-sahne.pano { background: #0a1d22 !important; }
-.kb-sahne.kaydi { background: #1b525d !important; }
-.kb-sahne.plan.kaydi { background: #34507a !important; }
-.dark .kb-sahne.plan.kaydi { background: #10182f !important; }
-.kb-sahne.mercan.kaydi { background: #a8492c !important; }
-.dark .kb-sahne.mercan.kaydi { background: #3f1d14 !important; }
-.kb-sahne.duvar.kaydi { background: #2a5b4c !important; }
-.dark .kb-sahne.duvar.kaydi { background: #16302a !important; }
-.kb-sahne.aksam.kaydi { background: #1a2046 !important; }
-.kb-sahne.gece.kaydi { background: #0b2433 !important; }
-.dark .kb-sahne.kaydi { background: #0c2339 !important; }
-.kb-sahne .kb-pill, .kb-sahne .kb-ikonbtn, .kb-sahne button { color: rgba(255, 246, 230, .86); }
-.kb-sahne .kb-pill { font: 500 15px/1.2 Inter, sans-serif; border-color: transparent !important; }
-.kb-sahne .kb-pill svg:not(.kb-susuz svg) { display: none !important; }
-.kb-sahne .kb-pill:hover, .kb-sahne .kb-ikonbtn:hover { background: rgba(255, 246, 230, .13); color: #fff6e6; }
-.kb-sahne .kb-pill.kb-aktif { background: none; color: #fff6e6; font-weight: 700; }
-.kb-sahne .kb-aktif > span[aria-hidden] { left: 50%; right: auto; bottom: -1px; width: 7px; height: 7px; margin-left: -3.5px; background: #f2d06b !important; box-shadow: 0 0 12px 3px rgba(242, 208, 107, .6); }
-.kb-sahne .kb-susuz { color: #a9e4f7; }
-.kb-sahne .kb-ad { color: #fff6e6 !important; background: none !important; }
-.kb-sahne .kb-profil { background: transparent; border-color: transparent; box-shadow: none; }
-.kb-sahne .kb-profil span { color: #fff6e6 !important; }
-
 /* Açılan her menü (profil, Koç'un mesajları, arama) üst çubuğun rengini taşır */
 .kb-acilir { border-radius: 16px; background: #12363d; color: #fff6e6; box-shadow: 0 18px 40px -14px rgba(4, 18, 22, .6);
   --metin1: #fff6e6; --metin2: #dbe8e2; --metin3: #a9c4bc; --cam-kenar: rgba(255, 246, 230, .14);
@@ -167,15 +142,12 @@
 /* ── telefonda alt menü (öğrenci) ── */
 .alt-menu { display: none; }
 @media (max-width: 960px) {
-  .alt-menu { position: fixed; inset: auto 0 0; z-index: 50; display: flex; justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #17464f; }
-  .dark .alt-menu { background: #0a1c31; }
-  .alt-menu a { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255, 246, 230, .74); font: 500 12px/1 Inter, sans-serif; text-decoration: none; }
-  .alt-menu a.active { color: #ffdf85; font-weight: 700; }
+  .alt-menu { position: fixed; inset: auto 0 0; z-index: 50; display: flex; justify-content: space-around; padding: 5px 4px calc(5px + env(safe-area-inset-bottom)); background: #5e3519 url('/bahce-oyun/arayuz/tabela.webp') 50% 50% / 125% 135%; box-shadow: 0 -4px 10px rgba(12, 10, 4, .3); }
+  .alt-menu a { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #ffeccb; font: 600 12.5px/1 'Bricolage', sans-serif; text-shadow: 0 1px 1px rgba(30, 14, 4, .7); text-decoration: none; border: 8px solid transparent; border-block-width: 0; }
+  .alt-menu a.active { color: #3a2207; font-weight: 800; text-shadow: none; border-image: url('/bahce-oyun/arayuz/tahta_sari.webp') 26 fill / 8px / 0 stretch; }
   .alt-menulu:has(.bd) { background: #e6ab59; }
   .dark .alt-menulu:has(.bd) { background: #364344; }
   .alt-menulu { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
-  .alt-menulu header nav { visibility: hidden; }
 }
-.kb-sahne > div { max-width: none; padding-inline: clamp(16px, 4vw, 60px); }
 @media (min-width: 961px) { .yalniz-dar { display: none !important; } }
 @media (max-width: 960px) { .kb-menu-satir { min-height: 48px; font-size: 15px; } }

@@ -37,6 +37,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     const d = durum.current
     if (!d.aktif) return
     d.aktif = false
+    yuruyus.suruyor = false
     oyuncuRef.current?.setMovement({ joystick: { x: 0, y: 0 }, run: false })
   }
 
@@ -46,12 +47,14 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     const hedef = hamHedef ? { x: tx, z: tz } : hedefCoz(har, { x: tx, z: tz }, { x: g.position.x, z: g.position.z })
     const yol = yolBul(izgara, g.position.x, g.position.z, hedef.x, hedef.z) ?? [[hedef.x, hedef.z]]
     const son = yol[yol.length - 1]
+    yuruyus.suruyor = true
     Object.assign(durum.current, { aktif: true, yol, k: 0, sure: 0, son: 1e9, uzun: Math.hypot(son[0] - g.position.x, son[1] - g.position.z) })
     isaret.position.set(son[0], yukseklik(har.yukseklik, son[0], son[1]) + 0.05, son[1])
     ;(isaret.material as THREE.MeshBasicMaterial).opacity = 0.9
     if (kamera.zoomH > 0.5) kamera.zoomH = -0.3
   }
 
+  useEffect(() => () => { yuruyus.suruyor = false }, [])
   useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceYuru = { durum, yuruyus } }, [])
 
   // işaretçi: dokun / sürükle / iki parmak
@@ -119,7 +122,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     let w = d.yol[d.k]
     let dx = w[0] - g.position.x, dz = w[1] - g.position.z, mes = Math.hypot(dx, dz)
     const sonNokta = d.k === d.yol.length - 1
-    if (!sonNokta && mes < 0.5) { d.k++; w = d.yol[d.k]; dx = w[0] - g.position.x; dz = w[1] - g.position.z; mes = Math.hypot(dx, dz) }
+    if (!sonNokta && mes < 0.3) { d.k++; w = d.yol[d.k]; dx = w[0] - g.position.x; dz = w[1] - g.position.z; mes = Math.hypot(dx, dz) }
     // takılma: 0,8 sn'de hedefe 12 cm yaklaşmadıysa bırak
     d.sure += dt
     if (d.sure > 0.8) {

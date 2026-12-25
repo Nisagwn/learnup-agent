@@ -11,6 +11,7 @@ const ADIM = 0.4
 const X0 = -23.2
 const N = 117
 const PAY = 0.32 + 0.06
+const OMUZ = ADIM / 2
 
 interface Kenar { ax: number; az: number; nx: number; nz: number }
 
@@ -76,23 +77,25 @@ function enYakinSerbest(iz: Izgara, i: number, j: number, ri?: number, rj?: numb
   return null
 }
 
+/** Düz çizgi boş mu? Karakterin iki omzu da sorulur: yalnız ortası sorulunca çite sürtünüp yana kayıyordu. */
 function gorus(iz: Izgara, ax: number, az: number, bx: number, bz: number) {
   const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / (ADIM * 0.5))
+  const ox = (-(bz - az) / (d || 1)) * OMUZ, oz = ((bx - ax) / (d || 1)) * OMUZ
   for (let k = 1; k < n; k++) {
-    const t = k / n
-    const [i, j] = hucre(ax + (bx - ax) * t, az + (bz - az) * t)
-    if (!serbest(iz, i, j)) return false
+    const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n
+    for (const y of [-1, 0, 1]) if (!serbest(iz, ...hucre(x + ox * y, z + oz * y))) return false
   }
   return true
 }
 
-/** A* + görüş hattı sadeleştirme. Yol yoksa null. */
+/** A* + görüş hattı sadeleştirme. Hedefe ulaşılamıyorsa (kilitli çitin içi) ulaşılabilen en yakın noktaya gider. */
 export function yolBul(iz: Izgara, sx: number, sz: number, tx: number, tz: number): [number, number][] | null {
   const bas = hucre(sx, sz), hed = hucre(tx, tz)
   const s = enYakinSerbest(iz, bas[0], bas[1])
   const g = enYakinSerbest(iz, hed[0], hed[1], bas[0], bas[1])
   if (!s || !g) return null
-  const si = s[1] * N + s[0], gi = g[1] * N + g[0]
+  const si = s[1] * N + s[0]
+  let gi = g[1] * N + g[0], enYakin = si
   const G = new Float32Array(N * N).fill(1e9), P = new Int32Array(N * N).fill(-1), kapali = new Uint8Array(N * N)
   const yigin: [number, number][] = []
   const it = (f: number, i: number) => {
@@ -126,6 +129,7 @@ export function yolBul(iz: Izgara, sx: number, sz: number, tx: number, tz: numbe
     if (c === gi) break
     if (kapali[c]) continue
     kapali[c] = 1
+    if (h(c) < h(enYakin)) enYakin = c
     const cx = c % N, cy = (c / N) | 0
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue
@@ -136,12 +140,13 @@ export function yolBul(iz: Izgara, sx: number, sz: number, tx: number, tz: numbe
       if (ng < G[ni]) { G[ni] = ng; P[ni] = c; it(ng + h(ni), ni) }
     }
   }
-  if (P[gi] < 0 && gi !== si) return null
+  const ulasti = P[gi] >= 0 || gi === si
+  if (!ulasti) gi = enYakin
   const ham: [number, number][] = []
   for (let c = gi; c !== -1; c = P[c]) ham.push([X0 + (c % N) * ADIM, X0 + ((c / N) | 0) * ADIM])
   ham.reverse()
   const [hi, hj] = hucre(tx, tz)
-  ham[ham.length - 1] = serbest(iz, hi, hj) ? [tx, tz] : [X0 + g[0] * ADIM, X0 + g[1] * ADIM]
+  if (ulasti) ham[ham.length - 1] = serbest(iz, hi, hj) ? [tx, tz] : [X0 + g[0] * ADIM, X0 + g[1] * ADIM]
   const yol: [number, number][] = []
   let ax = sx, az = sz, k = 0
   while (k < ham.length) {
