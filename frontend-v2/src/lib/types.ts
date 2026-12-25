@@ -116,12 +116,21 @@ export interface CozSpec {
   difficulty?: 'kolay' | 'orta' | 'zor'
   questions?: HavuzSoru[]   // osym: listeyi doğrudan geçir (tek-soru ucu yok)
   startIndex?: number
+  adet?: number             // ai: açılacak soru sayısı (yazılmazsa 10, sunucu en çok 50 verir)
+  ilerleme?: CozIlerleme    // yarım kalan setin o ana kadarki sonucu (lib/devam.ts)
   /**
    * Koç sohbetinden gelindiyse O SOHBETİN kimliği — test bitince geri dönüş için taşınır.
    * Olmadan "Koç'a dön" öğrenciyi BOŞ bir sohbete atardı (ekran artık her girişte temiz
    * sohbet açıyor) ve testi öneren konuşma kaybolurdu.
    */
   donusSession?: string
+}
+
+/** Yarım kalan setle birlikte saklanan sonuç. */
+export interface CozIlerleme {
+  dogru: number; toplam: number; xp: number; coin: number
+  dokum: [ders: string, sayi: { dogru: number; toplam: number }][]
+  yanlislar: TestYanlis[]
 }
 
 /** Testte yanlış yapılan tek soru — Koç'un analiz edeceği ham malzeme. */

@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js'
 import { onbellekBayatlat, onbellekSil } from './onbellek'
+import { agHatasi, iste, sunucuMesaji } from './istek'
 
 // learnup-brain istemcisi. Her istekte Supabase oturumundan JWT çekip Bearer olarak ekler.
 // Backend JWKS ile YEREL doğruluyor (ağ çıkışı yok). Base '/api' → vite proxy (dev) / nginx (prod).
@@ -39,7 +40,7 @@ function clearToken() {
 
 /** POST /api/v1/<path> — JSON gövdeli. Hata durumunda anlamlı Error fırlatır. */
 export async function apiPost(path, body = {}, opts = {}) {
-  const res = await fetch(`${API_BASE}/v1${path}`, {
+  const res = await iste(`${API_BASE}/v1${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(body),
@@ -49,7 +50,7 @@ export async function apiPost(path, body = {}, opts = {}) {
   const json = await res.json().catch(() => ({}))
   // ÖNCE `message` (Türkçe, insan için), SONRA `error` (snake_case kod, makine için).
   // Tersi olduğunda kullanıcı toast'ta "ogrenci_bulunamadi" görüyordu.
-  if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  if (!res.ok) throw new Error(sunucuMesaji(json))
   if (!OKUMA.test(path)) onbellekBayatlat()
   return json
 }
@@ -62,7 +63,7 @@ export async function apiPost(path, body = {}, opts = {}) {
  * iki kez tıklamanın iki farklı sonuç verdiği uçlar üretir.
  */
 export async function apiPut(path, body = {}, opts = {}) {
-  const res = await fetch(`${API_BASE}/v1${path}`, {
+  const res = await iste(`${API_BASE}/v1${path}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(body),
@@ -70,7 +71,7 @@ export async function apiPut(path, body = {}, opts = {}) {
   })
   if (res.status === 401) clearToken()
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  if (!res.ok) throw new Error(sunucuMesaji(json))
   onbellekBayatlat()
   return json
 }
@@ -80,7 +81,7 @@ export async function apiGet(path, params = {}, opts = {}) {
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''),
   ).toString()
-  const res = await fetch(`${API_BASE}/v1${path}${qs ? `?${qs}` : ''}`, {
+  const res = await iste(`${API_BASE}/v1${path}${qs ? `?${qs}` : ''}`, {
     headers: { ...(await authHeader()) },
     signal: opts.signal,
   })
@@ -88,7 +89,7 @@ export async function apiGet(path, params = {}, opts = {}) {
   const json = await res.json().catch(() => ({}))
   // ÖNCE `message` (Türkçe, insan için), SONRA `error` (snake_case kod, makine için).
   // Tersi olduğunda kullanıcı toast'ta "ogrenci_bulunamadi" görüyordu.
-  if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  if (!res.ok) throw new Error(sunucuMesaji(json))
   return json
 }
 
@@ -99,7 +100,7 @@ export async function apiGet(path, params = {}, opts = {}) {
  * PUT semantiğiyle gönderilmemiş her alan "temizlensin" diye okunurdu.
  */
 export async function apiPatch(path, body = {}, opts = {}) {
-  const res = await fetch(`${API_BASE}/v1${path}`, {
+  const res = await iste(`${API_BASE}/v1${path}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(body),
@@ -107,21 +108,21 @@ export async function apiPatch(path, body = {}, opts = {}) {
   })
   if (res.status === 401) clearToken()
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  if (!res.ok) throw new Error(sunucuMesaji(json))
   onbellekBayatlat()
   return json
 }
 
 /** DELETE /api/v1/<path> */
 export async function apiDelete(path, opts = {}) {
-  const res = await fetch(`${API_BASE}/v1${path}`, {
+  const res = await iste(`${API_BASE}/v1${path}`, {
     method: 'DELETE',
     headers: { ...(await authHeader()) },
     signal: opts.signal,
   })
   if (res.status === 401) clearToken()
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json?.message || json?.error || `İstek başarısız (${res.status})`)
+  if (!res.ok) throw new Error(sunucuMesaji(json))
   onbellekBayatlat()
   return json
 }
@@ -144,18 +145,15 @@ export async function streamChat({ sessionId, message, testOzeti }, onEvent, sig
     headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(testOzeti ? { sessionId, message, testOzeti } : { sessionId, message }),
     signal,
-  })
-  if (!res.ok || !res.body) {
-    // 400: mesajın kendisiyle ilgili, öğrencinin düzeltebileceği hata; metni sunucudan gelir.
-    const json = await res.json().catch(() => ({}))
-    throw Object.assign(new Error(json?.message || `sohbet başlatılamadı (${res.status})`), { status: res.status })
-  }
+  }).catch((e) => { throw agHatasi(e, signal) })
+  // status: 400 mesajın kendisiyle ilgilidir, öğrenci düzeltip yeniden gönderebilir
+  if (!res.ok || !res.body) throw Object.assign(new Error(sunucuMesaji(await res.json().catch(() => ({})))), { status: res.status })
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buf = ''
   for (;;) {
-    const { done, value } = await reader.read()
+    const { done, value } = await reader.read().catch((e) => { throw agHatasi(e, signal) })
     if (done) { onbellekBayatlat(); break } // Koç plan kurmuş ya da soru hazırlamış olabilir
     buf += decoder.decode(value, { stream: true })
     const parts = buf.split('\n\n')

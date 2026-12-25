@@ -114,6 +114,8 @@ function adimlariKapat(mevcut: Adim[] | undefined): Adim[] {
 interface Msg {
   id: number; role: 'user' | 'kaptan'; text: string
   streaming?: boolean; adimlar?: Adim[]; baglamOzet?: string
+  /** Mesaj gitmediyse: aynı mesajı yeniden yollar. */
+  tekrar?: () => void
   /** Balonun altında çizilen tıklanabilir eylemler (SSE 'eylem' olayı + /chat/history). */
   eylemler?: EylemTarifi[]
 }
@@ -584,7 +586,8 @@ export function Kaptan() {
       if (err?.status === 400) {
         setInput(mesaj) // yazdığı kaybolmasın, düzeltip yeniden göndersin
         guncelle((msg) => ({ ...msg, streaming: false, adimlar: [], text: err.message }))
-      } else if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text || `Koç'a şu an ulaşılamadı${err?.message ? ` (${err.message})` : ''}. Birazdan yeniden dene.` }))
+      } else if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text ? `${msg.text}\n\n_Bağlantı koptu, devamı gelmedi._` : String(err?.message),
+        tekrar: () => { setMsgs((prev) => prev.filter((x) => x.id !== t && x.id !== kaptanId)); void send(mesaj, testVerisi) } }))
     } finally {
       setGonderiliyor(false)
       if (!oneriGeldi) setTurOnerileri(null)
@@ -651,7 +654,7 @@ export function Kaptan() {
             </div>
           ) : (
             <div className="kc-sozler">
-              {msgs.map((msg) => <Soz key={msg.id} msg={msg} sessionId={aktifId || sessionId.current} />)}
+              {msgs.map((msg) => <Soz key={msg.id} msg={msg} son={msg === sonSoz} sessionId={aktifId || sessionId.current} />)}
               <div ref={endRef} />
             </div>
           )}
@@ -716,7 +719,7 @@ function KocFigur({ durus }: { durus: Durus }) {
   )
 }
 
-function Soz({ msg, sessionId }: { msg: Msg; sessionId: string }) {
+function Soz({ msg, son, sessionId }: { msg: Msg; son: boolean; sessionId: string }) {
   const kopyala = async () => {
     try { await navigator.clipboard.writeText(msg.text); toast('Kopyalandı') } catch { toast.error('Kopyalanamadı') }
   }
@@ -742,7 +745,8 @@ function Soz({ msg, sessionId }: { msg: Msg; sessionId: string }) {
       {msg.text && (msg.streaming ? <span className="ham">{msg.text}</span> : <MathMarkdown>{msg.text}</MathMarkdown>)}
       {/* Eylemler akış BİTİNCE: Koç konuşurken yarım öneri tıklanmasın. */}
       {!msg.streaming && !!msg.eylemler?.length && <EylemSeridi eylemler={msg.eylemler} sessionId={sessionId} />}
-      {!msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
+      {son && msg.tekrar ? <div className="kc-eylemler"><button type="button" className="kc-dugme" onClick={msg.tekrar}>Yeniden dene</button></div>
+        : !msg.streaming && msg.text && <button type="button" className="kc-kopya" onClick={kopyala}>Kopyala</button>}
     </div>
   )
 }
