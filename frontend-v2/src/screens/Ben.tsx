@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
 import { cn } from '../lib/cn'
@@ -460,6 +461,7 @@ function Ayarlar({ ogrenci }: { ogrenci: boolean }) {
         <button type="button" className="pf-dugme" disabled={cikisBusy} onClick={cikisYap}>{cikisBusy ? 'Çıkılıyor…' : 'Çıkış yap'}</button>
         <HesapSil onSil={async () => { await apiPost('/account/delete', {}); await signOut() }} />
       </div>
+      <p><Link to="/gizlilik" className="pf-yazi pf-bag">Bilgilerini nasıl kullandığımızı oku</Link></p>
     </section>
   )
 }

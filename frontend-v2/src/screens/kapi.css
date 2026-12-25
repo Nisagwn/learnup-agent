@@ -42,6 +42,7 @@
 .kp-secim button[aria-pressed=true] { font-weight: 700; border-color: var(--bal); }
 .kp-hata { padding: 13px 18px; border-radius: 14px; background: #ffd9cb; color: #74220f; font-weight: 500; }
 .kp-giris .kp-dugme { margin-top: 6px; }
+.kp-gizlilik a { display: inline-block; padding: 10px 0; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
 
 /* ── bilinmeyen adres ── */
 .kp-yok { min-height: calc(100svh - 62px); display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 70px); padding: 40px 24px; background: linear-gradient(#1a2046, #352f62 60%, #6b4568); }

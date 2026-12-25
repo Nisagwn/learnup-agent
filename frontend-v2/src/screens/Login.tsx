@@ -160,6 +160,12 @@ export default function Login() {
           {mode === 'in' ? 'Hesabın yok mu? ' : mode === 'up' ? 'Hesabın var mı? ' : 'Hatırladın mı? '}
           <button type="button" className="kp-yazi" onClick={() => degis(mode === 'in' ? 'up' : 'in')}>{mode === 'in' ? 'Ücretsiz aç' : 'Giriş yap'}</button>
         </p>
+        {/* Yeni sekme: okuyup dönen, yazdığı formu boşalmış bulmasın. */}
+        {mode !== 'unuttum' && (
+          <p className="kp-gizlilik">{mode === 'up' && 'Hangi bilgilerini neden sakladığımızı hesap açmadan önce oku: '}
+            <a href="/gizlilik" target="_blank" rel="noopener">Gizlilik<span className="sr-only"> (yeni sekmede açılır)</span></a>
+          </p>
+        )}
       </form>
     </div>
   )
