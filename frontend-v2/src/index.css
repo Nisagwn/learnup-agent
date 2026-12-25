@@ -288,7 +288,15 @@
 
 /* ── EKRAN GEÇİŞİ (lib/gecis.tsx): eski ve yeni ekran karışır, menü yerinde durur ── */
 ::view-transition { pointer-events: none; }
-::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+:root { view-transition-name: none; }
+.ekran { view-transition-name: ekran; } .kb { view-transition-name: ust-menu; }
+::view-transition-group(*) { animation: none; }
+::view-transition-group(ekran) { z-index: 0; } ::view-transition-group(ust-menu), ::view-transition-group(alt-menu) { z-index: 1; }
+::view-transition-old(ust-menu), ::view-transition-old(alt-menu) { display: none; } ::view-transition-new(ust-menu), ::view-transition-new(alt-menu) { animation: none; }
+::view-transition-old(ekran), ::view-transition-new(ekran) { height: auto; mix-blend-mode: normal; }
+::view-transition-old(ekran) { translate: 0 var(--gec-kay, 0); animation: gec-git .18s ease-in both; }
+::view-transition-new(ekran) { animation: gec-gel .34s .12s ease-out both; }
+@keyframes gec-git { to { opacity: 0; } }
 .alt-menu { view-transition-name: alt-menu; }
 @keyframes gec-gel { from { opacity: 0; } }
 @keyframes gec-don { to { rotate: 1turn; } }

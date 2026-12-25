@@ -18,7 +18,8 @@ import { useVeri } from './lib/useAsync'
 import { ekranVerisi, GUNLUK, ogrenciMi, YOK } from './lib/veriler'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
-import { MotionRoot, YakamozBackdrop } from './components/fx'
+import { Zemin } from './components/Zemin'
+import { MotionRoot } from './components/fx'
 import { useBahce } from './components/bahce-oyun/durum'
 import { RolGecidi, PanoIskeleti } from './components/RolGecidi'
 import { OtomatikKatilim } from './components/OtomatikKatilim'
@@ -119,6 +120,7 @@ export default function App() {
 
   return (
     <>
+      <Zemin />
       {/* Toast katmanı — Login dahil her yüzeyde kullanılabilir olsun diye kökte */}
       <Toaster
         position="top-center"
@@ -261,13 +263,12 @@ function Shell() {
     <MotionRoot>
       <TipProvider>
       <div className={cn('min-h-screen font-sans', altMenu && 'alt-menulu')} style={{ color: 'var(--metin1)' }}>
-        <YakamozBackdrop />
         {isDesktop && hareketSerbest && (
           <Suspense fallback={null}><Ambiyans /></Suspense>
         )}
         <TopBar />
         {altMenu && <AltMenu rol={rol} />}
-        <main style={{ paddingTop: NAV_H, '--nav': `${NAV_H}px` } as React.CSSProperties}>
+        <main className="ekran" style={{ paddingTop: NAV_H, '--nav': `${NAV_H}px` } as React.CSSProperties}>
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
           <ErrorBoundary sifirlaAnahtari={loc.pathname}>
@@ -309,8 +310,7 @@ function TopBar() {
   const navOgeleri = navListesi(rol, !!profile?.teacher_id)
   const ayrac = NAV_AYRAC[rol]
   const yol = useLocation().pathname
-  // Menünün şeridi yoktur; kaydırınca arkasına ekranın kendi göğünden bir sis iner.
-  const sis = { '/harita': 'plan', '/rota': 'plan', '/kaptan': 'aksam', '/ben': 'duvar', '/odevler': 'mercan' }[yol]
+  // Menünün şeridi yoktur; kaydırınca arkasına bahçenin göğünden bir sis iner.
   const pano = rol !== 'student' && yol !== '/ben'
   const [kaydi, setKaydi] = useState(false)
   useEffect(() => {
@@ -327,7 +327,7 @@ function TopBar() {
     if (!azalt) void salla.start({ rotate: [0, 0.9, -0.55, 0.25, 0], transition: { duration: 1.1, ease: 'easeOut' } })
   }, [yol, azalt, salla])
   return (
-    <header className={cn('kb', pano ? 'pano' : sis, kaydi && 'kaydi')} style={{ height: NAV_H }}>
+    <header className={cn('kb', pano && 'pano', kaydi && 'kaydi')} style={{ height: NAV_H }}>
       <KabukStil />
       <Brand />
       <m.nav className="kb-tabela" aria-label="Ekranlar" animate={salla}>
