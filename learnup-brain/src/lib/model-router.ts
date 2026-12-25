@@ -638,6 +638,11 @@ const FIYAT: Record<string, { g: number; c: number }> = {
   'deepseek/deepseek-v4-pro': { g: 0.435, c: 0.870 },
   'deepseek/deepseek-v4-flash': { g: 0.098, c: 0.196 },
   'deepseek/deepseek-v3.2': { g: 0.269, c: 0.400 },
+  // 2026-12-25 kataloğu: model yarışının adayları (arac/model-yarisi.sh)
+  'deepseek/deepseek-v4.1-flash-1214': { g: 0.02, c: 0.10 },
+  'qwen/qwen4-35b-a3b': { g: 0.02, c: 0.15 },
+  'mistralai/mistral-5-flash': { g: 0.084, c: 0.24 },
+  'z-ai/glm-5.4': { g: 1.40, c: 4.40 },
   'openai/gpt-oss-120b': { g: 0.037, c: 0.170 },
   'nvidia/nemotron-3-super-120b-a12b': { g: 0.085, c: 0.400 },
 }

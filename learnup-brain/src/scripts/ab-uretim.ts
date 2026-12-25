@@ -1,7 +1,7 @@
 /**
  * ab-uretim.ts — İKİ YAZAR MODELİNİ AYNI HATTA KARŞILAŞTIR (sert maliyet tavanlı).
  *
- * `LLM_CHAIN_GENERATE=<slug> bun src/scripts/ab-uretim.ts --etiket pro --hedef 100 --tavan 0.20`
+ * Kolay yol: `bash arac/model-yarisi.sh` (bütün modeller, aynı siparişler, yalnız dosyaya).
  *
  * NEDEN AYRI SCRIPT: havuz-doldur çok dersli, hedef-tamamlayıcı ve tavansızdır. Karşılaştırma
  * için gereken üç şey onda yok:
@@ -47,6 +47,18 @@ const ZINCIR = process.env.LLM_CHAIN_GENERATE
 if (!ZINCIR) { console.error('⛔ LLM_CHAIN_GENERATE verilmedi — kol hangi modeli ölçecek belirsiz.'); process.exit(1) }
 if (ZINCIR.includes(',')) { console.error('⛔ zincirde virgül var — kol TEK modelle koşmalı, yoksa yedeğe düşüp kirlenir.'); process.exit(1) }
 
+// Kolay ve orta soru 'generateFree', onarım 'repair' zincirinden gider: onlar da aynı modele sabit
+// değilse kol başka modelin yazdığı soruları ölçer.
+for (const ad of ['LLM_CHAIN_GENERATE_FREE', 'LLM_CHAIN_REPAIR']) {
+  if (process.env[ad] !== ZINCIR) { console.error(`⛔ ${ad} da ${ZINCIR} olmalı.`); process.exit(1) }
+}
+if ((process.env.LLM_CHAIN_VERIFY ?? '').split(',').includes(ZINCIR)) { console.error('⛔ yazar kendi sorusunu denetleyemez (LLM_CHAIN_VERIFY).'); process.exit(1) }
+
+/** Varsayılan: sorular YALNIZ dosyaya yazılır. Canlı havuza yazmak için açıkça --havuza gerekir. */
+const HAVUZA = argv.includes('--havuza')
+/** Verilirse kol tam bu kadar hücre işler, hedefe bakmaz: her model AYNI siparişleri alır. */
+const HUCRE = Number(arg('hucre') ?? 0)
+
 maliyetTavani(TAVAN) // ← sert tavan devrede
 
 type Node = { id: number; code: string | null; title: string; subject: string; path: string }
@@ -59,7 +71,7 @@ const nodes = nodesRaw as Node[]
 // Rotasyon kolay/orta/zor'u ~1/3'er dağıtır; kazanım indeksi ile zorluk BAĞIMSIZ ilerler ki
 // "hep aynı kazanımlar zor" gibi bir yanlılık oluşmasın.
 const DIFFS = ['kolay', 'orta', 'zor'] as const
-const hucreSayisi = Math.ceil((HEDEF / PER_CELL) * 2.5) // doğrulama firesi payı
+const hucreSayisi = HUCRE || Math.ceil((HEDEF / PER_CELL) * 2.5) // doğrulama firesi payı
 const hucreler: Array<{ node: Node; difficulty: string }> = []
 for (let i = 0; i < hucreSayisi; i++) {
   const idx = Math.round((i * (nodes.length - 1)) / Math.max(1, hucreSayisi - 1)) % nodes.length
@@ -75,7 +87,7 @@ console.log(`kazanım havuzu: ${nodes.length} · planlanan hücre: ${hucreler.le
 
 type Kayit = {
   id: string; kazanim_id: number; kazanim: string; difficulty: string; istenenZorluk: string
-  quality: number; soru: string; siklar: Record<string, string>; dogru: string
+  quality: number; soru: string; siklar: Record<string, string>; dogru: string; cozum?: string
 }
 const kayitlar: Kayit[] = []
 /** HEDEF'e ne sayılır: sabit-zorluk modunda yalnız ÖLÇÜLEN zorluğu tutanlar; yoksa hepsi.
@@ -89,7 +101,7 @@ let durSebep = ''
 const t0 = Date.now()
 
 async function isle(cell: { node: Node; difficulty: string }): Promise<void> {
-  if (dur || sayilan() >= HEDEF) return
+  if (dur || (!HUCRE && sayilan() >= HEDEF)) return
   const { node, difficulty } = cell
   try {
     const set = await generateVerifiedSet(
@@ -102,7 +114,13 @@ async function isle(cell: { node: Node; difficulty: string }): Promise<void> {
     )
     uretilen += set.length
     let yazilan = 0
-    if (set.length) {
+    if (set.length && !HAVUZA) {
+      yazilan = set.length
+      for (const q of set) kayitlar.push({
+        id: createHash('md5').update(q.soru).digest('hex'), kazanim_id: node.id, kazanim: node.code ?? node.title,
+        difficulty: q.zorluk || difficulty, istenenZorluk: difficulty, quality: q.quality ?? 0, soru: q.soru, siklar: q.siklar, dogru: q.dogru, cozum: q.cozum,
+      })
+    } else if (set.length) {
       const rows = set.map((q) => ({
         subject: node.subject, kazanim_id: node.id, question_text: q.soru, options: q.siklar,
         correct_option: q.dogru, solution: q.cozum, difficulty: q.zorluk || difficulty,
@@ -140,7 +158,7 @@ async function isle(cell: { node: Node; difficulty: string }): Promise<void> {
 
 async function calisan(): Promise<void> {
   for (;;) {
-    if (dur || sayilan() >= HEDEF) return
+    if (dur || (!HUCRE && sayilan() >= HEDEF)) return
     const i = imlec++
     if (i >= hucreler.length) return
     await isle(hucreler[i])
