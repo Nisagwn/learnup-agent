@@ -14,8 +14,8 @@ import { PlanKur, type Durak } from './PlanKur'
 import './plan.css'
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   PLAN — yol ayrımındaki tabela. Direkte seçili günün konuları (her tahta bir konu,
-   basınca sorular açılır), yolun kıyısında haftanın günleri, ufukta sınav kapısı.
+   PLAN — bahçedeki yol tabelası. Her tahta seçili günün bir konusu, basınca sorular
+   açılır; altta günler. Arka plan oyundan bulanık bir kare, başka süs yok.
    Tek ana düğme: günün sıradaki konusu. Veri: GET /agents/roadmap + /practice/review.
    Konu çözünce ya da öğrenci "çalıştım" deyince biter. Plan kurma: ./PlanKur (?kur=).
    Planlayıcı YALNIZ öğrenci isteyince koşar.
@@ -105,7 +105,7 @@ export function Rota() {
   const bekliyor = !plan.data || (plansiz && !cozdu.data)
 
   const tarihSatiri = taslak == null ? (
-    <p className="pl-sinav">{kalan > 0 ? `Sınava ${kalan} gün var` : 'Sınav günü geldi'}, {hedefEtiket(hedef)}. <button type="button" className="pl-yazi" onClick={() => setTaslak(hedefIso(hedef))}>Değiştir</button></p>
+    <p className="pl-sinav">{kalan > 0 ? `Sınava ${kalan} gün var.` : 'Sınav günü geldi.'} <button type="button" className="pl-yazi" title={hedefEtiket(hedef)} onClick={() => setTaslak(hedefIso(hedef))}>Tarihi değiştir</button></p>
   ) : (
     <form className="pl-tarih" onSubmit={(e) => { e.preventDefault(); tarihKaydet() }}>
       <input type="date" value={taslak} min={bugun} aria-label="Sınav tarihi" aria-invalid={tarihHata} onChange={(e) => { setTaslak(e.target.value); setTarihHata(false) }} />
@@ -124,14 +124,12 @@ export function Rota() {
 
   if (durak) return (
     <div className={cn('pl', durak === 'konu' && 'secim')} style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
-      <Manzara />
       <PlanKur durak={durak} git={git} cozdu={!plansiz || !!cozdu.data?.total} varMi={!plansiz && !eskidi} onKuruldu={() => { yenile(); setParams({}, { replace: true }) }} />
     </div>
   )
 
   return (
     <div className={cn('pl', (plansiz || hata || bekliyor) && 'bos')} style={{ '--nav': `${NAV_H}px` } as CSSProperties}>
-      <Manzara />
       <div className="pl-ust">
         <div className="pl-soz">
           {hata ? (
@@ -186,7 +184,6 @@ export function Rota() {
             ) : <ol><li><div className="dinlen"><strong>Dinlenme günü</strong></div></li></ol>}
           </div>
         )}
-        <figure className="pl-kapi"><img src="/dunya/ada/sinav.webp?v=1" alt="" /><figcaption>YKS</figcaption></figure>
       </div>
 
       {!hata && !bekliyor && !plansiz && (
@@ -205,8 +202,8 @@ export function Rota() {
             })}
           </ol>
           <p className="pl-dip">
-            {tarif ? `${tarif.ad}: ${tumu.length} çalışmadan ${tumu.filter(bitti).length} bitti, son gün ${gunAdi(tarif.bitis)}.` : 'Okulda ya da kitaptan çalıştığını tahtadaki tik ile işaretle.'}
-            {!eskidi && !planBitti && <> {!tarif && <>{kurDugmesi('Planı yenile')} </>}<button type="button" className="pl-yazi" onClick={() => git('yol')}>Başka plan seç</button></>}
+            {tarif ? <span>{tumu.length} çalışmadan {tumu.filter(bitti).length} bitti.</span> : null}
+            {!eskidi && !planBitti && <>{!tarif && kurDugmesi('Planı yenile')}<button type="button" className="pl-yazi" onClick={() => git('yol')}>Başka plan seç</button></>}
           </p>
         </div>
       )}
@@ -215,19 +212,3 @@ export function Rota() {
 }
 
 const gunAdi = (iso: string) => isoTarih(iso)?.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) ?? iso
-
-const AGACLAR: [string, number, number, number][] = [['mavi_cam', 33, 30, 5], ['sogut', 38.5, 27, 7], ['akca_agac', 80, 29, 6], ['dev_agac', 92, 24, 8.5]]
-
-/** Tepeler ve sınav kapısına çıkan patika. */
-function Manzara() {
-  return (
-    <>
-    <svg className="pl-manzara" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden>
-      <path className="t1" d="M0 150C190 60 380 70 560 128S960 170 1150 92s320-60 450-14V420H0Z" />
-      <path className="t2" d="M0 232C240 150 470 168 700 206s520 30 900-52V420H0Z" />
-      <path className="yolu" d="M-20 420C120 330 420 356 700 318S1180 296 1290 232c60-36 74-70 62-96 4 28-30 54-96 86C1130 282 940 262 690 284S150 296-20 356Z" />
-    </svg>
-    {AGACLAR.map(([ad, x, y, g]) => <img key={ad} className="pl-agac" src={`/bahce-oyun/arayuz/agac_${ad}.webp`} alt="" style={{ left: `${x}%`, bottom: `${y}%`, '--g': `${g}vw` } as CSSProperties} />)}
-    </>
-  )
-}

@@ -9,7 +9,7 @@ body:has(.acik-zemin) .kb::before { opacity: 1; }
 .dark .kb { --zemin: #0c2339; }
 .kb.pano { --zemin: #1b4a52; } .dark .kb.pano { --zemin: #0a1d22; }
 .kb.pano::before { inset: 0; background: var(--zemin); }
-.kb.plan { --zemin: #34507a; } .dark .kb.plan { --zemin: #10182f; }
+.kb.plan { --zemin: #365878; } .dark .kb.plan { --zemin: #1c3050; }
 .kb.mercan { --zemin: #a8492c; } .dark .kb.mercan { --zemin: #3f1d14; }
 .kb.duvar { --zemin: #2a5b4c; } .dark .kb.duvar { --zemin: #16302a; }
 .kb.aksam, .dark .kb.aksam { --zemin: #1a2046; }
