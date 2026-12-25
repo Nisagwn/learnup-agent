@@ -51,9 +51,9 @@ const BOLUMLER: { id: string; ad: string; baslik: string; icerik: ReactNode }[] 
       <p>Adını ve e-postanı biz eklemeyiz. Ama sohbete kendin yazarsan mesajının içinde gider. Bu yüzden Koç’a telefonunu, adresini, sağlık bilgilerini ya da başkalarının özel bilgilerini yazma.</p>
       <h3>Supabase</h3>
       <p>Hesabın, soru kayıtların ve sohbetlerin Supabase adlı hizmette durur. Giriş işlemini de o yapar; şifren LearnUp’ta kimseye görünmez. Kayıt onayı ve şifre yenileme e-postaları da oradan başlar.</p>
+      {B.ulke && <p>{B.ulke}</p>}
       <h3>Google Fonts</h3>
       <p>Sayfadaki bir yazı tipi Google’dan yüklenir. Bu sırada tarayıcın Google’a internet adresini bildirir. Google’a hesabınla ilgili bir şey göndermeyiz.</p>
-      {B.ulke && <p>{B.ulke}</p>}
     </>,
   },
   {
