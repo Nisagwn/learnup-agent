@@ -75,7 +75,7 @@ export function Rota() {
     state: { source: 'review', title: 'Tekrar', ...(tekrar.data?.questions?.length ? { questions: tekrar.data.questions } : {}) },
   })
   const basla = (b: PlanBlok) => (b.kazanim_id > 0
-    ? nav('/coz', { state: { source: 'ai', kazanimId: b.kazanim_id, subject: b.subject, title: b.title } })
+    ? nav('/coz', { state: { source: 'ai', kazanimId: b.kazanim_id, subject: b.subject, title: b.title, adet: b.count } })
     : tekrarBasla())
 
   const kurDugmesi = (ad: string, ana = false) => (

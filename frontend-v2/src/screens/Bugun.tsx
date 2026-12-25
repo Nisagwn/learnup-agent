@@ -103,7 +103,7 @@ export function Bugun() {
     if (!odak || ilkYol) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
     const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics)
     return [odak, ...hepsi.filter((k) => k.kazanimId !== odak.kazanimId).slice(0, 2)].map((k) => ({
-      id: String(k.kazanimId), baslik: kisalt(k.title), ders: SUBJECTS[dersAnahtar(k.subject)]?.short ?? k.subject, adet: k.count,
+      id: String(k.kazanimId), baslik: kisalt(k.title), ders: SUBJECTS[dersAnahtar(k.subject)]?.short ?? k.subject, adet: Math.min(10, k.count),
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
   }, [odak, ilkYol, konular.data, nav])
