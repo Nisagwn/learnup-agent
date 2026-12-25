@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { buildMicroTest, buildMesoTest, buildMacroTest } from '../lib/test-modes.js'
+import { buildMicroTest, buildMesoTest, buildMacroTest, cevapsiz } from '../lib/test-modes.js'
 
 /** POST /api/tests/generate — Mikro / Mezo / Makro test derleme. */
 export const testsRouter = Router()
@@ -42,7 +42,7 @@ testsRouter.post('/generate', async (req, res, next) => {
         difficulty: ZORLUKLAR.has(String(body.difficulty)) ? String(body.difficulty) : 'orta',
         count: sinirla(body.count, 5, 20),
       })
-      res.json({ mode, questions })
+      res.json({ mode, questions: questions.map(cevapsiz) })
       return
     }
 
@@ -51,13 +51,13 @@ testsRouter.post('/generate', async (req, res, next) => {
         userId,
         totalCount: sinirla(body.totalCount, 12, 40),
       })
-      res.json({ mode, questions })
+      res.json({ mode, questions: questions.map(cevapsiz) })
       return
     }
 
     if (mode === 'macro') {
       const result = await buildMacroTest({ userId, examType: body.examType === 'AYT' ? 'AYT' : 'TYT' })
-      res.json({ mode, ...result })
+      res.json({ mode, ...result, questions: result.questions.map(cevapsiz) })
       return
     }
 

@@ -16,13 +16,18 @@ export type Segment = {
   count: number
 }
 
-/** İstemciye servis edilen soru (havuzdan gelen `id` taşır; taze üretilen taşımaz). */
+/** Derlenen soru (havuzdan gelen `id` taşır; taze üretilen taşımaz). CEVABI İÇERİR: bkz. cevapsiz. */
 export type ServedQuestion = {
   id?: string
   soru: string
   siklar: Record<'A' | 'B' | 'C' | 'D' | 'E', string>
   dogru: string
   cozum: string | null
+}
+
+/** Öğrenciye giden biçim: doğru şık ve çözüm yok, onlar cevaptan sonra /answers'tan döner. */
+export function cevapsiz({ id, soru, siklar }: ServedQuestion): Omit<ServedQuestion, 'dogru' | 'cozum'> {
+  return { id, soru, siklar }
 }
 
 function poolRowToServed(row: {
