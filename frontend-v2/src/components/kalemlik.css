@@ -1,0 +1,34 @@
+/* Tuval ekran genişliğindedir: yan boşluklar müsveddedir. Kapalıyken çizim görünür, dokunulmaz. */
+.kl-tuval { position: absolute; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); color: var(--yazi); pointer-events: none; z-index: 2; }
+.kl-tuval.acik { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.kl-tuval.acik.silgi { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='14.500' fill='%23ffffff66' stroke='%23183121' stroke-width='1.500'/%3E%3C/svg%3E") 16 16, cell; }
+
+/* kutu alt satırın sağında; kalemler ekranın altından yükselir */
+.kl { position: relative; z-index: 3; margin-left: auto; display: flex; align-items: center; gap: 18px; align-self: stretch; }
+.kl-canta { display: inline-flex; align-items: center; gap: 11px; min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: 600 16px/1.2 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+.kl-canta:hover svg { transform: rotate(-4deg) translateY(-1px); }
+.kl-canta svg { transition: transform .16s ease-out; }
+.kl-is { display: flex; gap: 18px; }
+.kl-is .cz-yazi:disabled { color: var(--soluk); opacity: .6; cursor: default; text-decoration: none; }
+.kl-kalemler { position: relative; align-self: flex-end; display: flex; gap: 6px; height: 76px; margin-bottom: calc(-1 * var(--kl-alt, 26px)); overflow: clip; overflow-clip-margin: 0; }
+.kl-alet { width: 44px; height: 100%; padding: 0; border: 0; border-radius: 8px; background: none; display: grid; justify-items: center; overflow: clip; cursor: pointer; }
+.kl-alet svg { transform: translateY(24px); transition: transform .18s cubic-bezier(.2, .9, .3, 1.200); }
+.kl-alet:hover svg { transform: translateY(17px); }
+.kl-alet.secili svg { transform: translateY(2px); }
+.kl-alet:focus-visible { outline-offset: -4px !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .kl-alet svg { animation: kl-yuksel .32s cubic-bezier(.2, .9, .3, 1.150) backwards; }
+  @keyframes kl-yuksel { from { transform: translateY(90px); } }
+}
+@media (min-width: 700px) and (max-height: 780px) { .kl { --kl-alt: 16px; } }
+
+/* telefon: kalemler düğmenin üstünde kendi satırında, çanta kapalıyken yalnız resmi */
+@media (max-width: 699px) {
+  .cz-alt > div:has(.kl.acik) { flex-wrap: wrap; row-gap: 0; }
+  .kl.acik { display: contents; }
+  .kl.acik .kl-kalemler { order: -2; height: 66px; margin: -4px auto 10px 0; gap: 0; border-bottom: 2px solid var(--iz); }
+  .kl.acik .kl-is { order: -1; margin: 0 0 10px; flex-direction: column; gap: 0; align-items: flex-end; }
+  .kl.acik .kl-is .cz-yazi { min-height: 36px; justify-self: end; }
+  .kl.acik .kl-canta { margin-left: auto; }
+}
+@media (max-width: 380px) { .kl.acik .kl-alet { width: 38px; } }
