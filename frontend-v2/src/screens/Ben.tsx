@@ -386,7 +386,7 @@ function Sinif() {
         </>
       ) : (
         <>
-          <p>Öğretmenin sana bir sınıf kodu verdiyse buraya yaz.</p>
+          <p>LearnUp’ı tek başına kullanabilirsin. Öğretmenin sana bir sınıf kodu verdiyse ve katılmak istiyorsan buraya yaz.</p>
           <form className="pf-kod" onSubmit={(e) => { e.preventDefault(); void katil() }}>
             <input value={kod} onChange={(e) => setKod(e.target.value.toUpperCase())} aria-label="Sınıf kodu" placeholder="Sınıf kodu" maxLength={12} autoComplete="off" />
             <button type="submit" className="pf-dugme" disabled={mesgul || !kod.trim()}>{mesgul ? 'Katılıyor…' : 'Katıl'}</button>

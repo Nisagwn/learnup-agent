@@ -873,7 +873,7 @@ export function OdevAtolyesi() {
             </svg>
             <h3 className="oa-h3">Sınıfında henüz öğrenci yok</h3>
             <p className="oa-alt mx-auto mt-1.5 max-w-[320px] leading-relaxed">
-              Ödev gönderebilmek için önce sınıf kodunu paylaş ya da e-postayla öğrenci ekle.
+              Ödev gönderebilmek için önce sınıf kodunu paylaş, öğrencilerin katılsın.
             </p>
             <button type="button" className="oa-btn oa-btn-soluk mt-4" onClick={() => nav('/sinif')}>
               Sınıf Panosu'na git
