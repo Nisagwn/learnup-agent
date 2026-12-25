@@ -4,7 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
 import { cn } from '../lib/cn'
 import { useTheme } from '../lib/theme'
-import { useAuth } from '../lib/auth'
+import { gunlukHedef, useAuth } from '../lib/auth'
 import { useAsync, useVeri } from '../lib/useAsync'
 import { GUNLUK, LIG, YOK } from '../lib/veriler'
 import { apiGet, apiPost } from '../lib/api.js'
@@ -466,20 +466,11 @@ function Ayarlar({ ogrenci }: { ogrenci: boolean }) {
   )
 }
 
-/* ── Günlük hedef — profiles.daily_goal (0019 beyaz listesi) + Bugün ekranının
-      okuduğu localStorage aynası birlikte güncellenir (iki yüzey tek değer) ── */
+/* ── Günlük hedef: hesapta durur (profiles.daily_goal), Bugün ve Analizler de oradan okur ── */
 function GunlukHedef() {
   const { profile, user, refreshProfile } = useAuth()
   const [busy, setBusy] = useState(false)
-  const [hedef, setHedef] = useState<number>(() => {
-    const p = Number(profile?.daily_goal)
-    if (Number.isFinite(p) && p >= 1) return p
-    try {
-      const l = Number(localStorage.getItem('learnup.hedef'))
-      if (Number.isFinite(l) && l >= 1) return l
-    } catch { /* yut */ }
-    return 10
-  })
+  const [hedef, setHedef] = useState(() => gunlukHedef(profile))
 
   const kaydet = async (yeni: number) => {
     const y = Math.max(5, Math.min(100, yeni))
@@ -487,11 +478,9 @@ function GunlukHedef() {
     setBusy(true)
     const eski = hedef
     setHedef(y)
-    try { localStorage.setItem('learnup.hedef', String(y)) } catch { /* yut */ }
     const { error } = await supabase.from('profiles').update({ daily_goal: y }).eq('id', user.id)
     if (error) {
       setHedef(eski)
-      try { localStorage.setItem('learnup.hedef', String(eski)) } catch { /* yut */ }
       toast.error('Günlük hedef kaydedilemedi', { description: error.message })
     } else {
       await refreshProfile()

@@ -12,7 +12,7 @@
 .tn button { font-family: inherit; cursor: pointer; }
 
 /* ── 1. deneme ── */
-.tn-bas { position: relative; min-height: max(700px, 100svh); display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; gap: 20px; padding: 96px var(--yan) 70px; background: linear-gradient(#1a5866, #2f7682 34%, #6da5a4 64%, #c9cfae 86%, #eadfc0); }
+.tn-bas { position: relative; min-height: max(700px, 100svh); display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; gap: 20px; padding: 96px var(--yan) 70px; background: linear-gradient(#1a5866, #2a6f7b 45%, #4b8b91 66%, #c9cfae 88%, #eadfc0); }
 .dark .tn-bas { background: linear-gradient(#0a1f35, #14344b 40%, #2b5262 72%, #5b7a78 92%, #a9b295); }
 .tn-soz { position: relative; z-index: 2; max-width: 660px; }
 .tn-soz > p { margin-top: 18px; font-size: 19.5px; max-width: 29em; }
@@ -32,8 +32,9 @@
 .tn-soru .siklar .yanlis { background: #f6cfc3; color: #74220f; text-decoration: line-through; }
 .tn-soru .siklar button:disabled { cursor: default; }
 .tn-soru .siklar:has(.dogru) button:not(.dogru):not(.yanlis) { opacity: .55; }
-.tn-soru .cozum { min-height: 124px; margin-top: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.tn-soru .cozum p { max-width: 34em; font-size: 17px; }
+.tn-soru .cozum { min-height: 148px; margin-top: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+/* Gök burada kuma döner, üstünden bulut geçer: açıklama kendi koyu zemininde okunur. */
+.tn-soru .cozum p { max-width: 34em; padding: 12px 18px; border-radius: 14px; background: rgba(15, 58, 68, .9); font-size: 17px; }
 .tn-ada { position: relative; margin: 0; display: grid; justify-items: center; }
 .tn-ada > div { position: relative; width: min(100%, 78svh, 720px); aspect-ratio: 1; }
 .tn-ada img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .55s; }

@@ -192,7 +192,7 @@ export function Bahce() {
   const bahceBos = (veri?.plants.length ?? 0) === 0
 
   return (
-    <div className="mx-auto max-w-[1152px] px-[clamp(16px,3.5vw,44px)] pb-20 pt-9">
+    <div className="acik-zemin mx-auto max-w-[1152px] px-[clamp(16px,3.5vw,44px)] pb-20 pt-9">
       <style>{`
         /* Ambiyans yaprak katmanı bu ekranda KAPALI — sahne zaten doğa (GOREV-024). */
         .amb-yprk { display: none !important; }

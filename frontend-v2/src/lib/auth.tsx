@@ -152,6 +152,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
 
+/** Günlük soru hedefi. TEK kaynak hesaptır; öğrenci hiç seçmediyse 10. */
+export function gunlukHedef(profile: any): number {
+  const n = Number(profile?.daily_goal)
+  return n >= 1 ? n : 10
+}
+
 export function useAuth(): AuthValue {
   const ctx = useContext(AuthCtx)
   if (!ctx) throw new Error('useAuth AuthProvider içinde kullanılmalı')

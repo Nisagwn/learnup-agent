@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SUBJECTS } from '../ui'
-import { useAuth } from '../lib/auth'
+import { gunlukHedef, useAuth } from '../lib/auth'
 import { useVeri } from '../lib/useAsync'
-import { GUNLUK, HAVUZ, ONERI, RONTGEN, TEKRAR } from '../lib/veriler'
+import { GUNLUK, HAVUZ, ONERI, PLAN, RONTGEN, TEKRAR } from '../lib/veriler'
 import { selam, dersAnahtar, sayi } from '../lib/format'
 import { kalanGun } from '../lib/hedefTarih'
 import { NAV_H } from '../lib/layout'
@@ -14,9 +14,10 @@ import { OdakZamanlayici, bugunkuOdakDk } from '../components/OdakZamanlayici'
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BUGÜN — "gökyüzündeki ağaç". Kart yok; veri manzaranın kendisi:
-   güneş = günlük hedef (çözdükçe dolar) · dallardaki fenerler = bugünün planı ·
+   güneş = günlük hedef (çözdükçe dolar) · dallardaki fenerler = bugünün planı
+   (plan yoksa öneriler) ·
    ağacın altındaki koru = derslerdeki ustalık. Koyu temada aynı sahnenin gecesi.
-   Veri: /gamification/daily · /practice/suggest · /questions/ai/topics ·
+   Veri: /agents/roadmap · /gamification/daily · /practice/suggest · /questions/ai/topics ·
    /mastery/rontgen · /practice/review.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -44,13 +45,6 @@ export function devamKaydiOku(): DevamKaydi | null {
   } catch { return null }
 }
 
-export function gunlukHedef(): number {
-  try {
-    const n = Number(localStorage.getItem('learnup.hedef'))
-    return Number.isFinite(n) && n >= 1 ? n : 10
-  } catch { return 10 }
-}
-
 /** Ders → ağaç türü. Boyu ustalıkla uzar; ölçüm yoksa yerinde yalnız filiz durur. */
 const KORU: { key: string; ad: string; agac: string }[] = [
   { key: 'mat', ad: 'Matematik', agac: 'burgu' }, { key: 'Coğrafya', ad: 'Coğrafya', agac: 'mavi_cam' },
@@ -70,6 +64,7 @@ export function Bugun() {
   const ad = buyukHarf((profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Öğrenci').split(' ')[0])
 
   const gami = useVeri(GUNLUK)
+  const haftam = useVeri(PLAN)
   const oneri = useVeri(ONERI)
   const konular = useVeri(HAVUZ)
   const rontgen = useVeri(RONTGEN)
@@ -79,14 +74,15 @@ export function Bugun() {
   const odak = oneri.data?.kazanim
   const seri = G?.streak?.count ?? 0
   const devam = useMemo(devamKaydiOku, [])
-  const hedef = gunlukHedef()
+  const hedef = gunlukHedef(profile)
   const odakDk = bugunkuOdakDk()
-  const hata = gami.error || oneri.error || rontgen.error
+  // Yalnız çözdüklerin gelmeyince gök kapanır; öteki istekler düşerse kendi yerleri susar.
+  const hata = rontgen.error
 
+  const bugun = new Date().toLocaleDateString('en-CA')
   const cozulen = useMemo(() => {
-    const bugun = new Date().toLocaleDateString('en-CA')
     return (rontgen.data?.trend ?? []).find((g) => g.date === bugun)?.solved ?? 0
-  }, [rontgen.data])
+  }, [rontgen.data, bugun])
   const dogruluk = (G?.totalSolved ?? 0) > 0 ? Math.round(100 * (G?.correctAnswers ?? 0) / G.totalSolved) : null
 
   const rontgenBos = !!rontgen.data && (rontgen.data.nodes?.length ?? 0) === 0
@@ -99,14 +95,23 @@ export function Bugun() {
   const kalan = Math.max(0, hedef - cozulen)
   const tamam = !!rontgen.data && kalan === 0
 
+  const bloklar = haftam.data?.steps?.days?.find((g) => g.day.slice(0, 10) === bugun)?.blocks ?? []
+  const planli = bloklar.length > 0
   const plan: PlanDuragi[] = useMemo(() => {
-    if (!odak || ilkYol) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
+    if (ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım, fenerler ağaç dikilince yanar
+    if (planli) return bloklar.slice(0, DALLAR.length).map((b, i) => ({
+      id: String(i), baslik: kisalt(b.title), ders: b.subject, adet: b.count,
+      basla: () => nav('/coz', { state: b.kazanim_id > 0
+        ? { source: 'ai', kazanimId: b.kazanim_id, subject: b.subject, title: b.title, adet: b.count }
+        : { source: 'review', title: 'Tekrar', ...(review.data?.questions?.length ? { questions: review.data.questions } : {}) } }),
+    }))
+    if (!odak) return []
     const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics)
     return [odak, ...hepsi.filter((k) => k.kazanimId !== odak.kazanimId).slice(0, 2)].map((k) => ({
       id: String(k.kazanimId), baslik: kisalt(k.title), ders: SUBJECTS[dersAnahtar(k.subject)]?.short ?? k.subject, adet: Math.min(10, k.count),
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
-  }, [odak, ilkYol, konular.data, nav])
+  }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bugun, review.data, nav])
 
   const koru = useMemo(() => KORU.map((d) => {
     const dn = (rontgen.data?.nodes ?? []).filter((n) => dersAnahtar(n.subject) === d.key)
@@ -134,8 +139,9 @@ export function Bugun() {
         : tamam
           ? ['Bugünün güneşi doldu.', 'Günlük hedefini tamamladın. Devam edersen ağaçların biraz daha büyür.']
           : [`Güneşi doldurmana ${kalan} soru kaldı.`, plan[0]
-            ? 'Dallardaki fenerler bugünkü planın. Işığı yanan sırada.'
-            : 'Bugünkü planın, soru havuzu dolunca dallarda belirir.']
+            ? `Dallardaki fenerler ${planli ? 'bugünkü planın' : 'sana önerdiğimiz konular'}. Işığı yanan sırada.`
+            : oneri.error ? 'Önerilerin şu an gelmedi. Yine de soru çözmeye başlayabilirsin.'
+            : haftam.loading || oneri.loading || konular.loading ? '' : 'Önerdiğimiz konular, soru havuzu dolunca dallarda belirir.']
 
   const haftalik = (G?.league?.weeklyXP ?? 0) > 0
     ? `${TIER_TR[G.league.tier] ?? G.league.tier} Ligi’ndesin, bu hafta ${sayi(G.league.weeklyXP)} XP topladın.` : ''
@@ -150,7 +156,7 @@ export function Bugun() {
           {soz && <p>{soz}</p>}
           <div className="bd-eylem">
             {hata ? (
-              <button className="bd-dugme" onClick={() => { gami.reload(); oneri.reload(); konular.reload(); rontgen.reload() }}>Yeniden dene</button>
+              <button className="bd-dugme" onClick={() => { gami.reload(); haftam.reload(); oneri.reload(); konular.reload(); rontgen.reload() }}>Yeniden dene</button>
             ) : (
               <button className="bd-dugme" onClick={basla}>
                 {havuzBos ? 'Konulara bak' : rontgenBos ? 'Tanışma sınavına başla' : dikilecek ? 'Bahçeme git' : plan[0] ? `Başla: ${plan[0].baslik}` : 'Soru çöz'}
@@ -181,7 +187,7 @@ export function Bugun() {
 
         {plan.length > 0 && (
           <div className="bd-plan">
-            <h2>Bugünün planı</h2>
+            <h2>{planli ? 'Bugünün planı' : 'Sana önerilenler'}</h2>
             <ol>
               {plan.map((d, i) => (
                 <li key={d.id}><button onClick={d.basla}>
@@ -218,15 +224,15 @@ export function Bugun() {
             {koru.map((d) => (
               <span className="bd-ders" key={d.key}>
                 <span className="bd-yer">
-                  {d.oran == null
+                  {!rontgen.data ? null : d.oran == null
                     ? <img src="/bahce-oyun/arayuz/filiz.webp" alt="" style={{ height: '17%' }} />
                     : <img src={`/bahce-oyun/arayuz/agac_${d.agac}.webp`} alt="" style={{ height: `${34 + d.oran * 64}%` }} />}
                 </span>
-                <b>{d.ad}</b>{d.oran == null ? 'ölçüm yok' : `%${Math.round(d.oran * 100)}`}
+                <b>{d.ad}</b>{!rontgen.data ? null : d.oran == null ? 'ölçüm yok' : `%${Math.round(d.oran * 100)}`}
               </span>
             ))}
           </div>
-          <p style={{ marginTop: 20 }}>{haftalik}{genel}</p>
+          <p style={{ marginTop: 20 }}>{!rontgen.data && (hata ? 'Ağaçların şu an gelmedi. ' : 'Ağaçların yükleniyor. ')}{haftalik}{genel}</p>
           <button className="bd-ikinci" onClick={() => nav('/harita')}>Analizlere bak</button>
         </div>
         <div className="bd-odak">

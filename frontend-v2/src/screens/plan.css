@@ -1,9 +1,9 @@
 /* PLAN — sınava giden yol: yedi gün yedi ada, sonunda sınav kapısı. */
 .pl {
-  --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --yazi: #2b2440; --soluk: #4c4263; --bal: #f2b93e; --iz: #fff6e6;
+  --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --yazi: #2b2440; --soluk: #3d3454; --bal: #f2b93e; --iz: #fff6e6;
   --kay: clamp(120px, 15vw, 230px);
   position: relative; margin-top: calc(var(--nav) * -1); min-height: 100svh; overflow: hidden; padding: calc(var(--nav) + 34px) clamp(20px, 4vw, 60px) 80px;
-  background: linear-gradient(#34507a, #7187b3 min(36%, 340px), #c3b0c8 66%, #f3cdb0); color: var(--yazi); font: 400 17px/1.45 Inter, sans-serif;
+  background: linear-gradient(#34507a, #4c6691 min(34%, 330px), #93a0c6 min(46%, 470px), #c3b0c8 66%, #f3cdb0); color: var(--yazi); font: 400 17px/1.45 Inter, sans-serif;
 }
 .dark .pl { --yazi: #fff6e6; --soluk: #cfcbe0; --iz: #f2d06b; background: linear-gradient(#10182f, #26304f min(36%, 340px), #46426a 66%, #6d5569); }
 .pl h1, .pl h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
@@ -46,7 +46,6 @@
 
 .pl-dip { margin-top: 48px; color: var(--soluk); }
 .pl-dip p { max-width: 46em; }
-.pl-eski { position: relative; z-index: 2; margin-top: 18px; color: var(--krem); font-size: 18px; }
 .pl-orta { max-width: 560px; padding: 34px 0 60px; }
 .pl-orta h2 { font-size: clamp(28px, 3vw, 42px); line-height: 1.08; }
 .pl-orta p { margin-top: 12px; font-size: 18px; }
@@ -55,7 +54,7 @@
 @media (max-width: 960px) {
   .alt-menulu:has(.pl) { background: #f3cdb0; }
   .dark .alt-menulu:has(.pl) { background: #6d5569; }
-  .pl { padding-inline: 20px; padding-bottom: 48px; background: linear-gradient(#34507a, #6c82af 260px, #b9b5d4 560px, #cdb6c8 60%, #f3cdb0); }
+  .pl { padding-inline: 20px; padding-bottom: 48px; background: linear-gradient(#34507a, #4c6691 380px, #8796bd 480px, #b9b5d4 600px, #cdb6c8 60%, #f3cdb0); }
   .dark .pl { background: linear-gradient(#10182f, #26304f 260px, #46426a 60%, #6d5569); }
   .pl-ust { flex-direction: column; }
   .pl-soz { padding-top: 0; }

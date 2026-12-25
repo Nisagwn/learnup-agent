@@ -17,7 +17,7 @@ export const ODEVLER: Veri<any> = ['odevler', () => apiGet('/assignments')]
 export const YOK: Veri<any> = ['yok', () => Promise.resolve(null)]
 
 const EKRAN: Record<string, Veri<any>[]> = {
-  '/': [RONTGEN, GUNLUK, ONERI, HAVUZ, TEKRAR], '/konular': [KONULAR], '/harita': [RONTGEN, HAVUZ],
+  '/': [RONTGEN, GUNLUK, PLAN, ONERI, HAVUZ, TEKRAR], '/konular': [KONULAR], '/harita': [RONTGEN, HAVUZ],
   '/rota': [PLAN, TEKRAR], '/kaptan': [ONERI], '/ben': [GUNLUK, LIG], '/odevler': [ODEVLER],
 }
 let ogrenci = false
@@ -25,4 +25,4 @@ let ogrenci = false
 export const ogrenciMi = (evet: boolean): void => { ogrenci = evet }
 export const ekranVerisi = (yol: string): Promise<unknown> => (ogrenci ? Promise.all((EKRAN[yol] ?? []).map((v) => onYukle(v))) : Promise.resolve())
 /** Test bitince: öğrencinin döneceği Bugün ekranı taze sayılarla hazır beklesin. */
-export const bugunuTazele = (): Promise<unknown> => onYukle(RONTGEN, GUNLUK, ONERI)
+export const bugunuTazele = (): Promise<unknown> => onYukle(RONTGEN, GUNLUK, PLAN, ONERI)
