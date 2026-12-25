@@ -11,7 +11,7 @@ const BahceOyun = lazy(() => import('./BahceOyun').then((m) => ({ default: m.Bah
 export const bahceOnYukle = () => { if (webglVarMi()) { void import('./BahceOyun').catch(() => {}); void import('../components/bahce-oyun/OyunTuvali').catch(() => {}) } }
 
 // Oyunun ilk gökyüzü rengi: açılışta açık renkli sayfa bir an görünüp kaybolmasın.
-const Bekle = () => <div className="grid place-items-center" role="status" style={{ minHeight: `calc(100dvh - ${NAV_H}px)`, background: '#1b4a52', color: '#fff6e6' }}>Bahçen açılıyor…</div>
+const Bekle = () => <div className="grid place-items-center" role="status" style={{ minHeight: '100dvh', marginTop: -NAV_H, background: '#1b4a52', color: '#fff6e6' }}>Bahçen açılıyor…</div>
 
 /**
  * /bahce — oyun yayındaysa oyun, değilse eski Bahçem. Karar sunucuda (BAHCE_OYUNU);

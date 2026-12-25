@@ -62,5 +62,5 @@ export function GecisliRouter({ hazirla, children }: { hazirla: (yol: string) =>
 
 /** Kodu ilk kez inen ekranın bekleyişi: kısa sürerse hiç görünmez. */
 export const Bekleyis = ({ children }: { children: ReactNode }) => (
-  <Suspense fallback={<div className="gec-bekle" role="status" aria-label="Yükleniyor"><i /></div>}>{children}</Suspense>
+  <Suspense fallback={<div className="gec-bekle acik-zemin" role="status" aria-label="Yükleniyor"><i /></div>}>{children}</Suspense>
 )

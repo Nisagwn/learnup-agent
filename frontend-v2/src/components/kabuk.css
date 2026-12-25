@@ -4,6 +4,8 @@
 .kb > * { pointer-events: auto; }
 .kb::before { content: ''; position: absolute; inset: 0 0 -34px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s; background: linear-gradient(var(--zemin) 58%, transparent); }
 .kb.kaydi::before, .kb.pano::before { opacity: 1; }
+/* Kendi göğü olmayan ekranda (yükleme, yetki uyarısı, eski bahçe) sis hep iner, yazılar okunur. */
+body:has(.acik-zemin) .kb::before { opacity: 1; }
 .dark .kb { --zemin: #0c2339; }
 .kb.pano { --zemin: #1b4a52; } .dark .kb.pano { --zemin: #0a1d22; }
 .kb.pano::before { inset: 0; background: var(--zemin); }
@@ -57,6 +59,7 @@ body:has(.bo-kap) .kb-sag svg { filter: drop-shadow(0 1px 2px #1d1108); }
 @media (max-width: 1240px) { .kb { gap: 10px; padding-inline: 18px; } .kb-ad, .kb-isim { display: none; } .kb-pill { padding: 0 11px; font-size: 15px; } .kb-tabela { padding-inline: 8px; } }
 @media (max-width: 960px) {
   .kb-tabela { display: none; }
+  .kb-sag > button { width: 44px; height: 44px; }
   .kb-ad { display: inline; font-size: 18px; }
   .kb-cikis { display: inline-flex; align-items: center; height: 44px; padding: 0 8px; border: 10px solid transparent; border-block-width: 0; border-image: url('/bahce-oyun/arayuz/tahta_ham.webp') 26 fill / 10px / 0 stretch; color: #3a2207; font: 700 15px/1 'Bricolage', sans-serif; text-decoration: none; white-space: nowrap; filter: drop-shadow(0 3px 3px rgba(12, 10, 4, .4)); }
   .kb:has(.kb-cikis) :is(.kb-ad, .kb-seri) { display: none; }

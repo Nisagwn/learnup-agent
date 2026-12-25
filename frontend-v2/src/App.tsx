@@ -111,7 +111,7 @@ export default function App() {
     // Kimliksiz yüzeyde (Tanıtım/Giriş) rota başlığı basılmaz: ziyaretçi "/"ta
     // "Bugün" gibi uygulama-içi bir ad değil, nötr ürün başlığını görür.
     const sayfa = session ? baslikBul(loc.pathname) : undefined
-    document.title = sayfa ? `${sayfa} · LearnUp` : 'LearnUp — YKS Hazırlık'
+    document.title = sayfa ? `${sayfa} | LearnUp` : 'LearnUp, YKS hazırlık'
   }, [loc.pathname, session])
 
   return (
@@ -264,7 +264,7 @@ function Shell() {
         )}
         <TopBar />
         {altMenu && <AltMenu rol={rol} />}
-        <main style={{ paddingTop: NAV_H }}>
+        <main style={{ paddingTop: NAV_H, '--nav': `${NAV_H}px` } as React.CSSProperties}>
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
           <ErrorBoundary sifirlaAnahtari={loc.pathname}>
@@ -446,7 +446,14 @@ function ProfileMenu() {
   useLocation() // bahçede karakter değiştirip çıkınca buradaki de değişsin
   const karakter = rol === 'student' ? kayitliKarakter() : null
   const ref = useRef<HTMLDivElement>(null)
+  const dugme = useRef<HTMLButtonElement>(null)
 
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); dugme.current?.focus() } }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [open])
   useEffect(() => {
     const kapat = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
     document.addEventListener('mousedown', kapat)
@@ -456,6 +463,7 @@ function ProfileMenu() {
   return (
     <div ref={ref} className="relative shrink-0">
       <button
+        ref={dugme}
         onClick={() => setOpen((o) => !o)}
         aria-label={`${ad}, profil menüsü`} aria-expanded={open}
         className="kb-profil"

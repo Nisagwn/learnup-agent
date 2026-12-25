@@ -11,7 +11,7 @@ import './pano.css'
 
 /** Ortak sayfa sarmalayıcı — Harita.tsx:281 ile birebir. */
 export function Sayfa({ children }: { children: ReactNode }) {
-  return <div className="pn-govde mx-auto max-w-7xl px-[clamp(16px,3.5vw,44px)] pb-20 pt-9">{children}</div>
+  return <div className="pn-govde acik-zemin mx-auto max-w-7xl px-[clamp(16px,3.5vw,44px)] pb-20 pt-9">{children}</div>
 }
 
 /**
