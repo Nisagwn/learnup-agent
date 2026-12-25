@@ -1,14 +1,12 @@
 /* KONULAR — gökte yüzen adalar. Görseller oyunun ağaçlarıyla üretildi (public/dunya/ada). */
 .kn {
-  --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --yazi: #0f2f38; --soluk: #1d4650; --bal: #f2b93e; --iz: rgba(15, 47, 56, .2);
+  --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --yazi: #fff6e6; --soluk: #dfe6da; --bal: #f2b93e; --iz: rgba(255, 246, 230, .22); text-shadow: var(--golge-yazi);
   position: relative; margin-top: calc(var(--nav) * -1); min-height: 100svh; overflow: hidden;
   padding: calc(var(--nav) + 34px) clamp(20px, 4vw, 60px) 90px;
-  background: linear-gradient(#1f6f7f, #5da9b2 min(38%, 420px), #a5cfc9 70%, #ecd9b8); color: var(--yazi); font: 400 17px/1.45 Inter, sans-serif;
+  color: var(--yazi); font: 400 17px/1.45 Inter, sans-serif;
 }
-.dark .kn { --yazi: #fff6e6; --soluk: #c5d6da; --iz: rgba(255, 246, 230, .22); background: linear-gradient(#0c2339, #17374d min(38%, 420px), #284d5e 70%, #4c6a6b); }
+.dark .kn { --yazi: #fff6e6; --soluk: #c5d6da; --iz: rgba(255, 246, 230, .22); }
 /* ders ve ünite içinde yazı koyu, gök açık: uzun dizin rahat okunsun */
-.kn.acik { background: linear-gradient(#1f6f7f, #7cbec2 130px, #a5d2cb 60%, #ecd9b8); --krem: #0f2f38; }
-.dark .kn.acik { --krem: #fff6e6; background: linear-gradient(#0c2339, #1b3c52 200px, #2d5364 70%, #4c6a6b); }
 .kn h1, .kn h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .kn h1 { font-size: clamp(38px, 4.2vw, 64px); line-height: 1.02; color: var(--krem); }
 .kn :focus-visible { outline: 3px solid var(--krem); outline-offset: 4px; border-radius: 12px; }
@@ -77,8 +75,8 @@
 
 @media (max-width: 1200px) { .kn-dersler { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 960px) {
-  .alt-menulu:has(.kn) { background: #ecd9b8; }
-  .dark .alt-menulu:has(.kn) { background: #4c6a6b; }
+
+
   .kn { padding-inline: 20px; padding-bottom: 60px; }
   .kn-dersler { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kn-soz { grid-column: 1 / -1; padding: 0; }

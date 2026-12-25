@@ -1,7 +1,7 @@
 /* ANALİZLER: solda ne yapacağın, altta derslerin ağaçları. Zemin Plan ile aynı bulanık bahçe. */
 .an {
   --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --bal: #f2b93e; --soluk: #c9dcd2; --sonuk: #f5b794; --yer: #10291f;
-  margin-top: calc(var(--nav) * -1); background: var(--yer); color: var(--krem); font: 400 17px/1.5 Inter, sans-serif; overflow: clip;
+  margin-top: calc(var(--nav) * -1); color: var(--krem); font: 400 17px/1.5 Inter, sans-serif; overflow: clip;
 }
 .dark .an { --yer: #0a201e; }
 .an h1, .an h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
@@ -11,9 +11,7 @@
 .an-dugme:hover { background: #ffcd5c; }
 .an-yazi { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 16px/1.2 Inter, sans-serif; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
 
-.an-ust { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 34px; padding: calc(var(--nav) + clamp(24px, 6svh, 64px)) clamp(20px, 4vw, 60px) 40px;
-  background: linear-gradient(transparent 78%, var(--yer)), url('/dunya/plan-zemin.webp?v=1') 50% 100% / cover; }
-.dark .an-ust { background-image: linear-gradient(transparent 78%, var(--yer)), url('/dunya/plan-zemin-gece.webp?v=1'); }
+.an-ust { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 34px; padding: calc(var(--nav) + clamp(24px, 6svh, 64px)) clamp(20px, 4vw, 60px) 40px; }
 .an-ust > * { width: 100%; max-width: 1360px; margin-inline: auto; }
 .an-ust.bos { justify-content: center; }
 .an-soz > h1 { max-width: 17em; } .an-dugme { max-width: 34em; } .an-soz p { margin-top: 14px; max-width: 34em; font-size: 18px; text-shadow: 0 1px 3px #14281c; }
@@ -79,4 +77,4 @@
 }
 .an-yer:empty { display: none; }
 /* telefonda alt menünün altında kalan boşluk sayfanın rengini sürdürür */
-.alt-menulu:has(.an) { background: #10291f; } .dark .alt-menulu:has(.an) { background: #0a201e; }
+

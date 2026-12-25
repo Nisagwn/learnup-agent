@@ -2,8 +2,8 @@
 export const AgacSahnesi = () => (
   <div className="kp-sahne" aria-hidden>
     <div>
-      <img className="gunduz" src="/dunya/agac.webp?v=1" alt="" />
-      <img className="gece" src="/dunya/agac-gece.webp?v=1" alt="" />
+      <img className="gunduz" src="/dunya/agac.webp?v=2" alt="" />
+      <img className="gece" src="/dunya/agac-gece.webp?v=2" alt="" />
     </div>
   </div>
 )

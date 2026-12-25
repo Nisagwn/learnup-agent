@@ -3,7 +3,7 @@
   --duvar: #2f6555; --duvar2: #285748; --krem: #fff6e6; --bal: #f2b93e; --iz: rgba(255, 246, 230, .2); --baslik: 'Bricolage', Outfit, sans-serif;
   --metin1: #fff6e6; --metin2: #dbe9e0; --metin3: #c2d8cc; --ic: transparent; --cizgi: rgba(255, 246, 230, .25); --vurgu: #ffdf85; --yanlis: #ffc3ae; --adacayi: #a9ccb6;
   margin-top: calc(var(--nav) * -1); padding: calc(var(--nav) + 44px) clamp(20px, 4vw, 60px) 100px; min-height: 100svh;
-  background: linear-gradient(var(--duvar), var(--duvar) 760px, var(--duvar2)); color: var(--krem); font: 400 17px/1.5 Inter, sans-serif;
+  color: var(--krem); font: 400 17px/1.5 Inter, sans-serif;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(64px, 8vw, 104px); align-content: start; overflow: clip;
 }
 .dark .pf { --duvar: #16302a; --duvar2: #112620; }
@@ -112,8 +112,8 @@
 .pf-yuzler img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
 @media (max-width: 960px) {
-  .alt-menulu:has(.pf) { background: #285748; }
-  .dark .alt-menulu:has(.pf) { background: #112620; }
+
+
   .pf { padding: calc(var(--nav) + 24px) 20px 60px; gap: 64px; }
   .pf-iki { grid-template-columns: minmax(0, 1fr); }
   .pf-raf { grid-template-columns: repeat(4, minmax(0, 1fr)); }

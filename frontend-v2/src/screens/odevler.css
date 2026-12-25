@@ -2,9 +2,8 @@
 .od {
   --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --yazi: #3b190d; --bal: #f2b93e;
   margin-top: calc(var(--nav) * -1); min-height: 100svh; padding: calc(var(--nav) + 46px) clamp(20px, 4vw, 60px) 90px; overflow: clip;
-  background: linear-gradient(#a8492c, #cf6d47 420px, #e99a6c); color: var(--krem); font: 400 17px/1.5 Inter, sans-serif;
+  color: var(--krem); font: 400 17px/1.5 Inter, sans-serif;
 }
-.dark .od { background: linear-gradient(#3f1d14, #5c2c1d 420px, #774030); }
 .od h1, .od h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .od h1 { font-size: clamp(38px, 4.4vw, 66px); line-height: 1.02; }
 .od header p { margin-top: 12px; font-size: 18px; max-width: 34em; }
@@ -57,8 +56,8 @@
 .od-sorular { list-style: none; margin: 0; padding: 0; display: grid; gap: 72px; }
 
 @media (max-width: 960px) {
-  .alt-menulu:has(.od) { background: #e99a6c; }
-  .dark .alt-menulu:has(.od) { background: #774030; }
+
+
   .od { padding: calc(var(--nav) + 26px) 20px 60px; }
 }
 @media (max-width: 620px) {

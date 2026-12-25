@@ -3,9 +3,8 @@
 .kc {
   --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --soluk: #cfc6e0; --bal: #f2b93e; --kagit: #ffe9c7; --murekkep: #2b2140; --cizgi: rgba(255, 246, 230, .2);
   position: relative; margin-top: calc(var(--nav) * -1); padding-top: var(--nav); height: 100vh; height: 100dvh; display: flex; overflow: clip;
-  background: linear-gradient(#1a2046, #352f62 58%, #6b4568); color: var(--krem); font: 400 17px/1.6 Inter, sans-serif;
+  color: var(--krem); font: 400 17px/1.6 Inter, sans-serif;
 }
-.dark .kc { background: linear-gradient(#0f1430, #251f48 58%, #4a2f4c); }
 .kc h1, .kc h2, .kc-cekmece h2, .kc-modal h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .kc :focus-visible, .kc-cekmece :focus-visible, .kc-modal :focus-visible { outline: 3px solid var(--bal); outline-offset: 3px; border-radius: 10px; }
 .kc-yazi { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 16px/1.25 Inter, sans-serif; text-align: left; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
@@ -124,7 +123,7 @@
 }
 @media (max-width: 960px) {
   .alt-menulu .kc { height: calc(100dvh - 60px - env(safe-area-inset-bottom)); }
-  .alt-menulu:has(.kc) { background: #6b4568; }
+
   /* klavye açıkken alt menü yer kaplamasın */
   .alt-menulu:has(.kc-satir input:focus) { padding-bottom: 0; }
   .alt-menulu:has(.kc-satir input:focus) .alt-menu { display: none; }

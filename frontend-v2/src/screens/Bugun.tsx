@@ -172,8 +172,8 @@ export function Bugun() {
 
         <div className="bd-gok">
           <div className="bd-agac">
-            <img className="gunduz" src="/dunya/agac.webp?v=1" alt="" />
-            <img className="gece" src="/dunya/agac-gece.webp?v=1" alt="" loading="lazy" />
+            <img className="gunduz" src="/dunya/agac.webp?v=2" alt="" />
+            <img className="gece" src="/dunya/agac-gece.webp?v=2" alt="" loading="lazy" />
             <Gunes cozulen={rontgen.data ? cozulen : null} hedef={rontgenBos ? 10 : hedef} />
             {plan.map((d, i) => (
               <button key={d.id} className={`bd-fener${i === 0 ? ' sirada' : ''}`} onClick={d.basla}

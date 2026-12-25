@@ -3,9 +3,8 @@
   --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --bal: #f2b93e;
   position: relative; isolation: isolate; margin-top: calc(var(--nav) * -1); min-height: 100svh; overflow: clip; display: flex; flex-direction: column;
   padding: calc(var(--nav) + 26px) clamp(20px, 4vw, 60px) 26px;
-  background: #2b4a35 url('/dunya/plan-zemin.webp?v=1') 50% 100% / cover; color: var(--krem); font: 400 17px/1.45 Inter, sans-serif;
+  color: var(--krem); font: 400 17px/1.45 Inter, sans-serif;
 }
-.dark .pl { background-color: #0d2c2c; background-image: url('/dunya/plan-zemin-gece.webp?v=1'); }
 .pl h1 { font: 700 clamp(40px, 4.6vw, 70px)/1.01 var(--baslik); letter-spacing: -.028em; text-wrap: balance; }
 .pl :focus-visible { outline: 3px solid var(--krem); outline-offset: 4px; border-radius: 8px; }
 .pl-dugme { min-height: 54px; margin-top: 20px; padding: 13px 26px; border: 0; border-radius: 14px; background: var(--bal); color: #183121; font: 650 17.5px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; }
@@ -68,7 +67,7 @@
   .pl-yer { margin-top: 24px; } .pl-dip { margin-top: 0; }
 }
 @media (max-width: 960px) {
-  .alt-menulu:has(.pl) { background: #2b4a35; } .dark .alt-menulu:has(.pl) { background: #0d2c2c; }
+
   .pl { padding: calc(var(--nav) + 6px) 20px 24px; background-position: 58% 100%; }
   .pl-ust { flex: none; display: block; }
   .pl-soz { padding-top: 10px; }

@@ -1,7 +1,6 @@
 /* KAPI — tanıtım, giriş, ilk tur ve bilinmeyen adres. Renkler ürünün ekranlarından. */
 .kp, .kp-tur { --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --bal: #f2b93e; --murekkep: #183121; font: 400 18px/1.55 Inter, sans-serif; color: var(--krem); }
-.kp { position: relative; min-height: 100svh; background: #1e5964; overflow-x: clip; }
-.dark .kp { background: #0c2339; }
+.kp { position: relative; min-height: 100svh; overflow-x: clip; text-shadow: var(--golge-yazi); }
 .kp h1, .kp h2, .kp-tur h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.028em; text-wrap: balance; }
 .kp h1 { font-size: clamp(42px, 5.4vw, 84px); line-height: .99; }
 .kp h2 { font-size: clamp(34px, 4vw, 60px); line-height: 1.03; }
@@ -14,14 +13,11 @@
 .kp-marka img { width: 38px; border-radius: 10px; }
 
 /* ── ağaç sahnesi ── */
-.kp-sahne { position: absolute; inset: 0; overflow: hidden; --s: max(720px, min(74vw, 112svh)); background: linear-gradient(#1e5964, #316b74 calc(var(--s) * .16), #4b7f83 calc(var(--s) * .26), #6a9691 calc(var(--s) * .36), #9ea693 calc(var(--s) * .46), #d4b390 calc(var(--s) * .56), #ecba8b calc(var(--s) * .66), #e9b76d calc(var(--s) * .76), #e6ab59 calc(var(--s) * .96)); }
-.dark .kp-sahne { background: linear-gradient(#0c2339, #102a41 calc(var(--s) * .16), #16314a calc(var(--s) * .26), #1d3a53 calc(var(--s) * .36), #284057 calc(var(--s) * .46), #33465a calc(var(--s) * .56), #384959 calc(var(--s) * .66), #37474d calc(var(--s) * .76), #364344 calc(var(--s) * .96)); }
+.kp-sahne { position: absolute; inset: 0; overflow: hidden; --s: max(720px, min(74vw, 112svh)); }
 .kp-sahne > div { position: absolute; right: calc(var(--s) * -.03); top: calc(var(--s) * -.04); width: var(--s); aspect-ratio: 1; }
-.kp-sahne img { position: absolute; inset: 0; width: 100%; height: 100%; mask: linear-gradient(90deg, transparent, #000 13%, #000 95%, transparent), linear-gradient(#000 93%, transparent); mask-composite: intersect; }
+.kp-sahne img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kp-sahne .gece, .dark .kp-sahne .gunduz { display: none; }
 .dark .kp-sahne .gece { display: block; }
-.kp-sahne::after { content: ''; position: absolute; inset: 0 30% 0 0; background: linear-gradient(90deg, rgba(23, 80, 91, .96) 40%, rgba(23, 80, 91, 0)); }
-.dark .kp-sahne::after { background: linear-gradient(90deg, rgba(9, 28, 46, .96) 40%, rgba(9, 28, 46, 0)); }
 
 /* ── giriş ── */
 .kp-giris { display: flex; align-items: center; padding: 40px clamp(20px, 6vw, 100px); }
@@ -46,9 +42,7 @@
 
 /* ── bilinmeyen adres ── */
 /* Kabuğun içinde zemini menünün arkasına uzanır; soru ekranında menü yoktur (--nav tanımsız). */
-.kp-yok { min-height: 100svh; margin-top: calc(var(--nav, 0px) * -1); display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 70px); padding: calc(var(--nav, 0px) + 40px) 24px 40px; background: linear-gradient(#1a2046, #352f62 60%, #6b4568); }
-.dark .kp-yok { background: linear-gradient(#0f1430, #251f48 60%, #4a2f4c); }
-body:has(.kp-yok) .kb { --zemin: #1a2046; }
+.kp-yok { min-height: 100svh; margin-top: calc(var(--nav, 0px) * -1); display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 70px); padding: calc(var(--nav, 0px) + 40px) 24px 40px; }
 .kp-yok img { width: min(42vw, 480px); aspect-ratio: 1; }
 .kp-yok h1 { font-size: clamp(38px, 4.6vw, 68px); }
 .kp-yok p { margin: 16px 0 28px; max-width: 24em; }
@@ -64,9 +58,6 @@ body:has(.kp-yok) .kb { --zemin: #1a2046; }
 @media (max-width: 900px) {
   .kp-sahne { --s: max(560px, 128vw); }
   .kp-sahne > div { right: auto; left: 50%; top: auto; bottom: calc(var(--s) * -.05); translate: -50% 0; }
-  .kp-sahne::after { display: none; }
-  .kp-sahne { background: linear-gradient(#1e5964 calc(100% - var(--s) * .93), #316b74 calc(100% - var(--s) * .76), #4b7f83 calc(100% - var(--s) * .66), #6a9691 calc(100% - var(--s) * .56), #9ea693 calc(100% - var(--s) * .46), #d4b390 calc(100% - var(--s) * .36), #ecba8b calc(100% - var(--s) * .26), #e9b76d calc(100% - var(--s) * .16), #e6ab59); }
-  .dark .kp-sahne { background: linear-gradient(#0c2339 calc(100% - var(--s) * .93), #102a41 calc(100% - var(--s) * .76), #16314a calc(100% - var(--s) * .66), #1d3a53 calc(100% - var(--s) * .56), #284057 calc(100% - var(--s) * .46), #33465a calc(100% - var(--s) * .36), #384959 calc(100% - var(--s) * .26), #37474d calc(100% - var(--s) * .16), #364344); }
   .kp-giris { align-items: flex-start; padding: 26px 20px max(440px, 92vw); }
   .kp-giris form, .kp-posta { width: 100%; }
   .kp-yok { flex-direction: column; }
