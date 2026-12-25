@@ -30,7 +30,8 @@
 .cz-zorluk .cz-yol { width: 120px; }
 
 /* ── soru ── */
-.cz-govde { flex: 1; width: 100%; max-width: 856px; margin: 0 auto; padding: clamp(28px, 7svh, 72px) 28px 24px; }
+.cz { overflow-x: clip; }
+.cz-govde { position: relative; flex: 1; width: 100%; max-width: 856px; margin: 0 auto; padding: clamp(28px, 7svh, 72px) 28px 24px; }
 .cz-konu { font-size: 16px; color: var(--soluk); margin-bottom: 14px; }
 .cz-soru { text-wrap: pretty; overflow-wrap: anywhere; }
 .cz-soru.kisa { font: 600 clamp(26px, 3.1vw, 40px)/1.28 var(--baslik); letter-spacing: -.015em; }

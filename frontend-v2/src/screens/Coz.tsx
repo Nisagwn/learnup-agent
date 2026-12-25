@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
+import { CizimAlani, KalemKutusu, useKalemlik } from '../components/Kalemlik'
 import { cn } from '../lib/cn'
 import { Icon } from '../ui'
 import { MathMarkdown } from '../components/MathMarkdown'
@@ -172,6 +173,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
   const [kontrolEdiliyor, setKontrolEdiliyor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState('')
   const [cikisAcik, setCikisAcik] = useState(false)
+  const kalemlik = useKalemlik()
   const onceki = spec?.ilerleme
   const [istatistik, setIstatistik] = useState({ dogru: onceki?.dogru ?? 0, toplam: onceki?.toplam ?? 0, xp: onceki?.xp ?? 0, coin: onceki?.coin ?? 0 })
   const buyume = useBuyume(sorular.length > 0 && idx >= sorular.length)
@@ -471,6 +473,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         {/* Gönderilemedi: öğrenci soruda kalır, seçimi durur, düğme yeniden denenebilir */}
         {gonderimHatasi && <p className="cz-not" role="alert">{gonderimHatasi}</p>}
         {geri && <Aciklama dogruMu={dogruMu} dogruSik={dogruSik} xp={sonXp} cozum={cozum} />}
+        <CizimAlani k={kalemlik} soru={String(soru.id)} />
       </main>
 
       <footer className="cz-alt"><div>
@@ -481,6 +484,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
               {kontrolEdiliyor ? 'Kontrol ediliyor…' : !secili ? 'Bir şık seç' : testModu ? (son ? 'Cevapla ve bitir' : 'Cevapla') : 'Kontrol et'}
             </button>
           )}
+        <KalemKutusu k={kalemlik} soru={String(soru.id)} />
       </div></footer>
     </div>
   )
@@ -518,6 +522,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
   const [havuzBitti, setHavuzBitti] = useState(false)
   /** Sıradaki soru ağ yüzünden gelmedi: havuz bitmiş sayılmaz, yeniden istenebilir. */
   const [koptu, setKoptu] = useState(false)
+  const kalemlik = useKalemlik()
   const basladi = useRef(Date.now())
   const subject = spec?.subject ?? 'Matematik'
 
@@ -658,6 +663,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
             />
             {hata && <p className="cz-not" role="alert">{hata}</p>}
             {geri && <Aciklama dogruMu={dogruMu} dogruSik={dogruSik} cozum={cozum} ipucu={ipucu} />}
+            <CizimAlani k={kalemlik} soru={gosterilen.id ?? gosterilen.question_text} />
           </>
         )}
       </main>
@@ -677,6 +683,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
             <button type="button" className="cz-yazi" onClick={() => setBitti(true)}>Bitir</button>
           </>
         )}
+        {gosterilen && <KalemKutusu k={kalemlik} soru={gosterilen.id ?? gosterilen.question_text} />}
       </div></footer>
     </div>
   )

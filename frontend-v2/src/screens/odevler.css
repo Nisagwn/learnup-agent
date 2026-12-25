@@ -53,6 +53,7 @@
 .od-tam { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
 .od-ustte.cz-overlay { z-index: 70; }
 .od-ustte.cz-modal { z-index: 71; }
+.od-sorular > li { position: relative; }
 .od-sorular { list-style: none; margin: 0; padding: 0; display: grid; gap: 72px; }
 
 @media (max-width: 960px) {

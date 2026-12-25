@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { CizimAlani, KalemKutusu, useKalemlik } from '../components/Kalemlik'
 import { cn } from '../lib/cn'
 import { useAuth } from '../lib/auth'
 import { useAsync, useVeri } from '../lib/useAsync'
@@ -196,6 +197,7 @@ const Soz = ({ baslik, metin, children }: { baslik: string; metin: string; child
 /* ═══ Çözüm: tek gönderim ve onay ════════════════════════════════════════════ */
 function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: string; onGonderildi: () => void; onKapat: () => void }) {
   const inceleme = aktif.inceleme === true
+  const kalemlik = useKalemlik()
   const yol = aktif.tur === 'sinif'
     ? `/assignments/${aktif.odev.id}/questions`
     : `/assignments/targeted/${aktif.odev.id}/questions`
@@ -282,6 +284,7 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
                     geri={inceleme} dogruSik={null}
                     onSec={(L) => sec(q.id, HARFLER.includes(L) ? HARFLER.indexOf(L) : Number(L) - 1)}
                   />
+                  {!inceleme && <CizimAlani k={kalemlik} soru={q.id} />}
                 </li>
               ))}
             </ol>
@@ -307,6 +310,7 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
             </Dialog.Portal>
           </Dialog.Root>
           {bos > 0 && cevapli > 0 && <span>{bos} soru boş</span>}
+          <KalemKutusu k={kalemlik} />
         </div></footer>
       )}
     </div></div>
