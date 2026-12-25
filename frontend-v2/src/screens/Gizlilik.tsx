@@ -69,7 +69,7 @@ const BOLUMLER: { id: string; ad: string; baslik: string; icerik: ReactNode }[] 
         </tbody>
       </table>
       <h3>Öğretmenin</h3>
-      <p>Bir sınıfa katılırsan öğretmenin sorularda verdiğin cevapları, ne kadar sürdüğünü, son çalıştığın günü, zorlandığın konuları ve yapay zekânın bulduğu olası kavram hatalarını görür. Sınıfa kodla sen katılabilirsin; öğretmenin de e-postanı yazarak seni ekleyebilir.</p>
+      <p>Bir sınıfa katılırsan öğretmenin sorularda verdiğin cevapları, ne kadar sürdüğünü, son çalıştığın günü, zorlandığın konuları ve yapay zekânın bulduğu olası kavram hatalarını görür. Sınıfa katılmak zorunda değilsin. Katılmak istersen öğretmeninin verdiği kodu kendin yazarsın, öğretmenin seni kendisi ekleyemez.</p>
       <p>Profilinden sınıftan ayrıldığında ilerlemen ona kapanır. Sana daha önce özel olarak verdiği ödevlerin puanı, adın yazmadan onun listesinde kalır.</p>
       <p>Öğretmensen adın ve varsa okulun, sınıfına katılan öğrencilere görünür.</p>
       <h3>Lig</h3>
