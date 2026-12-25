@@ -143,7 +143,8 @@
 .tn-son { position: relative; min-height: 92svh; display: flex; align-items: center; padding: 80px var(--yan); }
 .tn-son > div:last-child { position: relative; max-width: 46vw; }
 .tn-son p { margin: 16px 0 28px; font-size: 19px; }
-.tn-son small { display: block; margin-top: 44px; }
+.tn-son small { display: flex; align-items: center; gap: 26px; margin-top: 34px; font-size: 16px; opacity: 1; }
+.tn-son small a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
 
 @media (max-width: 960px) {
   .tn-nav { padding: 14px 20px; gap: 18px; }

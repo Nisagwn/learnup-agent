@@ -38,7 +38,7 @@ export function Tanitim() {
           <h2>İlk tohumu bugün dik.</h2>
           <p>Hesap açmak bir dakika sürer. Tanışma sınavı on soru.</p>
           <Link className="kp-dugme" to={KAYIT}>Ücretsiz başla</Link>
-          <small>LearnUp, 2026</small>
+          <small>LearnUp, 2026 <Link to="/gizlilik">Gizlilik</Link></small>
         </div>
       </footer>
     </div>

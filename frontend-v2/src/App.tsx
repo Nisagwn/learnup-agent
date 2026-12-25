@@ -38,6 +38,9 @@ const Ambiyans = lazy(() => import('./components/Ambiyans'))
 // Tanıtım (landing) — kimliksiz kök; kendi chunk'ında. Yalnız react+router kullanır:
 // three/recharts/katex/framer-motion ÇEKMEZ (animasyonları saf CSS — GOREV-023).
 const Tanitim = ekran(() => import('./screens/Tanitim').then((m) => ({ default: m.Tanitim })))
+// Gizlilik — herkese açık: oturum beklenmeden, kabuğun dışında açılır.
+const Gizlilik = ekran(() => import('./screens/Gizlilik').then((m) => ({ default: m.Gizlilik })))
+const GIZLILIK_YOLU = /^\/gizlilik\/?$/
 
 /* ── Rota-bazlı code-split: her ekran kendi chunk'ında (ana bundle şişmez).
      Ekranlar adlandırılmış export kullanır → default'a eşlenir. ── */
@@ -73,7 +76,7 @@ const Ayarlar = ekran(() => import('./screens/kule/Ayarlar').then((m) => ({ defa
 
 /** Adresin ekran kodu: geçişten önce ve menüde üstüne gelince iner. */
 const KOD: [RegExp, Ekran][] = [
-  [/^\/$/, Bugun], [/^\/konular/, Konular], [/^\/rota/, Rota], [/^\/kaptan/, Kaptan], [/^\/harita/, Harita], [/^\/ben/, Ben], [/^\/coz/, Coz],
+  [GIZLILIK_YOLU, Gizlilik], [/^\/$/, Bugun], [/^\/konular/, Konular], [/^\/rota/, Rota], [/^\/kaptan/, Kaptan], [/^\/harita/, Harita], [/^\/ben/, Ben], [/^\/coz/, Coz],
   [/^\/odevler/, Odevler], [/^\/bahce(\/|$)/, BahceKapisi], [/^\/sinif$/, SinifPanosu], [/^\/sinif\/isi/, SinifIsi], [/^\/sinif\/ogrenci/, OgrenciRontgeni],
   [/^\/sinif\/odev/, OdevAtolyesi], [/^\/sinif\/karsilastir/, Karsilastir], [/^\/kule$/, Kule], [/^\/kule\/kullanicilar/, Kullanicilar],
   [/^\/kule\/siniflar/, Siniflar], [/^\/kule\/havuz/, SoruHavuzu], [/^\/kule\/ozgunluk/, OzgunlukBariyeri], [/^\/kule\/denetim/, Denetim], [/^\/kule\/ayarlar/, Ayarlar],
@@ -110,7 +113,7 @@ export default function App() {
   useEffect(() => {
     // Kimliksiz yüzeyde (Tanıtım/Giriş) rota başlığı basılmaz: ziyaretçi "/"ta
     // "Bugün" gibi uygulama-içi bir ad değil, nötr ürün başlığını görür.
-    const sayfa = session ? baslikBul(loc.pathname) : undefined
+    const sayfa = GIZLILIK_YOLU.test(loc.pathname) ? 'Gizlilik' : session ? baslikBul(loc.pathname) : undefined
     document.title = sayfa ? `${sayfa} · LearnUp` : 'LearnUp — YKS Hazırlık'
   }, [loc.pathname, session])
 
@@ -125,7 +128,7 @@ export default function App() {
           className: 'glass-solid !rounded-xl !font-sans !text-[13px] !shadow-card',
         }}
       />
-      {loading ? <Splash /> : !session ? (
+      {GIZLILIK_YOLU.test(loc.pathname) ? <Suspense fallback={<Splash />}><Gizlilik /></Suspense> : loading ? <Splash /> : !session ? (
         /* Kimliksiz yüzey: kök → Tanıtım (landing, GOREV-023); diğer TÜM yollar (derin
            bağlantılar dahil) Giriş'e düşer — URL korunur, girişten sonra hedef rota açılır.
            TEK İSTİSNA ÇIKIŞ: yukarıdaki oturum-kapandı effect'i yolu /giris'e sabitler,
