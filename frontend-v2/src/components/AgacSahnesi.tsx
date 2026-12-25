@@ -1,4 +1,4 @@
-/** Markanın sahnesi: gökyüzündeki ağaç, koyu temada gecesi (stil: screens/kapi.css). */
+/** Markanın ağacı bahçenin önünde, koyu temada gecesi (stil: screens/kapi.css). */
 export const AgacSahnesi = () => (
   <div className="kp-sahne" aria-hidden>
     <div>
