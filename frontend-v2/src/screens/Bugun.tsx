@@ -18,7 +18,8 @@ import { Durum } from '../components/Durum'
  * Aşağıda: tekrar, derslerin ustalığı, odak süresi, sayılar.
  */
 
-const kisalt = (s: string, n = 44) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
+/** Dar fener yazısında uzun sözcük heceden bölünür; tarayıcıların çoğunda Türkçe heceleme sözlüğü yok. */
+const hecele = (s: string) => s.replace(/\p{L}{11,}/gu, (w) => w.slice(0, 2) + w.slice(2).replace(/([aeıioöuü][^aeıioöuü]*)(?=[^aeıioöuü][aeıioöuü].)/gi, '$1\u00AD'))
 
 const buyukHarf = (s: string) =>
   s.split(' ').map((w) => (w ? w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1) : w)).join(' ')
@@ -51,7 +52,7 @@ const KORU: { key: string; ad: string; agac: string }[] = [
 ]
 
 /** Fenerlerin geniş ekranda ağaçtaki yeri (resmin yüzdesi) ve ip uzunluğu. Yazıları gövdeye ve filize değmez. */
-const DALLAR = [{ x: 20, y: 50, ip: 44 }, { x: 71, y: 53, ip: 14 }, { x: 84, y: 48, ip: 92 }]
+const DALLAR = [{ x: 20, y: 50, ip: 44 }, { x: 70.5, y: 53, ip: 14 }, { x: 86, y: 43.5, ip: 118 }]
 
 /** `adet` 0: burada sorusu yok, kitaptan çalışılır. null: sunucu göndermedi. */
 interface PlanDuragi { id: string; baslik: string; adet: number | null; basla: () => void }
@@ -96,14 +97,14 @@ export function Bugun() {
   const plan: PlanDuragi[] = useMemo(() => {
     if (!rontgen.data || ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım
     if (planli) return bloklar.slice(0, DALLAR.length).map((b, i) => ({
-      id: String(i), baslik: kisalt(b.title), adet: b.count ?? null,
+      id: String(i), baslik: b.title, adet: b.count ?? null,
       // burada sorusu olmayan konu kitaptan çalışılır, işareti Plan'dadır
       basla: () => (b.count ? nav('/coz', { state: blokOturumu(b, review.data) }) : nav('/rota')),
     }))
     if (!odak) return []
     const hepsi: any[] = (konular.data?.subjects ?? []).flatMap((s: any) => s.topics ?? [])
     return [odak, ...hepsi.filter((k) => k.kazanimId !== odak.kazanimId).slice(0, 2)].map((k) => ({
-      id: String(k.kazanimId), baslik: kisalt(k.title), adet: k.count > 0 ? Math.min(10, k.count) : null,
+      id: String(k.kazanimId), baslik: k.title, adet: k.count > 0 ? Math.min(10, k.count) : null,
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
   }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bugun, review.data, rontgen.data, nav])
@@ -154,7 +155,7 @@ export function Bugun() {
                 <button type="button" className="dugme" onClick={is.yap}>{is.eylem}</button>
                 {devam && (
                   <button type="button" className="yazi-dugme" onClick={() => nav('/coz', { state: { ...devam.spec, startIndex: devam.idx } })}>
-                    Yarım kalan teste dön, {devam.toplam} sorunun {devam.idx} tanesi bitti
+                    Yarım kalan teste dön, {devam.toplam - devam.idx} soru kaldı
                   </button>
                 )}
               </div>
@@ -176,7 +177,7 @@ export function Bugun() {
                   <li key={d.id} style={{ '--x': `${DALLAR[i].x}%`, '--y': `${DALLAR[i].y}%`, '--ip': `${DALLAR[i].ip}px` } as CSSProperties}>
                     <button type="button" className={i === 0 ? 'bd-fener sirada' : 'bd-fener'} aria-current={i === 0 ? 'step' : undefined} onClick={d.basla}>
                       <Fener yanik={i === 0} />
-                      <b>{d.baslik}</b>
+                      <b>{hecele(d.baslik)}</b>
                       <span>{adetSozu(d.adet)}</span>
                     </button>
                   </li>
@@ -270,7 +271,7 @@ function Gunes({ cozulen, hedef }: { cozulen: number | null; hedef: number }) {
           <circle className="yol" cx="50" cy="50" r="47" />
           {o > 0 && <circle className="dolu" cx="50" cy="50" r="47" strokeDasharray={cevre} strokeDashoffset={cevre * (1 - o)} transform="rotate(-90 50 50)" />}
         </svg>
-        <span><b>{cozulen ?? '–'}/{hedef}</b><small>soru</small></span>
+        {cozulen != null && <span><b>{cozulen >= hedef ? sayi(cozulen) : `${cozulen}/${hedef}`}</b><small>soru</small></span>}
       </div>
     </>
   )
