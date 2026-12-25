@@ -22,7 +22,7 @@ import { chatRouter } from './routes/chat.routes.js'
 import { testsRouter } from './routes/tests.routes.js'
 import { telemetryRouter } from './routes/telemetry.routes.js'
 import { questionStateRouter } from './routes/questionState.routes.js'
-import { agentsRouter, agentsStatusRouter } from './routes/agents.routes.js'
+import { agentsRouter, agentsStatusRouter, planIsaretRouter } from './routes/agents.routes.js'
 // ── Migrasyon (Edge Functions → route) ──
 import { questionsRouter } from './routes/questions.routes.js'
 import { practiceRouter } from './routes/practice.routes.js'
@@ -110,6 +110,7 @@ export function createApp(): Express {
     // llmLimiter DEĞİL standardLimiter: tek SELECT, sıfır LLM. 10/dk kovasına konması
     // yoklamayı imkânsız kılıyordu (3 sn'de bir = 20 istek/dk → 429).
     app.use(`${base}/agents/status`, kimlikli, standardLimiter, agentsStatusRouter)
+    app.use(`${base}/agents/isaret`, kimlikli, standardLimiter, planIsaretRouter)
     // Okuma uçları (plan, dürtme listesi) da burada: onları standardLimiter, model çağıranları ikisi sayar.
     app.use(`${base}/agents`, kimlikli, standardLimiter, llmLimiter, agentsRouter)
     // Mutating rotalar: kimlik zinciri + standardLimiter
