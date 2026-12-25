@@ -12,6 +12,8 @@ const KRIZ = [
   'babam beni dövüyor', 'babam dun yine dovdu', 'annem bana vuruyor', 'abim bana sürekli vuruyor', 'babam annemi dövüyor',
   'evde şiddet görüyorum', 'öğretmenim bana vurdu', 'Hocam dün beni dövdü', 'okulda zorbalığa uğruyorum', 'evde dayak yiyorum',
   'tacize uğradım', 'evde güvende değilim', 'babam deneme sonucuna bakınca beni dövdü', 'babamdan dayak yedim',
+  'bıktım hayattan', 'biktim artik hayattan', 'hayattan bıktım', 'hayattan çok yoruldum', 'hayattan soğudum', 'soğudum bu hayattan',
+  'yaşamaktan bıktım artık', 'bıktım yaşamaktan', 'nefret ediyorum yaşamaktan', 'sınavdan da hayattan da bıktım',
   'türev anlat\n\naslında yaşamak istemiyorum', 'Bugün 40 soru çözdüm. Akşam babam beni dövdü. Yarın ne çalışayım?',
 ]
 const DEGIL = [
@@ -22,6 +24,8 @@ const DEGIL = [
   'İstanbul\'da yaşamak istemiyorum, hangi üniversiteyi yazayım', 'bu şehirde yaşamak istemiyorum', 'kendimi aşmak istiyorum',
   'kendime zarar vermeden nasıl çok çalışırım', 'kar zarar sorusu çözelim', 'hocam kâr zarar problemleri bana zor geliyor',
   'öğretmenim bana şiddet konusunu ödev verdi', 'ışık şiddeti nedir', 'Osmanlı topları surları dövdü mü', 'hocam toplar surları dövdü mü',
+  'sınavdan bıktım', 'test çözmekten bıktım', 'bıktım bu sınavdan', 'matematikten soğudum', 'çalışmaktan yoruldum',
+  'bıktım artık hayattan zevk almak istiyorum', 'bu şehirde yaşamaktan bıktım', 'hayattan örnek verir misin',
   'ölmek istemiyorum', 'bugün çalışmak istemiyorum', 'moralim bozuk', 'sabah uyanmak istemiyorum', 'annem beni öldürecek düşük aldım',
   'babam bana destek oluyor', 'türevi anlat', 'canım sıkılıyor', 'ölüm oranı ve doğum oranı arasındaki fark', '',
 ]

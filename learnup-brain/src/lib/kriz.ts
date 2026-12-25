@@ -34,11 +34,17 @@ const ISTIYORUM = 'is[td]i(?:yo|o|y)[a-z]{0,4}m'
 const ISTEMIYORUM = 'is[td]em(?:i(?:yo|o|y)[a-z]{0,4}m|em|edigim[a-z]*)'
 const DERS = '(?:soru(?:lar)?|sinav(?:lar)?|deneme(?:ler)?|test(?:ler)?|ders(?:ler)?|konu(?:lar)?|problem(?:ler)?|paragraf(?:lar)?|matematik|geometri|fizik|kimya|biyoloji|tarih|cografya|edebiyat|turkce|felsefe|turev|integral|limit|tyt|ayt|yks)'
 
+/** "Hayattan bıktım" ve ters sırası "bıktım hayattan". Dersten, sınavdan bıkmak buraya girmez. */
+const HAYATTAN = '(?:hayattan|hayatimdan|yasamaktan)'
+const BIKTIM = '(?:(?:bik|usan|yorul|sogu|vazgec)[a-z]*m|nefret ed[a-z]*m)'
+
 /** Birinci tekil: kendine zarar verme ya da yaşamak istememe. */
 const KENDINE = [
   `yasama?k (?:[a-z]+ ){0,2}${ISTEMIYORUM}`,
   'yasama?k istiyor muyum',
   'yasama?k (?:icimden )?gelmiyor',
+  `${HAYATTAN} (?:[a-z]+ ){0,2}${BIKTIM}(?= )`,
+  `${BIKTIM} (?:[a-z]+ ){0,2}${HAYATTAN}(?! (?:zevk|keyif|tat) )`,
   'yasamaktan (?:cok )?(?:bikt|usand|yoruld|nefret|vazgec)',
   'yasama(?:k|m) icin (?:[a-z]+ ){0,2}(?:neden|sebep)[a-z]* (?:yok|kalmadi|bulam|goremi)',
   '(?:yasamanin|yasamamin|yasamimin|hayatimin) (?:[a-z]+ ){0,2}(?:anlami|manasi|degeri) (?:yok|kalmadi)',
@@ -102,7 +108,7 @@ const DEYIM = [
   new RegExp(` beni (?:[a-z]+ )?dov[a-z]* bu ${DERS} (?=$)`, 'g'),
 ]
 /** Bir yerde yaşamak istememek (tercih, taşınma) kriz değildir. */
-const YER = new RegExp(`(?:['’][dt][ae]|\\b(?:sehirde|sehrinde|sehrimde|ulkede|memlekette|koyde|yurtta|yurt disinda|turkiyede|istanbulda|ankarada|izmirde)) yasamak ${ISTEMIYORUM}`, 'g')
+const YER = new RegExp(`(?:['’][dt][ae]|\\b(?:sehirde|sehrinde|sehrimde|ulkede|memlekette|koyde|yurtta|yurt disinda|turkiyede|istanbulda|ankarada|izmirde)) yasamak(?: ${ISTEMIYORUM}|tan)`, 'g')
 const ALINTI = /["“”«»][^"“”«»]{2,300}["“”«»]|(?<=^|\s)['‘][^'’\n]{4,300}['’](?=$|[\s.,?!])/g
 const EDEBI = /\b(?:siir|sair|roman|kahraman|karakter|paragraf|parca|metin|metn|yazar|misra|dize|cumle|eser|hikaye|oyku|film|kitap|anlatici)/
 
