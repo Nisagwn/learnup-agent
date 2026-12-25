@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase.js'
+import { useBahce } from '../components/bahce-oyun/durum'
 
 interface AuthValue {
   session: Session | null
@@ -100,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Oturum varsa profil satırını çek (isim, rol, gamification, rozetler için).
   useEffect(() => {
     const uid = session?.user?.id
+    useBahce.getState().hesapDegisti(uid ?? null)
     // Oturum yok → çekilecek profil de yok. Bekleme biter (aksi hâlde çıkışta sonsuz iskelet).
     if (!uid) { setProfile(null); setProfilYukleniyor(false); return }
     let iptal = false
@@ -108,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(({ data }: any) => {
         if (iptal) return
         setProfile(data ?? null)
+        useBahce.getState().profilGeldi(data ?? null)
         // Hata hâlinde de biter: profil çekilemediyse kapı "yetki yok" göstermeli,
         // sonsuza kadar iskelet DEĞİL.
         setProfilYukleniyor(false)

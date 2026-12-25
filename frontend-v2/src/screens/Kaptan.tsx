@@ -13,7 +13,7 @@ import { useIsDesktop } from '../lib/responsive'
 import { apiGet, apiDelete, streamChat } from '../lib/api.js'
 import type { SohbetGecmisi, SohbetOzeti, EylemTarifi, TestOzeti } from '../lib/types'
 import { useAgentTaskStatus } from '../lib/useAgentTaskStatus'
-import { kayitliKarakter } from '../components/bahce-oyun/durum'
+import { useBahce } from '../components/bahce-oyun/durum'
 import { MathMarkdown } from '../components/MathMarkdown'
 import './koc.css'
 
@@ -702,7 +702,7 @@ type Durus = 'dinle' | 'dusun' | 'anlat'
 
 /** Koç. Üç duruş üst üste durur, etkin olan görünür: geçişte resim yüklenmesi beklenmez. */
 function KocFigur({ durus }: { durus: Durus }) {
-  const kim = kayitliKarakter() ?? 'ranger' // seçim yoksa oyunun varsayılanı
+  const kim = useBahce((s) => s.kayitli) ?? 'ranger' // seçim yoksa oyunun varsayılanı
   return (
     <div className={cn('kc-figur', durus)} aria-hidden>
       {(['dinle', 'dusun', 'anlat'] as const).map((d) => <img key={d} className={d === durus ? 'acik' : undefined} src={`/dunya/koc/${kim}-${d}.webp?v=1`} alt="" />)}

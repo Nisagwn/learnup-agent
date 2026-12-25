@@ -19,7 +19,7 @@ import { ekranVerisi, GUNLUK, ogrenciMi, YOK } from './lib/veriler'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
 import { MotionRoot, YakamozBackdrop } from './components/fx'
-import { kayitliKarakter } from './components/bahce-oyun/durum'
+import { useBahce } from './components/bahce-oyun/durum'
 import { RolGecidi, PanoIskeleti } from './components/RolGecidi'
 import { OtomatikKatilim } from './components/OtomatikKatilim'
 import { TipProvider } from './components/cekirdek'
@@ -443,8 +443,8 @@ function ProfileMenu() {
   const ad = ham.split(' ').map((w: string) => w ? w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1) : w).join(' ')
   const [open, setOpen] = useState(false)
   const azalt = useReducedMotion()
-  useLocation() // bahçede karakter değiştirip çıkınca buradaki de değişsin
-  const karakter = rol === 'student' ? kayitliKarakter() : null
+  const kayitli = useBahce((s) => s.kayitli)
+  const karakter = rol === 'student' ? kayitli : null
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

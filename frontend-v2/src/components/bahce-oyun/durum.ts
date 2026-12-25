@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import type { Agac, Adacik, Dikili, Harita, KarakterId, Ot, Yer } from './veri'
-import { ACIK_UNITELER, citCizgisi, KARAKTERLER, SU_FIYAT } from './veri'
+import { ACIK_UNITELER, citCizgisi, SU_FIYAT } from './veri'
 import type { OyunDurumu, ZiyaretDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
 import { seciliKademe, type Kademe } from './kademe'
 import type { Cukur } from './cukur'
 import type { Surpriz } from './surpriz'
+import { hesapAyarla, karakterEsitle, karakterOku, karakterYaz } from './karakter'
 import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
 
 /*
@@ -50,21 +51,16 @@ export function evreHesapla(ustalik: number): 'tohum' | 'fidan' | 'ulu' {
   return ustalik >= 0.8 ? 'ulu' : ustalik >= 0.25 ? 'fidan' : 'tohum'
 }
 
-const KAYIT = 'bahcem_karakter'
 const TUR_KAYIT = 'bahce_turu'
 function turGoruldu() { try { return localStorage.getItem(TUR_KAYIT) === '1' } catch { return true } }
-
-export function kayitliKarakter(): KarakterId | null {
-  try {
-    const k = localStorage.getItem(KAYIT)
-    return KARAKTERLER.some((c) => c.id === k) ? (k as KarakterId) : null
-  } catch { return null }
-}
 
 interface Durum {
   coin: number
   kova: boolean
+  /** Sahnedeki karakter; seçim ekranında gezerken değişir. */
   karakter: KarakterId
+  /** Hesabın onaylanmış karakteri; null: seçilmedi ya da henüz bilinmiyor. */
+  kayitli: KarakterId | null
   secimAcik: boolean
   secim: Secim
   sahne: Sahne
@@ -109,6 +105,10 @@ interface Durum {
   karakterSec: (id: KarakterId) => void
   secimiAc: () => void
   secimiKapat: () => void
+  /** Oturum değişti: ekranda önceki hesabın karakteri kalmaz. */
+  hesapDegisti: (kimlik: string | null) => void
+  /** Profil geldi (null: okunamadı): hesaptaki karakter geçerli olur, yoksa seçim ekranı açılır. */
+  profilGeldi: (profil: { role?: unknown; karakter?: unknown } | null) => void
   suAl: () => 'tamam' | 'dolu' | 'yetersiz'
   satinAl: (itemId: string, fiyat: number) => 'tamam' | 'yetersiz'
   /** Bir kova, adacığındaki bütün susamış ağaçlara yeter. */
@@ -136,8 +136,9 @@ interface Durum {
 export const useBahce = create<Durum>((set, get) => ({
   coin: 340,
   kova: false,
-  karakter: kayitliKarakter() ?? 'ranger',
-  secimAcik: kayitliKarakter() === null,
+  karakter: karakterOku() ?? 'ranger',
+  kayitli: karakterOku(),
+  secimAcik: karakterOku() === null,
   secim: null,
   sahne: null,
   surum: 0,
@@ -165,8 +166,19 @@ export const useBahce = create<Durum>((set, get) => ({
   karakterSec: (karakter) => set({ karakter }),
   secimiAc: () => set({ secimAcik: true }),
   secimiKapat: () => {
-    try { localStorage.setItem(KAYIT, get().karakter) } catch { /* gizli sekme: hatırlanmaz */ }
-    set({ secimAcik: false, tur: turGoruldu() ? null : 1 })
+    const { karakter, kayitli } = get()
+    if (karakter !== kayitli) karakterYaz(karakter)
+    set({ secimAcik: false, kayitli: karakter, tur: turGoruldu() ? null : 1 })
+  },
+  hesapDegisti: (kimlik) => {
+    hesapAyarla(kimlik)
+    const k = karakterOku()
+    // girişte seçim ekranı profil gelene kadar bekler: karakter hesapta kayıtlı olabilir
+    set({ kayitli: k, karakter: k ?? 'ranger', secimAcik: !kimlik && !k })
+  },
+  profilGeldi: (profil) => {
+    const k = karakterEsitle(profil)
+    set((s) => (s.secimAcik ? { kayitli: k } : { kayitli: k, karakter: k ?? 'ranger', secimAcik: !k }))
   },
   suAl: () => {
     const { kova, coin } = get()
