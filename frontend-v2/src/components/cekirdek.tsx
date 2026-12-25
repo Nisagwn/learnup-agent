@@ -79,48 +79,6 @@ export function Tip({ icerik, children, yan = 'top' }: {
   )
 }
 
-/* ── Stat tile — KPI şeridinin tuğlası ────────────────────────────────────── */
-
-export function StatTile({ icon, label, children, alt, delta, deltaIyi, className }: {
-  icon: IconName
-  label: string
-  children: ReactNode            // değer satırı (Sayi/CanliSayi + birim)
-  alt?: ReactNode                // alt bilgi satırı (mono)
-  delta?: number | null          // imzalı fark (ör. +7 puan) — yönlü renk
-  deltaIyi?: boolean             // yukarısı iyi mi (varsayılan true)
-  className?: string
-}) {
-  const iyi = deltaIyi ?? true
-  const yukari = (delta ?? 0) >= 0
-  const olumlu = delta != null && (yukari === iyi)
-  return (
-    <div className={cn('glass-solid rounded-2xl px-5 py-4', className)}>
-      <div className="flex items-center gap-2">
-        <Icon name={icon} size={15} color="currentColor" style={{ opacity: 0.55 }} />
-        <span className="font-display text-[13px] font-semibold text-slate-400 dark:text-slate-500">
-          {label}
-        </span>
-        {delta != null && delta !== 0 && (
-          <span className={cn(
-            'ml-auto inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-mono text-[13px] font-semibold',
-            olumlu
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-              : 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
-          )}>
-            <Icon name="arrowUp" size={11} color="currentColor"
-              style={{ transform: yukari ? 'none' : 'rotate(180deg)' }} />
-            {Math.abs(delta)}
-          </span>
-        )}
-      </div>
-      <div className="mt-2.5 flex items-baseline gap-1.5 font-display text-[30px] font-bold leading-none tracking-tight text-slate-800 dark:text-slate-100">
-        {children}
-      </div>
-      {alt && <div className="mt-2 font-mono text-[13px] text-slate-400 dark:text-slate-500">{alt}</div>}
-    </div>
-  )
-}
-
 /* ── Meter — aynı-ramp track'li dolum çubuğu (mount'ta genişler) ──────────── */
 
 export function Meter({ oran, yukseklik = 6, renk, className }: {
@@ -213,7 +171,7 @@ export function Sparkline({ veri, genislik = 96, yukseklik = 28 }: {
 
 /** FİDAN ısı skalası: TEK renk (adaçayı) 4 doygunluk tonu. 0 = boş gün/veri
     (`--v0` yüzeyine düşer); ölçülmüş düşük değerler `--v1`den başlar. */
-export const isiTonu = (deger: number): string => {
+const isiTonu = (deger: number): string => {
   const d = Math.min(1, Math.max(0, deger))
   if (d <= 0) return 'var(--v0)'
   return d < 0.25 ? 'var(--v1)' : d < 0.5 ? 'var(--v2)' : d < 0.75 ? 'var(--v3)' : 'var(--v4)'
@@ -253,56 +211,6 @@ export function IsiHucre({ deger, boyut = 14, uyari, tip, gecikmeMs = 0, classNa
     ? <button type="button" onClick={onClick} aria-label={etiket} {...ortak} />
     : <span {...ortak} />
   return tip ? <Tip icerik={tip}>{kutu}</Tip> : kutu
-}
-
-/* ── Ölçer — eşik çentikli dolum çubuğu (Meter'in kapı-eşiği kardeşi) ─────── */
-
-/**
- * Ölçülen değeri BİR EŞİĞE KARŞI gösterir (Jaccard özgünlük eşikleri, sızıntı oranı…).
- * Meter "ne kadar" der; Ölçer "sınırın neresinde" der — kapının geçildiği görünür olmalı.
- */
-export function Olcer({ deger, esik, min = 0, max = 1, etiket, tersIyi, yukseklik = 8, className }: {
-  deger: number
-  esik: number
-  min?: number
-  max?: number
-  etiket?: string
-  /** true → değerin eşiği AŞMASI kötüdür (sızıntı oranı gibi). Varsayılan: aşmak kötü. */
-  tersIyi?: boolean
-  yukseklik?: number
-  className?: string
-}) {
-  const norm = (v: number): number => Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100))
-  const y = norm(deger)
-  const e = norm(esik)
-  const asildi = tersIyi ? deger < esik : deger > esik
-  return (
-    <div className={className}>
-      <div className="relative overflow-hidden rounded-full bg-sky-500/12 dark:bg-sky-400/10" style={{ height: yukseklik }}>
-        <m.div
-          initial={{ width: 0 }}
-          whileInView={{ width: `${y}%` }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.7, ease: [0.22, 0.61, 0.36, 1] }}
-          className="h-full rounded-full"
-          style={{
-            background: asildi
-              ? 'linear-gradient(90deg, var(--color-rose-600), var(--color-rose-400))'
-              : 'linear-gradient(90deg, var(--color-sky-600), var(--color-sky-400))',
-          }}
-        />
-        {/* Eşik çentiği — çubuğun üstünde, tam sınırda */}
-        <span
-          className={cn('absolute top-0 h-full w-0.5', asildi ? 'bg-rose-600 dark:bg-rose-400' : 'bg-amber-500 dark:bg-amber-400')}
-          style={{ left: `${e}%` }}
-        />
-      </div>
-      <div className="mt-1 flex justify-between font-mono text-[13px] text-slate-400 dark:text-slate-500">
-        <span>{etiket ?? deger.toFixed(2)}</span>
-        <span>eşik {esik.toFixed(2)}</span>
-      </div>
-    </div>
-  )
 }
 
 /* ── Panel başlığı — bölüm etiketi + sağ aksiyon/rozet ────────────────────── */

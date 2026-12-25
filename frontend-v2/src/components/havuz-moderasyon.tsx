@@ -7,7 +7,7 @@ import { cn } from '../lib/cn'
 import { Icon } from '../ui'
 import { MathMarkdown } from './MathMarkdown'
 import type {
-  AdminSoruDetayi, AdminSoruSatiri, AdminSorularYaniti, KapsamaYaniti, SoruMudahaleYanit,
+  AdminSoruDetayi, AdminSorularYaniti, KapsamaYaniti, SoruMudahaleYanit,
 } from '../lib/types.admin'
 
 /**

@@ -58,7 +58,7 @@ const RG_STIL = `
  * "uygulama bozuldu" sanır. Açıkça söylemek hem dürüst hem daha az destek talebi.
  * Yapı Harita'nın boş durumuyla aynı (Harita.tsx:157-172): aynı ürün, aynı ses.
  */
-export function YetkiYok({ rol }: { rol: Rol }) {
+function YetkiYok({ rol }: { rol: Rol }) {
   const nav = useNavigate()
   return (
     <Sayfa>

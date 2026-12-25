@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
 import { dersAnahtar } from '../lib/format'
 import { useTheme } from '../lib/theme'
 import { Icon } from '../ui'
@@ -55,35 +55,6 @@ function KuleTooltip({ active, payload, label, birimler }: {
           </span>
         </div>
       ))}
-    </div>
-  )
-}
-
-/* ── Dağılım histogramı ─────────────────────────────────────────────────── */
-
-export function DagilimHistogrami({ kovalar, yukseklik = 148, birim = 'soru' }: {
-  kovalar: Array<{ etiket: string; sayi: number }>
-  yukseklik?: number
-  birim?: string
-}) {
-  const { theme } = useTheme()
-  const eksen = theme === 'dark' ? '#64748B' : '#7A93AA'
-  if (!kovalar.length) return <OlcumYok />
-  return (
-    <div style={{ height: yukseklik }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={kovalar} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
-          <CartesianGrid strokeDasharray="2 4" stroke={eksen} strokeOpacity={0.18} vertical={false} />
-          <XAxis dataKey="etiket" tick={{ fill: eksen, fontSize: 12.5, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fill: eksen, fontSize: 12.5, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
-          <Tooltip
-            cursor={{ fill: 'rgb(14 165 233 / 0.05)' }}
-            content={<KuleTooltip birimler={{ sayi: birim }} />}
-          />
-          {/* Tek seri → gösterge YOK; büyüklük tek sky rampasıyla anlatılır. */}
-          <Bar dataKey="sayi" fill="var(--data-hue)" radius={[4, 4, 0, 0]} maxBarSize={30} />
-        </BarChart>
-      </ResponsiveContainer>
     </div>
   )
 }

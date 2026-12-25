@@ -24,12 +24,8 @@ import { Halka, Meter, IsiHucre, Tip } from './cekirdek'
 
 const GUN_MS = 86_400_000
 
-export const gunFarki = (iso: string): number =>
+const gunFarki = (iso: string): number =>
   Math.floor((Date.now() - +new Date(iso)) / GUN_MS)
-
-/** Tarih-YALNIZ ('2026-07-19') dizgiler için gün farkı — UTC kayması yemesin. */
-const gunFarkiGun = (isoGun: string): number =>
-  Math.floor((Date.now() - +new Date(isoGun + 'T12:00:00')) / GUN_MS)
 
 
 /* ── FİDAN yerel yapı taşları ─────────────────────────────────────────────────
@@ -123,7 +119,7 @@ const dersHex = (subject: string): string => SUBJECT_UI[dersAnahtar(subject)]?.h
 
 /* ── Cam grafik tooltip'i (recharts content) ──────────────────────────────── */
 
-export function CamTooltip({ active, payload, label, satirlar }: {
+function CamTooltip({ active, payload, label, satirlar }: {
   active?: boolean
   payload?: Array<{ value: number; dataKey: string; payload: Record<string, unknown> }>
   label?: string
