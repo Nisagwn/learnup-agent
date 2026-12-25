@@ -47,8 +47,30 @@ export async function composeDesk(userId: string): Promise<string> {
     ? parts.join('\n\n')
     : await buildStudentContext(userId).catch(() => 'Öğrenci bağlamı henüz oluşmadı (ONBOARDING).')
 
-  await redisTry((r) => r.set(DESK_KEY(userId), desk, 'EX', DESK_TTL), null)
+  // Canlı bağlam saklanmaz: ilk sorularını yeni çözen öğrenciye iki gün "verin yok" denirdi.
+  if (parts.length) await redisTry((r) => r.set(DESK_KEY(userId), desk, 'EX', DESK_TTL), null)
   return desk
+}
+
+/** Öğrencinin şu ana kadarki çözümleri. Masa saatlerce eski kalabilir; bu her mesajda taze okunur. */
+export async function cozumOzeti(userId: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('user_logs')
+    .select('subject, is_correct')
+    .eq('student_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error || !data) return ''   // bilinmiyorsa "çözmedi" denmez
+  const olculen = data.filter((l) => l.is_correct != null)
+  if (!olculen.length) return '### GÜNCEL ÇÖZÜMLER\nHenüz soru çözmedi.'
+  const dersler = new Map<string, { dogru: number; toplam: number }>()
+  for (const l of olculen) {
+    const d = dersler.get(l.subject ?? 'Diğer') ?? { dogru: 0, toplam: 0 }
+    d.toplam++; if (l.is_correct) d.dogru++
+    dersler.set(l.subject ?? 'Diğer', d)
+  }
+  return [`### GÜNCEL ÇÖZÜMLER (son ${olculen.length} cevap; yukarıdaki bilgilerle çelişirse BU geçerli)`,
+    ...[...dersler].map(([ders, d]) => `- ${ders}: ${d.toplam} soruda ${d.dogru} doğru`)].join('\n')
 }
 
 /** Brief yazımından sonra masayı tazele (uzmanlar çağırır).
@@ -113,10 +135,11 @@ export async function composeChatContext(userId: string, userMsg: string): Promi
   recall: string
   window: ChatTurn[]
 }> {
-  const [desk, recall, window] = await Promise.all([
+  const [desk, cozumler, recall, window] = await Promise.all([
     composeDesk(userId),
+    cozumOzeti(userId),
     recallMemories(userId, userMsg),
     readChatWindow(userId),
   ])
-  return { desk, recall, window }
+  return { desk: [desk, cozumler].filter(Boolean).join('\n\n'), recall, window }
 }
