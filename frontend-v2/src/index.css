@@ -295,5 +295,5 @@
 /* Kısa süren bekleyiş görünmez; yazılar ancak çeyrek saniye sonra belirir. */
 .gec-bekle { min-height: 60svh; display: grid; place-items: center; animation: gec-gel .2s .3s backwards; }
 .gec-bekle i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--yaprak) 24%, transparent); border-top-color: var(--yaprak); }
-.kn-tek > p[role=status], .pl-orta > p[role=status], .an p[role=status]:only-child, .cz-orta > p[role=status]:only-child { animation: gec-gel .2s .3s backwards; }
+.kn-tek > p[role=status], .pl-orta > p[role=status], .an-soz p[role=status]:only-child, .cz-orta > p[role=status]:only-child { animation: gec-gel .2s .3s backwards; }
 @media (prefers-reduced-motion: no-preference) { .gec-bekle i { animation: gec-don .8s linear infinite; } }

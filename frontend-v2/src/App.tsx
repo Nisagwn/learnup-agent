@@ -310,7 +310,7 @@ function TopBar() {
   const ayrac = NAV_AYRAC[rol]
   const yol = useLocation().pathname
   // Menünün şeridi yoktur; kaydırınca arkasına ekranın kendi göğünden bir sis iner.
-  const sis = { '/harita': 'gece', '/rota': 'plan', '/kaptan': 'aksam', '/ben': 'duvar', '/odevler': 'mercan' }[yol]
+  const sis = { '/harita': 'plan', '/rota': 'plan', '/kaptan': 'aksam', '/ben': 'duvar', '/odevler': 'mercan' }[yol]
   const pano = rol !== 'student' && yol !== '/ben'
   const [kaydi, setKaydi] = useState(false)
   useEffect(() => {
