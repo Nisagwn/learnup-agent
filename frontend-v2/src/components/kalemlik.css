@@ -28,7 +28,6 @@
   .kl.acik { display: contents; }
   .kl.acik .kl-kalemler { order: -2; height: 66px; margin: -4px auto 10px 0; gap: 0; border-bottom: 2px solid var(--iz); }
   .kl.acik .kl-is { order: -1; margin: 0 0 10px; flex-direction: column; gap: 0; align-items: flex-end; }
-  .kl.acik .kl-is .cz-yazi { min-height: 36px; justify-self: end; }
+  .kl.acik .kl-is .cz-yazi { justify-self: end; }
   .kl.acik .kl-canta { margin-left: auto; }
 }
-@media (max-width: 380px) { .kl.acik .kl-alet { width: 38px; } }
