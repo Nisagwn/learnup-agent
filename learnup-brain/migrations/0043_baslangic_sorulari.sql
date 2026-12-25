@@ -126,7 +126,7 @@ select * from jsonb_to_recordset($soru$
   "D": "15",
   "E": "18"
   },
-  "dogru": "D",
+  "dogru": "E",
   "zorluk": "orta",
   "cozum": "Rakamların toplamı $12+a$ olur. 12 zaten 3’ün katı olduğundan $a$ da 3’ün katı olmalıdır: 0, 3, 6 ya da 9. Toplamları $0+3+6+9=18$ bulunur."
   },

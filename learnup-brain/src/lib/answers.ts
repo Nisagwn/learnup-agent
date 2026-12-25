@@ -4,6 +4,8 @@ import {
   todayISO, gunBaslangiciISO, getWeekId, ensureGamification, generateDailyQuests, xpForAnswer, coinForAnswer, coinDevri, applyStreak, applyAnswerToQuests,
   evaluateBadges, levelFromCorrect, displayName, isStudent, applySrsAnswer, type SubjectStats,
 } from './gamification.js'
+import { cakisirsaTekrarla, profilOku } from './profil.js'
+import { HttpHatasi } from './hata.js'
 import { pushSignal } from './signals.js'
 import { updateMastery } from './mastery.js'
 import { markActive } from '../agents/katip.js'
@@ -23,7 +25,6 @@ export type AnswerBody = {
   topic?: string | null
   subTopic?: string | null
   kazanimId?: number | null
-  isCorrect?: boolean | null
   isSkipped?: boolean
   attemptNumber?: number
   durationSec?: number
@@ -55,11 +56,17 @@ export type AnswerBody = {
  * `id` ile bakılır. Tek tabloyu sorgulamak, öbür kaynağın sorusunu "doğrulanamaz → XP=0" yapardı.
  * View ikisini id uzayında birleştirir; buradaki tek okuma her iki kaynağı da çözer.
  *
- * Soru bulunamazsa (efemer/anlık üretilmiş) doğruluk DOĞRULANAMAZ → cevap yine kaydedilir
- * ama XP VERİLMEZ. Doğrulanamayan bir iddia ödüllendirilemez; aksi hâlde saldırgan sadece
- * questionId'yi boş bırakarak aynı sömürüyü sürdürürdü.
+ * Soru bulunamazsa (efemer/anlık üretilmiş) doğruluk DOĞRULANAMAZ → deneme kaydedilir ama
+ * doğruluğu null kalır; XP, seri ve tekrar kartı işlemez. Eskiden istemcinin `isCorrect:true`
+ * iddiası öğretmenin gördüğü user_logs'a ve seriye yazılıyordu.
  */
 type DogrulukSonucu = {
+  /**
+   * Sorunun VERİTABANINDAKİ kimliği. Postgres aynı uuid'yi büyük harfle ya da tiresiz de kabul
+   * eder; istemcinin yazımı kullanılsaydı tekrar kapısı ve ödev kontrolü (metin karşılaştırır)
+   * aynı sorunun başka yazımıyla aşılırdı.
+   */
+  id: string | null
   isCorrect: boolean | null
   dogrulandi: boolean
   /** Doğru şık harfi — CEVAPLANDIKTAN SONRA istemciye geri bildirim olarak döner. */
@@ -86,21 +93,24 @@ type DogrulukSonucu = {
 async function dogrulukKontrol(
   questionId: string | null,
   selectedOption: string | null,
-  istemciIddiasi: boolean | null,
+  userId: string,
 ): Promise<DogrulukSonucu> {
   const bos: DogrulukSonucu = {
-    isCorrect: istemciIddiasi, dogrulandi: false, correctOption: null, solution: null,
+    id: questionId, isCorrect: null, dogrulandi: false, correctOption: null, solution: null,
     kazanimId: null, subject: null, difficulty: null,
   }
   if (!questionId) return bos
 
   // YKS havuzu (şık harfi) — AI + çıkmış birleşik görünüm
-  const { data: yks } = await supabase
+  const { data: yks, error: yksHata } = await supabase
     .from('cevaplanabilir_sorular')
-    .select('correct_option, solution, kazanim_id, subject, difficulty')
+    .select('id, correct_option, solution, kazanim_id, subject, difficulty')
     .eq('id', questionId).maybeSingle()
+  if (yksHata?.code === '22P02') return bos   // uuid olmayan kimlik: havuzda olamaz
+  if (yksHata) throw yksHata                  // okunamayan soru "doğrulanamaz" sayılıp puansız yazılmasın
   if (yks?.correct_option) {
     return {
+      id: String(yks.id),
       isCorrect: selectedOption === yks.correct_option,
       dogrulandi: true,
       correctOption: String(yks.correct_option),
@@ -112,17 +122,22 @@ async function dogrulukKontrol(
   }
 
   // Eski/öğretmen havuzu (şık metni + options dizisi)
-  const { data: q } = await supabase
+  const { data: q, error: qHata } = await supabase
     .from('questions')
-    .select('options, correct_answer, explanation, subject, category, difficulty')
+    .select('id, options, correct_answer, explanation, subject, category, difficulty')
     .eq('id', questionId).maybeSingle()
+  if (qHata) throw qHata
   if (q?.correct_answer != null) {
+    if (await acikOdevdeMi(userId, String(q.id))) {
+      throw new HttpHatasi(409, 'odev_sorusu', 'Bu soru henüz teslim etmediğin bir ödevde. Ödevler sayfasından cevapla.')
+    }
     const opts = Array.isArray(q.options) ? (q.options as unknown[]) : []
     const idx = selectedOption ? selectedOption.charCodeAt(0) - 65 : -1   // 'A'→0
     const secilen = idx >= 0 && idx < opts.length ? String(opts[idx]) : null
     // Bu havuz cevabı METİN tutar; istemci geri bildirimi harf bekler → metni şıklarda ara.
     const dogruIdx = opts.findIndex((o) => String(o) === String(q.correct_answer))
     return {
+      id: String(q.id),
       isCorrect: secilen !== null && secilen === String(q.correct_answer),
       dogrulandi: true,
       correctOption: dogruIdx >= 0 ? String.fromCharCode(65 + dogruIdx) : null,
@@ -135,6 +150,31 @@ async function dogrulukKontrol(
   }
 
   return bos
+}
+
+/**
+ * Soru, öğrencinin göndermediği AÇIK bir ödevde mi? Öyleyse burada cevaplanamaz: yanıt doğru
+ * şıkkı ve çözümü döndürdüğü için ödevin cevap anahtarı olurdu.
+ * Sınıf ödevinde öğrencinin sınıfına BAKILMAZ: sınıftan çıkıp cevabı öğrenip dönmek mümkün olurdu.
+ */
+async function acikOdevdeMi(userId: string, questionId: string): Promise<boolean> {
+  const icinde = JSON.stringify([questionId])
+  const [hedefli, sinif] = await Promise.all([
+    supabase.from('targeted_assignments').select('id')
+      .eq('student_id', userId).neq('status', 'completed').contains('question_ids', icinde).limit(1),
+    supabase.from('assignments').select('id, due_date').eq('status', 'active').contains('question_ids', icinde),
+  ])
+  if (hedefli.error) throw hedefli.error
+  if (sinif.error) throw sinif.error
+  if (hedefli.data?.length) return true
+
+  const acik = (sinif.data ?? []).filter((o) => !o.due_date || +new Date(o.due_date) >= Date.now()).map((o) => o.id)
+  if (!acik.length) return false
+  const { data: gonderilen, error } = await supabase.from('assignment_submissions')
+    .select('assignment_id').eq('student_id', userId).in('assignment_id', acik)
+  if (error) throw error
+  const bitti = new Set((gonderilen ?? []).map((g) => g.assignment_id))
+  return acik.some((id) => !bitti.has(id))
 }
 
 /**
@@ -153,8 +193,9 @@ async function dogrulukKontrol(
  * Dönen `deneme`, `attemptNumber` olarak KULLANILIR: ilk-deneme bonusu artık sunucunun
  * saydığı gerçek deneme sayısına bağlı, istemcinin beyanına değil.
  *
- * Okuma hatasında AÇIK kalır (fail-open): geçici bir DB arızası öğrenciyi hak ettiği
- * XP'den etmemeli — projedeki rateLimit/oturum kapılarıyla aynı takas.
+ * Bu okuma tek başına yarışa açıktır; asıl kapı record_answer_kilitli (0046) içinde, profil
+ * satırı kilitliyken aynı koşula yeniden bakar. Okuma hatasında AÇIK kalır (fail-open): geçici
+ * bir DB arızası öğrenciyi hak ettiği XP'den etmemeli, kilit yine de çift ödülü durdurur.
  */
 async function gunlukDenemeDurumu(
   userId: string,
@@ -179,7 +220,7 @@ async function gunlukDenemeDurumu(
 
 export async function processAnswer(userId: string, body: AnswerBody) {
   const {
-    questionId = null, topic = null, subTopic = null,
+    topic = null, subTopic = null,
     isSkipped = false, durationSec = 0,
     snapshot = null, attemptId = null,
   } = body
@@ -200,17 +241,8 @@ export async function processAnswer(userId: string, body: AnswerBody) {
         : null
 
   // ── 0) DOĞRULUK SUNUCUDA BELİRLENİR — istemcinin isCorrect iddiası bağlayıcı değil ──
-  // 1) Profil ve YKS/legacy doğruluk paralel okunur (birbirinden bağımsız).
-  const qid = questionId ? String(questionId) : null
-  const [dogrulukSonucu, { data: profile }] = await Promise.all([
-    dogrulukKontrol(
-      qid,
-      selectedOption,
-      typeof body.isCorrect === 'boolean' ? body.isCorrect : null,
-    ),
-    supabase.from('profiles').select('*').eq('id', userId).single(),
-  ])
-  const { isCorrect, dogrulandi, correctOption, solution } = dogrulukSonucu
+  const dogrulukSonucu = await dogrulukKontrol(body.questionId ? String(body.questionId) : null, selectedOption, userId)
+  const { id: questionId, isCorrect, dogrulandi, correctOption, solution } = dogrulukSonucu
 
   // ETİKETLER SORUDAN GELİR; istemci değeri yalnız soru ÇÖZÜLEMEDİĞİNDE (efemer) kullanılır.
   // Doğrulanmış bir soruda istemcinin etiketi bağlayıcı olsaydı, doğruluk kontrolü
@@ -221,155 +253,175 @@ export async function processAnswer(userId: string, body: AnswerBody) {
 
   const today = todayISO()
   const weekId = getWeekId()
-  const userData: any = profile || {}
-  const g = ensureGamification(userData.gamification, today, weekId)
 
-  // ── 0.5) TEKRAR KAPISI — aynı soru bugün ikinci kez puanlanmaz ──
-  const { tekrar, deneme } = await gunlukDenemeDurumu(userId, qid, today)
+  // Hesap okunan profile dayanır; yazım anında profil değişmişse (paralel cevap, görev ödülü,
+  // alışveriş) hiçbir şey yazılmaz ve taze profille baştan hesaplanır.
+  const { g, tekrar, puanlanabilir, xpGained, coinGained, level, streakResult, questResult, newBadges } =
+    await cakisirsaTekrarla(async () => {
+      const userData = await profilOku(userId)
+      const g = ensureGamification(userData.gamification, today, weekId)
 
-  // Doğrulanamayan cevap XP KAZANDIRMAZ. Aksi hâlde saldırgan questionId'yi boş bırakıp
-  // {"isCorrect":true} yollayarak sınırsız XP basmaya devam ederdi.
-  // Aynı gün tekrarlanan cevap da puanlanmaz — sayaçların TAMAMI kapıdan geçer, yoksa
-  // XP kapalıyken rozet/görev/ustalık ilerlemesi hâlâ döngüye alınabilirdi.
-  const puanlanabilir = dogrulandi && !tekrar
-  const xpGained = puanlanabilir
-    ? xpForAnswer({ isCorrect: isCorrect === true, isSkipped: !!isSkipped, attemptNumber: deneme })
-    : 0
-  g.xp = (g.xp || 0) + xpGained
-  if (puanlanabilir) {
-    g.totalSolved = (g.totalSolved || 0) + 1
-    if (isCorrect === true) g.correctAnswers = (g.correctAnswers || 0) + 1
+      // ── 0.5) TEKRAR KAPISI — aynı soru bugün ikinci kez puanlanmaz ──
+      const { tekrar, deneme } = await gunlukDenemeDurumu(userId, questionId, today)
 
-    const subjKey = String(subject).toLowerCase().trim()
-    const sub: SubjectStats = g.subjects[subjKey] || { solved: 0, correct: 0 }
-    sub.solved = (sub.solved || 0) + 1
-    if (isCorrect === true) sub.correct = (sub.correct || 0) + 1
-    g.subjects[subjKey] = sub
-  }
+      // Doğrulanamayan cevap XP KAZANDIRMAZ. Aksi hâlde saldırgan questionId'yi boş bırakıp
+      // {"isCorrect":true} yollayarak sınırsız XP basmaya devam ederdi.
+      // Aynı gün tekrarlanan cevap da puanlanmaz — sayaçların TAMAMI kapıdan geçer, yoksa
+      // XP kapalıyken rozet/görev/ustalık ilerlemesi hâlâ döngüye alınabilirdi.
+      const puanlanabilir = dogrulandi && !tekrar
+      const xpGained = puanlanabilir
+        ? xpForAnswer({ isCorrect: isCorrect === true, isSkipped: !!isSkipped, attemptNumber: deneme })
+        : 0
+      g.xp = (g.xp || 0) + xpGained
+      if (puanlanabilir) {
+        g.totalSolved = (g.totalSolved || 0) + 1
+        if (isCorrect === true) g.correctAnswers = (g.correctAnswers || 0) + 1
 
-  const streakResult = applyStreak(g.streak, today)
-  g.streak = streakResult.streak
+        const subjKey = String(subject).toLowerCase().trim()
+        const sub: SubjectStats = g.subjects[subjKey] || { solved: 0, correct: 0 }
+        sub.solved = (sub.solved || 0) + 1
+        if (isCorrect === true) sub.correct = (sub.correct || 0) + 1
+        g.subjects[subjKey] = sub
+      }
 
-  // ⚠️ Kapı çağrının DIŞINDA: applyAnswerToQuests(null) `dailyQuests: null` döner ve bir
-  // alt satırdaki `?? generateDailyQuests(today)` o günün ilerlemesini sıfırdan üretirdi.
-  const questResult = puanlanabilir
-    ? applyAnswerToQuests(g.dailyQuests, {
-      isCorrect: isCorrect === true, isSkipped: !!isSkipped, attemptNumber: deneme, subject,
-    })
-    : { dailyQuests: g.dailyQuests, completedNow: [] as string[] }
-  g.dailyQuests = questResult.dailyQuests ?? generateDailyQuests(today)
-  g.league.weeklyXP = (g.league.weeklyXP || 0) + xpGained
+      // Doğrulanamayan cevap seriyi de ilerletmez: boş bir istek seriyi yaşatırdı.
+      const streakResult = dogrulandi
+        ? applyStreak(g.streak, today)
+        : { streak: g.streak, milestone: null, freezeUsed: false, freezeEarned: false }
+      g.streak = streakResult.streak
 
-  const masteryScores: Record<string, { score: number }> = {}
-  Object.entries(g.subjects).forEach(([k, v]) => {
-    const solved = v.solved || 0
-    const correct = v.correct || 0
-    masteryScores[k] = { score: solved > 0 ? Math.round((correct / solved) * 100) : 0 }
-  })
-  const level = levelFromCorrect(g.correctAnswers)
-  const earnedBadges = evaluateBadges({
-    streakDays: g.streak.count, totalSolved: g.totalSolved,
-    level, masteryScores,
-  })
-  const persistedBadges = Object.keys(userData.unlocked_badges || {})
-  const newBadges = earnedBadges.filter((id) => !persistedBadges.includes(id))
-  const nowIso = new Date().toISOString()
-  const unlocked = { ...(userData.unlocked_badges || {}) }
-  newBadges.forEach((id) => { unlocked[id] = nowIso })
+      // ⚠️ Kapı çağrının DIŞINDA: applyAnswerToQuests(null) `dailyQuests: null` döner ve bir
+      // alt satırdaki `?? generateDailyQuests(today)` o günün ilerlemesini sıfırdan üretirdi.
+      const questResult = puanlanabilir
+        ? applyAnswerToQuests(g.dailyQuests, {
+          isCorrect: isCorrect === true, isSkipped: !!isSkipped, attemptNumber: deneme, subject,
+        })
+        : { dailyQuests: g.dailyQuests, completedNow: [] as string[] }
+      g.dailyQuests = questResult.dailyQuests ?? generateDailyQuests(today)
+      g.league.weeklyXP = (g.league.weeklyXP || 0) + xpGained
 
-  // ── 2) SRS kartı (önceki kart okunur; hesap saf) ──
-  let srsRow: Record<string, unknown> | null = null
-  let onceCozuldu = false
-  if (questionId && isCorrect !== null && isCorrect !== undefined) {
-    try {
-      const { data: prevCard } = await supabase
-        .from('srs_cards').select('*').eq('user_id', userId).eq('question_id', String(questionId)).maybeSingle()
-      onceCozuldu = Number(prevCard?.total_attempts) > 0
-      if (!prevCard || prevCard.last_attempt_id == null || prevCard.last_attempt_id !== attemptId || attemptId == null) {
-        const now = Date.now()
-        const nextC = applySrsAnswer(prevCard, { isCorrect: isCorrect === true, now })
-        srsRow = {
-          question_id: String(questionId),
-          box: nextC.box,
-          consecutive_correct: nextC.consecutiveCorrect,
-          total_attempts: nextC.totalAttempts,
-          next_review_at: new Date(nextC.nextReviewAtMs).toISOString(),
-          last_reviewed_at: new Date(nextC.lastReviewedAtMs).toISOString(),
-          subject,
-          topic: topic || null,
-          sub_topic: subTopic || topic || null,
-        }
-        if (attemptId != null) srsRow.last_attempt_id = attemptId
-        if (snapshot && snapshot.question && Array.isArray(snapshot.choices) && snapshot.choices.length >= 4) {
-          srsRow.snapshot = { question: String(snapshot.question), choices: snapshot.choices, answer: snapshot.answer ?? null }
+      const masteryScores: Record<string, { score: number }> = {}
+      Object.entries(g.subjects).forEach(([k, v]) => {
+        const solved = v.solved || 0
+        const correct = v.correct || 0
+        masteryScores[k] = { score: solved > 0 ? Math.round((correct / solved) * 100) : 0 }
+      })
+      const level = levelFromCorrect(g.correctAnswers)
+      const earnedBadges = evaluateBadges({
+        streakDays: g.streak.count, totalSolved: g.totalSolved,
+        level, masteryScores,
+      })
+      const persistedBadges = Object.keys(userData.unlocked_badges || {})
+      const newBadges = earnedBadges.filter((id) => !persistedBadges.includes(id))
+      const nowIso = new Date().toISOString()
+      const unlocked = { ...(userData.unlocked_badges || {}) }
+      newBadges.forEach((id) => { unlocked[id] = nowIso })
+
+      // ── 2) SRS kartı (önceki kart okunur; hesap saf) ──
+      let srsRow: Record<string, unknown> | null = null
+      let onceCozuldu = false
+      if (questionId && isCorrect !== null && isCorrect !== undefined) {
+        try {
+          const { data: prevCard } = await supabase
+            .from('srs_cards').select('*').eq('user_id', userId).eq('question_id', questionId).maybeSingle()
+          onceCozuldu = Number(prevCard?.total_attempts) > 0
+          if (!prevCard || prevCard.last_attempt_id == null || prevCard.last_attempt_id !== attemptId || attemptId == null) {
+            const now = Date.now()
+            const nextC = applySrsAnswer(prevCard, { isCorrect: isCorrect === true, now })
+            srsRow = {
+              question_id: questionId,
+              box: nextC.box,
+              consecutive_correct: nextC.consecutiveCorrect,
+              total_attempts: nextC.totalAttempts,
+              next_review_at: new Date(nextC.nextReviewAtMs).toISOString(),
+              last_reviewed_at: new Date(nextC.lastReviewedAtMs).toISOString(),
+              subject,
+              topic: topic || null,
+              sub_topic: subTopic || topic || null,
+            }
+            if (attemptId != null) srsRow.last_attempt_id = attemptId
+            if (snapshot && snapshot.question && Array.isArray(snapshot.choices) && snapshot.choices.length >= 4) {
+              srsRow.snapshot = { question: String(snapshot.question), choices: snapshot.choices, answer: snapshot.answer ?? null }
+            }
+          }
+        } catch (srsErr) {
+          logger.warn({ err: srsErr }, 'SRS hesaplanamadı (izole)')
         }
       }
-    } catch (srsErr) {
-      logger.warn({ err: srsErr }, 'SRS hesaplanamadı (izole)')
-    }
-  }
 
-  // ── 2.5) COIN — XP ile aynı kapıdan geçer (doğrulanmamış ya da aynı gün tekrarı: 0) ──
-  const coinGained = puanlanabilir
-    ? coinForAnswer({ isCorrect: isCorrect === true, isSkipped: !!isSkipped, difficulty, onceCozuldu })
-    : 0
-  const coinArtis = coinGained + coinDevri({ ...g, correctAnswers: (g.correctAnswers || 0) - (puanlanabilir && isCorrect === true ? 1 : 0) })
-  g.coinDevri = true
-  g.coins = (Number(g.coins) || 0) + coinArtis
+      // ── 2.5) COIN — XP ile aynı kapıdan geçer (doğrulanmamış ya da aynı gün tekrarı: 0) ──
+      const coinGained = puanlanabilir
+        ? coinForAnswer({ isCorrect: isCorrect === true, isSkipped: !!isSkipped, difficulty, onceCozuldu })
+        : 0
+      const coinArtis = coinGained + coinDevri({ ...g, correctAnswers: (g.correctAnswers || 0) - (puanlanabilir && isCorrect === true ? 1 : 0) })
+      g.coinDevri = true
+      g.coins = (Number(g.coins) || 0) + coinArtis
 
-  // ── 3) Yazım payload'ları ──
-  const logRow = {
-    teacher_id: userData.teacher_id || null,
-    subject,
-    sub_topic: subTopic || topic || 'Genel',
-    question_id: questionId ? String(questionId) : null,
-    is_correct: isCorrect === true,
-    is_skipped: !!isSkipped,
-    time_spent: Number(durationSec) || (durationMs ? Math.round(durationMs / 1000) : 0),
-    attempt_number: deneme,
-    xp: xpGained,
-    difficulty,
-    kazanim_id: kazanimId,
-    selected_option: selectedOption,
-    duration_ms: durationMs,
-  }
-  const leagueRow = isStudent(userData)
-    ? { week_id: weekId, name: displayName(userData), tier: g.league.tier, weekly_xp: g.league.weeklyXP, role: 'student' }
-    : null
+      // ── 3) Yazım payload'ları ──
+      const logRow = {
+        teacher_id: userData.teacher_id || null,
+        subject,
+        sub_topic: subTopic || topic || 'Genel',
+        question_id: questionId,
+        is_correct: isCorrect,   // null: doğrulanamadı
+        is_skipped: !!isSkipped,
+        time_spent: Number(durationSec) || (durationMs ? Math.round(durationMs / 1000) : 0),
+        attempt_number: deneme,
+        xp: xpGained,
+        difficulty,
+        kazanim_id: kazanimId,
+        selected_option: selectedOption,
+        duration_ms: durationMs,
+      }
+      const leagueRow = isStudent(userData)
+        ? { week_id: weekId, name: displayName(userData), tier: g.league.tier, weekly_xp: g.league.weeklyXP, role: 'student' }
+        : null
 
-  // ── 4) Atomik yazım (record_answer RPC) → yoksa legacy fallback ──
-  // Coin'li sürüm (0042) bakiyeyi kilitli satırdan okur: o sırada yapılan bir alışveriş geri sarılmaz.
-  // 0042 henüz basılmadıysa eski RPC'ye düşülür; coin yine yazılır, yalnız o yarış koruması eksik kalır.
-  let { error: rpcError } = await supabase.rpc('record_answer_coin', {
-    p_coin: coinArtis, p_user_id: userId, p_log: logRow, p_srs: srsRow,
-    p_gamification: g, p_unlocked_badges: unlocked, p_league: leagueRow,
-  })
-  if (rpcError?.code === 'PGRST202') {
-    ;({ error: rpcError } = await supabase.rpc('record_answer', {
-      p_user_id: userId,
-      p_log: logRow,
-      p_srs: srsRow,
-      p_gamification: g,
-      p_mastery_scores: null,
-      p_stats: null,
-      p_unlocked_badges: unlocked,
-      p_league: leagueRow,
-    }))
-  }
-  if (rpcError) {
-    // PGRST202 = fonksiyon yok (0004 henüz uygulanmadı) → legacy doğrudan yazım.
-    if (rpcError.code === 'PGRST202') {
-      logger.warn('record_answer RPC yok — legacy yazım yolu (0004 migration bekleniyor)')
-      await legacyWrites(userId, logRow, srsRow, g, unlocked, leagueRow)
-    } else {
-      throw rpcError
-    }
-  }
+      // ── 4) Atomik yazım: önce kilitli sürüm (0046), yoksa eski yollar ──
+      const kilitli = await supabase.rpc('record_answer_kilitli', {
+        p_beklenen: userData.gamification, p_gun_basi: gunBaslangiciISO(today), p_ilk: puanlanabilir,
+        p_user_id: userId, p_log: logRow, p_srs: srsRow,
+        p_gamification: g, p_unlocked_badges: unlocked, p_league: leagueRow,
+      })
+      if (!kilitli.error && kilitli.data !== true) return null   // araya yazım girdi
+      if (kilitli.error && kilitli.error.code !== 'PGRST202') throw kilitli.error
+      if (kilitli.error) {
+        // 0046 henüz basılmadı: yarış koruması yok, davranış eskisiyle aynı.
+        // Coin'li sürüm (0042) bakiyeyi kilitli satırdan okur: o sırada yapılan bir alışveriş geri sarılmaz.
+        // 0042 henüz basılmadıysa eski RPC'ye düşülür; coin yine yazılır, yalnız o yarış koruması eksik kalır.
+        let { error: rpcError } = await supabase.rpc('record_answer_coin', {
+          p_coin: coinArtis, p_user_id: userId, p_log: logRow, p_srs: srsRow,
+          p_gamification: g, p_unlocked_badges: unlocked, p_league: leagueRow,
+        })
+        if (rpcError?.code === 'PGRST202') {
+          ;({ error: rpcError } = await supabase.rpc('record_answer', {
+            p_user_id: userId,
+            p_log: logRow,
+            p_srs: srsRow,
+            p_gamification: g,
+            p_mastery_scores: null,
+            p_stats: null,
+            p_unlocked_badges: unlocked,
+            p_league: leagueRow,
+          }))
+        }
+        if (rpcError) {
+          // PGRST202 = fonksiyon yok (0004 henüz uygulanmadı) → legacy doğrudan yazım.
+          if (rpcError.code === 'PGRST202') {
+            logger.warn('record_answer RPC yok — legacy yazım yolu (0004 migration bekleniyor)')
+            await legacyWrites(userId, logRow, srsRow, g, unlocked, leagueRow)
+          } else {
+            throw rpcError
+          }
+        }
+      }
+      return { g, tekrar, puanlanabilir, xpGained, coinGained, level, streakResult, questResult, newBadges }
+    })
 
   // ── 5) Sinyal + bilişsel graf (her ikisi izole; cevabı asla düşürmez) ──
   await pushSignal(userId, {
     t: Date.now(),
-    questionId: questionId ? String(questionId) : null,
+    questionId,
     kazanimId,
     correct: isCorrect === null || isCorrect === undefined ? null : isCorrect === true,
     skipped: !!isSkipped,
