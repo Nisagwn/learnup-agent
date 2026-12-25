@@ -145,7 +145,11 @@ export async function streamChat({ sessionId, message, testOzeti }, onEvent, sig
     body: JSON.stringify(testOzeti ? { sessionId, message, testOzeti } : { sessionId, message }),
     signal,
   })
-  if (!res.ok || !res.body) throw new Error(`sohbet başlatılamadı (${res.status})`)
+  if (!res.ok || !res.body) {
+    // 400: mesajın kendisiyle ilgili, öğrencinin düzeltebileceği hata; metni sunucudan gelir.
+    const json = await res.json().catch(() => ({}))
+    throw Object.assign(new Error(json?.message || `sohbet başlatılamadı (${res.status})`), { status: res.status })
+  }
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()

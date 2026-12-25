@@ -1,7 +1,9 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { streamKaptan } from '../agents/kaptan.js'
+import { krizAkisi, streamKaptan } from '../agents/kaptan.js'
 import { testAnaliziIstemi } from '../persona/kaptan.charter.js'
+import { krizMi } from '../lib/kriz.js'
+import { mesajUzunlukHatasi } from '../lib/mesaj-siniri.js'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
 
@@ -169,7 +171,14 @@ chatRouter.post('/', async (req, res) => {
   const message = typeof body.message === 'string' ? body.message : ''
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
   if (!message) {
-    res.status(400).json({ error: 'message gerekli' })
+    res.status(400).json({ error: 'message gerekli', message: 'Mesajın boş görünüyor.' })
+    return
+  }
+  // Güvenlik kontrolü uzunluk sınırından ÖNCE: uzun uzun yazan öğrenci hata mesajıyla karşılaşmasın.
+  const kriz = krizMi(message)
+  const uzun = kriz ? null : mesajUzunlukHatasi(message)
+  if (uzun) {
+    res.status(400).json(uzun)
     return
   }
 
@@ -196,7 +205,8 @@ chatRouter.post('/', async (req, res) => {
   }
 
   try {
-    for await (const ev of streamKaptan(req.userId!, sessionId, message, gizliBaglam)) {
+    const akis = kriz ? krizAkisi(req.userId!) : streamKaptan(req.userId!, sessionId, message, gizliBaglam)
+    for await (const ev of akis) {
       send(ev.type, ev.data)
     }
     send('done', 'ok')

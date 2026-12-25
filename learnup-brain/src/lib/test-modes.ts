@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { supabase } from '../clients/supabase.js'
 import { generateVerifiedSet, type TaggedQuestion, type GenerationStrategyOptions } from './generation.js'
 import { resolveKazanim, getWeakPaths, osymBlueprint } from './curriculum.js'
+import { fetchAll } from './pg.js'
 import { logger } from '../utils/logger.js'
 
 /** Mode-agnostik atom: tek kazanım/segment. */
@@ -177,6 +178,48 @@ export async function buildMicroTest(p: {
     count: p.count,
   }
   return assembleSegment(seg, p.userId, p.options)
+}
+
+/** İstenen zorlukta soru kalmadıysa sırayla denenecek komşular. */
+const ZORLUK_SIRASI: Record<string, string[]> = {
+  kolay: ['kolay', 'orta', 'zor'],
+  orta: ['orta', 'kolay', 'zor'],
+  zor: ['zor', 'orta', 'kolay'],
+}
+
+export type AntrenmanSorusu = {
+  id: string
+  kazanim_id: number | null
+  topic: string | null
+  question_text: string
+  options: Record<'A' | 'B' | 'C' | 'D' | 'E', string>
+  difficulty: string
+}
+
+/**
+ * Antrenman: havuzdan ÇÖZÜLMEMİŞ bir soru. Önce istenen zorluk, yoksa komşusu.
+ * Canlı üretim YOK: öğrenci ekran başında dakikalarca beklerdi. null: çözülmemiş soru kalmadı.
+ */
+export async function antrenmanSorusu(p: {
+  subject: string
+  kazanimId?: number
+  zorluk: string
+  haric: ReadonlySet<string>
+}): Promise<AntrenmanSorusu | null> {
+  const havuz = await fetchAll<{ id: string; difficulty: string }>(() => {
+    const q = supabase.from('yks_ai_questions').select('id, difficulty')
+      .eq('verified', true).eq('karantina', false)
+      .eq(p.kazanimId ? 'kazanim_id' : 'subject', p.kazanimId ?? p.subject)
+    return q.order('id', { ascending: true })
+  })
+  const kalan = havuz.filter((q) => !p.haric.has(String(q.id)))
+  const zorluk = (ZORLUK_SIRASI[p.zorluk] ?? ZORLUK_SIRASI.orta!).find((z) => kalan.some((q) => q.difficulty === z))
+  if (!zorluk) return null
+  const secilen = karistir(kalan.filter((q) => q.difficulty === zorluk))[0]!
+  const { data, error } = await supabase.from('yks_ai_questions')
+    .select('id, kazanim_id, topic, question_text, options, difficulty').eq('id', secilen.id).single()
+  if (error) throw error
+  return data as AntrenmanSorusu
 }
 
 /** Mezo — ajanın belirlediği N zayıf kazanım, sarmal (interleave). */

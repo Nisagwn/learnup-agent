@@ -110,7 +110,8 @@ export function createApp(): Express {
     // llmLimiter DEĞİL standardLimiter: tek SELECT, sıfır LLM. 10/dk kovasına konması
     // yoklamayı imkânsız kılıyordu (3 sn'de bir = 20 istek/dk → 429).
     app.use(`${base}/agents/status`, kimlikli, standardLimiter, agentsStatusRouter)
-    app.use(`${base}/agents`, kimlikli, llmLimiter, agentsRouter)
+    // Okuma uçları (plan, dürtme listesi) da burada: onları standardLimiter, model çağıranları ikisi sayar.
+    app.use(`${base}/agents`, kimlikli, standardLimiter, llmLimiter, agentsRouter)
     // Mutating rotalar: kimlik zinciri + standardLimiter
     app.use(`${base}/telemetry`, kimlikli, standardLimiter, telemetryRouter)
     app.use(`${base}/question-state`, kimlikli, standardLimiter, questionStateRouter)
@@ -130,6 +131,7 @@ export function createApp(): Express {
     // (is_approved) → onayı iptal edilmiş öğretmenin kalıcı erişim penceresi de kapanır.
     app.use(`${base}/questions`, kimlikli, llmLimiter, requireRole('teacher', 'admin'), questionsRouter)
     app.use(`${base}/ai`, kimlikli, llmLimiter, aiRouter)
+    // /practice/next'in ipucu çağrısı kendi içinde ipucuLimiter ile sayılır.
     app.use(`${base}/practice`, kimlikli, standardLimiter, practiceRouter)
     // Bilişsel harita (salt-okunur) — çürüme-farkındalıklı ustalık; LLM yok
     app.use(`${base}/mastery`, kimlikli, standardLimiter, masteryRouter)

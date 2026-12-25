@@ -390,8 +390,8 @@ export function Kaptan() {
   const oneri = useVeri(ONERI)
   const zayifKonu = oneri.data?.reason === 'weak' ? oneri.data?.kazanim?.title : null
 
-  /** Son turda Koç'un `oneri_ver` ile verdiği takipler. Boşsa yedeğe düşülür. */
-  const [turOnerileri, setTurOnerileri] = useState<string[]>([])
+  /** Son turda Koç'un verdiği takipler. null: öneri gelmedi, yedek gösterilir. []: bu turda çip OLMASIN. */
+  const [turOnerileri, setTurOnerileri] = useState<string[] | null>(null)
 
   /**
    * ÇİPLER ARTIK SABİT DEĞİL.
@@ -409,7 +409,7 @@ export function Kaptan() {
    *     sabit yerine "konuşmayı sürdüren" genel takipler gösterilir.
    */
   const cipler = useMemo(() => {
-    if (turOnerileri.length) return turOnerileri
+    if (turOnerileri) return turOnerileri
 
     if (msgs.length === 0) return [] // karşılamada başlangıçlar zaten ekranda
     // Sohbet sürüyor ama model öneri vermedi → konuşmayı sürdüren genel takipler.
@@ -477,7 +477,7 @@ export function Kaptan() {
       setAktifId(hedef)
       mesajlariBas(g)
       // Çipler tura özgüdür ve geçmişe yazılmaz → başka sohbete geçince yedeğe düşülür.
-      setTurOnerileri([])
+      setTurOnerileri(null)
     } catch (err: any) {
       toast.error(err?.message ?? 'Sohbet açılamadı')
     }
@@ -516,6 +516,7 @@ export function Kaptan() {
     // Önceki turun çipleri DERHAL düşer: akış sürerken eski takipleri tıklanabilir
     // bırakmak, öğrenciyi cevabı gelmemiş bir konuşmanın devamına yönlendirirdi.
     setTurOnerileri([])
+    let oneriGeldi = false
 
     // Soru bağlamı (varsa) yalnız İSTEMİN başına eklenir; balonda çip olarak görünür.
     const aktifBaglam = baglam
@@ -558,6 +559,7 @@ export function Kaptan() {
           // Takip çipleri — bu turun önerileri bir öncekinin yerini alır (biriktirilmez;
           // eski turun çipleri ekranda kalsaydı şerit hızla alakasız metinle dolardı).
           else if (type === 'oneri' && Array.isArray(data)) {
+            oneriGeldi = true
             setTurOnerileri((data as unknown[]).map(String).filter(Boolean).slice(0, 3))
           }
           else if (type === 'done') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar) }))
@@ -579,9 +581,13 @@ export function Kaptan() {
       )
       guncelle((msg) => ({ ...msg, streaming: false, text: msg.text || 'Yanıt gelmedi. Yeniden dener misin?', adimlar: adimlariKapat(msg.adimlar) }))
     } catch (err: any) {
-      if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text || `Koç'a şu an ulaşılamadı${err?.message ? ` (${err.message})` : ''}. Birazdan yeniden dene.` }))
+      if (err?.status === 400) {
+        setInput(mesaj) // yazdığı kaybolmasın, düzeltip yeniden göndersin
+        guncelle((msg) => ({ ...msg, streaming: false, adimlar: [], text: err.message }))
+      } else if (err?.name !== 'AbortError') guncelle((msg) => ({ ...msg, streaming: false, adimlar: adimlariKapat(msg.adimlar), text: msg.text || `Koç'a şu an ulaşılamadı${err?.message ? ` (${err.message})` : ''}. Birazdan yeniden dene.` }))
     } finally {
       setGonderiliyor(false)
+      if (!oneriGeldi) setTurOnerileri(null)
       // Liste tazelensin: YENİ sohbetin ilk mesajıydıysa panelde henüz satırı yok, ve her
       // mesaj "son mesaj" zamanını değiştirdiği için sıralama da kayar.
       setAktifId(sessionId.current)
@@ -595,7 +601,7 @@ export function Kaptan() {
     setAktifId('')
     setMsgs([])
     setPanelAcik(false)
-    setTurOnerileri([])   // yeni sohbet → başlangıç çiplerine dön
+    setTurOnerileri(null)   // yeni sohbet → başlangıç çiplerine dön
   }
 
   const salt = msgs.length === 0 && gecmisYuklendi
