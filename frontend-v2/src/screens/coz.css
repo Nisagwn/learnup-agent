@@ -60,6 +60,7 @@
 
 /* ── tek eylem ── */
 .cz-alt { position: sticky; bottom: 0; background: var(--zemin); }
+.cz-alt::before { content: ''; position: absolute; inset: -28px 0 100%; background: linear-gradient(transparent, var(--zemin)); pointer-events: none; }
 .cz-alt > div { display: flex; align-items: center; gap: 26px; max-width: 856px; margin: 0 auto; padding: 14px 28px max(26px, env(safe-area-inset-bottom)); }
 .cz-dugme { min-height: 56px; padding: 14px 30px; border: 0; border-radius: 14px; background: var(--bal); color: #183121; font: 650 17.5px/1.2 Inter, sans-serif; cursor: pointer; }
 .cz-dugme:hover:not(:disabled) { background: #ffcd5c; }
@@ -133,4 +134,17 @@
   .cz-aciklama, .cz-orta { animation: cz-belir .28s ease-out; }
   .cz-sik { transition: background .18s, color .18s, opacity .18s; }
   .cz-yol i { transition: background .3s; }
+}
+
+/* kısa dizüstü ekranı: beş şık da düğmenin üstünde kalsın */
+@media (min-width: 700px) and (max-height: 780px) {
+  .cz-ust { padding-top: 12px; }
+  .cz-govde { padding: 18px 28px 30px; }
+  .cz-konu { margin-bottom: 8px; }
+  .cz-soru.kisa { font-size: 30px; }
+  .cz-siklar { margin-top: 14px; gap: 2px; }
+  .cz-sik { min-height: 52px; padding-block: 8px; }
+  .cz-siklar.kisa .cz-sik { font-size: 22px; }
+  .cz-alt > div { padding-block: 8px 16px; }
+  .cz-dugme { min-height: 50px; padding-block: 11px; }
 }
