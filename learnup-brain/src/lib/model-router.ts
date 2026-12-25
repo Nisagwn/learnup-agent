@@ -600,12 +600,15 @@ const OR_SAGLAYICI = { sort: 'price', allow_fallbacks: true } as const
  *               KALIR: aynı soru bir koşuda düşünen, ötekinde düşünmeyen hakemden geçer.
  *               Belirsiz kapı, iki seçenekten de kötüdür. Hakem hep aynı cinsten olmalı.
  *   generate  → sort:price → DeepSeek (v4-pro'da en ucuz VE kuantize olmayan tek uç nokta).
+ * ⚠️ chat/fast ÖĞRENCİ METNİ taşır (sohbet, oturum özeti, duygu, ipucu; çoğu 18 yaş altı) →
+ * `data_collection: 'deny'`: istemi saklayan ya da eğitimde kullanan sağlayıcıya gitmez. Uygun
+ * sağlayıcısı olmayan slug 404 döner, zincir isSkippable ile sıradakine geçer.
  * DeepInfra fp4 kuantize ve bize 429 veriyor → chat/fast'te allow_fallbacks AÇIK: müsait değilse
  * zincir düşünen bir sağlayıcıya kayar, istek ölmez (fatura artar; log'da `provider`a bak).
  */
 const OR_SAGLAYICI_ROL: Partial<Record<LlmRole, object>> = {
-  chat: { order: ['deepinfra'], allow_fallbacks: true },
-  fast: { order: ['deepinfra'], allow_fallbacks: true },
+  chat: { order: ['deepinfra'], allow_fallbacks: true, data_collection: 'deny' },
+  fast: { order: ['deepinfra'], allow_fallbacks: true, data_collection: 'deny' },
   verify: { ignore: ['deepinfra'], sort: 'price', allow_fallbacks: true },
 }
 

@@ -102,6 +102,8 @@ export async function embed(texts: string[]): Promise<number[][]> {
       model: EMBED_MODEL,
       input: eksikIdx.map((i) => texts[i]),
       dimensions: EMBED_DIM,
+      // Sohbet mesajı ve oturum özeti de buradan geçer: saklayan sağlayıcıya gitmesin.
+      ...{ provider: { data_collection: 'deny' } },
     },
     { timeout: EMBED_TIMEOUT_MS, maxRetries: 1 },
   )
