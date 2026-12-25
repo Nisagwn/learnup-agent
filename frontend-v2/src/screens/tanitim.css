@@ -136,7 +136,7 @@
 
 @media (max-width: 960px) {
   .tn-nav a[href^='#'] { display: none; }
-  .tn-bas { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 0; min-height: 0; padding: 84px 20px 60px; }
+  .tn-bas { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 0; min-height: 0; padding: 84px var(--pay) 60px; }
   .tn-soz > p { font-size: 18px; margin-top: 14px; }
   .tn-soz { display: contents; }
   .tn-soz h1, .tn-soz > p, .tn-soru { position: relative; z-index: 2; }
@@ -146,14 +146,14 @@
   .tn-ada figcaption { display: none; }
   .tn-soru .siklar button { min-height: 50px; padding: 8px 16px 8px 12px; font-size: 17.5px; }
   .tn-soru .cozum { min-height: 74px; margin-top: 14px; }
-  .tn-bahce .ust { grid-template-columns: minmax(0, 1fr); padding: 36px 20px 0; }
+  .tn-bahce .ust { grid-template-columns: minmax(0, 1fr); padding: 36px var(--pay) 0; }
   .tn-bahce { min-height: 0; }
   .tn-bahce .sahne { flex: none; height: 118vw; min-height: 440px; max-height: 78svh; margin-top: 0; }
   .tn-bahce .et { bottom: 20%; font-size: 14.5px; max-width: 44vw; }
-  .tn-gun .an { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 44px 20px 0; inset: 0 0 76px; }
+  .tn-gun .an { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 44px var(--pay) 0; inset: 0 0 76px; }
   .tn-gun .soz p { font-size: 17px; margin-top: 10px; }
   .tn-gun .gor { align-self: center; }
-  .saatler { left: 20px; right: 20px; bottom: 20px; justify-content: space-between; }
+  .saatler { left: var(--pay); right: var(--pay); bottom: 20px; justify-content: space-between; }
   .tn-plan ol { flex-wrap: wrap; justify-content: center; }
   .tn-plan li { flex: 0 0 25%; --k: 0 !important; }
   .tn-plan button img { width: 100%; margin: 0; }
@@ -174,14 +174,15 @@
   .tn-yildiz { aspect-ratio: auto; height: 46svh; }
   .tn-yildiz button { width: 92px; font-size: 14px; }
   .tn-yildiz button svg { width: 44px; height: 44px; }
-  .tn-sinif { grid-template-columns: minmax(0, 1fr); padding: 64px 20px; }
+  .tn-sinif { grid-template-columns: minmax(0, 1fr); padding: 64px var(--pay); }
   .tn-sinif li button { font-size: 14px; }
   .tn-sinif li button span { height: 190px; }
-  .tn-son { align-items: flex-start; padding: 80px 20px 120vw; }
+  .tn-son { align-items: flex-start; padding: 80px var(--pay) 510px; }
   .tn-son > div:last-child { max-width: none; }
 }
 @media (max-width: 480px) {
-  .tn .b1 { font-size: min(44px, 11.3vw); }
+  .tn .b1 { font-size: min(44px, 11vw); }
+  .tn-soru h2 { gap: 6px 12px; font-size: min(23px, 5.8vw); }
   .tn-soru .siklar { gap: 6px; }
   .tn-soru .siklar button { gap: 6px; padding: 8px 10px 8px 9px; font-size: 16.5px; }
   .tn-nav { gap: 12px; font-size: 15px; }

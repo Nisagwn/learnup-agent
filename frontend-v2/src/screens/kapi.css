@@ -15,7 +15,8 @@
 .kp-sahne .gece, .dark .kp-sahne .gunduz { display: none; }
 .dark .kp-sahne .gece { display: block; }
 
-@media (min-width: 901px) { .kp-giris .kp-sahne { bottom: auto; height: 100svh; } }
+@media (min-width: 901px) { .kp-giris .kp-sahne { bottom: auto; height: 100svh; } .kp-form .b1.b1 { width: max-content; max-width: 46vw; } }
+@media (min-width: 901px) and (max-height: 800px) { .kp-giris .kp-form { gap: 11px; } .kp-giris .kp-alan input { min-height: 48px; } .kp-giris .kp-alan div > button { top: 2px; } }
 
 /* ── giriş ── */
 .kp-giris { display: flex; flex-direction: column; }
@@ -62,9 +63,9 @@
 
 @media (max-width: 900px) {
   .kp-ust { gap: 18px; padding: 12px var(--pay); }
-  .kp-sahne { --s: max(520px, 120vw); }
+  .kp-sahne { --s: 520px; }
   .kp-sahne > div { right: auto; left: 50%; translate: -50% 0; bottom: calc(var(--s) * -.05); }
-  .kp-giris main { align-items: flex-start; padding-block: 16px max(420px, 88vw); }
+  .kp-giris main { align-items: flex-start; padding-block: 16px 490px; }
   .kp-form { width: 100%; max-width: 520px; }
   .kp-yok { flex-direction: column; }
   .kp-yok img { width: min(76vw, 340px); }
