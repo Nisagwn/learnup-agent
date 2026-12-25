@@ -69,7 +69,7 @@ for (const [i, q] of qs.slice(0, 3).entries()) {
   const sik = i < 2 ? yanlisSik(q.correct_option) : q.correct_option // ilk 2 YANLIŞ (aynı şık), 3. DOĞRU
   const r = await processAnswer(uid, {
     questionId: q.id, subject: q.subject, kazanimId,
-    selectedOption: sik, isCorrect: true,   // ← İSTEMCİ "doğru" DİYOR; sunucu doğrulamalı
+    selectedOption: sik,   // doğruluğa sunucu karar verir
     attemptNumber: 1, durationSec: 30,
   })
   console.log(`  soru${i + 1}: seçilen=${sik} (gerçek doğru=${q.correct_option}) → sunucu: ${JSON.stringify(r).slice(0, 90)}`)
