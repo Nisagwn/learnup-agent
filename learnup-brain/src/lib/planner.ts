@@ -3,11 +3,14 @@ import { redis } from '../clients/redis.js'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
 import { effectiveMastery } from './mastery.js'
+import { todayISO, gunBaslangiciISO } from './gamification.js'
+import { fetchAll } from './pg.js'
+import { poolTopics } from '../routes/aiquestions.routes.js'
 
 /**
  * PUSULA'nın deterministik optimizer'ı (§2.3) — 8-turlu LLM tool-loop'un halefi.
  *   skor(kazanım) = blueprint_ağırlığı × (1 − m_eff) × aciliyet × srs_vade_katsayısı
- * Greedy blok seçimi + serpiştirme (zayıf + SRS + komşu) + Nabız yük tavanı.
+ * Günler haftayiKur'da dizilir: tekrar destesi, zayıf konular, günde bir hiç çözülmemiş konu.
  * SIFIR LLM — anlatım (pusula_brief) tek çağrıyla agents/pusula.ts'te yapılır.
  */
 
@@ -15,14 +18,17 @@ export type PlanBlock = {
   kazanim_id: number
   title: string
   subject: string
-  kind: 'yeni' | 'tekrar' | 'srs' | 'remediation'
+  /** yeni: hiç soru çözülmemiş · zayif: ustalığı düşük · remediation: açık yanılgı · tekrar: pekiştirme */
+  kind: 'yeni' | 'zayif' | 'tekrar' | 'srs' | 'remediation'
   count: number
   difficulty: 'kolay' | 'orta' | 'zor'
 }
 export type PlanDay = { day: string; blocks: PlanBlock[]; tactic_notes: string[] }
 export type Plan = { days: PlanDay[]; generated_at: string; inputs: Record<string, unknown> }
 
-type ScoredNode = {
+export type YeniKonu = { nodeId: number; title: string; subject: string }
+
+export type ScoredNode = {
   nodeId: number
   title: string
   subject: string
@@ -31,9 +37,111 @@ type ScoredNode = {
   remediation: boolean
 }
 
-export async function buildPlan(userId: string): Promise<Plan> {
+const GUN_MS = 86_400_000
+/** Sınava bu kadar gün kala yeni konu açılmaz, hafta tekrar ve zayıf konulara kalır. */
+const SON_DONEMEC = 60
+
+/**
+ * Haftanın günlerini dizer (saf). Aynı güne aynı dersten iki konu, başka ders varken konmaz.
+ * Pekişmemiş konu üç gün sonra bir kez daha gelir. `havuz`: konudaki soru sayısı; blok, olandan
+ * fazla soru istemez, yoksa "bitti" hiç denemezdi.
+ */
+export function haftayiKur(p: {
+  bugun: string; konular: ScoredNode[]; yeniler: YeniKonu[]; srsAdet: number
+  hafif: boolean; sinavaGun: number; havuz: Map<number, number>
+}): PlanDay[] {
+  const gunluk = p.hafif ? 2 : 4
+  const hedefAdet = p.hafif ? 4 : 6
+  const adet = (id: number) => Math.min(hedefAdet, p.havuz.get(id) || hedefAdet)
+  const sira = p.konular.map((n) => ({ n, gun: 0, ikinci: false }))
+  const yeniler = [...p.yeniler]
+  const days: PlanDay[] = []
+  if (!sira.length && !p.srsAdet) return [{ day: p.bugun, blocks: [], tactic_notes: [] }]
+
+  for (let d = 0; d < 7; d++) {
+    const blocks: PlanBlock[] = []
+    const farkliDers = <T>(liste: T[], ders: (t: T) => string, uygun: (t: T) => boolean): T | undefined => {
+      const i = liste.findIndex((t) => uygun(t) && !blocks.some((b) => b.subject === ders(t)))
+      const j = i >= 0 ? i : liste.findIndex(uygun)
+      return j < 0 ? undefined : liste.splice(j, 1)[0]
+    }
+    // ⚠️ `title` ÖĞRENCİYE GÖRÜNEN METİNDİR (Koç da aynen söyler): teknik terim yazılmaz.
+    if (p.srsAdet > 0 && d < p.srsAdet / 5 + 1) {
+      blocks.push({ kazanim_id: 0, title: 'Tekrar destesi', subject: 'tekrar', kind: 'srs', count: Math.min(10, p.srsAdet), difficulty: 'orta' })
+    }
+    const yeniYeri = !p.hafif && p.sinavaGun >= SON_DONEMEC && yeniler.length ? 1 : 0
+    while (blocks.length < gunluk - yeniYeri) {
+      const s = farkliDers(sira, (x) => x.n.subject, (x) => x.gun <= d)
+      if (!s) break
+      const { n } = s
+      blocks.push({
+        kazanim_id: n.nodeId, title: n.title, subject: n.subject,
+        kind: n.remediation ? 'remediation' : n.mEff < 0.4 ? 'zayif' : 'tekrar',
+        count: adet(n.nodeId),
+        difficulty: n.mEff < 0.3 ? 'kolay' : n.mEff < 0.6 ? 'orta' : 'zor',
+      })
+      if (!s.ikinci && n.mEff < 0.6) sira.push({ n, gun: d + 3, ikinci: true })
+    }
+    // Az konu çözmüş öğrencinin günü boş kalmasın: yeni konu ikiye kadar çıkar.
+    for (let y = 0; yeniYeri && y < 2 && (y === 0 || blocks.length < 3); y++) {
+      const k = farkliDers(yeniler, (x) => x.subject, () => true)
+      if (!k) break
+      blocks.push({ kazanim_id: k.nodeId, title: k.title, subject: k.subject, kind: 'yeni', count: adet(k.nodeId), difficulty: 'kolay' })
+    }
+    const notes: string[] = []
+    if (p.hafif) notes.push('Bugün hafif gün: kısa bloklar, yeni konu yok.')
+    if (p.sinavaGun < SON_DONEMEC) notes.push('Sınav yaklaşıyor: süre tut, soru başına 90 saniye kuralı.')
+    days.push({ day: new Date(+new Date(`${p.bugun}T12:00:00Z`) + d * GUN_MS).toISOString().slice(0, 10), blocks, tactic_notes: notes })
+  }
+  while (days.length > 1 && !days[days.length - 1].blocks.length) days.pop()
+  return days
+}
+
+/** Hiç çözülmemiş havuz konuları, dersler sırayla (sınavda ağırlığı çok olan ders önce). */
+export function yeniKonular(
+  havuz: { kazanimId: number; title: string; subject: string }[],
+  cozulen: Set<number>, dersler: Set<string>, agirlik: (ders: string) => number,
+): YeniKonu[] {
+  const ders = new Map<string, YeniKonu[]>()
+  // Birkaç kazanım aynı konu adını taşıyabilir: öğrenci için hepsi tek konudur.
+  const ad = (t: { title: string; subject: string }) => `${t.subject}|${t.title}`
+  const bilinen = new Set(havuz.filter((t) => cozulen.has(t.kazanimId)).map(ad))
+  for (const t of havuz) {
+    if (bilinen.has(ad(t)) || !dersler.has(t.subject)) continue
+    bilinen.add(ad(t))
+    ders.set(t.subject, [...(ders.get(t.subject) ?? []), { nodeId: t.kazanimId, title: t.title, subject: t.subject }])
+  }
+  const kuyruk = [...ders].sort((a, b) => agirlik(b[0]) - agirlik(a[0])).map(([, l]) => l)
+  const sonuc: YeniKonu[] = []
+  for (let i = 0; kuyruk.some((l) => i < l.length); i++) for (const l of kuyruk) if (l[i]) sonuc.push(l[i])
+  return sonuc
+}
+
+/** Planın günlerinde konu başına kaç FARKLI soru çözüldü: { gün: { kazanım: adet } }. */
+export function yapilanlar(satirlar: { kazanim_id: number | null; question_id: string | null; created_at: string }[]): Record<string, Record<number, number>> {
+  const gorulen = new Set<string>()
+  const sonuc: Record<string, Record<number, number>> = {}
+  for (const r of satirlar) {
+    if (r.kazanim_id == null || !r.question_id) continue
+    const gun = todayISO(new Date(r.created_at)), anahtar = `${gun}|${r.question_id}`
+    if (gorulen.has(anahtar)) continue
+    gorulen.add(anahtar)
+    const g = (sonuc[gun] ??= {})
+    g[r.kazanim_id] = (g[r.kazanim_id] ?? 0) + 1
+  }
+  return sonuc
+}
+
+export async function planYapilan(userId: string, ilkGun: string) {
+  return yapilanlar(await fetchAll<{ kazanim_id: number | null; question_id: string | null; created_at: string }>(() =>
+    supabase.from('user_logs').select('kazanim_id, question_id, created_at')
+      .eq('student_id', userId).eq('is_skipped', false).gte('created_at', gunBaslangiciISO(ilkGun)).order('id', { ascending: true })))
+}
+
+/** `sinavTarihi`: öğrencinin Plan ekranında seçtiği gün. Verilmezse son planda kullanılan geçerlidir. */
+export async function buildPlan(userId: string, sinavTarihi?: string): Promise<Plan> {
   // ── Girdiler ──
-  const [{ data: mastery, error: masteryHata }, { data: blueprint }, { data: mem }, srsDue, loadCap] = await Promise.all([
+  const [{ data: mastery, error: masteryHata }, { data: blueprint }, { data: mem }, srsDue, loadCap, havuz, { data: tyt }, { data: onceki }] = await Promise.all([
     supabase
       .from('user_mastery')
       .select('node_id, mastery, stability, attempts, misconceptions, updated_at, curriculum_nodes(id, title, subject, path)')
@@ -44,6 +152,9 @@ export async function buildPlan(userId: string): Promise<Plan> {
     supabase.from('student_memory').select('semantic').eq('user_id', userId).maybeSingle(),
     countSrsDue(userId),
     readLoadCap(userId),
+    poolTopics(),
+    supabase.from('ders_kapsam').select('subject').eq('tyt', true),
+    supabase.from('roadmaps').select('steps').eq('user_id', userId).maybeSingle(),
   ])
 
   // ⚠️ ustalık okumasının HATASI YUTULMAZ. Promise.all yalnız `{ data }` destructure ediyordu:
@@ -63,9 +174,10 @@ export async function buildPlan(userId: string): Promise<Plan> {
   const weightOf = (subject: string): number =>
     bpTotal > 0 ? ((bpBySubject.get(subject) ?? bpTotal / Math.max(1, bpBySubject.size)) / bpTotal) : 1
 
-  // Aciliyet: sınav tarihine kalan gün (semantic'ten; yoksa 200 varsay)
+  // Sınava kalan gün: öğrencinin seçtiği tarih, yoksa sohbette söylediği, o da yoksa 200
   const semantic = (mem?.semantic ?? {}) as Record<string, unknown>
-  const examDays = parseExamDays(semantic) ?? 200
+  const secilen = sinavTarihi ?? ((onceki?.steps as Plan | null)?.inputs?.sinavTarihi as string | undefined)
+  const examDays = parseExamDays(secilen ? { exam_date: secilen } : semantic) ?? 200
   const urgency = Math.min(2, Math.max(0.5, 1 + (180 - examDays) / 180))
 
   // ── Skorlama ──
@@ -88,61 +200,18 @@ export async function buildPlan(userId: string): Promise<Plan> {
   }
   scored.sort((a, b) => b.score - a.score)
 
-  // ── Blok inşası: 7 gün, günde 2-4 blok (Nabız yük tavanı), serpiştirme ──
-  const blocksPerDay = loadCap === 'micro' ? 2 : 4
-  const days: PlanDay[] = []
-  const queue = [...scored]
-  const today = new Date()
-
-  for (let d = 0; d < 7; d++) {
-    const date = new Date(+today + d * 86_400_000).toISOString().slice(0, 10)
-    const blocks: PlanBlock[] = []
-
-    // 1) Vadesi gelen tekrarların hasadı her gün önce
-    //
-    // ⚠️ `title` ÖĞRENCİYE GÖRÜNEN METİNDİR — teknik terim yazılmaz. Eskiden
-    // 'SRS tekrar destesi' idi ve bu dize üç durak sonra öğrencinin ekranına düşüyordu:
-    //   planner → roadmaps.steps → Pusula brief'i → Koç Masası → Kaptan'ın cümlesi
-    // Kaptan da doğal olarak "SRS destesinden 5 soru atayım mı?" diyordu. Arayüzün geri
-    // kalanı ZATEN Türkçe konuşuyor ("Tekrar Zamanı", "Aralıklı tekrar", çipte "tekrar");
-    // yalnız bu dize İngilizce kısaltma sızdırıyordu. `kind: 'srs'` iç sözleşmedir, kalır —
-    // görünen ad ile makine adını ayırmak, ikisini de kendi işinde doğru tutar.
-    if (srsDue.count > 0 && d < srsDue.count / 5 + 1) {
-      blocks.push({
-        kazanim_id: 0, title: 'Tekrar destesi', subject: 'tekrar',
-        kind: 'srs', count: Math.min(10, srsDue.count), difficulty: 'orta',
-      })
-    }
-    // 2) Zayıf kazanımlar — remediation öncelikli; arzu edilen zorluk (%70-80 başarı)
-    while (blocks.length < blocksPerDay && queue.length > 0) {
-      const n = queue.shift()!
-      blocks.push({
-        kazanim_id: n.nodeId,
-        title: n.title,
-        subject: n.subject,
-        kind: n.remediation ? 'remediation' : n.mEff < 0.4 ? 'yeni' : 'tekrar',
-        count: loadCap === 'micro' ? 4 : 6,
-        difficulty: n.mEff < 0.3 ? 'kolay' : n.mEff < 0.6 ? 'orta' : 'zor',
-      })
-    }
-    const notes: string[] = []
-    if (loadCap === 'micro') notes.push('Bugün hafif gün: kısa bloklar, yeni konu yok.')
-    if (examDays < 60) notes.push('Sınav yaklaşıyor: süre tut — soru başına 90 saniye kuralı.')
-    days.push({ day: date, blocks, tactic_notes: notes })
-    // ⚠️ "Kuyruk boşaldı" TEK BAŞINA bitiş sebebi DEĞİL.
-    // Eskiden `if (queue.length === 0) break` idi. Hiç `user_mastery` satırı olmayan
-    // (tanışma testini henüz bitirmemiş) öğrencide `scored` boş → `queue` daha İLK turda
-    // boş → d=0 günü çoğu zaman `blocks: []` ile eklenip döngü kırılıyordu. Sonuç: 7 günlük
-    // plan yerine TEK BOŞ GÜN `roadmaps.steps`'e yazılıyor, Pusula brief'i "planlanmış blok
-    // yok" diyor ve Kaptan'ın masasına boş rota gidiyordu.
-    // SRS destesi kuyruktan bağımsız doluyor; o varken günler üretilmeye devam etmeli.
-    if (queue.length === 0 && blocks.length === 0) break
-  }
+  // Yeni konu: ortak sınav dersleri ile öğrencinin zaten çözdüğü dersler (alanı profilde yok).
+  const dersler = new Set([...(tyt ?? []).map((d) => String(d.subject)), ...scored.map((n) => n.subject)])
+  const yeniler = yeniKonular(havuz, new Set(scored.map((n) => n.nodeId)), dersler, weightOf)
+  const days = haftayiKur({
+    bugun: todayISO(), konular: scored, yeniler, srsAdet: srsDue.count, hafif: loadCap === 'micro',
+    sinavaGun: examDays, havuz: new Map(havuz.map((h) => [h.kazanimId, h.count])),
+  })
 
   const plan: Plan = {
     days,
     generated_at: new Date().toISOString(),
-    inputs: { examDays, urgency, loadCap, srsDue: srsDue.count, scoredNodes: scored.length },
+    inputs: { examDays, urgency, loadCap, srsDue: srsDue.count, scoredNodes: scored.length, yeniKonu: yeniler.length, ...(secilen ? { sinavTarihi: secilen } : {}) },
   }
 
   const { error } = await supabase.from('roadmaps').upsert(

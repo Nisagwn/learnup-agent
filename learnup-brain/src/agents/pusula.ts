@@ -13,8 +13,8 @@ import type { AgentTask } from './bus.js'
 
 export type PusulaResult = { summary: string; turns: number }
 
-export async function runPusula(userId: string): Promise<PusulaResult> {
-  const plan = await buildPlan(userId)
+export async function runPusula(userId: string, sinavTarihi?: string): Promise<PusulaResult> {
+  const plan = await buildPlan(userId, sinavTarihi)
 
   const brief = await annotatePlan(plan).catch((err) => {
     logger.warn({ err }, 'plan anlatımı üretilemedi — deterministik özet kullanılıyor')
