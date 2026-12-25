@@ -265,12 +265,17 @@ export interface PlanBlok {
   kazanim_id: number; title: string; subject: string
   kind: 'srs' | 'remediation' | 'zayif' | 'yeni' | 'tekrar' | string
   count: number; difficulty: string
+  /** Seçmeli plan: blok bir konuya bağlıdır, konu iki tur gelir. count 0: burada sorusu yok. */
+  konu_id?: number; tur?: 1 | 2
+  /** "Çalıştım" işaretinin anahtarı; tekrar destesinde yoktur. */
+  anahtar?: string | null
+  /** Çözülen farklı soru. null: okunamadı (çözülmedi demek DEĞİL). */
+  cozulen?: number | null
+  bitti?: boolean
 }
 export interface PlanGunu { day: string; blocks: PlanBlok[]; tactic_notes: string[] }
 export interface RoadmapYaniti {
-  steps: { days: PlanGunu[]; generated_at?: string; inputs?: Record<string, unknown> } | null
-  /** Gün → konu → o gün çözülen farklı soru. null: okunamadı (yapılmadı demek DEĞİL). */
-  yapilan?: Record<string, Record<string, number>> | null
+  steps: { days: PlanGunu[]; generated_at?: string; inputs?: { tarif?: { ad: string; baslangic: string; bitis: string } } } | null
   updatedAt: string | null
 }
 
