@@ -33,7 +33,7 @@ export default defineConfig({
   plugins: [react(), onSikistir()],
   define: { __VARLIK_SURUM__: JSON.stringify(varlikSurumu()) },
   build: {
-    sourcemap: true,
+    sourcemap: 'hidden', // haritalar üretilir ama sayfa onlara işaret etmez; nginx .map vermez
     // Sınırı aşan tek parça three.js: yalnız bahçe açılınca iner, sayfalar onu beklemez.
     chunkSizeWarningLimit: 1100,
     rollupOptions: {

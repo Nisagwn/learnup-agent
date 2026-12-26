@@ -13,21 +13,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/ikon/ikon-192.png?v=1" />
     <link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png?v=1" />
     <link rel="manifest" href="/manifest.json" />
-    <script>
-      // FOUC ÖNLEME — tema sınıfı React'ten ÖNCE basılır. Aksi hâlde koyu temalı kullanıcı
-      // her açılışta bir kare beyaz "çakma" görür (theme.tsx useEffect'i ilk boyadan sonra koşar).
-      // Anahtar ve değerler lib/theme.tsx ile birebir aynı olmak ZORUNDA ('learnup.theme').
-      (function () {
-        try {
-          var t = localStorage.getItem('learnup.theme');
-          if (t !== 'light' && t !== 'dark') t = 'light'; // VARSAYILAN AÇIK (Gün Işığı); OS tercihi yok sayılır
-          if (t === 'dark') document.documentElement.classList.add('dark');
-          document.documentElement.style.colorScheme = t;
-          document.documentElement.style.background = t === 'dark' ? '#14254b' : '#1b4d5e';
-          if (t === 'dark') document.querySelector('meta[name=theme-color]').content = '#14254b';
-        } catch (e) { /* localStorage kapalıysa varsayılan açık */ }
-      })();
-    </script>
+    <!-- Tema sınıfı ilk boyadan önce basılır (public/tema.js). defer/async EKLEME. -->
+    <script src="/tema.js?v=1"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
