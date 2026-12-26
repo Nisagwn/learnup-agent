@@ -40,3 +40,6 @@ seed_emulator.cjs
 .vercel
 
 *.tsbuildinfo
+
+# Supabase CLI'nin yerel bağlantı bilgisi
+supabase/.temp

@@ -64,7 +64,8 @@ export function createApp(): Express {
     }),
   )
   app.use(express.json({ limit: '1mb' }))
-  app.use(pinoHttp({ logger }))
+  // Docker 15 sn'de bir /health sorar: kayda yazılırsa günlüğü o doldurur.
+  app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false } }))
 
   // Sağlık kontrolü — auth/limit yok
   app.use('/health', healthRouter)

@@ -1,19 +1,11 @@
-# LearnUp — Sürekli Entegrasyon (CI)
+# LearnUp — Sürekli Entegrasyon (CI). Biri bile kırmızıysa commit işaretlenir.
+#   • beyin   → tip, lint (uyarı da kırar), testler, bilinen paket açıkları
+#   • arayuz  → tip, lint, testler, üretim derlemesi
+#   • oyun    → bahçe oyunu gerçek Chrome'da uçtan uca + üçgen bütçesi
+#   • yayin   → docker-compose.prod.yml sahte anahtarlarla gerçekten ayağa kalkıyor mu
 #
-# NE YAPAR: her push'ta üç işi paralel çalıştırır ve biri bile kırmızıysa commit'i
-# işaretler — böylece "bende çalışıyordu" ile "ana dalda bozuk" arasındaki mesafe kapanır.
-#   • beyin    → bağımlılık kurulumu, tip denetimi, lint, 152 test
-#   • arayuz   → bağımlılık kurulumu, tip denetimi, birim testler, üretim build'i (vite)
-#   • oyun     → bahçe oyunu gerçek Chrome'da uçtan uca + üçgen bütçesi
-#
-# ⚠️ DEPLOY ADIMI YOK — bilinçli. Ortada henüz bir sunucu yok; deploy'u sunucu
-#    ve domain hazır olduğunda ayrı bir workflow olarak ekleriz. Bu dosyanın tek
-#    işi KAPI olmak: bozuk kod sessizce geçmesin.
-#
-# ⚠️ TOOLCHAIN = BUN, npm DEĞİL. İki Dockerfile da `bun install --frozen-lockfile`
-#    kullanıyor (learnup-brain/Dockerfile, frontend-v2/Dockerfile). CI'ın üretimle
-#    aynı yoldan gitmesi için burada da bun kullanılıyor; frontend-v2'deki
-#    package-lock.json artık ikincil, build onu okumuyor.
+# Dağıtım adımı yok: sunucu hazır olunca ayrı bir workflow olarak eklenir.
+# Araç zinciri Bun; sürümü Dockerfile'larla AYNI tut.
 
 name: CI
 
@@ -57,7 +49,7 @@ jobs:
         with:
           # Yerel geliştirme ve Dockerfile ile aynı sürüm hattı. Bun'ı yükseltirken
           # burayı da yükselt, yoksa CI ile üretim sessizce ayrışır.
-          bun-version: '1.3.14'
+          bun-version: '1.4.5'
 
       - name: Bağımlılıklar
         # --frozen-lockfile: bun.lock ile birebir. Biri package.json'ı değiştirip
@@ -68,12 +60,13 @@ jobs:
         run: bun run typecheck
 
       - name: Lint
-        # eslint.config.js 0 hata / 11 uyarı ile geçiyor. Uyarılar bilinçli olarak
-        # kapı değil: sıfırlamak istersen `--max-warnings 0` ekle, ama önce temizle.
-        run: bun run lint
+        run: bun run lint --max-warnings 0
 
       - name: Testler
         run: bun test src
+
+      - name: Paket açıkları
+        run: bun audit --prod --audit-level=high
 
   # ── Arayüz: üretim build'i ───────────────────────────────────────────
   arayuz:
@@ -97,13 +90,16 @@ jobs:
       - name: Bun kur
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.3.14'
+          bun-version: '1.4.5'
 
       - name: Bağımlılıklar
         run: bun install --frozen-lockfile
 
       - name: Tip denetimi
         run: bun run typecheck
+
+      - name: Lint
+        run: bun run lint --max-warnings 0
 
       - name: Birim testler
         run: bun run test
@@ -112,10 +108,6 @@ jobs:
         # Asıl kazanç burada: chunk yapılandırması, import hatası, kırık tip —
         # hepsi tarayıcıda değil burada yakalanır.
         run: bun run build
-
-      # NOT: `bun run lint` burada YOK — frontend-v2'de eslint kurulu değil
-      # (package.json devDependencies'te yok), script çağrılırsa "command not found"
-      # ile kırılır. Lint istiyorsan önce eslint'i bağımlılık olarak ekle.
 
   # ── Bahçe oyunu: gerçek Chrome'da uçtan uca ──────────────────────────
   oyun:
@@ -133,7 +125,7 @@ jobs:
       - name: Bun kur
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.3.14'
+          bun-version: '1.4.5'
 
       - name: Bağımlılıklar
         run: bun install --frozen-lockfile
@@ -151,3 +143,37 @@ jobs:
         with:
           name: oyun-ekran
           path: ${{ runner.temp }}/*.png
+
+  # ── Yayın: canlı ortam kurulumu gerçekten ayağa kalkıyor mu ──────────
+  yayin:
+    name: Yayın kurulumu
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # localhost'ta caddy kendi sertifikasını üretir; gerçek alan adı gerekmez.
+      ALAN_ADI: localhost
+      VITE_SUPABASE_URL: https://ci.example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-sahte-anon-key
+    steps:
+      - name: Kaynağı çek
+        uses: actions/checkout@v4
+
+      - name: Kur ve başlat
+        run: |
+          printf 'SUPABASE_URL=https://ci.example.supabase.co\nSUPABASE_SERVICE_ROLE_KEY=ci\nOPENROUTER_API_KEY=ci\n' > learnup-brain/.env
+          docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 180
+
+      - name: Site ve API HTTPS üzerinden cevap veriyor
+        run: |
+          set -x
+          curl -fsSk https://localhost/bugun | grep -q '<div id="root">'
+          curl -sSkI https://localhost/ | tee /tmp/b; grep -qi 'content-security-policy' /tmp/b; grep -qi 'strict-transport-security' /tmp/b
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/v1/mastery)" = 401
+          test "$(curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{bozuk' https://localhost/api/v1/answers)" = 400
+          # API, Redis ve nginx dışarıya kapalı
+          ! curl -s --max-time 3 http://localhost:8080/health
+          docker compose -f docker-compose.prod.yml ps
+
+      - name: Kırıldıysa kayıtlar
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 80
