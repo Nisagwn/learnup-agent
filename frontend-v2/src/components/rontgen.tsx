@@ -130,7 +130,7 @@ export function TrendPaneli({ trend, sinifOrt }: {
                 <Tooltip
                   cursor={{ stroke: 'var(--adacayi)', strokeWidth: 1 }}
                   content={<CamTooltip satirlar={(p) => [
-                    { ad: 'doğruluk', deger: p.acc == null ? '—' : `%${p.acc}` },
+                    { ad: 'doğruluk', deger: p.acc == null ? 'çözmedi' : `%${p.acc}` },
                     { ad: 'çözülen', deger: String(p.solved) },
                     { ad: 'XP', deger: `+${p.xp}` },
                   ]} />}

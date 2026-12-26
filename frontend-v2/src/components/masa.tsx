@@ -104,3 +104,9 @@ export function Onay({ acik, kapat, baslik, eylem, yap, children }: {
     </Dialog.Root>
   )
 }
+
+/** Dar ekranda ayrıntı listenin altında kalır: seçimden sonra oraya götürür. */
+export const ayrintiyaGit = (id: string): void => {
+  if (window.innerWidth > 1020) return
+  setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60)
+}

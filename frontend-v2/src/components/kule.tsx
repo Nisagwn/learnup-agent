@@ -129,7 +129,8 @@ export function DersKapsamaTablosu({ satirlar, soruSayisi }: {
         <h2>Derslere göre</h2>
         <span className="say">kaç konunun sorusu var</span>
       </div>
-      <div className="pn-kay">
+      {!satirlar.length && <p className="pn-alt">Henüz sorusu olan ders yok.</p>}
+      <div className="pn-kay" hidden={!satirlar.length}>
       <table className="pn-tablo">
         <thead>
           <tr>

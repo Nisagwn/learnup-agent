@@ -20,7 +20,7 @@ const TONE = {
 type Tone = keyof typeof TONE
 
 // Ders kimliği — nokta rengi her iki temada okunur orta tonlar.
-export const SUBJECT_UI: Record<string, { hex: string }> = {
+const SUBJECT_UI: Record<string, { hex: string }> = {
   mat: { hex: '#EA8A2E' },
   geo: { hex: '#8B6CD9' },
   fiz: { hex: '#2E9BD6' },
@@ -43,26 +43,8 @@ export function SubjectName({ subject, anahtar, className }: {
   )
 }
 
-export function GlassCard({
-  interactive, blur = true, className, children, onClick,
-}: {
-  interactive?: boolean; blur?: boolean; className?: string
-  children: ReactNode; onClick?: () => void
-}) {
-  return (
-    <div
-      onClick={onClick}
-      className={cn(
-        'rounded-2xl',
-        blur ? 'glass' : 'glass-solid',
-        interactive &&
-          'cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/30 hover:shadow-card dark:hover:border-sky-400/25',
-        className,
-      )}
-    >
-      {children}
-    </div>
-  )
+export function GlassCard({ blur = true, className, children }: { blur?: boolean; className?: string; children: ReactNode }) {
+  return <div className={cn('rounded-2xl', blur ? 'glass' : 'glass-solid', className)}>{children}</div>
 }
 
 const BTN = {

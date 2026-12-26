@@ -58,7 +58,7 @@ export function TipProvider({ children }: { children: ReactNode }) {
   return <RTooltip.Provider delayDuration={180} skipDelayDuration={220}>{children}</RTooltip.Provider>
 }
 
-export function Tip({ icerik, children, yan = 'top' }: {
+function Tip({ icerik, children, yan = 'top' }: {
   icerik: ReactNode; children: ReactNode; yan?: 'top' | 'bottom' | 'left' | 'right'
 }) {
   return (
@@ -101,41 +101,6 @@ export function Meter({ oran, yukseklik = 6, renk, className }: {
         className="h-full rounded-full"
         style={{ background: renk ?? 'linear-gradient(90deg, var(--adacayi), var(--yaprak))' }}
       />
-    </div>
-  )
-}
-
-/* ── Halka — SVG ilerleme halkası (animasyonlu stroke) ────────────────────── */
-
-export function Halka({ oran, boyut = 64, kalinlik = 6, renk, children, className }: {
-  oran: number; boyut?: number; kalinlik?: number
-  renk?: string; children?: ReactNode; className?: string
-}) {
-  const r = (boyut - kalinlik) / 2
-  const cevre = 2 * Math.PI * r
-  const hedef = cevre * (1 - Math.min(1, Math.max(0, oran)))
-  return (
-    <div className={cn('relative shrink-0', className)} style={{ width: boyut, height: boyut }}>
-      <svg width={boyut} height={boyut}>
-        <circle
-          cx={boyut / 2} cy={boyut / 2} r={r} fill="none" strokeWidth={kalinlik}
-          stroke="var(--ic)"
-        />
-        <m.circle
-          cx={boyut / 2} cy={boyut / 2} r={r} fill="none" strokeWidth={kalinlik}
-          strokeLinecap="round"
-          stroke={renk ?? 'var(--data-hue)'}
-          strokeDasharray={cevre}
-          initial={{ strokeDashoffset: cevre }}
-          whileInView={{ strokeDashoffset: hedef }}
-          viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.9, ease: [0.22, 0.61, 0.36, 1] }}
-          transform={`rotate(-90 ${boyut / 2} ${boyut / 2})`}
-        />
-      </svg>
-      {children && (
-        <div className="absolute inset-0 grid place-items-center">{children}</div>
-      )}
     </div>
   )
 }

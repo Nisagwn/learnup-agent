@@ -19,7 +19,7 @@
   --uyari: #87490a; --yanlis: #a62f1c; --toprak: #875722; --bilgi: #2a6878; --glass-solid-bg: var(--kagit); --alan-kenar: rgba(92, 62, 22, .34); --kota: #1e6b4c;
   position: relative; color: var(--metin1); text-shadow: none; }
 .dark .pn-masa { --kagit-yuz: #173840; --mat: #173840; --ic: #0f2b32; --v0: #1d424b; --cizgi: rgba(230, 244, 239, .16); --metin2: #cbdcd5; --metin3: #aac0b8;
-  --uyari: #e8b871; --yanlis: #f09a92; --toprak: #dcb185; --bilgi: #8fc4d2; --glass-solid-bg: #173840; --alan-kenar: rgba(230, 244, 239, .3); --kota: var(--bal); }
+  --uyari: #e8b871; --yanlis: #f09a92; --toprak: #dcb185; --bilgi: #8fc4d2; --glass-solid-bg: #173840; --cam-kenar: rgba(230, 244, 239, .3); --v1: #2b5560; --v2: #357064; --v3: #438a6c; --v4: #63b387; --alan-kenar: rgba(230, 244, 239, .3); --kota: var(--bal); }
 .pn-masa::before { content: ''; position: absolute; z-index: 1; inset: 0 -14px auto; height: 26px; background: url('/bahce-oyun/arayuz/raf.webp') 50% 50% / 100% 100% no-repeat; filter: drop-shadow(0 6px 6px rgba(12, 16, 8, .4)); pointer-events: none; }
 .pn-masa > div { margin-top: 0; padding: 48px clamp(18px, 3vw, 44px) 14px; overflow: clip; background: var(--kagit-yuz); border-radius: 0 0 16px 16px; box-shadow: 0 24px 44px -20px rgba(8, 20, 14, .6); }
 .pn-masa :focus-visible { outline: 3px solid var(--kota); outline-offset: 2px; border-radius: 8px; }
@@ -96,14 +96,14 @@ button.pn-stat .alt { text-decoration: underline; text-underline-offset: 4px; }
 :is(.pn-masa, .pn-pencere) input::placeholder { color: var(--metin3); opacity: 1; }
 :is(.pn-masa, .pn-pencere) :is(input, select):disabled { opacity: .7; }
 .pn-ara { display: flex; flex: 1 1 240px; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 0 13px; border: 1px solid var(--alan-kenar); border-radius: 12px; background: var(--ic); color: var(--metin3); }
-:is(.pn-masa, .pn-pencere) .pn-ara input { flex: 1; min-height: 42px; padding: 0; border: 0; background: none; outline: none; }
+:is(.pn-masa, .pn-pencere) .pn-ara input { flex: 1; min-height: 44px; padding: 0; border: 0; background: none; outline: none; }
 .pn-ara:focus-within { outline: 3px solid var(--kota); outline-offset: 2px; }
 .pn-alan { display: block; margin-top: 14px; }
 .pn-alan > span, .pn-etiket { display: block; margin-bottom: 6px; color: var(--metin2); font: 600 15px/1.3 Inter, sans-serif; }
 .pn-alan > :is(input, select) { width: 100%; }
 
 /* ── tablo: dar ekranda kendi içinde kayar ── */
-.pn-kay { overflow-x: auto; overscroll-behavior-x: contain; }
+.pn-kay { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
 .pn-tablo { width: 100%; border-collapse: collapse; color: var(--metin2); font-size: 15px; }
 .pn-tablo th { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--cizgi); color: var(--metin3); font-weight: 600; font-size: 14px; text-align: left; white-space: nowrap; }
 .pn-tablo th button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: inherit; font: inherit; cursor: pointer; }
@@ -172,15 +172,18 @@ button.pn-stat .alt { text-decoration: underline; text-underline-offset: 4px; }
 .pn-ada { width: 180px; height: 180px; margin: -70px 0 -34px; object-fit: contain; pointer-events: none; }
 
 @media (max-width: 600px) {
+  .vs-sekme { gap: 0 13px; font-size: 15px; }
   .pn-bas { min-height: 0; padding-bottom: 24px; }
   .pn-bas p { font-size: 16px; }
   .pn-resim { width: 84px; height: 84px; margin: -14px 0 -28px auto; }
-  .pn-masa::before { inset-inline: -8px; height: 20px; }
+  .pn-masa::before { inset-inline: -6px; height: 20px; }
   .pn-masa { margin-inline: calc(6px - var(--yan)); }
   .pn-masa > div { padding-top: 38px; }
   .sb-adalar, .sb-adalar.cok { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sb-ada img, .sb-adalar.cok img { width: 130px; height: 130px; margin: -22px 0 -5px; }
   .sb-ada b { font-size: 15px; } .sb-ada span { font-size: 14px; }
   .pn-ada { width: 120px; height: 120px; margin: -30px 0 -26px auto; }
+  .pn-segment button { padding-inline: 11px; }
   .pn-pencere .dugmeler > * { flex: 1 1 auto; }
 }
+#ku-ayrinti, #si-ayrinti { scroll-margin-top: 72px; }
