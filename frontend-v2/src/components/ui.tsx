@@ -43,6 +43,28 @@ export function SubjectName({ subject, anahtar, className }: {
   )
 }
 
+export function GlassCard({
+  interactive, blur = true, className, children, onClick,
+}: {
+  interactive?: boolean; blur?: boolean; className?: string
+  children: ReactNode; onClick?: () => void
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className={cn(
+        'rounded-2xl',
+        blur ? 'glass' : 'glass-solid',
+        interactive &&
+          'cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/30 hover:shadow-card dark:hover:border-sky-400/25',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
 const BTN = {
   primary:
     'bg-[var(--cta)] text-[var(--cta-yazi)] font-bold hover:brightness-105 active:translate-y-px',
@@ -78,20 +100,6 @@ export function GlowButton({
   )
 }
 
-export function Chip({ tone = 'slate', icon, className, children }: {
-  tone?: Tone; icon?: IconName; className?: string; children: ReactNode
-}) {
-  return (
-    <span className={cn(
-      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-[13px] font-semibold',
-      TONE[tone], className,
-    )}>
-      {icon && <Icon name={icon} size={13} color="currentColor" />}
-      {children}
-    </span>
-  )
-}
-
 export function Badge({ tone = 'slate', className, children }: {
   tone?: Tone; className?: string; children: ReactNode
 }) {
@@ -105,41 +113,26 @@ export function Badge({ tone = 'slate', className, children }: {
   )
 }
 
+export function SectionLabel({ children, action, onAction, className }: {
+  children: ReactNode; action?: string; onAction?: () => void; className?: string
+}) {
+  return (
+    <div className={cn('mb-3 flex items-center justify-between', className)}>
+      <span className="font-display text-[13px] font-semibold text-slate-400 dark:text-slate-500">
+        {children}
+      </span>
+      {action && (
+        <button onClick={onAction}
+          className="inline-flex cursor-pointer items-center gap-0.5 text-[13px] font-medium text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300">
+          {action}
+          <Icon name="chevronRight" size={13} color="currentColor" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
   return <div className={cn('glass-solid animate-pulse rounded-2xl', className)} style={style} />
 }
 
-/**
- * Segment anahtarı — TrendPaneli'nin 4/12 hafta kontrolünün çıkarılmış hâli.
- *
- * Çıkarma sebebi çoğaltma değil TERSİ: aynı kontrol rontgen.tsx'te iki kez kopyalanmıştı.
- * Tek yerde durunca öğretmen panelindeki sıralama anahtarı, öğrencinin trend anahtarıyla
- * piksel-aynı olur — "aynı ürün" hissi bu ayrıntılardan doğar.
- */
-export function SegmentGecis<T extends string>({ secenekler, deger, onDegis, className }: {
-  secenekler: Array<[T, string]>
-  deger: T
-  onDegis: (v: T) => void
-  className?: string
-}) {
-  return (
-    <div className={cn('flex gap-1 rounded-lg bg-shore-100/80 p-0.5 dark:bg-ocean-950/60', className)}>
-      {secenekler.map(([v, etiket]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={deger === v}
-          onClick={() => onDegis(v)}
-          className={cn(
-            'cursor-pointer rounded-md px-2 py-0.5 font-display text-[13px] font-semibold transition-colors',
-            deger === v
-              ? 'bg-white text-slate-700 shadow-sm dark:bg-ocean-800 dark:text-slate-200'
-              : 'text-slate-400 hover:text-slate-600 dark:text-slate-500',
-          )}
-        >
-          {etiket}
-        </button>
-      ))}
-    </div>
-  )
-}

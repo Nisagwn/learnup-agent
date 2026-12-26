@@ -228,25 +228,3 @@ export function PanelBaslik({ icon, children, sag, className }: {
     </div>
   )
 }
-
-/* ── Boş durum — SVG vinyet yuvası + başlık + CTA ─────────────────────────── */
-
-export function BosDurum({ gorsel, baslik, aciklama, cta, className }: {
-  gorsel?: ReactNode; baslik: string; aciklama?: string
-  cta?: ReactNode; className?: string
-}) {
-  return (
-    <div className={cn('grid place-items-center px-6 py-10 text-center', className)}>
-      <div>
-        {gorsel}
-        <p className="mt-3 font-display text-[15px] font-bold text-slate-700 dark:text-slate-200">{baslik}</p>
-        {aciklama && (
-          <p className="mx-auto mt-1.5 max-w-xs text-[13px] leading-relaxed text-slate-400 dark:text-slate-500">
-            {aciklama}
-          </p>
-        )}
-        {cta && <div className="mt-4">{cta}</div>}
-      </div>
-    </div>
-  )
-}

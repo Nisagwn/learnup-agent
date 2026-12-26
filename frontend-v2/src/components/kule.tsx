@@ -1,10 +1,9 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
 import { dersAnahtar } from '../lib/format'
 import { useTheme } from '../lib/theme'
-import { Icon } from '../ui'
 import { SubjectName } from './ui'
-import { Meter, Sayi, Tip } from './cekirdek'
+import { Meter, Sayi } from './cekirdek'
 import type {
   AdminGorevlerYaniti, AdminHavuzYaniti, AdminOzgunlukYaniti, EvalAnlik,
 } from '../lib/types.admin'
@@ -14,20 +13,9 @@ import type {
    Öğrenci ve öğretmen bu koddan tek bayt indirmez.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/** FİDAN standart kart yüzeyi (buzlu cam) — /kule panelleri paylaşır. Renkler
- *  index.css CSS değişkenlerinden → iki tema otomatik. */
-const KART: CSSProperties = {
-  background: 'var(--cam)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-  border: '1px solid var(--cam-kenar)',
-  borderRadius: 20,
-  boxShadow: 'var(--golge)',
-}
-
 /** Ölçülmemiş metrik için ortak gösterim — asla 0 çizilmez (null ≠ 0). FİDAN silik ton. */
 export function OlcumYok({ not = 'ölçüm yok' }: { not?: string }) {
-  return <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)', opacity: 0.8 }}>{not}</span>
+  return <span className="pn-yok">{not}</span>
 }
 
 /**
@@ -59,11 +47,6 @@ function KuleTooltip({ active, payload, label, birimler }: {
   )
 }
 
-/* ── Kalite histogramı ──────────────────────────────────────────────────────
-   FİDAN v1.2 · `sh-*` scoped: sınıflar SoruHavuzu.tsx <style> bloğunda tanımlı
-   (bu bileşen yalnız o ekrandan render edilir; onaylı önizleme soru-havuzu.html).
-   Dikey CSS çubuk: adet üstte, kalite 1–5 altta. Boş → OlcumYok (null ≠ 0). */
-
 export function KaliteHistogrami({ veri }: { veri: AdminHavuzYaniti['ai'] }) {
   const kovalar = [1, 2, 3, 4, 5].map((q) => ({
     q,
@@ -71,13 +54,13 @@ export function KaliteHistogrami({ veri }: { veri: AdminHavuzYaniti['ai'] }) {
   }))
   const enBuyuk = Math.max(0, ...kovalar.map((k) => k.sayi))
   return (
-    <section className="sh-kart sh-panel-ic">
-      <div className="sh-panel-bas">
-        <h3>Kalite dağılımı</h3>
-        <span className="say">1 ile 5 arası</span>
+    <section className="pn-kart">
+      <div className="pn-kbas">
+        <h2>Kalite puanları</h2>
+        <span className="say">4 ve üstü kabul edilir</span>
       </div>
       {enBuyuk === 0 ? (
-        <OlcumYok />
+        <p className="pn-alt">Henüz puanlanan soru yok.</p>
       ) : (
         <div className="sh-histo">
           {kovalar.map((k) => (
@@ -90,15 +73,9 @@ export function KaliteHistogrami({ veri }: { veri: AdminHavuzYaniti['ai'] }) {
           ))}
         </div>
       )}
-      <p className="sh-histo-not">ÖSYM üslubuna yakınlık puanı. 4 ve üstü kabul edilir.</p>
     </section>
   )
 }
-
-/* ── Zorluk dağılımı ─────────────────────────────────────────────────────────
-   FİDAN v1.2 · `sh-*` scoped (SoruHavuzu.tsx <style>). Çubuk = kova / en büyük
-   kova → baskın zorluk dolu görünür (önizleme deseni). Renkler önizlemeden:
-   kolay adaçayı · orta yaprak · zor toprak · etiketsiz nötr. */
 
 const ZORLUK_ADI: Record<string, string> = {
   kolay: 'Kolay', orta: 'Orta', zor: 'Zor', etiketsiz: 'Etiketsiz',
@@ -109,20 +86,20 @@ const ZORLUK_RENK: Record<string, string> = {
 }
 
 export function ZorlukDagilimi({ zorluk }: { zorluk: AdminHavuzYaniti['ai']['zorluk'] }) {
-  const toplam = Object.values(zorluk).reduce((a, b) => a + b, 0)
+  const toplam = Object.values(zorluk).reduce((a, b) => a + (b ?? 0), 0)
   const enBuyuk = Math.max(0, ...Object.values(zorluk))
   // "Etiketsiz" yalnız GERÇEKTEN varsa gösterilir (null ≠ 0); kolay/orta/zor daima.
   const anahtarlar = (['kolay', 'orta', 'zor', 'etiketsiz'] as const).filter(
-    (k) => k !== 'etiketsiz' || zorluk.etiketsiz > 0,
+    (k) => k !== 'etiketsiz' || (zorluk.etiketsiz ?? 0) > 0,
   )
   return (
-    <section className="sh-kart sh-panel-ic">
-      <div className="sh-panel-bas">
-        <h3>Zorluk dağılımı</h3>
-        <span className="say">AI havuzu</span>
+    <section className="pn-kart">
+      <div className="pn-kbas">
+        <h2>Zorluk</h2>
+        <span className="say">üretilen sorular</span>
       </div>
       {toplam === 0 ? (
-        <OlcumYok />
+        <p className="pn-alt">Henüz üretilen soru yok.</p>
       ) : (
         <div>
           {anahtarlar.map((k) => (
@@ -135,18 +112,11 @@ export function ZorlukDagilimi({ zorluk }: { zorluk: AdminHavuzYaniti['ai']['zor
         </div>
       )}
       {zorluk.zor === 0 && toplam > 0 && (
-        <p className="sh-uyari">
-          Havuzda hiç "zor" soru yok, tasarım kontrolü hiçbir adayı zor olarak
-          doğrulamamış demektir.
-        </p>
+        <p className="pn-uyari mt-3">Havuzda hiç zor soru yok.</p>
       )}
     </section>
   )
 }
-
-/* ── Ders kapsama tablosu ────────────────────────────────────────────────────
-   FİDAN v1.2 · `sh-*` scoped (SoruHavuzu.tsx <style>). DÜRÜST KAPSAMA: düşük
-   oranlar (TDE %3 vb.) sıcak uyarı tonunda, GÜZELLEŞTİRİLMEDEN gösterilir. */
 
 export function DersKapsamaTablosu({ satirlar, soruSayisi }: {
   satirlar: AdminHavuzYaniti['kapsama']['dersBazli']
@@ -154,16 +124,17 @@ export function DersKapsamaTablosu({ satirlar, soruSayisi }: {
   soruSayisi?: Record<string, number>
 }) {
   return (
-    <section className="sh-kart sh-panel-ic overflow-x-auto">
-      <div className="sh-panel-bas">
-        <h3>Derslere göre kapsama</h3>
-        <span className="say">doğrulanan / müfredattaki konu</span>
+    <section className="pn-kart">
+      <div className="pn-kbas">
+        <h2>Derslere göre</h2>
+        <span className="say">kaç konunun sorusu var</span>
       </div>
-      <table className="sh-ktablo">
+      <div className="pn-kay">
+      <table className="pn-tablo">
         <thead>
           <tr>
             <th scope="col">Ders</th>
-            <th scope="col">Kapsama</th>
+            <th scope="col">Sorusu olan konu</th>
             <th scope="col">Oran</th>
             {soruSayisi && <th scope="col" className="sag">Soru</th>}
           </tr>
@@ -177,219 +148,110 @@ export function DersKapsamaTablosu({ satirlar, soruSayisi }: {
                 <td className="ders">
                   <SubjectName subject={d.subject} anahtar={dersAnahtar(d.subject)} className="!text-[14px]" />
                 </td>
-                <td className={dusuk ? 'dusuk' : undefined}>{d.kapsanan} / {d.kazanim}</td>
+                <td className={dusuk ? 'pn-hata' : undefined}>{d.kazanim} konudan {d.kapsanan}</td>
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Meter oran={d.oran} className="w-24" yukseklik={8} />
-                    <span className="font-mono text-[13px]" style={{ color: dusuk ? 'var(--uyari)' : 'var(--metin3)' }}>
+                    <span>
                       %{Math.round(d.oran * 100)}
                     </span>
                   </div>
                 </td>
-                {soruSayisi && <td className="sag">{soru == null ? '—' : soru}</td>}
+                {soruSayisi && <td className="sag">{soru ?? 'bilinmiyor'}</td>}
               </tr>
             )
           })}
         </tbody>
       </table>
+      </div>
     </section>
   )
 }
 
-/* ── Ajan sağlığı (FİDAN) ───────────────────────────────────────────────── */
+/* ── Arka plan işleri: durum ve takılan ya da başarısız işi yeniden başlatma ── */
 
-const SAGLIK_FIDAN: Record<AdminGorevlerYaniti['saglik'], { ad: string; renk: string; ikon: 'check' | 'clock' | 'bolt' }> = {
-  iyi: { ad: 'iyi', renk: 'var(--dogru)', ikon: 'check' },
-  uyari: { ad: 'uyarı', renk: 'var(--uyari)', ikon: 'clock' },
-  kritik: { ad: 'kritik', renk: 'var(--yanlis)', ikon: 'bolt' },
+const IS_ADI: Record<string, string> = {
+  topup: 'Soru üretimi', forge_topup: 'Soru üretimi', plan: 'Çalışma planı', roadmap: 'Çalışma planı', diagnose: 'Yanılgı analizi',
+  affect: 'Motivasyon notu', compact: 'Sohbet özeti', nudge: 'Hatırlatma', closure_check: 'Yanılgı kontrolü', session: 'Çalışma oturumu', eval: 'Kalite ölçümü',
 }
 
-/** PENDING/RUNNING/… sayaçları KELİMELİ gösterilir — teknik durum adı değil (renk-körü + Türkçe). */
-const DURUM_KELIME: Record<'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED', string> = {
-  PENDING: 'bekliyor', RUNNING: 'çalışıyor', COMPLETED: 'tamamlandı', FAILED: 'başarısız',
-}
-
-/**
- * Ajan sağlığı — görev kuyruğu durumu + takılan/başarısız görevlerde MÜDAHALE.
- *
- * `onYeniden` verilmezse panel salt-okunur kalır. Verildiğinde her satır kendi
- * "Yeniden kuyrukla" düğmesini alır: takılmış bir görevi görüp hiçbir şey
- * yapamamak, ops panelinin en can sıkıcı hâliydi. İYİMSER GÜNCELLEME YOK —
- * düğme dönerken devre dışı kalır, sunucu yanıtı sonrası reload gerçeği çeker.
- */
+/** İyimser güncelleme yok: düğme dönerken kapalı kalır, gerçek durum sunucudan yeniden gelir. */
 export function AjanSagligi({ veri, onYeniden }: {
   veri: AdminGorevlerYaniti
-  onYeniden?: (id: string) => Promise<void>
+  onYeniden: (id: string) => Promise<void>
 }) {
-  const s = SAGLIK_FIDAN[veri.saglik]
+  const [soz, ton] = veri.saglik === 'iyi' ? ['yolunda', 'iyi'] : veri.saglik === 'uyari' ? ['dikkat', 'uyari'] : veri.saglik === 'kritik' ? ['sorun var', 'kotu'] : ['bilinmiyor', '']
   return (
-    <section style={{ ...KART, padding: '18px 22px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 14 }}>
-        <Icon name="pulse" size={14} color="var(--vurgu)" />
-        <h3 style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--metin1)' }}>Arka plan işleri</h3>
-        {/* saglik: kelime + ikon birlikte (asla yalnız renk) */}
-        <span style={{
-          marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 10px',
-          borderRadius: 10, fontSize: 12.5, fontWeight: 700, color: s.renk,
-          background: `color-mix(in srgb, ${s.renk} 14%, transparent)`,
-        }}>
-          <Icon name={s.ikon} size={12} color="currentColor" />
-          {s.ad}
-        </span>
-      </div>
-
-      {/* Görev kuyruğu özeti — gerçek `durum` sayaçları, KELİMELİ */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-        {(['PENDING', 'RUNNING', 'COMPLETED', 'FAILED'] as const).map((d) => (
-          <div key={d} style={{ border: '1px solid var(--cizgi)', borderRadius: 12, padding: '8px 4px', textAlign: 'center', background: 'var(--v0)' }}>
-            <span style={{ display: 'block', fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 18, fontWeight: 800, lineHeight: 1, color: 'var(--metin1)' }}>
-              <Sayi value={veri.durum[d]} />
-            </span>
-            <span style={{ marginTop: 4, display: 'block', fontFamily: "Inter, sans-serif", fontSize: 12.5, color: 'var(--metin3)' }}>
-              {DURUM_KELIME[d]}
-            </span>
-          </div>
-        ))}
-      </div>
-
+    <section className="pn-kart">
+      <div className="pn-kbas"><h2>Arka plan işleri</h2><span className={`pn-rozet ${ton}`}>{soz}</span></div>
       {veri.takilanlar.length > 0 && (
-        <div style={{ marginTop: 12, borderRadius: 14, padding: '10px 12px', border: '1px solid color-mix(in srgb, var(--uyari) 25%, transparent)', background: 'color-mix(in srgb, var(--uyari) 6%, transparent)' }}>
-          <p style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 12, fontWeight: 700, color: 'var(--uyari)' }}>
-            {veri.takilanlar.length} takılan görev
-          </p>
-          <ul style={{ marginTop: 2, listStyle: 'none' }}>
-            {veri.takilanlar.slice(0, 5).map((t) => (
-              <GorevSatiri
-                key={t.id}
-                id={t.id}
-                tur={t.kind}
-                ton="takildi"
-                durumKelime={`${t.yasDk} dakikadır takılı, ${t.attempts} deneme`}
-                onYeniden={onYeniden}
-              />
-            ))}
+        <>
+          <h3>Takılan işler</h3>
+          <ul className="or-liste">
+            {veri.takilanlar.slice(0, 5).map((t) => <IsSatiri key={t.id} id={t.id} tur={t.kind} soz={`${t.yasDk} dakikadır bitmedi, ${t.attempts} deneme`} onYeniden={onYeniden} />)}
           </ul>
-          <p style={{ marginTop: 6, fontSize: 13, lineHeight: 1.5, color: 'var(--metin3)' }}>
-            10 dakikadan uzun süren iş takılmış sayılır. Yeniden kuyruklayabilirsin.
-          </p>
-        </div>
+        </>
       )}
-
       {veri.sonHatalar.length > 0 && (
-        <div style={{ marginTop: 12, borderRadius: 14, padding: '10px 12px', border: '1px solid color-mix(in srgb, var(--yanlis) 25%, transparent)', background: 'color-mix(in srgb, var(--yanlis) 5%, transparent)' }}>
-          <p style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 12, fontWeight: 700, color: 'var(--yanlis)' }}>
-            Son başarısız görevler
-          </p>
-          <ul style={{ marginTop: 2, listStyle: 'none' }}>
-            {veri.sonHatalar.slice(0, 5).map((t) => (
-              <GorevSatiri
-                key={t.id}
-                id={t.id}
-                tur={t.kind}
-                ton="basarisiz"
-                durumKelime={`başarısız, ${t.attempts} deneme`}
-                ek={t.error ?? 'hata metni yok'}
-                onYeniden={onYeniden}
-              />
-            ))}
+        <>
+          <h3 className="mt-5">Başarısız işler</h3>
+          <ul className="or-liste">
+            {veri.sonHatalar.slice(0, 5).map((t) => <IsSatiri key={t.id} id={t.id} tur={t.kind} soz={`${t.attempts} deneme, ${t.error ?? 'nedeni yazılmamış'}`} onYeniden={onYeniden} />)}
           </ul>
-        </div>
+        </>
       )}
-
-      <p style={{ marginTop: 12, fontFamily: "Inter, sans-serif", fontSize: 12.5, color: 'var(--metin3)' }}>
-        Son 24 saatte {veri.son24Saat.olusturulan} oluşturuldu, {veri.son24Saat.tamamlanan} tamamlandı,{' '}
-        {veri.son24Saat.basarisiz} başarısız
-      </p>
+      {!veri.takilanlar.length && !veri.sonHatalar.length && <p className="pn-alt">Takılan ya da başarısız iş yok.</p>}
+      <dl className="ka-son mt-4">
+        {([['Bekleyen', veri.durum.PENDING], ['Çalışan', veri.durum.RUNNING], ['Tamamlanan', veri.durum.COMPLETED], ['Başarısız', veri.durum.FAILED]] as Array<[string, number | undefined]>).map(([ad, n]) => (
+          <div key={ad}><dt>{ad}</dt><dd>{n == null ? 'gelmedi' : n.toLocaleString('tr-TR')}</dd></div>
+        ))}
+      </dl>
+      {veri.son24Saat && <p className="pn-alt mt-3">Son 24 saatte {veri.son24Saat.olusturulan} iş açıldı, {veri.son24Saat.tamamlanan} tanesi bitti.</p>}
     </section>
   )
 }
 
-/**
- * Tek görev satırı — tür + KELİMELİ durum + (yaş/deneme) + isteğe bağlı
- * "Yeniden kuyrukla". İYİMSER GÜNCELLEME YOK: düğme dönerken devre dışı.
- */
-function GorevSatiri({ id, tur, durumKelime, ton, ek, onYeniden }: {
-  id: string
-  tur: string
-  durumKelime: string
-  ton: 'takildi' | 'basarisiz'
-  ek?: string
-  onYeniden?: (id: string) => Promise<void>
-}) {
+function IsSatiri({ id, tur, soz, onYeniden }: { id: string; tur: string; soz: string; onYeniden: (id: string) => Promise<void> }) {
   const [mesgul, setMesgul] = useState(false)
-  const renk = ton === 'basarisiz' ? 'var(--yanlis)' : 'var(--uyari)'
+  const ad = IS_ADI[tur] ?? tur
   return (
-    <li style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '9px 0', borderTop: '1px solid var(--cizgi)' }}>
-      <span style={{ fontFamily: "Inter, sans-serif", fontSize: 12.5, color: 'var(--metin2)', flexShrink: 0 }}>
-        {tur}
-      </span>
-      <span style={{
-        flexShrink: 0, fontSize: 12.5, fontWeight: 700, padding: '2.5px 9px', borderRadius: 8, whiteSpace: 'nowrap',
-        color: renk, background: `color-mix(in srgb, ${renk} 14%, transparent)`,
-      }}>
-        {durumKelime}
-      </span>
-      {ek && (
-        <span
-          title={ek}
-          style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: "Inter, sans-serif", fontSize: 13, color: 'var(--metin3)' }}
-        >
-          {ek}
-        </span>
-      )}
-      {onYeniden && (
-        <button
-          type="button"
-          disabled={mesgul}
-          onClick={() => { setMesgul(true); void onYeniden(id).finally(() => setMesgul(false)) }}
-          style={{
-            marginLeft: ek ? 0 : 'auto', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5,
-            border: 'none', borderRadius: 9, padding: '6px 11px', fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 13,
-            fontWeight: 600, minHeight: 34, color: 'var(--vurgu)', background: 'var(--v1)',
-            cursor: mesgul ? 'default' : 'pointer', opacity: mesgul ? 0.5 : 1,
-          }}
-        >
-          <Icon name="refresh" size={11} color="currentColor" style={mesgul ? { opacity: 0.6 } : undefined} />
-          Yeniden kuyrukla
-        </button>
-      )}
+    <li className="or-satir">
+      <div><b>{ad}</b><span className="pn-alt">{soz}</span></div>
+      <button type="button" className="pn-btn" disabled={mesgul} aria-label={`${ad}, yeniden başlat`} onClick={() => { setMesgul(true); void onYeniden(id).finally(() => setMesgul(false)) }}>
+        {mesgul ? 'Başlatılıyor' : 'Yeniden başlat'}
+      </button>
     </li>
   )
 }
 
 /* ── Eval trendi ────────────────────────────────────────────────────────── */
 
-export function EvalTrendi({ trend }: { trend: EvalAnlik[] }) {
+export function EvalTrendi({ trend, uyari }: { trend: EvalAnlik[]; uyari?: string | null }) {
   const { theme } = useTheme()
-  const eksen = theme === 'dark' ? '#74887A' : '#7C8F80'  // --metin3 (recharts tick fill hex ister)
+  const eksen = theme === 'dark' ? '#aac0b8' : '#4f6858' // --metin3 (recharts tick fill hex ister)
   const veri = trend.map((t) => ({
     tarih: new Date(t.tarih).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }),
-    sizinti: t.ai.sizintiOrani == null ? null : Math.round(t.ai.sizintiOrani * 100),
-    nnP90: t.ai.nnP90 == null ? null : Math.round(t.ai.nnP90 * 100),
+    sizinti: t.ai?.sizintiOrani == null ? null : Math.round(t.ai.sizintiOrani * 100),
+    nnP90: t.ai?.nnP90 == null ? null : Math.round(t.ai.nnP90 * 100),
   }))
   return (
-    <section style={{ ...KART, padding: '18px 22px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 14 }}>
-        <Icon name="trend" size={14} color="var(--vurgu)" />
-        <h3 style={{ fontFamily: 'Bricolage, Outfit, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--metin1)' }}>Kalite ölçümleri</h3>
-        <span style={{ marginLeft: 'auto', fontFamily: "Inter, sans-serif", fontSize: 13, color: 'var(--metin3)' }}>
-          son {trend.length} ölçüm
-        </span>
-      </div>
+    <section className="pn-kart">
+      <div className="pn-kbas"><h2>Kalite ölçümleri</h2>{trend.length > 0 && <span className="say">son {trend.length} ölçüm</span>}</div>
+      {uyari && <p className="pn-uyari mb-3">{uyari}</p>}
       {veri.length < 2 ? (
-        <p style={{ padding: '16px 0', textAlign: 'center', fontSize: 12, color: 'var(--metin3)' }}>
-          Grafik için en az iki ölçüm gerekiyor. Şu an {veri.length} var.
-        </p>
+        <p className="pn-alt">Grafik için en az iki ölçüm gerekiyor. {veri.length ? 'Şu an bir tane var.' : 'Henüz hiç ölçüm yok.'} Ölçümü Ayarlar ekranından başlatabilirsin.</p>
       ) : (
-        <div style={{ height: 160 }}>
+        <>
+        <p className="pn-alt mb-3"><span className="ka-im" style={{ background: 'var(--uyari)' }} /> uzunluğundan belli olan şık <span className="ka-im ml-4" style={{ background: 'var(--data-hue)' }} /> en benzer soruya yakınlık. İkisi de düşük olmalı.</p>
+        <div style={{ height: 240 }}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={veri} margin={{ top: 4, right: 6, bottom: 0, left: -24 }}>
               <CartesianGrid strokeDasharray="2 4" stroke={eksen} strokeOpacity={0.18} vertical={false} />
-              <XAxis dataKey="tarih" tick={{ fill: eksen, fontSize: 12.5, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: eksen, fontSize: 12.5, fontFamily: 'JetBrains Mono' }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="tarih" tick={{ fill: eksen, fontSize: 14, fontFamily: 'Inter, sans-serif' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: eksen, fontSize: 14, fontFamily: 'Inter, sans-serif' }} axisLine={false} tickLine={false} />
               <Tooltip
                 content={<KuleTooltip birimler={{
-                  sizinti: 'şık uzunluk sızıntısı %',
+                  sizinti: 'uzunluğundan belli olan şık %',
                   nnP90: 'en benzer soruya yakınlık %',
                 }} />}
               />
@@ -399,67 +261,39 @@ export function EvalTrendi({ trend }: { trend: EvalAnlik[] }) {
             </LineChart>
           </ResponsiveContainer>
         </div>
+        </>
       )}
     </section>
   )
 }
 
-/* ── Eşik tablosu (özgünlük bariyeri) ─────────────────────────────────────────
-   FİDAN v1.2 · `oz-*` scoped: sınıflar OzgunlukBariyeri.tsx <style> bloğunda tanımlı
-   (bu bileşen yalnız o ekrandan render edilir; onaylı önizleme ozgunluk-bariyeri.html).
-   Ders/Eşik/Taban/Havuz tablosu + havuz geneli p90 TEK satır. Kendi ölçümü olan
-   ders eşiği VURGULU; taban uygulananda SOLUK + "taban" etiketi (bilgi asla yalnız
-   renkte taşınmaz — §14). p90 yoksa 0 çizilmez → OlcumYok (null ≠ 0). */
-
 const ondalik = (n: number, basamak: number): string =>
-  n.toLocaleString('tr-TR', { minimumFractionDigits: basamak, maximumFractionDigits: basamak })
+  (n ?? NaN).toLocaleString('tr-TR', { minimumFractionDigits: basamak, maximumFractionDigits: basamak })
 
-export function EsikTablosu({ esikler, tabanEsik, p90 }: {
+export function EsikTablosu({ esikler, tabanEsik }: {
   esikler: AdminOzgunlukYaniti['esikler']
-  tabanEsik: number
-  p90: number | null
+  tabanEsik: number | null
 }) {
   return (
-    <section className="oz-kart oz-panel-ic overflow-x-auto">
-      <div className="oz-panel-bas"><h3>Derslere göre eşikler</h3></div>
-      <table className="oz-etablo">
-        <thead>
-          <tr>
-            <th scope="col">Ders</th>
-            <th scope="col">Eşik</th>
-            <th scope="col">Taban</th>
-            <th scope="col">Havuz</th>
-          </tr>
-        </thead>
-        <tbody>
-          {esikler.map((e) => (
-            <tr key={e.subject}>
-              <td className="ders">
-                <SubjectName subject={e.subject} anahtar={dersAnahtar(e.subject)} className="!text-[14px]" />
-              </td>
-              {/* Kendi ölçümü olan derste eşik VURGULU; taban uygulanınca SOLUK
-                  + "taban" etiketi — bilgi asla yalnız renkte taşınmaz (§14). */}
-              <td className={e.taban ? 'taban' : 'esik'}>
-                {ondalik(e.esik, 2)}
-                {e.taban && (
-                  <Tip icerik="Bu ders için ayrı ölçüm yok, taban eşik uygulanıyor.">
-                    <span className="oz-taban-cip">taban</span>
-                  </Tip>
-                )}
-              </td>
-              <td className="taban">{ondalik(tabanEsik, 2)}</td>
-              <td className="n">{e.havuzAdedi}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {/* Havuz genelinde benzerlik — TEK satır. Eval koşmadıysa 0 gösterilmez. */}
-      <div className="oz-p90">
-        <span>Havuz genelinde benzerlik</span>
-        {p90 == null
-          ? <OlcumYok not="henüz ölçülmedi" />
-          : <b>{ondalik(p90, 3)}</b>}
+    <section className="pn-kart">
+      <div className="pn-kbas"><h2>Derslere göre sınır</h2></div>
+      <div className="pn-kay">
+        <table className="pn-tablo">
+          <thead>
+            <tr><th scope="col">Ders</th><th scope="col">En fazla benzerlik</th><th scope="col" className="sag">Havuzdaki soru</th></tr>
+          </thead>
+          <tbody>
+            {esikler.map((e) => (
+              <tr key={e.subject}>
+                <td className="ders"><SubjectName subject={e.subject} anahtar={dersAnahtar(e.subject)} className="!text-[15px]" /></td>
+                <td>{e.esik == null ? 'gelmedi' : ondalik(e.esik, 2)}{e.taban && ', ortak sınır'}</td>
+                <td className="sag">{e.havuzAdedi ?? 'gelmedi'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      {tabanEsik != null && <p className="pn-alt mt-3">Kendi ölçümü olmayan derslerde ortak sınır ({ondalik(tabanEsik, 2)}) kullanılır.</p>}
     </section>
   )
 }
