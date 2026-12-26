@@ -57,7 +57,16 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
 
   if (yer !== 'yol' && !veri.data) return (
     <div className="pl-soz">
-      {veri.error ? <><h1>Konular gelmedi.</h1><p>Bağlantını kontrol edip yeniden dene.</p><button type="button" className="pl-dugme" onClick={() => veri.reload()}>Yeniden dene</button></> : <p role="status">Konular yükleniyor…</p>}
+      {veri.error ? <><h1>Konular gelmedi.</h1><p>Bağlantını kontrol edip yeniden dene.</p><button type="button" className="dugme" onClick={() => veri.reload()}>Yeniden dene</button></> : <p role="status">Konular yükleniyor…</p>}
+    </div>
+  )
+
+  if (yer !== 'yol' && !dersler.length) return (
+    <div className="pl-soz">
+      <h1>Seçilecek konu gelmedi.</h1>
+      <p>Konu listesi şu an boş görünüyor.</p>
+      <button type="button" className="dugme" onClick={() => veri.reload()}>Yeniden dene</button>
+      <p><button type="button" className="yazi-dugme" onClick={() => git('yol')}>Yollara dön</button></p>
     </div>
   )
 
@@ -65,7 +74,7 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
     <div className="pl-ust">
       <div className="pl-soz">
         <h1>Hangi yoldan gidelim?</h1>
-        {varMi && <p>Yeni plan, şu anki planının yerine geçer. <button type="button" className="pl-yazi" onClick={() => git(null)}>Planıma dön</button></p>}
+        {varMi && <p>Yeni plan, şu anki planının yerine geçer. <button type="button" className="yazi-dugme" onClick={() => git(null)}>Planıma dön</button></p>}
       </div>
       <div className="pl-direk secenek">
         <ol>
@@ -83,7 +92,7 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
       <div className="pk">
         <header>
           <h1>Neleri bitirmek istiyorsun?</h1>
-          <button type="button" className="pl-yazi" onClick={() => git('yol')}>Yollara dön</button>
+          <button type="button" className="yazi-dugme" onClick={() => git('yol')}>Yollara dön</button>
         </header>
         <div className="pk-dersler" role="group" aria-label="Dersler">
           {dersler.map((x) => {
@@ -100,7 +109,7 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
             const hepsi = u.konular.every((k) => secili.has(k.konuId))
             return (
               <section key={`${u.sinav}${u.ad}`}>
-                <h2>{u.ad}{d.tyt && d.ayt && <span> {u.sinav}</span>} <button type="button" className="pl-yazi" onClick={() => sec(u.konular.map((k) => k.konuId), !hepsi)}>{hepsi ? 'Hepsini çıkar' : 'Hepsini seç'}</button></h2>
+                <h2>{u.ad}{d.tyt && d.ayt && <span> {u.sinav}</span>} <button type="button" className="yazi-dugme" onClick={() => sec(u.konular.map((k) => k.konuId), !hepsi)}>{hepsi ? 'Hepsini çıkar' : 'Hepsini seç'}</button></h2>
                 <div>
                   {u.konular.map((k) => (
                     <button key={k.konuId} type="button" className={cn('pk-konu', secili.has(k.konuId) && 'secili')} aria-pressed={secili.has(k.konuId)} onClick={() => sec([k.konuId], !secili.has(k.konuId))}>{k.ad}</button>
@@ -112,7 +121,7 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
         </div>
         <footer className="pk-alt">
           <p aria-live="polite">{secili.size ? `${secili.size} konu seçtin.` : 'Bitirmek istediğin konulara dokun.'}</p>
-          <button type="button" className="pl-dugme" disabled={!secili.size} onClick={() => { setGun((g) => Math.max(g, yeterliGun(secili.size, bos, 4) ?? EN_COK_GUN)); git('sure') }}>Süremi belirle</button>
+          <button type="button" className="dugme" disabled={!secili.size} onClick={() => { setGun((g) => Math.max(g, yeterliGun(secili.size, bos, 4) ?? EN_COK_GUN)); git('sure') }}>Süremi belirle</button>
         </footer>
       </div>
     )
@@ -136,15 +145,15 @@ export function PlanKur({ durak, git, cozdu, varMi, onKuruldu }: {
           <button type="button" aria-label="Bir gün artır" disabled={gun >= EN_COK_GUN} onClick={() => ayar(gun + 1)}>+</button>
         </div>
         <p role="status">
-          {!sigiyor ? <>Bu kadar konu bu süreye sığmaz. {enAz ? <button type="button" className="pl-yazi" onClick={() => setGun(enAz)}>En az {enAz} gün yap</button> : 'Konu azalt ya da dinlenme gününü kaldır.'}</>
-            : <>Günde yaklaşık {Math.max(1, Math.round(yuk))} çalışma, son gün {sonGun.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}. {gun > kalan ? 'Sınavdan sonraya kalıyor.' : yuk > 4 && rahat && rahat <= kalan ? <>Yoğun bir tempo. <button type="button" className="pl-yazi" onClick={() => setGun(rahat)}>{rahat} gün daha rahat</button></> : null}</>}
+          {!sigiyor ? <>Bu kadar konu bu süreye sığmaz. {enAz ? <button type="button" className="yazi-dugme" onClick={() => setGun(enAz)}>En az {enAz} gün yap</button> : 'Konu azalt ya da dinlenme gününü kaldır.'}</>
+            : <>Günde yaklaşık {Math.max(1, Math.round(yuk))} çalışma, son gün {sonGun.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}. {gun > kalan ? 'Sınavdan sonraya kalıyor.' : yuk > 4 && rahat && rahat <= kalan ? <>Yoğun bir tempo. <button type="button" className="yazi-dugme" onClick={() => setGun(rahat)}>{rahat} gün daha rahat</button></> : null}</>}
         </p>
         <fieldset className="pk-hafta">
           <legend>Çalışmayacağın günler</legend>
           {HAFTA.map(([g, k, tam]) => <button key={g} type="button" aria-label={tam} aria-pressed={bos.includes(g)} className={cn(bos.includes(g) && 'secili')} onClick={() => setBos((b) => (b.includes(g) ? b.filter((x) => x !== g) : b.length < 6 ? [...b, g] : b))}>{k}</button>)}
         </fieldset>
-        <button type="button" className="pl-dugme" disabled={!sigiyor || kuruluyor} onClick={() => kur({ tur: 'secim', ad, konular: [...secili], gun, bosGunler: bos })}>{kuruluyor ? 'Planın kuruluyor…' : varMi ? 'Planımı bununla değiştir' : 'Planımı kur'}</button>
-        <p className="pk-not">Her konu iki kez gelir, ikincisi pekiştirmek için.{sorusuz > 0 && ` ${sorusuz} konunun burada sorusu yok, onları kitabından çalışırsın.`} <button type="button" className="pl-yazi" onClick={() => git('konu')}>Konuları değiştir</button></p>
+        <button type="button" className="dugme" disabled={!sigiyor || kuruluyor} onClick={() => kur({ tur: 'secim', ad, konular: [...secili], gun, bosGunler: bos })}>{kuruluyor ? 'Planın kuruluyor…' : varMi ? 'Planımı bununla değiştir' : 'Planımı kur'}</button>
+        <p className="pk-not">Her konu iki kez gelir, ikincisi pekiştirmek için.{sorusuz > 0 && ` ${sorusuz} konunun burada sorusu yok, onları kitabından çalışırsın.`} <button type="button" className="yazi-dugme" onClick={() => git('konu')}>Konuları değiştir</button></p>
     </div>
   )
 }

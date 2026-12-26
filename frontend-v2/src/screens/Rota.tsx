@@ -8,7 +8,7 @@ import { blokOturumu } from '../lib/plan'
 import { cn } from '../lib/cn'
 import { hedefTarih, hedefTarihYaz, hedefEtiket, hedefIso, kalanGun } from '../lib/hedefTarih'
 import { NAV_H } from '../lib/layout'
-import type { RoadmapYaniti, ReviewYaniti, PlanBlok, PlanGunu } from '../lib/types'
+import type { PlanBlok, PlanGunu } from '../lib/types'
 import { TANISMA_YOLU } from '../lib/yon'
 import { PlanKur, type Durak } from './PlanKur'
 import './plan.css'
@@ -98,19 +98,19 @@ export function Rota() {
   const basla = (b: PlanBlok) => (b.count ? nav('/coz', { state: blokOturumu(b, tekrar.data) }) : void isaretle(b))
 
   const kurDugmesi = (ad: string, ana = false) => (
-    <button type="button" className={ana ? 'pl-dugme' : 'pl-yazi'} disabled={kuruluyor} onClick={kur}>{kuruluyor ? 'Planın kuruluyor…' : ad}</button>
+    <button type="button" className={ana ? 'dugme' : 'yazi-dugme'} disabled={kuruluyor} onClick={kur}>{kuruluyor ? 'Planın kuruluyor…' : ad}</button>
   )
   // Çözüp çözmediği bilinmeden "ilk adımını at" denmez.
   const hata = plan.error || (plansiz && cozdu.error)
   const bekliyor = !plan.data || (plansiz && !cozdu.data)
 
   const tarihSatiri = taslak == null ? (
-    <p className="pl-sinav">{kalan > 0 ? `Sınava ${kalan} gün var.` : 'Sınav günü geldi.'} <button type="button" className="pl-yazi" title={hedefEtiket(hedef)} onClick={() => setTaslak(hedefIso(hedef))}>Tarihi değiştir</button></p>
+    <p className="pl-sinav">{kalan > 0 ? `Sınava ${kalan} gün var.` : 'Sınav günü geldi.'} <button type="button" className="yazi-dugme" title={hedefEtiket(hedef)} onClick={() => setTaslak(hedefIso(hedef))}>Tarihi değiştir</button></p>
   ) : (
     <form className="pl-tarih" onSubmit={(e) => { e.preventDefault(); tarihKaydet() }}>
       <input type="date" value={taslak} min={bugun} aria-label="Sınav tarihi" aria-invalid={tarihHata} onChange={(e) => { setTaslak(e.target.value); setTarihHata(false) }} />
-      <button type="submit" className="pl-yazi">Kaydet</button>
-      <button type="button" className="pl-yazi" onClick={() => { setTaslak(null); setTarihHata(false) }}>Vazgeç</button>
+      <button type="submit" className="yazi-dugme">Kaydet</button>
+      <button type="button" className="yazi-dugme" onClick={() => { setTaslak(null); setTarihHata(false) }}>Vazgeç</button>
       {tarihHata && <p role="alert">Bugünden sonraki bir gün seç.</p>}
     </form>
   )
@@ -136,7 +136,7 @@ export function Rota() {
             <>
               <h1>Planın gelmedi.</h1>
               <p>Bağlantını kontrol edip yeniden dene.</p>
-              <button type="button" className="pl-dugme" onClick={() => { plan.reload(); cozdu.reload() }}>Yeniden dene</button>
+              <button type="button" className="dugme" onClick={() => { plan.reload(); cozdu.reload() }}>Yeniden dene</button>
             </>
           ) : bekliyor ? <p role="status">Haftan yükleniyor…</p>
           : plansiz ? (
@@ -145,8 +145,8 @@ export function Rota() {
               <p>{cozdu.data?.total
                 ? 'Çözdüklerine göre biz kuralım ya da konularını ve süreni sen söyle.'
                 : 'On soruluk tanışma sınavını çöz. Hangi konularda zorlandığını görünce haftanı ona göre kurarız.'}</p>
-              {cozdu.data?.total ? <button type="button" className="pl-dugme" onClick={() => git('yol')}>Planımı kur</button>
-                : <><button type="button" className="pl-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button><p>Ne çalışacağın belliyse <button type="button" className="pl-yazi" onClick={() => git('konu')}>konularını kendin seç</button>.</p></>}
+              {cozdu.data?.total ? <button type="button" className="dugme" onClick={() => git('yol')}>Planımı kur</button>
+                : <><button type="button" className="dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button><p>Ne çalışacağın belliyse <button type="button" className="yazi-dugme" onClick={() => git('konu')}>konularını kendin seç</button>.</p></>}
             </>
           ) : (
             <>
@@ -156,9 +156,9 @@ export function Rota() {
                 : kacan > 0 ? <p>Geçen günlerden {kacan} çalışma kaldı. {kurDugmesi('Önümdeki günlere dağıt')}</p>
                 : iso !== bugun ? <p>{iso < bugun ? 'Kaçırdıklarını yine de çözebilirsin.' : 'İstersen beklemeden başlayabilirsin.'}</p>
                 : gunBitti && yarin ? <p>Sıradaki gün {ad(yarin.day.slice(0, 10))}, {yarin.blocks.length} konu.</p> : null}
-              {eskidi || planBitti ? <button type="button" className="pl-dugme" onClick={() => git('yol')}>Yeni plan seç</button>
-                : siradaki ? <button type="button" className="pl-dugme" onClick={() => basla(siradaki)}>Başla: {siradaki.title}</button>
-                : gunBitti && yarin && <button type="button" className="pl-dugme" onClick={() => setSecim(yarin.day.slice(0, 10))}>Sıradaki güne bak</button>}
+              {eskidi || planBitti ? <button type="button" className="dugme" onClick={() => git('yol')}>Yeni plan seç</button>
+                : siradaki ? <button type="button" className="dugme" onClick={() => basla(siradaki)}>Başla: {siradaki.title}</button>
+                : gunBitti && yarin && <button type="button" className="dugme" onClick={() => setSecim(yarin.day.slice(0, 10))}>Sıradaki güne bak</button>}
             </>
           )}
           {!hata && !bekliyor && tarihSatiri}
@@ -203,7 +203,7 @@ export function Rota() {
           </ol>
           <p className="pl-dip">
             {tarif ? <span>{tumu.length} çalışmadan {tumu.filter(bitti).length} bitti.</span> : null}
-            {!eskidi && !planBitti && <>{!tarif && kurDugmesi('Planı yenile')}<button type="button" className="pl-yazi" onClick={() => git('yol')}>Başka plan seç</button></>}
+            {!eskidi && !planBitti && <>{!tarif && kurDugmesi('Planı yenile')}<button type="button" className="yazi-dugme" onClick={() => git('yol')}>Başka plan seç</button></>}
           </p>
         </div>
       )}

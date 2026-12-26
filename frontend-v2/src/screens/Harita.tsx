@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useVeri } from '../lib/useAsync'
 import { HAVUZ, RONTGEN } from '../lib/veriler'
 import { gunEtiketi } from '../lib/format'
@@ -59,14 +59,14 @@ export function Harita() {
     <Sahne>
       <h1>Analizlerin gelmedi.</h1>
       <p>Bağlantını kontrol edip yeniden dene.</p>
-      <button type="button" className="an-dugme" onClick={() => rontgen.reload()}>Yeniden dene</button>
+      <button type="button" className="dugme" onClick={() => rontgen.reload()}>Yeniden dene</button>
     </Sahne>
   )
   if (!dersler.length) return (
     <Sahne>
       <h1>Burası sen soru çözdükçe dolar.</h1>
       <p>On soruluk tanışma sınavını çöz, derslerinde nerede olduğunu gör.</p>
-      <button type="button" className="an-dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>
+      <button type="button" className="dugme" onClick={() => nav(...TANISMA_YOLU)}>Tanışma sınavına başla</button>
     </Sahne>
   )
 
@@ -91,10 +91,11 @@ export function Harita() {
         </div>
       )}
     >
+      <Link to="/" className="yazi-dugme ekran-geri">Bugün'e dön</Link>
       <h1>{d === 'zor' || d === 'orta' ? `Sırada ${s.title} var.` : d === 'az' ? 'Seni yeni tanıyoruz.' : 'Zorlandığın konu yok.'}</h1>
       <p>{d === 'zor' || d === 'orta' ? `${bulunma(s.subject)} bu konudan ${s.attempts} soruda ${s.correct} doğru yaptın.`
         : d === 'az' ? `Bir dersten ${YETERLI} soru çözünce filizi ağaca dönüşür, doğruların arttıkça ağacın büyür.` : 'Bildiklerini taze tutmak için arada bir tekrar et.'}</p>
-      {hazir && <button type="button" className="an-dugme" onClick={() => calis(s)}>Soru çöz: {s.title}</button>}
+      {hazir && <button type="button" className="dugme" onClick={() => calis(s)}>Soru çöz: {s.title}</button>}
     </Sahne>
   )
 }
@@ -132,7 +133,7 @@ function DersEkrani({ ders, havuz, onGeri, onCalis }: { ders: AnalizDersi; havuz
   const obek = OBEK.map(([k, ad]) => ({ k, ad, l: ders.nodes.filter((n) => durum(n) === k).sort((a, b) => a.correct / a.attempts - b.correct / b.attempts) })).filter((o) => o.l.length)
   return (
     <div className="an-tek">
-      <button type="button" className="an-yazi" onClick={onGeri}>Bütün dersler</button>
+      <button type="button" className="yazi-dugme" onClick={onGeri}>Bütün dersler</button>
       <h1>{ders.ad}</h1>
       <p>{ders.attempts} soruda {ders.correct} doğru yaptın. Bir konuya basıp çalışabilirsin.</p>
       <div className="an-obekler">
@@ -222,7 +223,7 @@ function Tuzaklar({ traps, onCalis }: { traps: RontgenYanit['traps']; onCalis: (
           <li key={`${t.kazanimId}${t.selectedOption}`}>
             <b aria-hidden>{t.selectedOption}</b>
             <span><strong>{t.title}</strong>Yanlışlarının {t.missCount} tanesinde {t.selectedOption} dedin.</span>
-            <button type="button" className="an-yazi" onClick={() => onCalis(t)} aria-label={`${t.title} çalış`}>Çalış</button>
+            <button type="button" className="yazi-dugme" onClick={() => onCalis(t)} aria-label={`${t.title} çalış`}>Çalış</button>
           </li>
         ))}
       </ul>

@@ -1,16 +1,12 @@
 /* PLAN: yol ayrımındaki tabela. Zemin oyundan bulanık bir kare, tahtalar üst menüyle aynı ağaçtan. */
 .pl {
-  --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --bal: #f2b93e;
   position: relative; isolation: isolate; margin-top: calc(var(--nav) * -1); min-height: 100svh; overflow: clip; display: flex; flex-direction: column;
-  padding: calc(var(--nav) + 26px) clamp(20px, 4vw, 60px) 26px;
+  padding: calc(var(--nav) + 26px) var(--yan) 26px;
   color: var(--krem); font: 400 17px/1.45 Inter, sans-serif;
 }
 .pl h1 { font: 700 clamp(40px, 4.6vw, 70px)/1.01 var(--baslik); letter-spacing: -.028em; text-wrap: balance; }
-.pl :focus-visible { outline: 3px solid var(--krem); outline-offset: 4px; border-radius: 8px; }
-.pl-dugme { min-height: 54px; margin-top: 20px; padding: 13px 26px; border: 0; border-radius: 14px; background: var(--bal); color: #183121; font: 650 17.5px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; }
-.pl-dugme:hover:not(:disabled) { background: #ffcd5c; }
-.pl-yazi { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 1em/1.2 Inter, sans-serif; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
-.pl button:disabled { opacity: .65; cursor: progress; }
+
+.pl-soz .dugme { margin-top: 20px; }
 
 /* solda söz, sağda tabela */
 .pl-ust { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 580px); gap: clamp(24px, 5vw, 90px); width: 100%; max-width: 1360px; margin: 0 auto; }
@@ -68,15 +64,16 @@
 }
 @media (max-width: 960px) {
 
-  .pl { padding: calc(var(--nav) + 6px) 20px 24px; background-position: 58% 100%; }
+  .pl { padding: calc(var(--nav) + 6px) 20px 24px; }
   .pl-ust { flex: none; display: block; }
   .pl-soz { padding-top: 10px; }
   .pl h1 { font-size: clamp(36px, 10.5vw, 52px); }
-  .pl-dugme { width: 100%; text-align: center; }
+  .pl .dugme { width: 100%; text-align: center; }
   .pl-direk { margin-top: 20px; }
   .pl-direk li:nth-child(odd) { margin-right: 12px; } .pl-direk li:nth-child(even) { margin-left: 12px; }
   .pl-yer { margin-top: 56px; }
-  .pl-hafta, .pl-hafta.uzun { grid-auto-columns: 104px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; mask-image: none; }
+  .pl-hafta, .pl-hafta.uzun { grid-auto-columns: 104px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; mask-image: none; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
+  .pl-hafta li { scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes pl-as { from { rotate: 5deg; opacity: 0; } }

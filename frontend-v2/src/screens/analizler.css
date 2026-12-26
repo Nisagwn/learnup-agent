@@ -1,20 +1,16 @@
 /* ANALİZLER: solda ne yapacağın, altta derslerin ağaçları. Zemin Plan ile aynı bulanık bahçe. */
 .an {
-  --baslik: 'Bricolage', Outfit, sans-serif; --krem: #fff6e6; --bal: #f2b93e; --soluk: #c9dcd2; --sonuk: #f5b794; --yer: #10291f;
+  --soluk: #c9dcd2; --sonuk: #f5b794; --yer: #10291f;
   margin-top: calc(var(--nav) * -1); color: var(--krem); font: 400 17px/1.5 Inter, sans-serif; overflow: clip;
 }
 .dark .an { --yer: #0a201e; }
 .an h1, .an h2 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .an h1 { font-size: clamp(38px, 4.4vw, 66px); line-height: 1.03; }
-.an :focus-visible { outline: 3px solid var(--bal); outline-offset: 4px; border-radius: 10px; }
-.an-dugme { min-height: 54px; margin-top: 22px; padding: 13px 26px; border: 0; border-radius: 14px; background: var(--bal); color: #183121; font: 650 17.5px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; }
-.an-dugme:hover { background: #ffcd5c; }
-.an-yazi { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 16px/1.2 Inter, sans-serif; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
 
 .an-ust { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 34px; padding: calc(var(--nav) + clamp(24px, 6svh, 64px)) clamp(20px, 4vw, 60px) 40px; }
 .an-ust > * { width: 100%; max-width: 1360px; margin-inline: auto; }
 .an-ust.bos { justify-content: center; }
-.an-soz > h1 { max-width: 17em; } .an-dugme { max-width: 34em; } .an-soz p { margin-top: 14px; max-width: 34em; font-size: 18px; text-shadow: 0 1px 3px #14281c; }
+.an-soz > h1 { max-width: 17em; } .an-soz .dugme { margin-top: 22px; max-width: 34em; } .an-soz p { margin-top: 14px; max-width: 34em; font-size: 18px; text-shadow: 0 1px 3px #14281c; }
 
 /* derslerin ağaçları */
 .an-koru { list-style: none; margin-block: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 0; }
@@ -67,14 +63,13 @@
 .an-tuzak strong { display: block; font-size: 17.5px; }
 
 @media (max-width: 960px) {
-  .an-ust { padding: calc(var(--nav) + 14px) 20px 30px; background-position: 58% 100%; justify-content: flex-start; }
+  .an-ust { padding: calc(var(--nav) + 14px) 20px 30px; justify-content: flex-start; }
   .an h1 { font-size: clamp(34px, 9.6vw, 52px); }
-  .an-dugme { width: 100%; text-align: center; }
+  .an-soz .dugme { width: 100%; }
   .an-koru:not(:has(img:not(.filiz))) .an-agac { height: 58px; }
   .an-koru { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 6px; }
   .an-koru li { max-width: none; } .an-agac { height: 128px; } .an-agac img { max-width: 92px; } .an-ders strong { font-size: 16.5px; } .an-ders > span:last-child { font-size: 14px; }
   .an-obekler { margin-inline: -8px; padding: 20px 16px 24px; }
 }
 .an-yer:empty { display: none; }
-/* telefonda alt menünün altında kalan boşluk sayfanın rengini sürdürür */
 
