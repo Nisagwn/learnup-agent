@@ -1,7 +1,7 @@
 /* PLAN: yol ayrımındaki tabela. Zemin oyundan bulanık bir kare, tahtalar üst menüyle aynı ağaçtan. */
 .pl {
   position: relative; isolation: isolate; margin-top: calc(var(--nav) * -1); min-height: 100svh; overflow: clip; display: flex; flex-direction: column;
-  padding: calc(var(--nav) + 26px) var(--yan) 26px;
+  padding: calc(var(--nav) + var(--ust)) var(--yan) 26px;
   color: var(--krem); font: 400 17px/1.45 Inter, sans-serif;
 }
 .pl h1 { font: 700 clamp(40px, 4.6vw, 70px)/1.01 var(--baslik); letter-spacing: -.028em; text-wrap: balance; }
@@ -64,15 +64,15 @@
 }
 @media (max-width: 960px) {
 
-  .pl { padding: calc(var(--nav) + 6px) 20px 24px; }
+  .pl { padding: calc(var(--nav) + var(--ust)) 20px 24px; }
   .pl-ust { flex: none; display: block; }
-  .pl-soz { padding-top: 10px; }
+  .pl-soz { padding-top: 0; }
   .pl h1 { font-size: clamp(36px, 10.5vw, 52px); }
   .pl .dugme { width: 100%; text-align: center; }
   .pl-direk { margin-top: 20px; }
   .pl-direk li:nth-child(odd) { margin-right: 12px; } .pl-direk li:nth-child(even) { margin-left: 12px; }
   .pl-yer { margin-top: 56px; }
-  .pl-hafta, .pl-hafta.uzun { grid-auto-columns: 104px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; mask-image: none; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
+  .pl-hafta, .pl-hafta.uzun { grid-auto-columns: 104px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; mask-image: linear-gradient(90deg, transparent, #000 20px); scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
   .pl-hafta li { scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: no-preference) {

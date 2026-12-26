@@ -4,8 +4,9 @@
   --baslik: 'Bricolage', Outfit, sans-serif;
   --krem: #fff6e6; --soluk: #dfe6da; --bal: #f2b93e; --bal-acik: #ffcd5c; --murekkep: #183121; --kagit: #fff3dc;
   --zemin-ust: #1b4d5e; --zemin-alt: #1c3512; --iz: rgba(255, 246, 230, .24); --golge-yazi: 0 1px 3px rgba(14, 26, 22, .75);
-  --kose-dugme: 14px; --kose-alan: 14px; --kose-panel: 20px; --yan: clamp(20px, 4vw, 60px); --en: 1360px;
+  --kose-dugme: 14px; --kose-alan: 14px; --kose-panel: 20px; --yan: clamp(20px, 4vw, 60px); --en: 1360px; --ust: clamp(24px, 6svh, 60px);
 }
+@media (max-width: 960px) { :root { --ust: 20px; } }
 .dark { --zemin-ust: #14254b; --zemin-alt: #0d2a19; }
 
 /* zemin */
@@ -20,7 +21,7 @@ body:has(.zemin) { background: none; }
 @media (prefers-reduced-motion: reduce) { .zemin i { transition: none; } }
 
 /* ekran: başlık, metin, düğme */
-.ekran-ust { margin-top: calc(var(--nav, 0px) * -1); min-height: 100svh; padding: calc(var(--nav, 0px) + clamp(24px, 6svh, 60px)) var(--yan) 72px; overflow: clip; color: var(--krem); font: 400 17px/1.5 Inter, sans-serif; text-shadow: var(--golge-yazi); }
+.ekran-ust { margin-top: calc(var(--nav, 0px) * -1); min-height: 100svh; padding: calc(var(--nav, 0px) + var(--ust)) var(--yan) 72px; overflow: clip; color: var(--krem); font: 400 17px/1.5 Inter, sans-serif; text-shadow: var(--golge-yazi); }
 .b1, .b2, .b3 { font-family: var(--baslik); font-weight: 700; letter-spacing: -.026em; text-wrap: balance; }
 .b1 { font-size: clamp(38px, 4.4vw, 66px); line-height: 1.03; }
 .b2 { font-size: clamp(27px, 2.6vw, 38px); line-height: 1.1; }
@@ -47,7 +48,7 @@ body:has(.zemin) { background: none; }
 .durum-bekle { animation: gec-gel .2s .3s backwards; }
 
 /* telefonda alt menüde yeri olmayan ekranlardan geri yol */
-.yazi-dugme.ekran-geri { display: none; justify-self: start; margin: -14px 0 6px; }
+.yazi-dugme.ekran-geri { display: none; justify-self: start; margin: -10px 0 4px; }
 @media (max-width: 960px) { .yazi-dugme.ekran-geri { display: inline-flex; } }
 .ekran:focus { outline: none; }
 .icerige-gec { position: fixed; z-index: 70; left: 12px; top: -80px; padding: 14px 20px; border-radius: var(--kose-dugme); background: var(--bal); color: var(--murekkep); font: 650 16px/1.2 Inter, sans-serif; }

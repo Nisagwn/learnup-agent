@@ -60,5 +60,6 @@ body:has(.bo-kap) .kb-sag svg { filter: drop-shadow(0 1px 2px #1d1108); }
   .kb-cikis { display: inline-flex; align-items: center; height: 44px; padding: 0 8px; border: 10px solid transparent; border-block-width: 0; border-image: url('/bahce-oyun/arayuz/tahta_ham.webp') 26 fill / 10px / 0 stretch; color: #3a2207; font: 700 15px/1 'Bricolage', sans-serif; text-decoration: none; white-space: nowrap; filter: drop-shadow(0 3px 3px rgba(12, 10, 4, .4)); }
   .kb:has(.kb-cikis) :is(.kb-ad, .kb-seri) { display: none; }
   .kb-profil > :not(.kb-kutuk) { display: none; }
+  .kb-profil.burada { padding-right: 0; }
 }
 @media (max-width: 480px) { .kb:has(.kb-seri) .kb-ad { display: none; } .kb-sag { gap: 2px; } }

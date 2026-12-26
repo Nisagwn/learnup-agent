@@ -9,7 +9,7 @@
 body:has(.kc-sozler) .zemin::after { opacity: .56; }
 
 /* ── eski sohbetler ── */
-.kc-yan { flex: none; width: clamp(190px, 17vw, 232px); display: flex; flex-direction: column; min-height: 0; padding: clamp(24px, 6svh, 60px) 0 26px; }
+.kc-yan { flex: none; width: clamp(190px, 17vw, 232px); display: flex; flex-direction: column; min-height: 0; padding: var(--ust) 0 26px; }
 .kc-gecmis { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .kc-gecmis > .yazi-dugme { flex: none; align-self: flex-start; }
 .kc-gec-liste { flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; scrollbar-width: thin; scrollbar-color: var(--iz) transparent; }
@@ -37,7 +37,7 @@ body:has(.kc-sozler) .zemin::after { opacity: .56; }
 .kc-ana { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .kc-ust { display: none; }
 .kc-akan { flex: 1; mask: linear-gradient(transparent, #000 22px); min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--iz) transparent; }
-.kc-sozler { max-width: 740px; margin: 0 auto; padding: clamp(24px, 6svh, 60px) 14px 30px; display: flex; flex-direction: column; gap: 32px; }
+.kc-sozler { max-width: 740px; margin: 0 auto; padding: var(--ust) 14px 30px; display: flex; flex-direction: column; gap: 32px; }
 .kc-ben { align-self: flex-end; max-width: min(82%, 560px); }
 .kc-ben > div { padding: 13px 20px; border-radius: 20px 20px 4px; background: var(--kagit); color: var(--murekkep); font-weight: 500; line-height: 1.5; text-shadow: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .kc-ben > small { display: block; margin-bottom: 7px; text-align: right; font-size: 15px; color: var(--soluk); }
@@ -69,7 +69,7 @@ body:has(.kc-sozler) .zemin::after { opacity: .56; }
 @media (hover: none) { .kc-kopya { opacity: 1; } }
 
 /* ── karşılama ── */
-.kc-bos { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; padding-top: clamp(24px, 6svh, 60px); }
+.kc-bos { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; padding-top: var(--ust); }
 .kc-bos p { margin-top: 16px; font-size: 18px; line-height: 1.55; max-width: 27em; }
 .kc-bos ul { list-style: none; margin: 22px 0 0; padding: 0; }
 .kc-bos > .kc-figur { width: 100%; max-width: min(620px, 72vh); justify-self: center; align-self: end; }

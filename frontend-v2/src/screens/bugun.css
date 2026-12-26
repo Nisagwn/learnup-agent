@@ -5,14 +5,14 @@
 .bd :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
 
 /* ── sahne ── */
-.bd-sahne { --s: max(690px, min(66vw, 100svh)); position: relative; min-height: calc(var(--s) * .955 - var(--nav) - clamp(24px, 6svh, 60px)); }
+.bd-sahne { --s: max(690px, min(66vw, 100svh)); position: relative; min-height: calc(var(--s) * .955 - var(--nav) - var(--ust)); }
 .bd-soz { position: relative; z-index: 2; width: min(40vw, 540px); }
 .bd-soz h1 { margin: 8px 0 18px; }
 .bd-soz h1.uzun { font-size: clamp(34px, 3.3vw, 48px); line-height: 1.08; }
 .bd-soz p { font-size: 18px; max-width: 25em; text-wrap: pretty; }
 .bd-eylem { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 28px; }
 
-.bd-gok { position: absolute; right: calc(var(--s) * -.035); top: calc(var(--s) * -.045 - var(--nav) - clamp(24px, 6svh, 60px)); width: var(--s); aspect-ratio: 1; container-type: inline-size; }
+.bd-gok { position: absolute; right: calc(var(--s) * -.035); top: calc(var(--s) * -.045 - var(--nav) - var(--ust)); width: var(--s); aspect-ratio: 1; container-type: inline-size; }
 .bd-agac { position: absolute; inset: 0; container-type: inline-size; }
 .bd-agac > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bd-agac > img.gece, .dark .bd-agac > img.gunduz { display: none; }
