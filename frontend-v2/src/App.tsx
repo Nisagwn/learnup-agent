@@ -254,9 +254,10 @@ function Shell() {
   const altMenu = !profilYukleniyor && !/^\/bahce/.test(loc.pathname)
   // Ekran değişince klavye ve ekran okuyucu yeni içerikten başlar, menünün ortasında kalmaz.
   const icerik = useRef<HTMLElement>(null)
-  const ilkEkran = useRef(true)
+  const oncekiYol = useRef(loc.pathname)
   useEffect(() => {
-    if (ilkEkran.current) { ilkEkran.current = false; return }
+    if (oncekiYol.current === loc.pathname) return
+    oncekiYol.current = loc.pathname
     icerik.current?.focus({ preventScroll: true })
   }, [loc.pathname])
   return (
@@ -325,7 +326,8 @@ function TopBar() {
     if (!azalt) void salla.start({ rotate: [0, 0.9, -0.55, 0.25, 0], transition: { duration: 1.1, ease: 'easeOut' } })
   }, [yol, azalt, salla])
   return (
-    <header className={cn('kb', pano && 'pano', kaydi && 'kaydi')} style={{ height: NAV_H }}>
+    /* layoutRoot: sabit üst menüde sarı tahta kayarken sayfanın kaydırması hesaba katılır, yoksa menüden kopup uçuyor */
+    <m.header layoutRoot className={cn('kb', pano && 'pano', kaydi && 'kaydi')} style={{ height: NAV_H }}>
       <KabukStil />
       <Brand />
       <m.nav className="kb-tabela" aria-label="Ekranlar" animate={salla}>
@@ -363,7 +365,7 @@ function TopBar() {
         </button>
         <ProfileMenu />
       </div>
-    </header>
+    </m.header>
   )
 }
 
