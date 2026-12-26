@@ -32,7 +32,7 @@ export interface DevamKaydi {
   zaman: number
 }
 
-export function devamKaydiOku(): DevamKaydi | null {
+function devamKaydiOku(): DevamKaydi | null {
   try {
     const raw = localStorage.getItem('learnup.devam')
     if (!raw) return null

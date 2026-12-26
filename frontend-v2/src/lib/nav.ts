@@ -13,7 +13,7 @@ export type NavOgesi = { to: string; label: string; icon: IconName; end?: boolea
  * ÇIKMIŞ SORULAR ARAYÜZDEN KALDIRILDI (2026-07-22 telif kararı — GOREV-015): ÖSYM çıkmışları
  * kullanıcı yüzünde YAYINLANMAZ. Öğrenci pratiği yalnız adaptif AI: Bugün/Plan/Koç → "Çöz".
  */
-export const NAV_OGRENCI: NavOgesi[] = [
+const NAV_OGRENCI: NavOgesi[] = [
   { to: '/', label: 'Bugün', icon: 'today', end: true },
   // Konular: ders → konu seçerek çözme (0026). Adaptif akış (Bugün → "Çöz") BİRİNCİL
   // kalır; bu ekran öğrencinin kendi seçtiği konuya gitmesi için ikinci yoldur.

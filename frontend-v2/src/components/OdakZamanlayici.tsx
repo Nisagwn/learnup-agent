@@ -18,11 +18,11 @@ function yaz(anahtar: string, deger: number) {
 }
 
 /** Bugün biriken odak süresi (dakika). */
-export function bugunkuOdakDk(): number {
+function bugunkuOdakDk(): number {
   return Math.floor(oku('learnup.odak.sn.' + bugunKey()) / 60)
 }
 /** Bugün tamamlanan odak seansı sayısı. */
-export function bugunkuOdakSeans(): number {
+function bugunkuOdakSeans(): number {
   return oku('learnup.odak.seans.' + bugunKey())
 }
 
@@ -93,4 +93,3 @@ export function OdakZamanlayici() {
   )
 }
 
-export default OdakZamanlayici

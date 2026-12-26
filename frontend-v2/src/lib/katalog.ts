@@ -9,7 +9,7 @@ export type BitkiTuru =
   | 'sogut' | 'akca_agac' | 'mavi_cam' | 'egri_agac'
   | 'dev_agac' | 'burgu' | 'isik_agaci' | 'parilti'
 
-export const AGAC_ADLARI: Record<BitkiTuru, string> = {
+const AGAC_ADLARI: Record<BitkiTuru, string> = {
   sogut: 'Söğüt',
   akca_agac: 'Akçaağaç',
   mavi_cam: 'Mavi Çam',

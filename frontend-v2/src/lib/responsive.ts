@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // Kabuk kararı: geniş ekranda sol sidebar, dar ekranda alt tab bar.
-export function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia(query).matches : false,
   )

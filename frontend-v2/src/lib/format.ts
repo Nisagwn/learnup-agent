@@ -32,15 +32,6 @@ export function dersAnahtar(ad: string | null | undefined): string {
   return DERS_ANAHTAR[k] ?? ad
 }
 
-export const ZORLUK_SAYI: Record<string, number> = { kolay: 2, orta: 3, zor: 5 }
-
-/** difficulty (string|number) → 1..5 nokta seviyesi. */
-export function zorlukSeviye(d: string | number | null | undefined): number {
-  if (typeof d === 'number') return Math.max(1, Math.min(5, d))
-  if (typeof d === 'string' && ZORLUK_SAYI[d]) return ZORLUK_SAYI[d]
-  return 3
-}
-
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
 export function tarihKisa(d = new Date()): string {
   return `${d.getDate()} ${AYLAR[d.getMonth()]}`

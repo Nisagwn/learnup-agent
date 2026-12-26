@@ -63,7 +63,7 @@ const AuthCtx = createContext<AuthValue | null>(null)
 const KULLANICI_ANAHTARLARI = ['learnup.devam', 'learnup.hedef', 'learnup.tur', 'learnup.hedefTarih']
 const KULLANICI_ONEKLERI = ['learnup.odak.', ODEV_ONEKI]
 
-export function kullaniciVerisiniTemizle(): void {
+function kullaniciVerisiniTemizle(): void {
   try {
     for (const k of KULLANICI_ANAHTARLARI) localStorage.removeItem(k)
     // Odak sayaçları gün anahtarlı (learnup.odak.sn.<gün>) → önekten tara.

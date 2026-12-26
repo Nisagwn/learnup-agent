@@ -14,7 +14,7 @@ const KOSE: [RegExp, number][] = [
   [/^\/sinif$/, 0.34], [/^\/sinif\/isi/, 0.47], [/^\/sinif\/odev/, 0.58], [/^\/sinif\/karsilastir/, 0.7], [/^\/sinif/, 0.4],
   [/^\/kule$/, 0.34], [/^\/kule\/kullanicilar/, 0.45], [/^\/kule\/siniflar/, 0.55], [/^\/kule\/havuz/, 0.65], [/^\/kule\/ozgunluk/, 0.75], [/^\/kule\/denetim/, 0.85], [/^\/kule/, 0.95],
 ]
-export const kose = (yol: string) => KOSE.find(([k]) => k.test(yol))?.[1] ?? 0.38
+const kose = (yol: string) => KOSE.find(([k]) => k.test(yol))?.[1] ?? 0.38
 
 export function Zemin() {
   const yol = useLocation().pathname
