@@ -5,109 +5,26 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { useAsync } from '../../lib/useAsync'
 import { useAgentTaskStatus } from '../../lib/useAgentTaskStatus'
-import { cn } from '../../lib/cn'
-import { Icon } from '../../ui'
 import type {
   AdminOzgunlukYaniti, EsikDegisYanit, EvalTetikYanit, OnbellekDusYanit,
 } from '../../lib/types.admin'
-import { Sayfa, PanoIskeleti } from '../../components/RolGecidi'
-import { GlowButton } from '../../components/ui'
-import { Reveal } from '../../components/fx'
+import { Sayfa } from '../../components/RolGecidi'
+import { Gelmedi, Masa, Onay, PanoBas, sart } from '../../components/masa'
+import '../../components/pano-ekran.css'
 
 /**
- * AYARLAR — yöneticinin kendi hesabı + sistem kolları (0025).
- *
- * ⚠️ BU EKRAN NEDEN VAR: yöneticinin hesabına dokunabileceği HİÇBİR yer yoktu.
- * `/ben` öğrenci ekranı (rozet, lig, bahçe) ve nav'da yöneticiye kapalı; profil
- * menüsünde de yalnız "Çıkış" vardı. Yönetici adını düzeltemiyor, şifresini
- * değiştiremiyordu — sistemi yöneten hesap kendi kendini yönetemiyordu.
- *
- * ⚠️ EŞİK EDİTÖRÜ BURADA, Özgünlük ekranında DEĞİL: o ekran bariyeri AÇIKLAR
- * (ölçüm, ispat tablosu, dürüst sınır); burası onu DEĞİŞTİRİR. Açıklama ile
- * müdahaleyi ayırmak, "okurken yanlışlıkla değiştirme" riskini kaldırır.
+ * AYARLAR: yöneticinin kendi hesabı ve sistem ayarları. Özgünlük ekranı sınırı açıklar, burası değiştirir.
  */
 export function Ayarlar() {
   return (
     <Sayfa>
-      <style>{`
-        .ay-kart { background: var(--cam);
-          border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-        .ay-baslik { padding: 16px 22px; }
-        .ay-baslik h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); color: var(--metin1); }
-        .ay-baslik .alt { font-size: 14px; color: var(--metin3); margin-top: 4px; line-height: 1.5; max-width: 620px; }
-
-        .ay-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; align-items: start; }
-        @media (max-width: 1020px) { .ay-izgara { grid-template-columns: 1fr; } }
-        .ay-kolon { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-
-        .ay-panel { padding: 18px 22px; }
-        .ay-panel h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
-        .ay-panel .aciklama { font-size: 14px; color: var(--metin3); line-height: 1.55; margin-top: 4px; }
-        .ay-bolum { margin-top: 15px; }
-
-        .ay-alan { display: block; margin-top: 11px; }
-        .ay-alan .etiket { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); margin-bottom: 5px; }
-        .ay-alan input { width: 100%; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
-          background: var(--v0); border: 1.5px solid var(--cam-kenar); border-radius: 11px;
-          padding: 10px 12px; min-height: 44px; outline: none; }
-        .ay-alan input:focus { border-color: var(--adacayi); }
-        .ay-alan input:disabled { opacity: .6; }
-        .ay-ipucu { font-size: 13px; color: var(--metin3); line-height: 1.5; margin-top: 6px; }
-
-        .ay-btn { font-family: Bricolage, Outfit, sans-serif; font-weight: 600; font-size: 14px; border-radius: 11px;
-          cursor: pointer; border: none; min-height: 42px; padding: 10px 16px; margin-top: 13px;
-          display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-        .ay-btn:disabled { opacity: .5; cursor: default; }
-        .ay-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
-        .ay-btn-birincil:not(:disabled):hover { box-shadow: var(--parilti); }
-        .ay-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
-        .ay-btn-soluk:not(:disabled):hover { color: var(--metin1); border-color: var(--adacayi); }
-        .dark .ay-btn-birincil { color: #EAF4EC; }
-
-        .ay-esik-satir { display: flex; align-items: center; gap: 10px; padding: 9px 0;
-          border-bottom: 1px solid var(--cam-kenar); }
-        .ay-esik-satir:last-child { border-bottom: none; }
-        .ay-esik-satir .ders { flex: 1; min-width: 0; font-size: 14px; color: var(--metin1);
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ay-esik-satir .adet { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
-        .ay-esik-satir input { width: 74px; font-family: Inter, sans-serif; font-size: 14px;
-          color: var(--metin1); background: var(--v0); border: 1.5px solid var(--cam-kenar);
-          border-radius: 10px; padding: 7px 9px; min-height: 38px; outline: none; text-align: center; }
-        .ay-esik-satir input:focus { border-color: var(--adacayi); }
-        .ay-esik-satir .taban { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
-          background: var(--v0); color: var(--metin3); }
-        .ay-esik-kaydet { font-family: Bricolage, Outfit, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
-          border: none; border-radius: 9px; padding: 7px 11px; min-height: 38px; background: var(--cta); color: var(--cta-yazi); }
-        .ay-esik-kaydet:disabled { opacity: .35; cursor: default; }
-
-        .ay-uyari { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--uyari) 28%, transparent);
-          background: color-mix(in srgb, var(--uyari) 7%, transparent); border-radius: 12px;
-          padding: 10px 12px; font-size: 13px; line-height: 1.55; color: var(--uyari); }
-        .ay-ops { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 13px; }
-        .ay-sonuc { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3);
-          line-height: 1.6; margin-top: 10px; }
-      `}</style>
-
-      <Reveal>
-        <section className="pn-bas"><div>
-          <h1>Ayarlar</h1>
-          <p className="alt">
-            Kendi hesabın ve sistemin ayarları. Eşik değişiklikleri ve sistem işlemleri denetim
-            defterine yazılır.
-          </p></div>
-<img className="pn-resim" src="/dunya/raf/solved_25.webp?v=1" alt="" width={150} height={150} /></section>
-      </Reveal>
-
-      <div className="ay-izgara">
-        <div className="ay-kolon">
-          <Reveal delay={0.06}><HesapPaneli /></Reveal>
-          <Reveal delay={0.1}><SifrePaneli /></Reveal>
+      <PanoBas baslik="Ayarlar" soz="Hesabın ve sistemin ayarları. Sistem değişiklikleri denetim defterine yazılır." resim="solved_25" />
+      <Masa>
+        <div className="pn-iki esit">
+          <div><HesapPaneli /><SifrePaneli /></div>
+          <div><EsikPaneli /><OpsPaneli /></div>
         </div>
-        <div className="ay-kolon">
-          <Reveal delay={0.14}><EsikPaneli /></Reveal>
-          <Reveal delay={0.18}><OpsPaneli /></Reveal>
-        </div>
-      </div>
+      </Masa>
     </Sayfa>
   )
 }
@@ -143,25 +60,22 @@ function HesapPaneli() {
   }
 
   return (
-    <form className="ay-kart ay-panel" onSubmit={kaydet}>
-      <h3>Hesabım</h3>
-      <p className="aciklama">Panelde ve denetim defterinde görünen adın.</p>
+    <form className="pn-kart" onSubmit={kaydet}>
+      <h2>Hesabım</h2>
+      <p className="pn-alt">Panelde ve denetim defterinde görünen adın.</p>
 
-      <label className="ay-alan">
-        <span className="etiket">Ad</span>
+      <label className="pn-alan">
+        <span>Ad</span>
         <input value={ad} onChange={(e) => setAd(e.target.value)} maxLength={80} placeholder="Adın" />
       </label>
-      <label className="ay-alan">
-        <span className="etiket">E-posta</span>
+      <label className="pn-alan">
+        <span>E-posta</span>
         <input value={user?.email ?? ''} disabled />
       </label>
-      <p className="ay-ipucu">
-        E-posta değişimi kimlik doğrulama gerektirir; şu an panelden yapılamıyor.
-      </p>
+      <p className="pn-alt mt-1">E-posta buradan değiştirilemiyor.</p>
 
-      <button type="submit" className="ay-btn ay-btn-birincil" disabled={mesgul}>
-        <Icon name="check" size={14} color="currentColor" />
-        {mesgul ? 'Kaydediliyor…' : 'Kaydet'}
+      <button type="submit" className="dugme az mt-4" disabled={mesgul}>
+        {mesgul ? 'Kaydediliyor' : 'Kaydet'}
       </button>
     </form>
   )
@@ -192,25 +106,23 @@ function SifrePaneli() {
   }
 
   return (
-    <form className="ay-kart ay-panel" onSubmit={degistir}>
-      <h3>Şifre</h3>
-      <p className="aciklama">
-        Değişiklik anında geçerli olur. Diğer hesapların şifresini sıfırlamak için Kullanıcılar
-        ekranını kullan, orada bağlantı yalnız kullanıcının e-postasına gider.
+    <form className="pn-kart" onSubmit={degistir}>
+      <h2>Şifre</h2>
+      <p className="pn-alt">
+        En az 8 karakter. Başkasının şifresi için Kullanıcılar ekranını kullan.
       </p>
 
-      <label className="ay-alan">
-        <span className="etiket">Yeni şifre</span>
+      <label className="pn-alan">
+        <span>Yeni şifre</span>
         <input type="password" value={sifre} onChange={(e) => setSifre(e.target.value)} autoComplete="new-password" />
       </label>
-      <label className="ay-alan">
-        <span className="etiket">Yeni şifre (tekrar)</span>
+      <label className="pn-alan">
+        <span>Yeni şifre (tekrar)</span>
         <input type="password" value={tekrar} onChange={(e) => setTekrar(e.target.value)} autoComplete="new-password" />
       </label>
 
-      <button type="submit" className="ay-btn ay-btn-birincil" disabled={mesgul || !sifre}>
-        <Icon name="shield" size={14} color="currentColor" />
-        {mesgul ? 'Değiştiriliyor…' : 'Şifreyi değiştir'}
+      <button type="submit" className="pn-btn mt-4" disabled={mesgul || !sifre || !tekrar}>
+        {mesgul ? 'Değiştiriliyor' : 'Şifreyi değiştir'}
       </button>
     </form>
   )
@@ -219,106 +131,72 @@ function SifrePaneli() {
 /* ── Özgünlük eşikleri ───────────────────────────────────────────────────── */
 
 function EsikPaneli() {
-  const oz = useAsync<AdminOzgunlukYaniti>(() => apiGet('/admin/ozgunluk'), [])
+  const oz = useAsync<AdminOzgunlukYaniti>(() => apiGet('/admin/ozgunluk').then(sart('esikler')), [])
   const [taslak, setTaslak] = useState<Record<string, string>>({})
   const [mesgul, setMesgul] = useState<string | null>(null)
 
-  const kaydet = async (subject: string, mevcut: number): Promise<void> => {
+  const [sorulan, setSorulan] = useState<{ subject: string; mevcut: number; yeni: number } | null>(null)
+
+  const kaydet = async (subject: string, mevcut: number, onayli = false): Promise<void> => {
     const yeni = Number(taslak[subject])
     if (!Number.isFinite(yeni) || yeni <= 0 || yeni >= 1) {
-      toast.error('Eşik 0 ile 1 arasında olmalı (ör. 0.62)')
+      toast.error('Sınır 0 ile 1 arasında olmalı, örneğin 0,62')
       return
     }
-    // ⚠️ DÜŞÜRME AÇIK ONAY İSTER: eşiği düşürmek kalite bariyerini gevşetir ve
-    // bir daha geri alınsa bile o aralıkta üretilmiş sorular havuzda kalır.
-    if (yeni < mevcut) {
-      const onay = window.confirm(
-        `${subject} eşiğini ${mevcut} → ${yeni} DÜŞÜRÜYORSUN.\n\n` +
-        'Daha düşük eşik, birbirine daha çok benzeyen soruların havuza girmesine izin verir. ' +
-        'Bu değişim denetim defterine "düşürüldü" olarak işlenir.\n\nDevam edilsin mi?',
-      )
-      if (!onay) return
-    }
+    // Sınırı YÜKSELTMEK birbirine daha çok benzeyen soruları havuza alır ve geri alınsa da o sorular kalır: onay ister.
+    if (yeni > mevcut && !onayli) { setSorulan({ subject, mevcut, yeni }); return }
     setMesgul(subject)
     try {
       const y: EsikDegisYanit = await apiPut('/admin/ozgunluk/esik', { subject, esik: yeni })
-      toast.success(`${subject}: ${y.onceki ?? 'taban'} → ${y.yeni}`)
+      toast.success(`${subject} için yeni sınır ${y.yeni}`)
       if (!y.denetimYazildi) {
-        toast.warning('Eşik değişti ama denetim defterine yazılamadı.', { duration: 9000 })
+        toast.warning('Sınır değişti ama denetim defterine yazılamadı.', { duration: 9000 })
       }
       setTaslak((t) => { const k = { ...t }; delete k[subject]; return k })
       oz.reload()
     } catch (err: any) {
-      toast.error(err?.message ?? 'Eşik güncellenemedi', { duration: 7000 })
+      toast.error(err?.message ?? 'Sınır güncellenemedi', { duration: 7000 })
     } finally {
       setMesgul(null)
     }
   }
 
-  if (oz.loading && !oz.data) return <section className="ay-kart" style={{ height: 260 }} />
-  if (oz.error) {
-    return (
-      <section className="ay-kart ay-panel">
-        <h3>Özgünlük Eşikleri</h3>
-        <p className="aciklama">Eşikler alınamadı: {oz.error}</p>
-        <GlowButton className="mt-3" variant="outline" onClick={() => oz.reload()}>Yeniden dene</GlowButton>
-      </section>
-    )
-  }
-
-  const d = oz.data!
+  const d = oz.data
   return (
-    <section className="ay-kart ay-panel">
-      <h3>Özgünlük Eşikleri</h3>
-      <p className="aciklama">
-        Aday soru, aynı dersteki en yakın komşusuna bu eşiğin üstünde benziyorsa <strong>elenir</strong>.
-        Eşiği yükseltmek kapıyı gevşetir, düşürmek sıkılaştırır, değerler gerçek ÖSYM'nin
-        en-yakın-komşu p99'undan türetildi.
-      </p>
-
-      {/* Eşikler DB'den okunamıyorsa DÜZENLEME YANILSAMASI ÜRETME: yönetici burada
-          değiştirdiğini sanıp yürürlükte olmayan bir değer kaydeder. */}
-      {!d.kaynakDB && (
-        <div className="ay-uyari">
-          Eşikler şu an <strong>koddaki varsayılanlardan</strong> okunuyor,
-          <span style={{ fontFamily: "Inter, sans-serif" }}> ozgunluk_esikleri</span> tablosu boş
-          ya da erişilemiyor (0025 uygulanmamış olabilir). Kaydettiğin değer tablo gelene kadar
-          yürürlüğe girmez.
-        </div>
-      )}
-
-      <div className="ay-bolum">
-        {d.esikler.map((e) => {
-          const taslakDeger = taslak[e.subject]
-          const degisti = taslakDeger !== undefined && Number(taslakDeger) !== e.esik
-          return (
-            <div key={e.subject} className="ay-esik-satir">
-              <span className="ders">
-                {e.subject}{' '}
-                <span className="adet">· {e.havuzAdedi} soru</span>
-              </span>
-              {e.taban && <span className="taban">taban</span>}
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                max="0.99"
-                value={taslakDeger ?? String(e.esik)}
-                onChange={(ev) => setTaslak((t) => ({ ...t, [e.subject]: ev.target.value }))}
-                aria-label={`${e.subject} özgünlük eşiği`}
-              />
-              <button
-                type="button"
-                className="ay-esik-kaydet"
-                disabled={!degisti || mesgul === e.subject}
-                onClick={() => kaydet(e.subject, e.esik)}
-              >
-                {mesgul === e.subject ? '…' : 'Kaydet'}
-              </button>
-            </div>
-          )
-        })}
-      </div>
+    <section className="pn-kart">
+      <h2>Benzerlik sınırları</h2>
+      <p className="pn-alt">Yeni soru, aynı dersteki bir soruya bu sınırdan fazla benziyorsa elenir. Sınırı yükseltmek kapıyı gevşetir, düşürmek sıkılaştırır.</p>
+      {oz.loading && !d ? <div className="pn-iskelet mt-4 h-40" />
+        : oz.error || !d ? <div className="mt-4"><Gelmedi ne="Sınırlar" hata={oz.error} yenile={oz.reload} /></div>
+          : (
+            <>
+              {d.kaynakDB === false && <p className="pn-uyari mt-3">Sınırlar şu an varsayılan değerlerden okunuyor. Kaydettiğin değer henüz yürürlüğe girmez.</p>}
+              {d.esikler.length === 0 && <p className="pn-alt mt-3">Henüz sınırı olan ders yok.</p>}
+              <ul className="mt-3">
+                {d.esikler.map((e) => {
+                  const taslakDeger = taslak[e.subject]
+                  const degisti = taslakDeger !== undefined && Number(taslakDeger) !== e.esik
+                  return (
+                    <li key={e.subject} className="ay-esik">
+                      <div><b>{e.subject}</b><span className="pn-alt">{[e.havuzAdedi != null && `${e.havuzAdedi} soru`, e.taban && 'ortak sınır'].filter(Boolean).join(', ')}</span></div>
+                      <input
+                        type="number" step="0.01" min="0.01" max="0.99" inputMode="decimal"
+                        value={taslakDeger ?? String(e.esik ?? '')}
+                        onChange={(ev) => setTaslak((t) => ({ ...t, [e.subject]: ev.target.value }))}
+                        aria-label={`${e.subject} benzerlik sınırı`}
+                      />
+                      <button type="button" className="pn-btn" disabled={!degisti || mesgul === e.subject} aria-label={`${e.subject} sınırını kaydet`} onClick={() => { void kaydet(e.subject, e.esik) }}>
+                        {mesgul === e.subject ? 'Bekle' : 'Kaydet'}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+      <Onay acik={!!sorulan} kapat={() => setSorulan(null)} baslik="Sınır gevşesin mi?" eylem="Evet, yükselt" yap={async () => { if (sorulan) await kaydet(sorulan.subject, sorulan.mevcut, true) }}>
+        {sorulan && `${sorulan.subject} sınırı ${sorulan.mevcut} yerine ${sorulan.yeni} olacak. Birbirine daha çok benzeyen sorular havuza girer; sonradan geri alsan da o sorular kalır.`}
+      </Onay>
     </section>
   )
 }
@@ -327,12 +205,12 @@ function EsikPaneli() {
 
 /** Yoklama durumunu yöneticinin okuyacağı cümleye çevirir. */
 const GOREV_METNI: Record<string, string> = {
-  PENDING: 'Kuyrukta bekliyor…',
-  RUNNING: 'İşleniyor, havuz taranıyor, dakikalar sürebilir…',
+  PENDING: 'Sırada bekliyor.',
+  RUNNING: 'Ölçülüyor, birkaç dakika sürebilir.',
   COMPLETED: 'Ölçüm tamamlandı. Sonuç Yönetim ekranında.',
   FAILED: 'Ölçüm başarısız oldu.',
   // ⚠️ "Başarısız" DEĞİL: görev arka planda sürüyor olabilir, yalnız bu ekran beklemeyi bıraktı.
-  zaman_asimi: 'Takip bırakıldı (2 dk). Görev arka planda sürüyor olabilir, Yönetim ekranından bak.',
+  zaman_asimi: 'Uzun sürdü, burada beklemeyi bıraktık. Sonucu Yönetim ekranında görürsün.',
 }
 
 function OpsPaneli() {
@@ -356,10 +234,10 @@ function OpsPaneli() {
       const y: OnbellekDusYanit = await apiPost('/admin/onbellek/dus', {})
       // Sonuç SAYIYLA gösterilir: basıldıktan sonra bir şey olup olmadığı
       // bilinemeyen bir ops düğmesi, olmayan bir düğmeden farksızdır.
-      setSonuc(`panel ${y.panel}, kimlik ${y.kimlik}, sınıf ${y.sinif}, redis ${y.redis} anahtar düştü`)
-      toast.success('Önbellekler düşürüldü')
+      setSonuc([y.panel, y.kimlik, y.sinif, y.redis].every((n) => typeof n === 'number') ? `${y.panel + y.kimlik + y.sinif + y.redis} eski kayıt silindi, sayılar yeniden hesaplanacak.` : 'Sayılar yeniden hesaplanacak.')
+      toast.success('Sayılar yenilendi')
     } catch (err: any) {
-      toast.error(err?.message ?? 'Önbellek düşürülemedi')
+      toast.error(err?.message ?? 'Sayılar yenilenemedi')
     } finally {
       setMesgul(null)
     }
@@ -369,51 +247,47 @@ function OpsPaneli() {
     setMesgul('eval')
     try {
       const y: EvalTetikYanit = await apiPost('/admin/eval/kosum', {})
-      setSonuc(`kalite ölçümü sıraya alındı: ${y.taskId.slice(0, 8)}…`)
+      setSonuc(null)
       setEvalTaskId(y.taskId) // → useAgentTaskStatus yoklamayı başlatır
       toast.success('Kalite ölçümü sıraya alındı, durumu aşağıda izleyebilirsin', { duration: 7000 })
     } catch (err: any) {
-      toast.error(err?.message ?? 'Eval tetiklenemedi', { duration: 7000 })
+      toast.error(err?.message ?? 'Ölçüm başlatılamadı', { duration: 7000 })
     } finally {
       setMesgul(null)
     }
   }
 
   return (
-    <section className="ay-kart ay-panel">
-      <h3>Sistem</h3>
-      <p className="aciklama">
-        Panel sayıları eskiyse önbelleği düşür. Eval ölçümü havuzun yapısal kalitesini yeniden
-        ölçer; dakikalar sürer ve arka planda koşar.
+    <section className="pn-kart">
+      <h2>Sistem</h2>
+      <p className="pn-alt">
+        Sayılar eski görünüyorsa yenile. Kalite ölçümü arka planda yapılır, birkaç dakika sürer.
       </p>
 
-      <div className="ay-ops">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className={cn('ay-btn ay-btn-soluk')}
+          className="pn-btn"
           disabled={mesgul !== null}
           onClick={onbellekDus}
         >
-          <Icon name="scan" size={14} color="currentColor" />
-          {mesgul === 'onbellek' ? 'Düşürülüyor…' : 'Önbelleği temizle'}
+          {mesgul === 'onbellek' ? 'Yenileniyor' : 'Sayıları yenile'}
         </button>
         <button
           type="button"
-          className={cn('ay-btn ay-btn-soluk')}
+          className="pn-btn"
           disabled={mesgul !== null}
           onClick={evalKostur}
         >
-          <Icon name="gauge" size={14} color="currentColor" />
-          {mesgul === 'eval' ? 'Kuyruğa alınıyor…' : 'Kaliteyi yeniden ölç'}
+          {mesgul === 'eval' ? 'Başlatılıyor' : 'Kaliteyi yeniden ölç'}
         </button>
       </div>
 
-      {sonuc && <p className="ay-sonuc">{sonuc}</p>}
+      {sonuc && <p className="pn-alt mt-3">{sonuc}</p>}
 
       {/* Eval görevinin canlı durumu — yoklama başlamadıysa ('bos') hiçbir şey çizilmez. */}
       {evalGorev.durum !== 'bos' && (
-        <p className="ay-sonuc" role="status" aria-live="polite">
-          {evalGorev.yokluyor && <span className="ay-spin" aria-hidden="true">◌</span>}{' '}
+        <p className="pn-alt mt-3" role="status" aria-live="polite">
           {GOREV_METNI[evalGorev.durum] ?? evalGorev.durum}
           {evalGorev.hata && `, ${evalGorev.hata}`}
         </p>
