@@ -35,14 +35,14 @@ export function Onboarding({ onKapat }: { onKapat: () => void }) {
     <Dialog.Root open onOpenChange={(a) => { if (!a) bitir(false) }}>
       <Dialog.Portal>
         <Dialog.Overlay className="kp-perde" />
-        <Dialog.Content className="kp-tur" onPointerDownOutside={(e) => e.preventDefault()}>
+        <Dialog.Content className="kagit kp-tur" onPointerDownOutside={(e) => e.preventDefault()}>
           <img src={`/dunya/koc/${kim ?? 'ranger'}-${d.durus}.webp?v=1`} alt="" />
           <div aria-live="polite">
-            <Dialog.Title asChild><h2>{d.baslik}</h2></Dialog.Title>
+            <Dialog.Title asChild><h2 className="b2">{d.baslik}</h2></Dialog.Title>
             <Dialog.Description>{d.metin}</Dialog.Description>
             <div>
-              <button type="button" className="kp-dugme" onClick={() => (son ? bitir(true) : setAdim(adim + 1))}>{son ? 'Sınava başla' : 'Devam'}</button>
-              <button type="button" className="kp-yazi" onClick={() => bitir(false)}>{son ? 'Sonra' : 'Geç'}</button>
+              <button type="button" className="dugme" onClick={() => (son ? bitir(true) : setAdim(adim + 1))}>{son ? 'Sınava başla' : 'Devam'}</button>
+              <button type="button" className="yazi-dugme" onClick={() => bitir(false)}>{son ? 'Sonra' : 'Geç'}</button>
             </div>
           </div>
         </Dialog.Content>

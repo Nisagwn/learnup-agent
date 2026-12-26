@@ -16,6 +16,7 @@ import { BuyumeAni } from '../components/BuyumeAni'
 import './coz.css'
 import type { CevapSonucu, CozKaynak, CozSpec, HavuzSoru, TestOzeti, TestYanlis } from '../lib/types'
 
+const KOPTU = 'Cevabın kaydedilemedi. Seçimin duruyor, bağlantını kontrol edip yeniden dene.'
 const HARFLER = ['A', 'B', 'C', 'D', 'E'] as const
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -27,7 +28,7 @@ const HARFLER = ['A', 'B', 'C', 'D', 'E'] as const
      tanisma   → karma yerleştirme seti (placement:true → K=0.3 hızlı yakınsama)
      antrenman → adaptif /practice/next döngüsü (zorluk merdiveni + pedagojik ipucu)
    Sunucu-otoriter puanlama: /answers havuzdan okur; istemci iddiası bağlayıcı değil.
-   Klavye: A–E şık seçer · Enter/→ kontrol/devam.
+   Klavye: A–E şık seçer, Enter ya da sağ ok kontrol eder ve ilerletir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export function Coz() {
@@ -128,6 +129,13 @@ function Aciklama({ dogruMu, dogruSik, xp = 0, cozum, ipucu }: {
   )
 }
 
+/** Cevap gitmedi ya da sıradaki soru gelmedi: söz sorunun altında, uzun soruda da görünür alana kayar. */
+function Uyari({ children, sakin }: { children: ReactNode; sakin?: boolean }) {
+  const kutu = useRef<HTMLDivElement>(null)
+  useEffect(() => { kutu.current?.scrollIntoView({ block: 'nearest' }) }, []) // yalnız belirdiğinde: süre sayacı her saniye çizer
+  return <div ref={kutu} className={cn('cz-not', sakin && 'sakin')} role={sakin ? 'status' : 'alert'}>{children}</div>
+}
+
 /** Çıkış onayı — Radix Dialog (frontend.md-6: yıkıcı eylem asla window.confirm). */
 function CikisOnay({ onCik, onAcikDegisti, aciklama, children }: {
   aciklama: string
@@ -145,7 +153,7 @@ function CikisOnay({ onCik, onAcikDegisti, aciklama, children }: {
           <Dialog.Title asChild><h2>Testten çıkıyorsun</h2></Dialog.Title>
           <Dialog.Description id="cz-cik-aciklama">{aciklama}</Dialog.Description>
           <div className="cz-eylem">
-            <Dialog.Close asChild><button type="button" className="cz-dugme">Devam et</button></Dialog.Close>
+            <Dialog.Close asChild><button type="button" className="dugme">Devam et</button></Dialog.Close>
             <Dialog.Close asChild><button type="button" className="cz-yazi" onClick={onCik}>Çık</button></Dialog.Close>
           </div>
         </Dialog.Content>
@@ -172,6 +180,8 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
   const [cozum, setCozum] = useState<string | null>(null)
   const [kontrolEdiliyor, setKontrolEdiliyor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState('')
+  /** Sunucu bu soruyu hiç kabul etmeyecekse (ör. bu arada ödeve girdi) öğrenci sette takılıp kalmasın. */
+  const [atlanabilir, setAtlanabilir] = useState(false)
   const [cikisAcik, setCikisAcik] = useState(false)
   const kalemlik = useKalemlik()
   const onceki = spec?.ilerleme
@@ -265,7 +275,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
    * `correct_option` taşımıyor (uçlar göndermiyor) — çünkü öğrenci daha cevaplamadan
    * doğru şıkkı okuyabiliyordu. Karşılığında geri bildirim bir sunucu turu bekler.
    */
-  const puanla = async (q: HavuzSoru, sik: string): Promise<CevapSonucu | null> => {
+  const puanla = async (q: HavuzSoru, sik: string): Promise<CevapSonucu | string> => {
     try {
       return await apiPost('/answers', {
         questionId: q.id,
@@ -277,7 +287,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         // Tanışma = yerleştirme: BKT K=0.3 (hızlı yakınsama) — harita ilk setten belirir
         placement: kaynak === 'tanisma' || undefined,
       }) as CevapSonucu
-    } catch { return null }
+    } catch (e) { return (e as Error)?.message || KOPTU }
   }
 
   const dersEkle = (q: HavuzSoru, dogru: boolean) => {
@@ -288,17 +298,19 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
 
   const kontrol = async () => {
     if (!secili || !soru || geri || kontrolEdiliyor) return
-    setKontrolEdiliyor(true)
+    setKontrolEdiliyor(true); setGonderimHatasi('')
     const r = await puanla(soru, secili)
     setKontrolEdiliyor(false)
 
     // Sunucuya ulaşılamadı ya da doğruluk çözülemedi → HÜKÜM VERMEYİZ.
     // Eskiden doğruluk istemcide hesaplandığı için ağ hatası bile "sonuç" üretiyordu;
     // artık uydurulmuş bir doğru/yanlış göstermektense öğrenciden tekrar denemesini isteriz.
-    if (!r || r.isCorrect == null) {
+    if (typeof r === 'string' || r?.isCorrect == null) {
       // ⚠️ `hata` DEĞİL: o durum tam ekran hata dalını çizip öğrenciyi sorudan atardı.
       // Bu şerit sorunun üstünde belirir, "Kontrol Et" tıklanabilir kalır.
-      setGonderimHatasi('Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.')
+      const neden = typeof r === 'string' ? r : 'Bu soru şu an değerlendirilemiyor.'
+      const kopuk = neden.startsWith('Sunucuya ulaşılamadı')
+      setGonderimHatasi(kopuk ? KOPTU : neden); setAtlanabilir(!kopuk)
       return
     }
     setGonderimHatasi('')
@@ -360,7 +372,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         hedef?.blur() // odak başka düğmede kalırsa sıradaki Enter ona giderdi
         return
       }
-      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); geri ? ilerle() : void kontrol() }
+      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (geri) ilerle(); else void kontrol() }
       // ArrowLeft: doğrusal set akışında geri-düzenleme yok — bilinçli olarak devre dışı.
     }
     window.addEventListener('keydown', dinle)
@@ -380,8 +392,8 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
       <h1>Sorular gelmedi.</h1>
       <p>{hata}</p>
       <div className="cz-eylem">
-        <button type="button" className="cz-dugme" onClick={() => setDeneme((n) => n + 1)}>Yeniden dene</button>
-        <button type="button" className="cz-yazi" onClick={cikis}>Geri dön</button>
+        <button type="button" className="dugme" onClick={() => setDeneme((n) => n + 1)}>Yeniden dene</button>
+        <button type="button" className="cz-yazi" onClick={cikis}>{donusYeri().ad}</button>
       </div>
     </Merkez>
   )
@@ -394,7 +406,15 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
           : kaynak === 'tanisma' ? 'Soru havuzu dolunca sınavın kendiliğinden açılır. Bu sırada konulara göz atabilirsin.'
           : 'Bu konunun soruları hazırlanınca burada açılır. O zamana kadar başka bir konu seçebilirsin.'}
       </p>
-      <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={cikis}>Geri dön</button></div>
+      <div className="cz-eylem">
+        {/* Sıradaki adım: soru olmayan yerden soru seçilecek yere. Zaten oradan geldiyse yalnız dönüş kalır. */}
+        {kaynak === 'review' || donusYeri().yol.startsWith('/konular')
+          ? <button type="button" className="dugme" onClick={cikis}>{donusYeri().ad}</button>
+          : <>
+            <button type="button" className="dugme" onClick={() => nav('/konular')}>Konu seç</button>
+            <button type="button" className="cz-yazi" onClick={cikis}>{donusYeri().ad}</button>
+          </>}
+      </div>
     </Merkez>
   )
 
@@ -411,7 +431,8 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
           setIstatistik({ dogru: 0, toplam: 0, xp: 0, coin: 0 })
           dersDurum.current = new Map()
           yanlislar.current = []   // ⚠️ yoksa ikinci turun yanlışları birincininkilere eklenir
-          basladi.current = Date.now()
+          basladi.current = Date.now(); setGecen(0)
+          window.scrollTo({ top: 0, behavior: 'instant' })
         }}
         onBitir={cikis}
         onGit={(yol) => nav(yol)}
@@ -471,16 +492,18 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
           secili={secili} geri={geri} dogruSik={dogruSik} onSec={(L) => { if (!kontrolEdiliyor) setSecili(L) }}
         />
         {/* Gönderilemedi: öğrenci soruda kalır, seçimi durur, düğme yeniden denenebilir */}
-        {gonderimHatasi && <p className="cz-not" role="alert">{gonderimHatasi}</p>}
+        {gonderimHatasi && (
+          <Uyari>{gonderimHatasi}{atlanabilir && <button type="button" className="cz-yazi" onClick={ilerle}>Bu soruyu geç</button>}</Uyari>
+        )}
         {geri && <Aciklama dogruMu={dogruMu} dogruSik={dogruSik} xp={sonXp} cozum={cozum} />}
         <CizimAlani k={kalemlik} soru={String(soru.id)} />
       </main>
 
       <footer className="cz-alt"><div>
         {geri
-          ? <button type="button" className="cz-dugme" onClick={ilerle}>{son ? 'Sonucu gör' : 'Sonraki soru'}</button>
+          ? <button type="button" className="dugme" onClick={ilerle}>{son ? 'Sonucu gör' : 'Sonraki soru'}</button>
           : (
-            <button type="button" className="cz-dugme" disabled={!secili || kontrolEdiliyor} onClick={kontrol}>
+            <button type="button" className="dugme" disabled={!secili || kontrolEdiliyor} onClick={kontrol}>
               {kontrolEdiliyor ? 'Kontrol ediliyor…' : !secili ? 'Bir şık seç' : testModu ? (son ? 'Cevapla ve bitir' : 'Cevapla') : 'Kontrol et'}
             </button>
           )}
@@ -578,9 +601,9 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
     const verilen = aktifSoru.options[secili]
 
     // Doğruluk hükmü SUNUCUDAN (soru artık cevabı taşımıyor).
-    setKontrolEdiliyor(true)
+    setKontrolEdiliyor(true); setHata('')
     let r: CevapSonucu | null = null
-    let neden = 'Cevabın kaydedilemedi, bağlantını kontrol edip tekrar dene.'
+    let neden = KOPTU
     try {
       r = await apiPost('/answers', {
         questionId: aktifSoru.id,
@@ -590,7 +613,7 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         durationSec: Math.round((Date.now() - basladi.current) / 1000),
         difficulty: aktifSoru.difficulty ?? null,
       }) as CevapSonucu
-    } catch (e) { neden = (e as Error).message } // ör. soru bu arada ödeve girdi: nedeni sunucu söyler
+    } catch (e) { const m = (e as Error).message; if (m && !m.startsWith('Sunucuya ulaşılamadı')) neden = m } // ör. soru bu arada ödeve girdi: nedeni sunucu söyler
     setKontrolEdiliyor(false)
 
     if (!r || r.isCorrect == null) {
@@ -623,8 +646,8 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
         <h1>{havuzBitti ? 'Yeni soru yok.' : 'Antrenman açılmadı.'}</h1>
         <p>{hata}</p>
         <div className="cz-eylem">
-          {koptu && <button type="button" className="cz-dugme" onClick={() => void getir()}>Yeniden dene</button>}
-          <button type="button" className={koptu ? 'cz-yazi' : 'cz-dugme'} onClick={cikis}>Geri dön</button>
+          {koptu && <button type="button" className="dugme" onClick={() => void getir()}>Yeniden dene</button>}
+          <button type="button" className={koptu ? 'cz-yazi' : 'dugme'} onClick={cikis}>{donusYeri().ad}</button>
         </div>
       </Merkez>
     )
@@ -659,10 +682,12 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
               siklar={gosterilen.options.map((o, i) => [HARFLER[i] ?? String(i + 1), String(o)])}
               secili={secili == null ? null : HARFLER[secili] ?? String(secili + 1)}
               geri={geri || bekliyor} dogruSik={dogruSik}
-              onSec={(L) => setSecili((HARFLER as readonly string[]).indexOf(L))}
+              onSec={(L) => { if (!kontrolEdiliyor) setSecili((HARFLER as readonly string[]).indexOf(L)) }}
             />
-            {hata && <p className="cz-not" role="alert">{hata}</p>}
+            {hata && !geri && <Uyari>{hata}</Uyari>}
             {geri && <Aciklama dogruMu={dogruMu} dogruSik={dogruSik} cozum={cozum} ipucu={ipucu} />}
+            {/* Havuzun bitmesi hata değildir; kopmada ise cevap çoktan kaydedildi, yalnız sıradaki soru eksik. */}
+            {hata && geri && <Uyari sakin={havuzBitti}>{havuzBitti ? hata : `Bu cevabın kaydedildi, sıradaki soru gelmedi. ${hata}`}</Uyari>}
             <CizimAlani k={kalemlik} soru={gosterilen.id ?? gosterilen.question_text} />
           </>
         )}
@@ -670,16 +695,16 @@ function Antrenman({ spec, cikis }: { spec: CozSpec | null; cikis: () => void })
 
       <footer className="cz-alt"><div>
         {!geri ? (
-          <button type="button" className="cz-dugme" disabled={secili == null || bekliyor || kontrolEdiliyor} onClick={kontrol}>
+          <button type="button" className="dugme" disabled={secili == null || bekliyor || kontrolEdiliyor} onClick={kontrol}>
             {bekliyor || kontrolEdiliyor ? 'Bekle…' : secili == null ? 'Bir şık seç' : 'Kontrol et'}
           </button>
         ) : havuzBitti ? (
           // Sıradaki soru YOK: "Devam" göstermek yalanı sürdürürdü; tek dürüst eylem çıkıştır.
-          <button type="button" className="cz-dugme" onClick={() => setBitti(true)}>Bitir</button>
+          <button type="button" className="dugme" onClick={() => setBitti(true)}>Bitir</button>
         ) : (
           <>
-            {koptu ? <button type="button" className="cz-dugme" onClick={() => void getir()}>Yeniden dene</button>
-              : <button type="button" className="cz-dugme" onClick={devamEt}>Sonraki soru</button>}
+            {koptu ? <button type="button" className="dugme" onClick={() => void getir()}>Yeniden dene</button>
+              : <button type="button" className="dugme" onClick={devamEt}>Sonraki soru</button>}
             <button type="button" className="cz-yazi" onClick={() => setBitti(true)}>Bitir</button>
           </>
         )}
@@ -715,6 +740,7 @@ function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onGit, onD
   const yuzde = istatistik.toplam ? Math.round((istatistik.dogru / istatistik.toplam) * 100) : 0
 
   useEffect(() => {
+    if (!istatistik.toplam) return
     sesFanfar()
     // Yaprak konfetisi — hareket-azalt'ta atlanır.
     if (yuzde >= 70 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -727,14 +753,15 @@ function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onGit, onD
 
   return (
     <Merkez>
-      <h1>{istatistik.toplam} soruda {istatistik.dogru} doğru.</h1>
+      <h1>{istatistik.toplam ? `${istatistik.toplam} soruda ${istatistik.dogru} doğru.` : 'Bu sette cevap kaydedilmedi.'}</h1>
       <p>
         {KAYNAK_ETIKET[kaynak] ?? 'Pratik'} bitti{istatistik.xp > 0 ? `, ${istatistik.xp} XP${istatistik.coin > 0 ? ` ve ${istatistik.coin} coin` : ''} kazandın` : ''}.
-{ilkAgac ? ' Coinlerin bahçene ilk ağacını dikmeye yetiyor.'
+        {ilkAgac ? ' Coinlerin bahçene ilk ağacını dikmeye yetiyor.'
           : kaynak === 'tanisma' && ' Nereden başlayacağını Analizler’de görebilirsin.'}
       </p>
 
-      {dokum.length > 0 && (
+      {/* Tek derslik sette döküm başlığın aynısını tekrar ederdi. */}
+      {dokum.length > 1 && (
         <div className="cz-dokum">
           {dokum.map((d) => (
             <div key={d.subject}>
@@ -752,10 +779,10 @@ function Ozet({ istatistik, buyume, kaynak, dokum, onTekrar, onBitir, onGit, onD
       {/* Tek birincil eylem. Sohbetten gelindiyse o "Koç'a dön" olur: testi öneren Koç
           sonucu öğrenmezse konuşma yarım kalır. */}
       <div className="cz-eylem">
-        {onKoca && sohbetten ? <button type="button" className="cz-dugme" onClick={onKoca}>Koç'a dön</button>
-          : ilkAgac ? <button type="button" className="cz-dugme" onClick={() => onGit('/bahce')}>İlk ağacını dik</button>
-          : kaynak === 'tanisma' ? <button type="button" className="cz-dugme" onClick={() => onGit('/rota')}>Haftamı planla</button>
-          : <button type="button" className="cz-dugme" onClick={onBitir}>{donusYeri().ad}</button>}
+        {onKoca && sohbetten ? <button type="button" className="dugme" onClick={onKoca}>Koç’a dön</button>
+          : ilkAgac ? <button type="button" className="dugme" onClick={() => onGit('/bahce')}>İlk ağacını dik</button>
+          : kaynak === 'tanisma' ? <button type="button" className="dugme" onClick={() => onGit('/rota')}>Haftamı planla</button>
+          : <button type="button" className="dugme" onClick={onBitir}>{donusYeri().ad}</button>}
         {kaynak === 'tanisma' && <button type="button" className="cz-yazi" onClick={() => onGit('/harita')}>Sonuçlarını incele</button>}
         {(ilkAgac || sohbetten) && kaynak !== 'tanisma' && <button type="button" className="cz-yazi" onClick={onBitir}>{donusYeri().ad}</button>}
         {onKoca && !sohbetten && <button type="button" className="cz-yazi" onClick={onKoca}>Yanlışlarını Koç’a sor</button>}

@@ -1,18 +1,16 @@
-/* ÇÖZ — bilerek sade. Kutu, süs ve hareket yok: düz zemin, soru, şıklar, tek düğme.
-   Seçim ve sonuç hem dolgu hem YAZI ile anlatılır (renk tek başına anlam taşımaz). */
+/* ÇÖZ: bilerek sade. Bahçe zemini, kutu ve süs yok: düz zemin, soru, şıklar, tek düğme.
+   Seçim ve sonuç hem dolgu hem YAZI ile anlatılır (renk tek başına anlam taşımaz).
+   Renkler ortak değişkenlerden (index.css, ortak.css); burada yalnız ekrana özgü olanlar türetilir. */
 .cz, .cz-modal {
-  --zemin: #d6e8e1; --yazi: #183121; --soluk: #3f5a4c; --iz: rgba(24, 49, 33, .16); --uzeri: rgba(24, 49, 33, .07);
-  --sec: #1e4620; --sec-yazi: #fff6e6; --tamam: #1f7443; --tamam-yazi: #fff; --hata: #f6cfc3; --hata-yazi: #74220f;
-  --bal: #f2b93e; --baslik: 'Bricolage', Outfit, sans-serif;
+  --zemin: var(--page-bg); --yazi: var(--metin1); --soluk: var(--metin2);
+  --iz: color-mix(in srgb, var(--yazi) 17%, transparent); --uzeri: color-mix(in srgb, var(--yazi) 7%, transparent);
+  --sec: #1e4620; --sec-yazi: var(--krem); --tamam: var(--dogru); --tamam-yazi: #fff; --hata: #f6cfc3; --hata-yazi: #74220f;
   background: var(--zemin); color: var(--yazi); font-family: Inter, sans-serif;
 }
-.dark .cz, .dark .cz-modal {
-  --zemin: #10292f; --yazi: #edf4ef; --soluk: #a9c0b8; --iz: rgba(237, 244, 239, .2); --uzeri: rgba(237, 244, 239, .08);
-  --sec: #d6e8e1; --sec-yazi: #15301f; --tamam: #86d6a3; --tamam-yazi: #0f2a1a; --hata: #67301f; --hata-yazi: #ffe0d6;
-}
+.dark .cz, .dark .cz-modal { --sec: #d6e8e1; --sec-yazi: var(--murekkep); --tamam-yazi: #0f2a1a; --hata: #67301f; --hata-yazi: #ffe0d6; }
 .cz { min-height: 100svh; }
 .cz-ekran { display: flex; flex-direction: column; min-height: 100svh; }
-.cz :focus-visible, .cz-modal :focus-visible { outline: 3px solid var(--yazi); outline-offset: 3px; }
+.cz :focus-visible, .cz-modal :focus-visible, :is(.cz, .cz-modal) .dugme:focus-visible { outline: 3px solid var(--yazi); outline-offset: 3px; }
 
 /* ── üst satır ── */
 .cz-ust { display: grid; grid-template-columns: 1fr minmax(0, 480px) 1fr; align-items: center; gap: 20px; padding: 22px clamp(18px, 4vw, 56px) 0; }
@@ -57,14 +55,18 @@
 .cz-aciklama { margin-top: 34px; font-size: 17.5px; line-height: 1.65; max-width: 44em; scroll-margin-bottom: 120px; }
 .cz-aciklama h2 { font: 700 27px/1.2 var(--baslik); letter-spacing: -.02em; margin-bottom: 8px; }
 .cz-aciklama p + p { margin-top: .7em; }
-.cz-not { margin-top: 20px; padding: 14px 20px; border-radius: 14px; background: var(--hata); color: var(--hata-yazi); font-size: 16px; line-height: 1.45; }
+.cz-not { margin-top: 20px; padding: 14px 20px; border-radius: 14px; background: var(--hata); color: var(--hata-yazi); font-size: 16px; line-height: 1.45; scroll-margin-bottom: 120px; }
+.cz-not .cz-yazi { display: block; text-decoration: underline; text-underline-offset: 5px; }
+.cz-not.sakin { background: var(--uzeri); color: inherit; }
 
 /* ── tek eylem ── */
 .cz-alt { position: sticky; bottom: 0; background: var(--zemin); }
 .cz-alt::before { content: ''; position: absolute; inset: -28px 0 100%; background: linear-gradient(transparent, var(--zemin)); pointer-events: none; }
 .cz-alt > div { display: flex; align-items: center; gap: 26px; max-width: 856px; margin: 0 auto; padding: 14px 28px max(26px, env(safe-area-inset-bottom)); }
-.cz-dugme { min-height: 56px; padding: 14px 30px; border: 0; border-radius: 14px; background: var(--bal); color: #183121; font: 650 17.5px/1.2 Inter, sans-serif; cursor: pointer; }
-.cz-dugme:hover:not(:disabled) { background: #ffcd5c; }
+:is(.cz, .cz-modal) .dugme:disabled { background: var(--iz); color: var(--soluk); opacity: 1; }
+/* Ödev ekranı ortak .dugme'ye geçince silinir */
+.cz-dugme { min-height: 54px; padding: 13px 26px; border: 0; border-radius: var(--kose-dugme); background: var(--bal); color: var(--murekkep); font: 650 17px/1.25 Inter, sans-serif; cursor: pointer; }
+.cz-dugme:hover:not(:disabled) { background: var(--bal-acik); }
 .cz-dugme:disabled { background: var(--iz); color: var(--soluk); cursor: default; }
 
 /* ── bekleme, boş, hata, sonuç ── */
@@ -72,6 +74,7 @@
 .cz-orta h1 { font: 700 clamp(36px, 5vw, 60px)/1.05 var(--baslik); letter-spacing: -.025em; text-wrap: balance; }
 .cz-orta > p { margin-top: 14px; font-size: 18px; line-height: 1.55; color: var(--soluk); max-width: 32em; }
 .cz-eylem { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin-top: 34px; }
+.cz-eylem .cz-yazi { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
 .cz-dokum { width: 100%; margin-top: 34px; display: grid; gap: 8px; }
 .cz-dokum > div { display: grid; grid-template-columns: minmax(0, 1fr) 160px 5.5em 7em; align-items: center; gap: 18px; min-height: 48px; font-size: 17px; }
 .cz-dokum b { font-weight: 650; }
@@ -91,7 +94,9 @@
   .cz-sik { gap: 12px; padding: 10px 14px; min-height: 60px; font-size: 17px; }
   .cz-siklar.kisa .cz-sik { font-size: 24px; }
   .cz-alt > div { padding-inline: 20px; }
-  .cz-alt .cz-dugme { flex: 1; }
+  .cz-alt :is(.dugme, .cz-dugme) { flex: 1; }
+  .cz-orta .cz-eylem .dugme { width: 100%; }
+  .cz-orta .cz-eylem { width: 100%; }
   .cz-orta { padding-inline: 22px; }
   .cz-dokum > div { grid-template-columns: minmax(0, 1fr) auto auto; }
   .cz-dokum .cz-yol { display: none; }
@@ -147,5 +152,5 @@
   .cz-sik { min-height: 52px; padding-block: 8px; }
   .cz-siklar.kisa .cz-sik { font-size: 22px; }
   .cz-alt > div { padding-block: 8px 16px; }
-  .cz-dugme { min-height: 50px; padding-block: 11px; }
+  .cz-alt :is(.dugme, .cz-dugme) { min-height: 50px; padding-block: 11px; }
 }
