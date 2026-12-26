@@ -300,26 +300,27 @@ export function evaluateBadges(snapshot: BadgeSnapshot): string[] {
 }
 
 // ─── LİG ──────────────────────────────────────────────────────────────────────
-export const TIERS = ['bronze', 'silver', 'gold', 'sapphire', 'diamond']
+const TIERS = ['bronze', 'silver', 'gold', 'sapphire', 'diamond']
 const PROMOTE_COUNT = 7, RELEGATE_COUNT = 5
 const tierIndex = (t: string) => { const i = TIERS.indexOf(t); return i < 0 ? 0 : i }
-export const promoteTier = (t: string) => TIERS[Math.min(TIERS.length - 1, tierIndex(t) + 1)]
-export const relegateTier = (t: string) => TIERS[Math.max(0, tierIndex(t) - 1)]
+const promoteTier = (t: string) => TIERS[Math.min(TIERS.length - 1, tierIndex(t) + 1)]
+const relegateTier = (t: string) => TIERS[Math.max(0, tierIndex(t) - 1)]
 export function resolveTierWeek(entries: LeagueEntry[], tier: string) {
-  const sorted = [...entries].sort((a, b) => (b.weekly_xp ?? b.weeklyXP ?? 0) - (a.weekly_xp ?? a.weeklyXP ?? 0))
+  const sorted = [...entries].sort((a, b) => (b.weekly_xp ?? b.weeklyXP ?? 0) - (a.weekly_xp ?? a.weeklyXP ?? 0) || a.uid.localeCompare(b.uid))
   /**
    * ⚠️ KÜÇÜK LİGDE KİMSE DÜŞMÜYORDU. `idx < PROMOTE_COUNT` dalı `idx >= n - RELEGATE_COUNT`
    * dalından ÖNCE geliyor; 12'den az üyeli bir ligde (7 + 5) iki aralık ÇAKIŞIYOR ve alt
    * sıradaki oyuncular da `idx < 7` koşulunu sağlayıp TERFİ ediyordu — düşme hiç gerçekleşmiyor,
    * herkes yukarı akıyordu. Lig dolmadan terfi/düşme bantları oransal daraltılır: bantlar
    * asla kesişemez, sıralamanın ortası "kal" olarak korunur.
+   * Tek başına kalan öğrenci düşmez, hiç XP kazanmayan yükselmez.
    */
   const n = sorted.length
   const terfi = Math.min(PROMOTE_COUNT, Math.floor(n / 2))
-  const dusme = Math.min(RELEGATE_COUNT, n - terfi)
+  const dusme = Math.min(RELEGATE_COUNT, Math.floor((n - terfi) / 2))
   return sorted.map((e, idx) => {
     let outcome = 'stay', newTier = tier
-    if (idx < terfi && tier !== 'diamond') { outcome = 'promote'; newTier = promoteTier(tier) }
+    if (idx < terfi && (e.weekly_xp ?? e.weeklyXP ?? 0) > 0 && tier !== 'diamond') { outcome = 'promote'; newTier = promoteTier(tier) }
     else if (idx >= n - dusme && tier !== 'bronze') { outcome = 'relegate'; newTier = relegateTier(tier) }
     return { uid: e.uid, oldTier: tier, newTier, outcome, rank: idx + 1 }
   })
@@ -342,7 +343,8 @@ export function freshGamification(): Gamification {
   }
 }
 
-export function ensureGamification(raw: unknown, today: string, weekId: string): Gamification {
+/** `kademe`: hafta döndüyse öğrencinin yeni ligi (lib/lig.ts); verilmezse eskisi korunur. */
+export function ensureGamification(raw: unknown, today: string, weekId: string, kademe?: string): Gamification {
   const base = freshGamification()
   // Kopya üzerinde çalışılır: çağıran, okuduğu ham değeri yazım kilidinde karşılaştırıyor.
   const rawObj = structuredClone((raw as Record<string, unknown>) || {})
@@ -351,7 +353,7 @@ export function ensureGamification(raw: unknown, today: string, weekId: string):
   g.league = { ...base.league, ...(rawObj.league as Partial<League> || {}) }
   g.subjects = (rawObj.subjects as Record<string, SubjectStats>) || {}
   if (!g.dailyQuests || g.dailyQuests.date !== today) g.dailyQuests = generateDailyQuests(today)
-  if (g.league.weekId !== weekId) g.league = { tier: g.league.tier || 'bronze', weekId, weeklyXP: 0 }
+  if (g.league.weekId !== weekId) g.league = { tier: kademe ?? (g.league.tier || 'bronze'), weekId, weeklyXP: 0 }
   return g
 }
 

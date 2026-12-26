@@ -3,7 +3,8 @@ import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
 import { kesin } from '../lib/pg.js'
 import { cakisirsaTekrarla, gamificationYaz, profilOku } from '../lib/profil.js'
-import { todayISO, getWeekId, ensureGamification, displayName, isStudent } from '../lib/gamification.js'
+import { todayISO, getWeekId, displayName, isStudent } from '../lib/gamification.js'
+import { guncelGamification } from '../lib/lig.js'
 
 /** Oyunlaştırma — günlük durum / görev ödülü / seri dondurması.
  *  (Edge: ensure-daily-state, claim-quest-reward, use-streak-freeze) */
@@ -60,7 +61,7 @@ gamificationRouter.post('/daily', async (req, res, next) => {
     const { userData, g } = await cakisirsaTekrarla(async () => {
       const userData = await profilOku(userId)
       const onceki: any = userData.gamification ?? null
-      const g = ensureGamification(userData.gamification, today, weekId)
+      const g = await guncelGamification(userId, userData.gamification, today, weekId)
 
       /**
        * ⚠️ GEREKSİZ YAZIM = KAYIP XP. Bu uç profili okuyup `gamification`'ın TAMAMINI geri
@@ -118,7 +119,7 @@ gamificationRouter.post('/quests/claim', async (req, res, next) => {
     const today = todayISO()
     const weekId = getWeekId()
     const userData = await profilOku(userId)
-    const g = ensureGamification(userData.gamification, today, weekId)
+    const g = await guncelGamification(userId, userData.gamification, today, weekId)
 
     // ATOMİK (0011): "oku → claimed mi? → xp += ödül → yaz" bir YARIŞ KOŞULUYDU.
     // Çift tık (ya da iki sekme) → iki istek de claimed:false okur, ikisi de geçer, ikisi de
@@ -200,7 +201,7 @@ gamificationRouter.post('/streak/freeze', async (req, res, next) => {
     const weekId = getWeekId()
     const streak = await cakisirsaTekrarla(async () => {
       const profil = await profilOku(userId)
-      const g = ensureGamification(profil.gamification, today, weekId)
+      const g = await guncelGamification(userId, profil.gamification, today, weekId)
       const s = g.streak
       s.freezesAvailable = Number(s.freezesAvailable) || 0
       if (!Array.isArray(s.freezeUsedDates)) s.freezeUsedDates = []

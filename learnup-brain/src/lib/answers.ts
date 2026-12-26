@@ -2,9 +2,10 @@ import { supabase } from '../clients/supabase.js'
 import { kesin } from './pg.js'
 import { logger } from '../utils/logger.js'
 import {
-  todayISO, gunBaslangiciISO, getWeekId, ensureGamification, generateDailyQuests, xpForAnswer, coinForAnswer, coinDevri, applyStreak, applyAnswerToQuests,
+  todayISO, gunBaslangiciISO, getWeekId, generateDailyQuests, xpForAnswer, coinForAnswer, coinDevri, applyStreak, applyAnswerToQuests,
   evaluateBadges, levelFromCorrect, displayName, isStudent, applySrsAnswer, type SubjectStats,
 } from './gamification.js'
+import { guncelGamification } from './lig.js'
 import { cakisirsaTekrarla, profilOku } from './profil.js'
 import { HttpHatasi } from './hata.js'
 import { pushSignal } from './signals.js'
@@ -260,7 +261,7 @@ export async function processAnswer(userId: string, body: AnswerBody) {
   const { g, tekrar, puanlanabilir, xpGained, coinGained, level, streakResult, questResult, newBadges } =
     await cakisirsaTekrarla(async () => {
       const userData = await profilOku(userId)
-      const g = ensureGamification(userData.gamification, today, weekId)
+      const g = await guncelGamification(userId, userData.gamification, today, weekId)
 
       // ── 0.5) TEKRAR KAPISI — aynı soru bugün ikinci kez puanlanmaz ──
       const { tekrar, deneme } = await gunlukDenemeDurumu(userId, questionId, today)
