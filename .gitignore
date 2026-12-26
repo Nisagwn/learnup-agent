@@ -39,3 +39,4 @@ seed_emulator.cjs
 
 .vercel
 
+*.tsbuildinfo

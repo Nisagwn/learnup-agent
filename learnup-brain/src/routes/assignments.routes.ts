@@ -6,17 +6,17 @@ import { HttpHatasi } from '../lib/hata.js'
 import { validateBody, validateParams, IdParam } from '../middleware/validate.js'
 
 const SubmitSchema = z.object({
-  assignmentId: z.string().uuid(),
+  assignmentId: z.guid(),
   answers: z.array(z.object({
-    questionId: z.string().uuid(),
+    questionId: z.guid(),
     selectedIndex: z.number().int().min(0),
   })).max(200).default([]),
 })
 
 const TargetedSubmitSchema = z.object({
-  targetedAssignmentId: z.string().uuid(),
+  targetedAssignmentId: z.guid(),
   answers: z.array(z.object({
-    questionId: z.string().uuid(),
+    questionId: z.guid(),
     selectedIndex: z.number().int().min(0),
   })).max(200).default([]),
 })
