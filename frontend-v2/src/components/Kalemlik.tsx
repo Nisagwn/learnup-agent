@@ -38,7 +38,7 @@ export function CizimAlani({ k, soru }: { k: K; soru: string }) {
     c.clearRect(0, 0, w, h)
     ciz(c, w / 2, liste, getComputedStyle(t).color, document.documentElement.classList.contains('dark'))
   }
-  useEffect(boya, [k.surum, soru]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(boya, [k.surum, soru])
 
   useEffect(() => {
     const t = tuval.current!

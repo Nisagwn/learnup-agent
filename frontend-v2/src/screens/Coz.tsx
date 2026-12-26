@@ -372,7 +372,7 @@ function SetCozumu({ spec, kaynak }: { spec: CozSpec | null; kaynak: CozKaynak }
         hedef?.blur() // odak başka düğmede kalırsa sıradaki Enter ona giderdi
         return
       }
-      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); geri ? ilerle() : void kontrol() }
+      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (geri) ilerle(); else void kontrol() }
       // ArrowLeft: doğrusal set akışında geri-düzenleme yok — bilinçli olarak devre dışı.
     }
     window.addEventListener('keydown', dinle)
