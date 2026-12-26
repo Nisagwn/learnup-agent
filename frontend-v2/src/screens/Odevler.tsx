@@ -267,7 +267,7 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
     <div className="cz od-tam"><div className="cz-orta">
       <h1>{sonuc.dogru == null ? 'Ödevin gönderildi.' : `${sonuc.toplam} soruda ${sonuc.dogru} doğru.`}</h1>
       <p>{sonuc.dogru == null ? 'Puanın birazdan ödevlerinde görünür.' : 'Ödevin gönderildi, sonucunu öğretmenin de görüyor.'}</p>
-      <div className="cz-eylem"><button type="button" className="cz-dugme" onClick={onKapat}>Ödevlere dön</button></div>
+      <div className="cz-eylem"><button type="button" className="dugme" onClick={onKapat}>Ödevlere dön</button></div>
     </div></div>
   )
 
@@ -284,9 +284,9 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
         <p className="cz-konu">{sorular.data?.title ?? aktif.odev.title}{aktif.gecti ? '. Süresi geçti, artık gönderilemez.' : inceleme && '. Doğru cevaplar burada gösterilmez.'}</p>
         {sorular.loading ? <p className="cz-konu" role="status">Sorular yükleniyor…</p>
           : sorular.error ? (
-            <div className="cz-aciklama"><h2>Sorular gelmedi.</h2><p>Bağlantını kontrol edip yeniden dene. Verdiğin cevaplar duruyor.</p><div className="cz-eylem"><button type="button" className="cz-dugme" onClick={() => sorular.reload()}>Yeniden dene</button></div></div>
+            <div className="cz-aciklama"><h2>Sorular gelmedi.</h2><p>Bağlantını kontrol edip yeniden dene. Verdiğin cevaplar duruyor.</p><div className="cz-eylem"><button type="button" className="dugme" onClick={() => sorular.reload()}>Yeniden dene</button></div></div>
           ) : !qs.length ? (
-            <div className="cz-aciklama"><h2>Bu ödevde şu an soru yok.</h2><p>Öğretmenin güncelleyince burada göreceksin.</p><div className="cz-eylem"><button type="button" className="cz-dugme" onClick={onKapat}>Ödevlere dön</button></div></div>
+            <div className="cz-aciklama"><h2>Bu ödevde şu an soru yok.</h2><p>Öğretmenin güncelleyince burada göreceksin.</p><div className="cz-eylem"><button type="button" className="dugme" onClick={onKapat}>Ödevlere dön</button></div></div>
           ) : (
             <ol className="od-sorular">
               {qs.map((q, i) => (
@@ -312,7 +312,7 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
         <div>
           <Dialog.Root>
             <Dialog.Trigger asChild>
-              <button type="button" className="cz-dugme" disabled={!cevapli || gonderiliyor}>{gonderiliyor ? 'Gönderiliyor…' : cevapli ? 'Ödevi gönder' : 'Bir soru cevapla'}</button>
+              <button type="button" className="dugme" disabled={!cevapli || gonderiliyor}>{gonderiliyor ? 'Gönderiliyor…' : cevapli ? 'Ödevi gönder' : 'Bir soru cevapla'}</button>
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="cz-overlay od-ustte" />
@@ -320,7 +320,7 @@ function OdevCoz({ aktif, kisi, onGonderildi, onKapat }: { aktif: Aktif; kisi: s
                 <Dialog.Title asChild><h2>Ödevi gönderiyorsun</h2></Dialog.Title>
                 <Dialog.Description>{bos > 0 && `${bos} sorun boş, boşlar yanlış sayılır. `}Gönderdikten sonra cevaplarını değiştiremezsin.</Dialog.Description>
                 <div className="cz-eylem">
-                  <Dialog.Close asChild><button type="button" className="cz-dugme" onClick={gonder}>Gönder</button></Dialog.Close>
+                  <Dialog.Close asChild><button type="button" className="dugme" onClick={gonder}>Gönder</button></Dialog.Close>
                   <Dialog.Close asChild><button type="button" className="cz-yazi">Sorulara dön</button></Dialog.Close>
                 </div>
               </Dialog.Content>

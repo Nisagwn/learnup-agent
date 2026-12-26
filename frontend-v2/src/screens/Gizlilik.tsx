@@ -20,7 +20,7 @@ const BOLUMLER: { id: string; ad: string; baslik: string; icerik: ReactNode }[] 
     icerik: <>
       <p>Bilgilerin üç yoldan gelir: senin yazdıkların, uygulamayı kullanırken oluşanlar ve bunlardan çıkardığımız sonuçlar.</p>
       <h3>Hesabın</h3>
-      <p>Kayıt olurken adını, e-postanı ve bir şifre istiyoruz. Öğrenci misin öğretmen mi, onu da seçiyorsun. İstersen alanını ve öğretmeninin verdiği sınıf kodunu ekliyorsun. Seçtiğin avatar ve günlük hedefin de hesabında durur.</p>
+      <p>Kayıt olurken adını, e-postanı ve bir şifre istiyoruz. Öğrenci misin öğretmen mi, onu da seçiyorsun. İstersen alanını ve öğretmeninin verdiği sınıf kodunu ekliyorsun. Bahçede seçtiğin karakter ve günlük hedefin de hesabında durur.</p>
       <h3>Çözdüğün sorular</h3>
       <p>Her soruda hangi şıkkı seçtiğini, doğru olup olmadığını, ne kadar sürdüğünü ve ne zaman çözdüğünü kaydederiz. Bunlardan hangi konuyu ne kadar bildiğini, hangi hatayı tekrarladığını ve haftalık planını çıkarırız. Serin, puanın, rozetlerin ve ödev sonuçların da burada birikir.</p>
       <h3>Koç’la konuşmaların</h3>

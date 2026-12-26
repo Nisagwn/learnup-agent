@@ -65,9 +65,6 @@
 .cz-alt > div { display: flex; align-items: center; gap: 26px; max-width: 856px; margin: 0 auto; padding: 14px 28px max(26px, env(safe-area-inset-bottom)); }
 :is(.cz, .cz-modal) .dugme:disabled { background: var(--iz); color: var(--soluk); opacity: 1; }
 /* Ödev ekranı ortak .dugme'ye geçince silinir */
-.cz-dugme { min-height: 54px; padding: 13px 26px; border: 0; border-radius: var(--kose-dugme); background: var(--bal); color: var(--murekkep); font: 650 17px/1.25 Inter, sans-serif; cursor: pointer; }
-.cz-dugme:hover:not(:disabled) { background: var(--bal-acik); }
-.cz-dugme:disabled { background: var(--iz); color: var(--soluk); cursor: default; }
 
 /* ── bekleme, boş, hata, sonuç ── */
 .cz-orta { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: 680px; margin: 0 auto; padding: 48px 28px; }
@@ -94,7 +91,7 @@
   .cz-sik { gap: 12px; padding: 10px 14px; min-height: 60px; font-size: 17px; }
   .cz-siklar.kisa .cz-sik { font-size: 24px; }
   .cz-alt > div { padding-inline: 20px; }
-  .cz-alt :is(.dugme, .cz-dugme) { flex: 1; }
+  .cz-alt .dugme { flex: 1; }
   .cz-orta .cz-eylem .dugme { width: 100%; }
   .cz-orta .cz-eylem { width: 100%; }
   .cz-orta { padding-inline: 22px; }
@@ -152,5 +149,5 @@
   .cz-sik { min-height: 52px; padding-block: 8px; }
   .cz-siklar.kisa .cz-sik { font-size: 22px; }
   .cz-alt > div { padding-block: 8px 16px; }
-  .cz-alt :is(.dugme, .cz-dugme) { min-height: 50px; padding-block: 11px; }
+  .cz-alt .dugme { min-height: 50px; padding-block: 11px; }
 }

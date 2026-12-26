@@ -49,8 +49,6 @@
 .kp-yok h1 { font: 700 clamp(38px, 4.4vw, 66px)/1.03 var(--baslik); letter-spacing: -.026em; text-wrap: balance; }
 .kp-yok p { margin: 16px 0 28px; max-width: 24em; font-size: 18px; }
 /* NotFound ve ErrorBoundary ortak .dugme'ye geçince silinir */
-.kp-dugme { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 13px 26px; border: 0; border-radius: var(--kose-dugme); background: var(--bal); color: var(--murekkep); font: 650 17px/1.25 Inter, sans-serif; text-decoration: none; text-shadow: none; cursor: pointer; }
-.kp-dugme:hover { background: var(--bal-acik); }
 
 /* ── ilk tur: ortak kâğıt üstünde ── */
 .kp-perde { position: fixed; inset: 0; z-index: 95; background: rgba(12, 28, 20, .62); }
