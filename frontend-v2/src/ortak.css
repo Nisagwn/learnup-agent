@@ -16,7 +16,7 @@ body:has(.zemin) { background: none; }
 .zemin i { --b: 118lvh; --e: calc(var(--b) * 3.7333); position: absolute; bottom: -6lvh; left: 0; height: var(--b); width: calc(var(--e) * 1.6); background: url('/dunya/bahce.webp?v=1') 0 0 / auto 100% repeat-x;
   transform: translate3d(calc(50vw - var(--e) * var(--kose)), 0, 0); transition: transform 1.1s cubic-bezier(.45, .05, .15, 1); }
 .dark .zemin i { background-image: url('/dunya/bahce-gece.webp?v=1'); }
-.zemin::after { content: ''; position: absolute; inset: 0; background: #0f241c; opacity: calc(var(--iner, 0) * .5); }
+.zemin::after { content: ''; position: absolute; inset: 0; background: #0f241c; opacity: calc(.2 + var(--iner, 0) * .32); }
 @media (prefers-reduced-motion: reduce) { .zemin i { transition: none; } }
 
 /* ekran: başlık, metin, düğme */
@@ -38,6 +38,7 @@ body:has(.zemin) { background: none; }
 :is(.ekran-ust, .kagit) :focus-visible, .dugme:focus-visible, .yazi-dugme:focus-visible { outline: 3px solid var(--bal); outline-offset: 3px; border-radius: 10px; }
 .kagit :focus-visible, .dugme:focus-visible { outline-color: var(--krem); }
 .kagit :focus-visible { outline-color: #1e6b4c; }
+.kagit .yazi-dugme:hover:not(:disabled) { color: #1e6b4c; }
 /* boş ve hata hâli: tek söz, tek düğme */
 .durum { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 54svh; }
 .durum p { margin-top: 14px; max-width: 32em; font-size: 18px; }
@@ -46,8 +47,8 @@ body:has(.zemin) { background: none; }
 .durum-bekle { animation: gec-gel .2s .3s backwards; }
 
 /* telefonda alt menüde yeri olmayan ekranlardan geri yol */
-.ekran-geri { display: none !important; }
-@media (max-width: 960px) { .ekran-geri { display: inline-flex !important; margin-bottom: 6px; } }
+.yazi-dugme.ekran-geri { display: none; justify-self: start; margin: -14px 0 6px; }
+@media (max-width: 960px) { .yazi-dugme.ekran-geri { display: inline-flex; } }
 .ekran:focus { outline: none; }
 .icerige-gec { position: fixed; z-index: 70; left: 12px; top: -80px; padding: 14px 20px; border-radius: var(--kose-dugme); background: var(--bal); color: var(--murekkep); font: 650 16px/1.2 Inter, sans-serif; }
 .icerige-gec:focus { top: 10px; }

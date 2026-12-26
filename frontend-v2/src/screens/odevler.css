@@ -1,11 +1,9 @@
 /* ÖDEVLER — bahçede ipe mandallanmış kâğıtlar. Renk, başlık ve düğmeler ortak.css'ten. */
 .od { padding-inline: max(var(--yan), calc((100% - var(--en)) / 2)); }
 /* Ufuk çizgisi en açık yer: yazı orada da okunsun diye bahçe bir ton koyulur. */
-body:has(.od) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .od header p { margin-top: 12px; font-size: 18px; max-width: 34em; }
 .od header .dugme { margin-top: 24px; }
 .od ul { list-style: none; margin: 0; padding: 0; }
-.od .ekran-geri { display: none; margin: -14px 0 6px; }
 .od-kod { margin-top: 34px; width: 100%; }
 
 .od-ip { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 74px 34px; padding-top: 58px !important; }
@@ -24,7 +22,6 @@ body:has(.od) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .od-ip .od-kalan { margin: 0 0 10px; font: 700 18px/1.1 var(--baslik); color: #8a4a2f; }
 .od-ip .acil { color: #b3260f; }
 .od-ip article > button { margin-top: 14px; }
-.od-ip .yazi-dugme:hover { color: #1e6b4c; }
 .od-ip article :focus-visible { outline-color: #1e6b4c; }
 .od-ip .one article { padding: 48px 38px 36px; }
 .od-ip .one h2 { font-size: clamp(30px, 3vw, 42px); }
@@ -49,7 +46,6 @@ body:has(> .od-tam) { overflow: hidden; }
 .od-sorular > li { position: relative; }
 .od-sorular { list-style: none; margin: 0; padding: 0; display: grid; gap: 72px; }
 
-@media (max-width: 960px) { .od .ekran-geri { display: inline-flex; } }
 @media (max-width: 620px) {
   .od-hata { margin-inline: 20px; }
   .od-bos { display: none; } /* sayı üstte ve onay penceresinde de yazar */
@@ -66,3 +62,5 @@ body:has(> .od-tam) { overflow: hidden; }
   @keyframes od-salin { from { transform: rotate(-3.5deg); } 35% { transform: rotate(2deg); } 65% { transform: rotate(-1deg); } }
   .od-ip article { animation: od-salin 1.6s ease-in-out; }
 }
+
+.od-ip .yazi-dugme:hover { color: #1e6b4c; }

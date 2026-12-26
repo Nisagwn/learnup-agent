@@ -2,12 +2,11 @@
    Renk, başlık ve düğmeler ortak.css'ten. */
 .pf { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(52px, 6vw, 80px); align-content: start; padding-inline: max(var(--yan), calc((100% - var(--en)) / 2)); }
 /* Ufuk çizgisi en açık yer: yazı orada da okunsun diye bahçe bir ton koyulur. */
-body:has(.pf) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .pf p { margin-top: 8px; max-width: 40em; }
 .pf strong { font-weight: 650; }
 .pf ul, .pf ol { list-style: none; margin: 0; padding: 0; }
 .pf section > .yazi-dugme { margin-top: 6px; }
-.pf .ekran-geri { display: none; justify-self: start; margin: -14px 0 -38px; }
+.pf .ekran-geri { margin-bottom: -38px; }
 
 /* ── kim ── */
 .pf-ust { display: flex; align-items: center; gap: clamp(18px, 2.6vw, 36px); }
@@ -91,7 +90,6 @@ body:has(.pf) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .pf-pencere { position: fixed; z-index: 86; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); max-height: 88dvh; overflow: auto; padding: 30px; font: 400 17px/1.5 Inter, sans-serif; }
 .pf-pencere:has(.pf-kisiler) { width: min(720px, calc(100vw - 32px)); }
 .pf-pencere p { margin: 10px 0 24px; color: #3f5a4c; }
-.pf-pencere .yazi-dugme:hover:not(:disabled) { color: #1e6b4c; }
 .pf-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
 .pf-kisiler { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .pf-kisiler button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 0 8px; border: 0; border-bottom: 4px solid transparent; background: none; color: inherit; font: 600 16px/1.2 Inter, sans-serif; cursor: pointer; }
@@ -100,7 +98,6 @@ body:has(.pf) .zemin::after { opacity: calc(.24 + var(--iner, 0) * .3); }
 .pf-kisiler button[aria-pressed=true] { border-color: var(--bal); font-weight: 750; }
 
 @media (max-width: 960px) {
-  .pf .ekran-geri { display: inline-flex; }
   .pf-iki { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
