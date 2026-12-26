@@ -10,7 +10,7 @@ import type {
   SinifZayifYaniti,
 } from '../../lib/types.teacher'
 import { Sayfa, PanoIskeleti } from '../../components/RolGecidi'
-import { Gelmedi, HataEkrani, Masa, PanoBas, sart } from '../../components/masa'
+import { ayrintiyaGit, Gelmedi, HataEkrani, Masa, PanoBas, sart } from '../../components/masa'
 import '../../components/pano-ekran.css'
 
 /**
@@ -130,6 +130,7 @@ export function SinifIsi() {
 
   const hucreSec = (path: string, seciliMi: boolean): void => {
     setUnite(seciliMi ? null : path)
+    if (!seciliMi) ayrintiyaGit('si-ayrinti')
     setKazanimSecim(null)
   }
 
@@ -221,7 +222,7 @@ export function SinifIsi() {
 
             <div>
               <div className="si-yapiskan" style={{ top: NAV_H + 24 }}>
-                <aside className="pn-kart" aria-label="Seçili ünite">
+                <aside id="si-ayrinti" className="pn-kart" aria-label="Seçili ünite">
                   {!seciliHucre ? (
                     <>
                       <h2>Bir ünite seç</h2>

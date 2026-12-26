@@ -258,7 +258,7 @@ export function SinifPanosu() {
 
   if (loading && !roster.length) return <PanoIskeleti sutun={2} />
 
-  if (error && !roster.length) return <HataEkrani ne="Sınıfın" hata={error} yenile={reload} />
+  if (error && !roster.length) return <HataEkrani ne="Sınıf listen" hata={error} yenile={reload} />
 
   const o = ozet
   const kod = o?.ogretmen?.classCode ?? null
@@ -634,7 +634,7 @@ export function SinifPanosu() {
                 onClick={() => { void ogrenciCikar() }}
                 disabled={cikariliyor}
               >
-                {cikariliyor ? 'Çıkarılıyor…' : 'Evet, çıkar'}
+                {cikariliyor ? 'Çıkarılıyor' : 'Evet, çıkar'}
               </button>
             </div>
           </Dialog.Content>

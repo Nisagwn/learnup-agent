@@ -56,7 +56,7 @@ export function Kule() {
 
   const saglikIyi = gorev.data?.saglik === 'iyi'
   const yasSaat = ev.data?.sonKosumYasiSaat ?? null
-  const durumMetin = ev.loading ? '' : ev.error || !ev.data ? 'Kalite ölçümü gelmedi' : ev.data.sonuncu == null ? 'Kalite hiç ölçülmedi' : yasSaat == null ? '' : `Kalite ${Math.round(yasSaat)} saat önce ölçüldü`
+  const durumMetin = ev.loading ? '' : ev.error || ev.data?.sonuncu === undefined ? 'Kalite ölçümü gelmedi' : ev.data.sonuncu === null ? 'Kalite hiç ölçülmedi' : yasSaat == null ? '' : `Kalite ${Math.round(yasSaat)} saat önce ölçüldü`
 
   // Başlık durumu söyler; ölçülmeyen şeye "iyi" denmez.
   const takilan = gorev.data?.takilanlar?.length ?? 0
@@ -75,12 +75,12 @@ export function Kule() {
     <Sayfa>
       <PanoBas baslik={baslik} soz="Soru havuzu, kalite ölçümleri ve arka plandaki işler." yan={durumMetin && <span>{durumMetin}</span>} resim="streak_30" />
       <Masa>
-        <Bolum ne="Soru havuzunun sayıları" gerek={[havuz.loading || h]} hata={havuz.error} yenile={havuz.reload}>{() => (
+        <Bolum ne="Soru havuzunun sayıları" gerek={[havuz.loading || (h?.ai ?? h?.osym ?? h?.kapsama)]} hata={havuz.error} yenile={havuz.reload}>{() => (
           <div className="pn-serit">
             <div className="pn-stat">
               <div className="etiket">Doğrulanan soru</div>
-              <div className="deger"><Say v={oran == null ? null : Math.round(oran * 100)} on="%" /></div>
-              {dogrulanmis != null && <div className="alt">{dogrulanmis.toLocaleString('tr-TR')} soru kontrolden geçti</div>}
+              <div className="deger">{toplamHavuz === 0 ? <span className="pn-yok">soru yok</span> : <Say v={oran == null ? null : Math.round(oran * 100)} on="%" />}</div>
+              {!!dogrulanmis && <div className="alt">{dogrulanmis.toLocaleString('tr-TR')} soru kontrolden geçti</div>}
             </div>
             <div className="pn-stat">
               <div className="etiket">Havuzdaki soru</div>
@@ -96,7 +96,7 @@ export function Kule() {
             <div className="pn-stat">
               <div className="etiket">Uzunluğundan belli olan şık</div>
               <div className="deger">
-                {sizSon != null ? <Say v={Math.round(sizSon * 100)} on="%" /> : <span className="pn-yok">{ev.data && !ev.data.sonuncu ? 'ölçülmedi' : ev.loading ? '' : 'gelmedi'}</span>}
+                {sizSon != null ? <Say v={Math.round(sizSon * 100)} on="%" /> : <span className="pn-yok">{ev.data?.sonuncu === null ? 'ölçülmedi' : ev.loading ? '' : 'gelmedi'}</span>}
               </div>
               {/* Ters ölçüt: yükselirse kötü. Yön sözle yazılır. */}
               {sizDelta != null && sizDelta !== 0 && <div className={sizDelta > 0 ? 'alt uyari' : 'alt'}>önceki ölçümden {Math.abs(sizDelta)} puan {sizDelta > 0 ? 'yüksek, kötüleşti' : 'düşük, iyileşti'}</div>}

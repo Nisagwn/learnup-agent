@@ -16,7 +16,7 @@ import {
   AskiDialog, DenetimAkisi, HesapAcDialog, KullaniciTablosu, ProfilDuzeltDialog,
   RolDegisDialog, RolRozeti, SinifAtaDialog, type RolAdi,
 } from '../../components/yonetim'
-import { Bolum, HataEkrani, Masa, Onay, PanoBas, sart } from '../../components/masa'
+import { ayrintiyaGit, Bolum, HataEkrani, Masa, Onay, PanoBas, sart } from '../../components/masa'
 import '../../components/pano-ekran.css'
 import { AdminOturumBolumu, OturumKapatDialog } from '../../components/oturumlar'
 
@@ -114,7 +114,7 @@ export function Kullanicilar() {
       toast.success(
         y.serbestBirakilanOgrenci > 0
           ? `Rol değişti, ${y.serbestBirakilanOgrenci} öğrencinin sınıf bağı koptu`
-          : `Rol değişti: ${y.oncekiRol} → ${y.yeniRol}`,
+          : 'Rol değişti',
         { duration: y.serbestBirakilanOgrenci > 0 ? 8000 : 4000 },
       )
       izUyar(y.denetimYazildi)
@@ -272,7 +272,7 @@ export function Kullanicilar() {
 
             <div aria-busy={liste.loading} className={liste.loading ? 'opacity-60' : undefined}>
               {d.users.length > 0 ? (
-                <KullaniciTablosu satirlar={d.users} seciliId={seciliId} onSec={setSeciliId} onOnay={onayla} />
+                <KullaniciTablosu satirlar={d.users} seciliId={seciliId} onSec={(id) => { setSeciliId(id); ayrintiyaGit('ku-ayrinti') }} onOnay={onayla} />
               ) : (
                 <div className="pn-bos">
                   <p>{suzulu ? 'Buna uyan hesap yok.' : 'Henüz hesap yok.'}</p>
@@ -289,7 +289,7 @@ export function Kullanicilar() {
             ) : toplam != null && d.users.length > 0 && <p className="pn-alt mt-3">{toplam} hesap</p>}
           </section>
 
-          <div>
+          <div id="ku-ayrinti">
             <Bolum ne="Hesap bilgisi" gerek={[true]} hata={seciliId ? detay.error : null} yenile={detay.reload}>{() => (
               <KullaniciDetay
                 key={seciliId ?? 'yok'}

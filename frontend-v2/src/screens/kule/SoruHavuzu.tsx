@@ -34,7 +34,7 @@ export function SoruHavuzu() {
   return (
     <Sayfa>
       <PanoBas
-        baslik={toplam == null ? 'Soru havuzu' : `Havuzda ${toplam.toLocaleString('tr-TR')} soru var.`}
+        baslik={toplam == null ? 'Soru havuzu' : toplam === 0 ? 'Havuz henüz boş.' : `Havuzda ${toplam.toLocaleString('tr-TR')} soru var.`}
         soz={sekme === 'ozet' ? 'Kaç soru var, ne kadar iyi, hangi konular eksik.' : sekme === 'sorular' ? 'Soruyu aç, etiketini düzelt, bozuksa havuzdan çek.' : 'Hangi konuların sorusu eksik, kaç öğrenci bekliyor.'}
         yan={ai && <span>{ai.sonUretim ? `Son üretim ${new Date(ai.sonUretim).toLocaleDateString('tr-TR')}` : 'Henüz soru üretilmedi'}</span>}
         resim="solved_100"

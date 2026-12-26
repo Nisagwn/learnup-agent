@@ -70,13 +70,13 @@ export function Denetim() {
     ].join('\n')
 
     // BOM: Excel UTF-8'i BOM'suz açtığında Türkçe karakterler bozuluyor.
-    const blob = new Blob([`﻿${satirlar}`], { type: 'text/csv;charset=utf-8' })
+    const blob = new Blob([String.fromCharCode(0xfeff) + satirlar], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = `denetim-sayfa-${sayfa + 1}.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 0)
     toast.success(`${d.kayitlar.length} kayıt indirildi (yalnız bu sayfa)`)
   }
 

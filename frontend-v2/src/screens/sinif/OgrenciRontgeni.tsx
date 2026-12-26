@@ -248,7 +248,7 @@ export function OgrenciRontgeni() {
   return (
     <Sayfa>
       <OgrenciBaslik
-        ad={veri?.student?.name ?? satir?.name ?? null}
+        ad={veri?.student?.name ?? satir?.name ?? (veri?.student || satir ? null : 'Öğrenci analizi')}
         grade={veri?.student?.grade ?? satir?.grade ?? null}
         ustalik={bos ? 0 : satir?.avgMastery ?? undefined}
         onGeri={() => nav('/sinif')}
