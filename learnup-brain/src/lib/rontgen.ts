@@ -1,6 +1,6 @@
 import { konuAdlari } from './konu-adi.js'
 import { supabase } from '../clients/supabase.js'
-import { fetchAll } from './pg.js'
+import { fetchAll, kesin } from './pg.js'
 import { effectiveMastery } from './mastery.js'
 
 /**
@@ -222,7 +222,7 @@ export async function rontgenGovdesi(
     ),
     // Tuzak analizi — IDOR önlemli RPC (yalnız service_role; 0004). Hata izole:
     // tuzak paneli düşerse röntgenin kalanı yaşar.
-    supabase.rpc('distractor_traps', { p_user_id: userId, p_limit: 6 }),
+    kesin(supabase.rpc('distractor_traps', { p_user_id: userId, p_limit: 6 })),
   ])
 
   const nodes = haritala(satirlar, simdi)
@@ -259,10 +259,10 @@ export async function rontgenGovdesi(
   const tuzakHam = (tuzakSonuc.data ?? []) as TuzakSatiri[]
   let traps: RontgenGovdesi['traps'] = []
   if (tuzakHam.length) {
-    const { data: tnodes } = await supabase
+    const { data: tnodes } = await kesin(supabase
       .from('curriculum_nodes')
       .select('id, title, subject')
-      .in('id', tuzakHam.map((t) => t.kazanim_id))
+      .in('id', tuzakHam.map((t) => t.kazanim_id)))
     const adlar = await konuAdlari(tuzakHam.map((t) => t.kazanim_id))
     const nodeById = new Map((tnodes ?? []).map((n) => [n.id as number, n]))
     traps = tuzakHam

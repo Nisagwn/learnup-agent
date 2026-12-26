@@ -1,5 +1,6 @@
 import { redis } from '../clients/redis.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { logger } from '../utils/logger.js'
 import { KATIP_OZET_SYSTEM, KATIP_KATLAMA_SYSTEM } from '../persona/katip.charter.js'
 import { routedText, jsonCoz } from '../lib/model-router.js'
@@ -66,22 +67,22 @@ export async function runCompact(task: AgentTask): Promise<unknown> {
   const userId = task.userId
 
   // Son özetten bu yana olan pencere
-  const { data: lastSum } = await supabase
+  const { data: lastSum } = await kesin(supabase
     .from('session_summaries')
     .select('created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
-    .maybeSingle()
+    .maybeSingle())
   const sinceIso = lastSum?.created_at ?? new Date(Date.now() - 86_400_000).toISOString()
 
   // 1) Deterministik oturum istatistikleri (user_logs)
-  const { data: logs } = await supabase
+  const { data: logs } = await kesin(supabase
     .from('user_logs')
     .select('subject, is_correct, is_skipped, time_spent, kazanim_id, selected_option')
     .eq('student_id', userId)
     .gte('created_at', sinceIso)
-    .limit(300)
+    .limit(300))
   const answered = (logs ?? []).filter((l) => !l.is_skipped)
   const correct = answered.filter((l) => l.is_correct).length
   const stats = {
@@ -93,13 +94,13 @@ export async function runCompact(task: AgentTask): Promise<unknown> {
 
   // 2) Sohbet dökümü (varsa) → FAST LLM özeti; yoksa deterministik cümle
   // Güvenlik yanıtından sonraki konuşma özetlenmez, kalıcı hafızaya geçmez.
-  const { data: msgs } = (await krizSonrasiMi(userId)) ? { data: [] } : await supabase
+  const { data: msgs } = (await krizSonrasiMi(userId)) ? { data: [] } : await kesin(supabase
     .from('chat_messages')
     .select('role, content')
     .eq('user_id', userId)
     .gte('created_at', sinceIso)
     .order('created_at', { ascending: true })
-    .limit(60)
+    .limit(60))
 
   if (!answered.length && !(msgs ?? []).length) return { skipped: 'özetlenecek aktivite yok' }
 
@@ -150,28 +151,28 @@ export async function runCompact(task: AgentTask): Promise<unknown> {
 /** Gece katlama: son 7 günün özetlerini kalıcı gerçeklere damıt (aktif kullanıcılar). */
 export async function runNightlyFold(): Promise<void> {
   const since = new Date(Date.now() - 86_400_000).toISOString()
-  const { data: recent } = await supabase
+  const { data: recent } = await kesin(supabase
     .from('session_summaries')
     .select('user_id')
     .gte('created_at', since)
-    .limit(200)
+    .limit(200))
   const users = [...new Set((recent ?? []).map((r) => r.user_id as string))]
 
   for (const userId of users) {
     try {
       const weekIso = new Date(Date.now() - 7 * 86_400_000).toISOString()
-      const { data: sums } = await supabase
+      const { data: sums } = await kesin(supabase
         .from('session_summaries')
         .select('summary, created_at')
         .eq('user_id', userId)
         .gte('created_at', weekIso)
         .order('created_at', { ascending: true })
-        .limit(30)
-      const { data: mem } = await supabase
+        .limit(30))
+      const { data: mem } = await kesin(supabase
         .from('student_memory')
         .select('semantic')
         .eq('user_id', userId)
-        .maybeSingle()
+        .maybeSingle())
 
       const merged = await routedText('fast', {
         temperature: 0.2,
@@ -196,10 +197,10 @@ export async function runNightlyFold(): Promise<void> {
         logger.warn({ userId }, 'gece katlama: model geçerli semantic üretmedi — hafıza korundu')
         continue
       }
-      await supabase.from('student_memory').upsert(
+      await kesin(supabase.from('student_memory').upsert(
         { user_id: userId, semantic, updated_at: new Date().toISOString() },
         { onConflict: 'user_id' },
-      )
+      ))
       await invalidateDesk(userId)
     } catch (err) {
       logger.warn({ err, userId }, 'gece katlama başarısız — sıradaki kullanıcı')

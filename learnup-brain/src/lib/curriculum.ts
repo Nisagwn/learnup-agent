@@ -1,4 +1,5 @@
 import { supabase } from '../clients/supabase.js'
+import { kesin } from './pg.js'
 import { redisTry } from '../clients/redis.js'
 
 const KONU_ESIK = 0.45
@@ -74,12 +75,12 @@ export async function resolveKazanimByTopic(
   const top = (data ?? [])[0] as { kazanim_code: string | null; similarity: number } | undefined
   if (!top?.kazanim_code || top.similarity < KONU_ESIK) return null
 
-  const { data: node } = await supabase
+  const { data: node } = await kesin(supabase
     .from('curriculum_nodes')
     .select('id, code, title, path, subject, grade')
     .eq('subject', subject)
     .eq('code', top.kazanim_code)
-    .maybeSingle()
+    .maybeSingle())
   if (!node) return null
 
   const result = { node: node as KazanimNode, similarity: top.similarity }

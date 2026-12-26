@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { supabase } from '../clients/supabase.js'
 import { generateVerifiedSet, type TaggedQuestion, type GenerationStrategyOptions } from './generation.js'
 import { resolveKazanim, getWeakPaths, osymBlueprint } from './curriculum.js'
-import { fetchAll } from './pg.js'
+import { fetchAll, kesin } from './pg.js'
 import { logger } from '../utils/logger.js'
 
 /** Mode-agnostik atom: tek kazanım/segment. */
@@ -137,10 +137,10 @@ export async function assembleSegment(
       // ⚠️ SERVİS EDİLEN SORU MUTLAKA id TAŞIMALI. Cevap geldiğinde sunucu doğruluğu
       // questionId ile DB'den doğruluyor (answers.ts). id'siz soru → doğrulanamaz → XP=0.
       // ignoreDuplicates satırları geri döndürmediği için id'leri hash ile ayrıca çekiyoruz.
-      const { data: ids } = await supabase
+      const { data: ids } = await kesin(supabase
         .from('yks_ai_questions')
         .select('id, content_hash')
-        .in('content_hash', rows.map((r) => r.content_hash))
+        .in('content_hash', rows.map((r) => r.content_hash)))
       for (const r of (ids ?? []) as Array<{ id: string; content_hash: string }>) {
         hashById.set(r.content_hash, r.id)
       }

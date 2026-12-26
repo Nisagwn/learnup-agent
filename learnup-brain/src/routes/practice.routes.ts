@@ -11,7 +11,7 @@ import { cevabiDenetle } from '../lib/cevap-anahtari.js'
 import { ipucuLimiter } from '../middleware/rateLimit.js'
 import { MESAJ_SINIRI } from '../lib/mesaj-siniri.js'
 import { poolTopics } from './aiquestions.routes.js'
-import { fetchAll } from '../lib/pg.js'
+import { fetchAll, kesin } from '../lib/pg.js'
 import { dengeliSec } from '../lib/dengeli-sec.js'
 
 /** Adaptif pratik motoru + otoriter gamification yazımı.
@@ -70,7 +70,7 @@ practiceRouter.get('/suggest', async (req, res, next) => {
     const havuzda = new Set(topics.map((t) => t.kazanimId))
 
     // 1) Zayıf ∩ havuz
-    const { data: zayif } = await supabase.rpc('weak_kazanimlar', { p_user_id: userId, p_limit: 20 })
+    const { data: zayif } = await kesin(supabase.rpc('weak_kazanimlar', { p_user_id: userId, p_limit: 20 }))
     const eslesen = (zayif ?? []).find((z: any) => havuzda.has(Number(z.kazanim_id)))
     const t = eslesen ? topics.find((x) => x.kazanimId === Number(eslesen.kazanim_id)) : null
     if (eslesen && t) {
@@ -102,7 +102,7 @@ const TANISMA_ADET = 10
 practiceRouter.get('/tanisma', async (_req, res, next) => {
   try {
     const [{ data: tyt }, havuz] = await Promise.all([
-      supabase.from('ders_kapsam').select('subject').eq('tyt', true),
+      kesin(supabase.from('ders_kapsam').select('subject').eq('tyt', true)),
       fetchAll<{ id: string; subject: string }>(() =>
         supabase.from('yks_ai_questions').select('id, subject')
           .eq('verified', true).eq('karantina', false).in('difficulty', ['kolay', 'orta']),
@@ -168,9 +168,9 @@ practiceRouter.get('/review', async (req, res, next) => {
     // Arşiv döneminden bir çıkmışa işaret ediyorsa, eski `questions` (öğretmen) havuzu kartları
     // gibi sessizce atlanır. Tekrar seti yalnız AI havuzundan kurulur.
     // 0025: karantinadaki soru tekrar setine de girmez (kartı sessizce atlanır).
-    const { data: ai } = await supabase
+    const { data: ai } = await kesin(supabase
       .from('yks_ai_questions').select(SECIM).in('id', ids)
-      .eq('verified', true).eq('karantina', false)
+      .eq('verified', true).eq('karantina', false))
     const byId = new Map<string, unknown>()
     for (const q of ai ?? []) byId.set(String((q as { id: string }).id), q)
     // Vade sırası korunur; AI havuzunda karşılığı olmayan kartlar (öğretmen/çıkmış) atlanır
@@ -203,7 +203,7 @@ practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
       : []
 
     // Quiz session: son 30 soru id + mevcut zorluk
-    const { data: sessionRow } = await supabase.from('quiz_sessions').select('*').eq('user_id', userId).maybeSingle()
+    const { data: sessionRow } = await kesin(supabase.from('quiz_sessions').select('*').eq('user_id', userId).maybeSingle())
     const sessionData: any = sessionRow || { user_id: userId, current_difficulty: 2, last_30_ids: [] }
     let last30Ids: string[] = Array.isArray(sessionData.last_30_ids)
       ? sessionData.last_30_ids.map((x: any) => String(x))
@@ -290,8 +290,8 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
 
     // Yedek: eski `questions` havuzu, yine yalnız denetlenmiş ve çözülmemiş satırlar.
     if (!newQuestion) {
-      const { data } = await supabase.from('questions').select('*')
-        .eq('category', subject).eq('verified', true).limit(500)
+      const { data } = await kesin(supabase.from('questions').select('*')
+        .eq('category', subject).eq('verified', true).limit(500))
       const kalan = (data ?? []).filter((q: any) => !haric.has(String(q.id)))
       const yakinlik = (q: any) => (q.sub_topic === sub_topic ? 2 : q.topic === topic ? 1 : 0)
       const enYakin = Math.max(...kalan.map(yakinlik))
@@ -302,8 +302,8 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
     // Soru gerçekten bittiyse nedenini söyle: hepsi çözüldü mü, bu derste hiç soru yok mu?
     let bitis: string | null = null
     if (!newQuestion) {
-      const { count } = await supabase.from('yks_ai_questions').select('id', { count: 'exact', head: true })
-        .eq('subject', subject).eq('verified', true).eq('karantina', false)
+      const { count } = await kesin(supabase.from('yks_ai_questions').select('id', { count: 'exact', head: true })
+        .eq('subject', subject).eq('verified', true).eq('karantina', false))
       bitis = count
         ? 'Bu dersteki antrenman sorularının hepsini çözdün. Eski sorulara tekrar destesinden dönebilirsin.'
         : 'Bu ders için henüz antrenman sorusu yok.'

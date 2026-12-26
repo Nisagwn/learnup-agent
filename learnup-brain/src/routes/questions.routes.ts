@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { llmChat, GEN_MODEL, GEN_MODES, buildModePromptConfig, parseTaggedQuestions } from '../lib/questions-ai.js'
 import { resolveKazanimByTopic } from '../lib/curriculum.js'
 import { buildMicroTest } from '../lib/test-modes.js'
@@ -53,12 +54,12 @@ const SaveSchema = z.object({
 export const questionsRouter = Router()
 
 async function fetchSampleQuestions(subject: string, limit: number): Promise<any[]> {
-  const { data } = await supabase
+  const { data } = await kesin(supabase
     .from('questions')
     .select('question_text,options,correct_answer,explanation')
     .eq('verified', true)
     .eq('category', subject)
-    .limit(limit)
+    .limit(limit))
   return data || []
 }
 
@@ -72,19 +73,19 @@ async function saveAIQuestions(questions: any[], meta: any): Promise<any[]> {
     verified: false, is_ai_generated: true, gen_mode: meta.mode,
     random_seed: Math.floor(Math.random() * 1_000_000),
   }))
-  const { data } = await supabase.from('questions').insert(rows).select('id')
+  const { data } = await kesin(supabase.from('questions').insert(rows).select('id'))
   return data || []
 }
 
 async function fetchStudentWrongSamples(studentId: string, subject: string, limit: number): Promise<any[]> {
-  const { data } = await supabase
+  const { data } = await kesin(supabase
     .from('srs_cards')
     .select('snapshot,subject')
     .eq('user_id', studentId)
     .eq('subject', subject)
     .eq('consecutive_correct', 0)
     .not('snapshot', 'is', null)
-    .limit(limit)
+    .limit(limit))
   return (data || [])
     .filter((c: any) => c.snapshot && Array.isArray(c.snapshot.choices) && c.snapshot.choices.length >= 4)
     .map((c: any) => ({
@@ -223,7 +224,7 @@ questionsRouter.post('/targeted', validateBody(TargetedSchema), async (req, res,
     })
     const questionIds = saved.map((s: any) => s.id)
 
-    const { data: ta } = await supabase
+    const { data: ta } = await kesin(supabase
       .from('targeted_assignments')
       .insert({
         teacher_id: teacherId, student_id: studentId, subject, topic: topic || null, grade: gradeStr,
@@ -231,7 +232,7 @@ questionsRouter.post('/targeted', validateBody(TargetedSchema), async (req, res,
         source_wrong_count: sourceWrongCount, topped_up_count: toppedUpCount, status: 'draft',
       })
       .select('id')
-      .single()
+      .single())
 
     res.json({ success: true, assignmentId: ta?.id, questionIds, sourceWrongCount, toppedUpCount })
   } catch (err) {

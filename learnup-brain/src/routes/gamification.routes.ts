@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
+import { logger } from '../utils/logger.js'
+import { kesin } from '../lib/pg.js'
 import { cakisirsaTekrarla, gamificationYaz, profilOku } from '../lib/profil.js'
 import { todayISO, getWeekId, ensureGamification, displayName, isStudent } from '../lib/gamification.js'
 
@@ -13,12 +15,12 @@ gamificationRouter.get('/league', async (req, res, next) => {
   try {
     const userId = req.userId!
     const weekId = getWeekId()
-    const { data: benim } = await supabase
+    const { data: benim } = await kesin(supabase
       .from('league_entries')
       .select('tier, weekly_xp')
       .eq('week_id', weekId)
       .eq('uid', userId)
-      .maybeSingle()
+      .maybeSingle())
     const tier = (benim?.tier as string) ?? 'bronze'
     const { data: tablo, error } = await supabase
       .from('league_entries')
@@ -82,7 +84,7 @@ gamificationRouter.post('/daily', async (req, res, next) => {
       return { userData, g }
     })
     if (isStudent(userData)) {
-      await supabase.from('league_entries').upsert(
+      const { error: ligHata } = await supabase.from('league_entries').upsert(
         {
           week_id: weekId,
           uid: userId,
@@ -95,6 +97,8 @@ gamificationRouter.post('/daily', async (req, res, next) => {
         // Yalnız satır yoksa eklenir: bu arada gelen bir cevabın yazdığı puanı eski değerle ezmesin.
         { onConflict: 'week_id,uid', ignoreDuplicates: true },
       )
+      // Lig satırı türetilmiş veridir: yazılamazsa asıl yanıt düşmez, sonraki cevap onu yeniler.
+      if (ligHata) logger.warn({ err: ligHata }, 'lig satırı yazılamadı')
     }
     res.json({ success: true, gamification: g, weekId })
   } catch (err) {
@@ -148,7 +152,7 @@ gamificationRouter.post('/quests/claim', async (req, res, next) => {
     const quest = { rewardXP: sonuc?.reward_xp ?? 0 }
 
     if (isStudent(userData)) {
-      await supabase.from('league_entries').upsert(
+      const { error: ligHata } = await supabase.from('league_entries').upsert(
         {
           week_id: weekId,
           uid: userId,
@@ -160,6 +164,7 @@ gamificationRouter.post('/quests/claim', async (req, res, next) => {
         },
         { onConflict: 'week_id,uid' },
       )
+      if (ligHata) logger.warn({ err: ligHata }, 'lig satırı yazılamadı')
     }
     res.json({
       success: true,

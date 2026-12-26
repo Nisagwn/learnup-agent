@@ -161,7 +161,8 @@ export async function claimTask(taskId: string, consumer: string): Promise<boole
     return false
   }
   if (!data) return false
-  await supabase.from('agent_tasks').update({ attempts: (data.attempts ?? 0) + 1 }).eq('id', taskId)
+  const { error: sayacHata } = await supabase.from('agent_tasks').update({ attempts: (data.attempts ?? 0) + 1 }).eq('id', taskId)
+  if (sayacHata) logger.warn({ err: sayacHata, taskId }, 'deneme sayısı yazılamadı — görev yine de işleniyor')
   return true
 }
 

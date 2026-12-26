@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
 import { redisTry } from '../clients/redis.js'
-import { fetchAll } from '../lib/pg.js'
+import { fetchAll, kesin } from '../lib/pg.js'
 import { kimligiUnut, yetkiOnbelleginiDus } from '../lib/yetki.js'
 import { denetimYaz } from '../lib/denetim.js'
 import { enqueueTask } from '../agents/bus.js'
@@ -353,13 +353,13 @@ adminRouter.post('/eval/kosum', async (req, res, next) => {
     const adminId = req.userId!
 
     // Koşan görev var mı? (Redis kilidi yok/düşükse DB'ye bakarız — kaynak hakikat orası.)
-    const { data: kosan } = await supabase
+    const { data: kosan } = await kesin(supabase
       .from('agent_tasks')
       .select('id')
       .eq('kind', 'eval')
       .in('status', ['PENDING', 'RUNNING'])
       .limit(1)
-      .maybeSingle()
+      .maybeSingle())
     if (kosan) {
       throw new HttpHatasi(409, 'eval_kosuyor', 'Zaten kosan bir eval ölçümü var; bitmesini bekle.')
     }
@@ -515,19 +515,19 @@ adminRouter.get('/kullanicilar', async (req, res, next) => {
     // Üç kuyruk AYRI sayılır: onaysız öğretmen + bekleyen başvuru (0021) + askı (0025).
     // Toplayıp tek "dikkat" sayısı vermek, yöneticiye hangi işi yapacağını söylemezdi.
     const [{ count: bekleyen }, { count: bekleyenBas }, { count: askidaSayim }] = await Promise.all([
-      supabase
+      kesin(supabase
         .from('profiles')
         .select('id', { count: 'exact', head: true })
         .eq('role', 'teacher')
-        .eq('is_approved', false),
-      supabase
+        .eq('is_approved', false)),
+      kesin(supabase
         .from('profiles')
         .select('id', { count: 'exact', head: true })
-        .eq('teacher_application_status', 'bekliyor'),
-      supabase
+        .eq('teacher_application_status', 'bekliyor')),
+      kesin(supabase
         .from('profiles')
         .select('id', { count: 'exact', head: true })
-        .eq('askiya_alindi', true),
+        .eq('askiya_alindi', true)),
     ])
 
     const users: AdminKullaniciSatiri[] = satirlar.map((r) => ({
@@ -570,7 +570,7 @@ adminRouter.post('/ogretmen/:id/onay', async (req, res, next) => {
       throw gecersizIstek('gecersiz_onay', '`onayli` alanı true/false olmalı.')
     }
 
-    const { data: hedef } = await supabase.from('profiles').select('id, role').eq('id', id).maybeSingle()
+    const { data: hedef } = await kesin(supabase.from('profiles').select('id, role').eq('id', id).maybeSingle())
     if (!hedef || hedef.role !== 'teacher') {
       throw bulunamadi('ogretmen_bulunamadi', 'Öğretmen bulunamadı.')
     }

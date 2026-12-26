@@ -4,7 +4,7 @@ import { Router } from 'express'
 // noktalarında 500'e dönüşüyordu — oysa bu bir İSTEMCİ hatası, 400 olmalı.
 import { validateParams, IdParam } from '../middleware/validate.js'
 import { supabase } from '../clients/supabase.js'
-import { fetchAll } from '../lib/pg.js'
+import { fetchAll, kesin } from '../lib/pg.js'
 import { denetimYaz } from '../lib/denetim.js'
 import { enqueueTask } from '../agents/bus.js'
 import { resolveKazanim } from '../lib/curriculum.js'
@@ -145,7 +145,7 @@ async function kazanimAdlari(idler: Array<number | null>): Promise<Map<number, s
   const benzersiz = [...new Set(idler.filter((x): x is number => x != null))]
   const harita = new Map<number, string>()
   if (!benzersiz.length) return harita
-  const { data } = await supabase.from('curriculum_nodes').select('id, title').in('id', benzersiz)
+  const { data } = await kesin(supabase.from('curriculum_nodes').select('id, title').in('id', benzersiz))
   for (const n of (data ?? []) as Array<{ id: number; title: string }>) harita.set(Number(n.id), n.title)
   return harita
 }
@@ -207,10 +207,10 @@ havuzRouter.get('/sorular', async (req, res, next) => {
     let total: number
     let ampirik: Map<string, { n: number; dogruOrani: number | null }>
 
-    const { count: karantinaToplam } = await supabase
+    const { count: karantinaToplam } = await kesin(supabase
       .from('yks_ai_questions')
       .select('id', { count: 'exact', head: true })
-      .eq('karantina', true)
+      .eq('karantina', true))
 
     if (sirala === 'risk') {
       const tumSatirlar = await fetchAll<Record<string, unknown>>(kur)
@@ -304,18 +304,18 @@ havuzRouter.get('/soru/:id', validateParams(IdParam), async (req, res, next) => 
     const adlar = await kazanimAdlari([s.kazanim_id != null ? Number(s.kazanim_id) : null])
     // Zorluk düzeltme kararının KANITI — sezgiyle etiket değiştirmeyi bitiren sayı.
     const amp = (await ampirikIstatistik([id])).get(id)
-    const { data: denetimHam } = await supabase
+    const { data: denetimHam } = await kesin(supabase
       .from('yonetim_denetim')
       .select('id, admin_id, eylem, hedef_id, hedef_tur, detay, created_at')
       .eq('hedef_id', id)
       .order('created_at', { ascending: false })
-      .limit(20)
+      .limit(20))
 
     const denetim: DenetimSatiri[] = []
     const idler = [...new Set(((denetimHam ?? []) as Array<{ admin_id: string }>).map((r) => r.admin_id))]
     const adminAdlari = new Map<string, string | null>()
     if (idler.length) {
-      const { data } = await supabase.from('profiles').select('id, name').in('id', idler)
+      const { data } = await kesin(supabase.from('profiles').select('id, name').in('id', idler))
       for (const p of (data ?? []) as Array<{ id: string; name: string | null }>) adminAdlari.set(p.id, p.name)
     }
     for (const r of (denetimHam ?? []) as Array<Record<string, unknown>>) {

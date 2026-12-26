@@ -4,6 +4,7 @@ import { routedStream } from '../lib/model-router.js'
 import { composeChatContext, pushChatTurn } from '../lib/desk.js'
 import { PERSONA_CHARTER, ONBOARDING_ADDENDUM } from '../persona/kaptan.charter.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { markActive } from './katip.js'
 import { chatGate } from './nabiz.js'
 import { KAPTAN_TOOLS, runKaptanTool, EYLEM_ANAHTARI, ONERI_ANAHTARI, type EylemTarifi } from './tools.js'
@@ -277,9 +278,9 @@ async function persistKullaniciMesaji(
   userMsg: string,
 ): Promise<void> {
   try {
-    await supabase
+    await kesin(supabase
       .from('chat_messages')
-      .insert([{ user_id: userId, session_id: sessionId, role: 'user', content: userMsg }])
+      .insert([{ user_id: userId, session_id: sessionId, role: 'user', content: userMsg }]))
     await pushChatTurn(userId, { role: 'user', content: userMsg })
     await markActive(userId)
     await chatGate(userId, userMsg) // Nabız duygu kapısı (async — gecikme eklemez)

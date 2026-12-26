@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
-import { getCatalogItem, kindForItem, katalogListesi } from '../lib/market-catalog.js'
+import { kesin } from '../lib/pg.js'
+import { getCatalogItem, katalogListesi } from '../lib/market-catalog.js'
 import { bahceOyunuRouter } from './bahce-oyunu.routes.js'
 
 /** Bahçe — satın al / dik / taşı / sök. (Edge: purchase-garden-item, plant-seed, move-plant, remove-plant) */
@@ -15,9 +16,9 @@ gardenRouter.get('/', async (req, res, next) => {
   try {
     const userId = req.userId!
     const [prof, inv, plants] = await Promise.all([
-      supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle(),
-      supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0),
-      supabase.from('garden').select('id, item_id, x, y, scale').eq('user_id', userId),
+      kesin(supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle()),
+      kesin(supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0)),
+      kesin(supabase.from('garden').select('id, item_id, x, y, scale').eq('user_id', userId)),
     ])
     const g = (prof.data?.gamification ?? {}) as { coins?: number }
     res.json({
@@ -48,11 +49,11 @@ gardenRouter.post('/purchase', async (req, res, next) => {
       return
     }
     // Rozet kilidi (fiyat/kind sunucudan — istemci yalnız itemId söyler)
-    const { data: profile } = await supabase
+    const { data: profile } = await kesin(supabase
       .from('profiles')
       .select('unlocked_badges')
       .eq('id', userId)
-      .single()
+      .single())
     if (item.unlockBadge) {
       const owned = Object.keys((profile as any)?.unlocked_badges || {})
       if (!owned.includes(item.unlockBadge)) {

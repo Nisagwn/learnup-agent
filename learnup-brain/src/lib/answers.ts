@@ -1,4 +1,5 @@
 import { supabase } from '../clients/supabase.js'
+import { kesin } from './pg.js'
 import { logger } from '../utils/logger.js'
 import {
   todayISO, gunBaslangiciISO, getWeekId, ensureGamification, generateDailyQuests, xpForAnswer, coinForAnswer, coinDevri, applyStreak, applyAnswerToQuests,
@@ -322,8 +323,8 @@ export async function processAnswer(userId: string, body: AnswerBody) {
       let onceCozuldu = false
       if (questionId && isCorrect !== null && isCorrect !== undefined) {
         try {
-          const { data: prevCard } = await supabase
-            .from('srs_cards').select('*').eq('user_id', userId).eq('question_id', questionId).maybeSingle()
+          const { data: prevCard } = await kesin(supabase
+            .from('srs_cards').select('*').eq('user_id', userId).eq('question_id', questionId).maybeSingle())
           onceCozuldu = Number(prevCard?.total_attempts) > 0
           if (!prevCard || prevCard.last_attempt_id == null || prevCard.last_attempt_id !== attemptId || attemptId == null) {
             const now = Date.now()
@@ -488,17 +489,17 @@ async function legacyWrites(
 ): Promise<void> {
   // Yeni kolonlar (kazanim_id/selected_option/duration_ms) migration öncesi DB'de olmayabilir → çıkar.
   const { kazanim_id: _k, selected_option: _s, duration_ms: _d, ...legacyLog } = logRow
-  await supabase.from('user_logs').insert({ student_id: userId, ...legacyLog })
+  await kesin(supabase.from('user_logs').insert({ student_id: userId, ...legacyLog }))
   if (srsRow) {
     await supabase.from('srs_cards')
       .upsert({ user_id: userId, ...srsRow }, { onConflict: 'user_id,question_id' })
       .then(({ error }) => { if (error) logger.warn({ err: error }, 'SRS legacy yazım hatası') })
   }
-  await supabase.from('profiles').update({ gamification: g, unlocked_badges: unlocked }).eq('id', userId)
+  await kesin(supabase.from('profiles').update({ gamification: g, unlocked_badges: unlocked }).eq('id', userId))
   if (leagueRow) {
-    await supabase.from('league_entries').upsert(
+    await kesin(supabase.from('league_entries').upsert(
       { uid: userId, ...leagueRow, updated_at: new Date().toISOString() },
       { onConflict: 'week_id,uid' },
-    )
+    ))
   }
 }

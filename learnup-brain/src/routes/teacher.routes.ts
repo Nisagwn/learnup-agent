@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { supabase } from '../clients/supabase.js'
-import { fetchAll } from '../lib/pg.js'
+import { fetchAll, kesin } from '../lib/pg.js'
 import { rontgenGovdesi } from '../lib/rontgen.js'
 import { denetimYaz, type DenetimEylemi } from '../lib/denetim.js'
 import { assertTeacherOwnsStudent, kimlikAl, kimligiUnut, sinifiUnut } from '../lib/yetki.js'
@@ -197,7 +197,7 @@ teacherRouter.get('/ozet', async (req, res, next) => {
     const [kimlik, satirlar, profil] = await Promise.all([
       kimlikAl(teacherId),
       sinifOzetiCek(teacherId, 30),
-      supabase.from('profiles').select('school').eq('id', teacherId).maybeSingle(),
+      kesin(supabase.from('profiles').select('school').eq('id', teacherId).maybeSingle()),
     ])
 
     const yediGun = simdi - 7 * 86_400_000
@@ -406,10 +406,10 @@ teacherRouter.get('/sinif/isi-haritasi', async (req, res, next) => {
     const yollar = [...new Set(satirlar.map((s) => s.unit_path))]
     const basliklar = new Map<string, string>()
     if (yollar.length) {
-      const { data: nodes } = await supabase
+      const { data: nodes } = await kesin(supabase
         .from('curriculum_nodes')
         .select('path, title')
-        .in('path', yollar)
+        .in('path', yollar))
       for (const n of nodes ?? []) basliklar.set(String(n.path), String(n.title))
     }
 
@@ -517,9 +517,9 @@ teacherRouter.get(
       // Ünite başlığı + öğrenci adları: öğrenci başına DEĞİL, iki toplu sorgu.
       const ids = satirlar.map((s) => s.user_id)
       const [baslikSonuc, adSonuc] = await Promise.all([
-        supabase.from('curriculum_nodes').select('title').eq('path', unitPath).limit(1),
+        kesin(supabase.from('curriculum_nodes').select('title').eq('path', unitPath).limit(1)),
         ids.length
-          ? supabase.from('profiles').select('id, name').in('id', ids)
+          ? kesin(supabase.from('profiles').select('id, name').in('id', ids))
           : Promise.resolve({ data: [] as Array<{ id: string; name: string | null }> }),
       ])
       const unitTitle = ((baslikSonuc.data ?? [])[0]?.title as string | null) ?? null
@@ -651,7 +651,7 @@ teacherRouter.get('/ogrenci/:studentId', async (req, res, next) => {
 
     const [satirlar, zayif, sinifOdev, hedefliOdev] = await Promise.all([
       sinifOzetiCek(teacherId, days),
-      supabase.rpc('weak_kazanimlar', { p_user_id: studentId, p_limit: 8 }),
+      kesin(supabase.rpc('weak_kazanimlar', { p_user_id: studentId, p_limit: 8 })),
       /**
        * ⚠️ KAPSAM: yalnız BU öğretmenin verdiği sınıf ödevleri.
        *
@@ -665,20 +665,20 @@ teacherRouter.get('/ogrenci/:studentId', async (req, res, next) => {
        * kolonu yalnız 2026 sonrası gönderimlerde dolu (assignments.routes.ts:249), eski
        * satırlarda null — gömme üzerinden süzmek ikisini de doğru kapsar.
        */
-      supabase
+      kesin(supabase
         .from('assignment_submissions')
         .select('id, assignment_id, score, max_score, created_at, assignments!inner(subject, topic, teacher_id)')
         .eq('student_id', studentId)
         .eq('assignments.teacher_id', teacherId)
         .order('created_at', { ascending: false })
-        .limit(5),
-      supabase
+        .limit(5)),
+      kesin(supabase
         .from('targeted_assignments')
         .select('id, subject, topic, score, max_score, completed_at, created_at')
         .eq('student_id', studentId)
         .eq('teacher_id', teacherId)
         .order('created_at', { ascending: false })
-        .limit(5),
+        .limit(5)),
     ])
 
     const kendi = satirlar.find((s) => s.student_id === studentId)
@@ -818,12 +818,12 @@ teacherRouter.get('/odevler', async (req, res, next) => {
         .eq('teacher_id', teacherId)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1),
-      supabase
+      kesin(supabase
         .from('targeted_assignments')
         .select('id, student_id, subject, topic, status, score, max_score, created_at')
         .eq('teacher_id', teacherId)
         .order('created_at', { ascending: false })
-        .limit(30),
+        .limit(30)),
       sinifOzetiCek(teacherId, 30),
     ])
 
@@ -949,7 +949,7 @@ teacherRouter.post('/odev', async (req, res, next) => {
       secilenIds,
     })
 
-    const { data: prof } = await supabase.from('profiles').select('grade').eq('id', teacherId).maybeSingle()
+    const { data: prof } = await kesin(supabase.from('profiles').select('grade').eq('id', teacherId).maybeSingle())
     const derleme = await sorulariMaterialize(secilen, teacherId, (prof?.grade as string | null) ?? null)
 
     if (!derleme.questionIds.length) {
@@ -1093,10 +1093,10 @@ teacherRouter.delete('/odev/:id', async (req, res, next) => {
      * yok etmek anlamına gelmemeli. Arşiv aynı sonucu verir (gönderim kapanır, panelde
      * "açık" görünmez) ve geçmişi korur.
      */
-    const { count } = await supabase
+    const { count } = await kesin(supabase
       .from('assignment_submissions')
       .select('*', { count: 'exact', head: true })
-      .eq('assignment_id', odev.id)
+      .eq('assignment_id', odev.id))
 
     const gonderimVar = (count ?? 0) > 0
     if (gonderimVar) {
@@ -1155,7 +1155,7 @@ teacherRouter.post('/hedefli-odev', async (req, res, next) => {
     let kazanimlar: Array<{ kazanimId: number; title: string; wrongRate: number }> = []
     const verilen = Array.isArray(b.kazanimIds) ? (b.kazanimIds as unknown[]).map(Number).filter(Number.isFinite) : []
     if (verilen.length) {
-      const { data } = await supabase.from('curriculum_nodes').select('id, title').in('id', verilen)
+      const { data } = await kesin(supabase.from('curriculum_nodes').select('id, title').in('id', verilen))
       kazanimlar = (data ?? []).map((n) => ({
         kazanimId: Number(n.id),
         title: String(n.title),
@@ -1354,10 +1354,10 @@ teacherRouter.get('/soru-havuzu', async (req, res, next) => {
       if (kazanimId) q = q.eq('kazanim_id', kazanimId)
       if (difficulty) q = q.eq('difficulty', difficulty)
       if (ara) q = q.ilike('question_text', `%${ara}%`)
-      const { data } = await q
+      const { data } = await kesin(q
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })   // deterministik: tie-break olmadan sayfalar kayar
-        .range(offset, offset + limit - 1)
+        .range(offset, offset + limit - 1))
       for (const r of (data ?? []) as Array<Record<string, unknown>>) {
         sorular.push(havuzSatiri(r, 'ai'))
       }
@@ -1397,6 +1397,6 @@ async function havuzSayimi(
   if (f.kazanimId) q = q.eq('kazanim_id', f.kazanimId)
   if (f.difficulty) q = q.eq('difficulty', f.difficulty)
   if (f.ara) q = q.ilike('question_text', `%${f.ara}%`)
-  const { count } = await q
+  const { count } = await kesin(q)
   return count ?? 0
 }

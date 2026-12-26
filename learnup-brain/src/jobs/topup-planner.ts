@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { env } from '../config/env.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { generateVerifiedSet } from '../lib/generation.js'
 import { logger } from '../utils/logger.js'
 
@@ -55,13 +56,13 @@ export async function runNightlyForge(): Promise<void> {
   const thin: Array<{ nodeId: number; difficulty: string; have: number }> = []
   for (const nodeId of nodeIds) {
     for (const difficulty of ['kolay', 'orta', 'zor']) {
-      const { count } = await supabase
+      const { count } = await kesin(supabase
         .from('yks_ai_questions') // AI havuzu ayrı tablo (0013)
         .select('id', { count: 'exact', head: true })
         .eq('kazanim_id', nodeId)
         .eq('verified', true)
         .eq('karantina', false) // 0025: karantinaya alınan soru havuz derinliğine SAYILMAZ
-        .eq('difficulty', difficulty)
+        .eq('difficulty', difficulty))
       if ((count ?? 0) < MIN_POOL) thin.push({ nodeId, difficulty, have: count ?? 0 })
       if (thin.length >= MAX_CELLS * 3) break
     }
@@ -77,11 +78,11 @@ export async function runNightlyForge(): Promise<void> {
 
   // 3) Hücreleri sırayla döv (drip — dakika penceresini router zaten korur).
   for (const cell of cells) {
-    const { data: node } = await supabase
+    const { data: node } = await kesin(supabase
       .from('curriculum_nodes')
       .select('id, code, title, subject, path')
       .eq('id', cell.nodeId)
-      .single()
+      .single())
     if (!node) continue
 
     try {

@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto'
 import { Router, type Response } from 'express'
 import { env } from '../config/env.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { getCatalogItem, katalogListesi } from '../lib/market-catalog.js'
 import {
   acikAdaciklar, DERS_ADACIK, evreHesapla, gununSurprizi, KARAKTERLER, konumGecerli, otVeCicek, SU_FIYAT, SU_ITEM, surprizOdulu, susuzMu,
@@ -67,19 +68,18 @@ bahceOyunuRouter.get('/', async (req, res, next) => {
   try {
     const userId = req.userId!
     const [prof, inv, nesneler, uniteler, dersler, eski, otlar, bugun] = await Promise.all([
-      supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle(),
-      supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0),
-      supabase.from('bahce_nesneler').select('id, tur, item_id, subject, sinav, unite, x, z, yon, sulandi_at').eq('user_id', userId),
-      supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
-      supabase.rpc('bahce_acik_dersler', { p_user_id: userId }),
-      supabase.from('garden').select('id').eq('user_id', userId),
+      kesin(supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle()),
+      kesin(supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0)),
+      kesin(supabase.from('bahce_nesneler').select('id, tur, item_id, subject, sinav, unite, x, z, yon, sulandi_at').eq('user_id', userId)),
+      kesin(supabase.rpc('bahce_unite_durumu', { p_user_id: userId })),
+      kesin(supabase.rpc('bahce_acik_dersler', { p_user_id: userId })),
+      kesin(supabase.from('garden').select('id').eq('user_id', userId)),
       otlariOku(userId),
       supabase.from('bahce_gunluk').select('surpriz').eq('user_id', userId).eq('gun', todayISO()).maybeSingle(),
     ])
     const surpriz = gununSurprizi(userId, todayISO()), yagmur = surpriz?.tur === 'yagmur'
     // günlük kullanım ölçümü (0041): bahçe açılışını bekletmez, hatası yutulur
     void Promise.resolve(supabase.from('bahce_gunluk').upsert({ user_id: userId }, { onConflict: 'gun,user_id', ignoreDuplicates: true })).catch(() => {})
-    for (const r of [nesneler, uniteler, dersler]) if (r.error) throw r.error
 
     const liste = (nesneler.data ?? []) as Nesne[]
     const agacBul = (u: UniteSayilari) => liste.find((n) => n.tur === 'agac' && n.subject === u.subject && n.sinav === u.sinav && n.unite === u.unite)
@@ -126,12 +126,11 @@ bahceOyunuRouter.get('/ozet', async (req, res, next) => {
     if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, susuz: 0, agac: 0 }); return }
     const userId = req.userId!
     const [agaclar, uniteler, paylasim] = await Promise.all([
-      supabase.from('bahce_nesneler').select('subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac'),
-      supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
+      kesin(supabase.from('bahce_nesneler').select('subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac')),
+      kesin(supabase.rpc('bahce_unite_durumu', { p_user_id: userId })),
       // 0041 uygulanmış mı: tablo yoksa hata → istemci eski Bahçem'de kalır
-      supabase.from('bahce_paylasim').select('kod').eq('user_id', userId),
+      kesin(supabase.from('bahce_paylasim').select('kod').eq('user_id', userId)),
     ])
-    for (const r of [agaclar, uniteler, paylasim]) if (r.error) throw r.error
     const simdi = new Date(), yagmur = yagmurluMu(userId), durumlar = (uniteler.data ?? []) as UniteSayilari[]
     const susuz = ((agaclar.data ?? []) as Pick<Nesne, 'subject' | 'sinav' | 'unite' | 'sulandi_at'>[]).filter((a) => {
       const u = durumlar.find((v) => v.subject === a.subject && v.sinav === a.sinav && v.unite === a.unite)
@@ -149,10 +148,9 @@ bahceOyunuRouter.get('/ustalik', async (req, res, next) => {
     if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, uniteler: [] }); return }
     const userId = req.userId!
     const [agaclar, uniteler] = await Promise.all([
-      supabase.from('bahce_nesneler').select('item_id, subject, sinav, unite').eq('user_id', userId).eq('tur', 'agac'),
-      supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
+      kesin(supabase.from('bahce_nesneler').select('item_id, subject, sinav, unite').eq('user_id', userId).eq('tur', 'agac')),
+      kesin(supabase.rpc('bahce_unite_durumu', { p_user_id: userId })),
     ])
-    for (const r of [agaclar, uniteler]) if (r.error) throw r.error
     const dikili = new Map(((agaclar.data ?? []) as Nesne[]).map((a) => [uniteAnahtari(a), a.item_id]))
     res.json({
       acik: true,
@@ -285,12 +283,11 @@ bahceOyunuRouter.get('/ziyaret/:kod', async (req, res, next) => {
     if (error) throw error
     if (!sahip) { hata(res, 404, 'Bu bahçe paylaşımda değil.'); return }
     const [prof, nesneler, uniteler, dersler] = await Promise.all([
-      supabase.from('profiles').select('name').eq('id', sahip.user_id).maybeSingle(),
-      supabase.from('bahce_nesneler').select('tur, item_id, subject, sinav, unite, x, z, yon').eq('user_id', sahip.user_id),
-      supabase.rpc('bahce_unite_durumu', { p_user_id: sahip.user_id }),
-      supabase.rpc('bahce_acik_dersler', { p_user_id: sahip.user_id }),
+      kesin(supabase.from('profiles').select('name').eq('id', sahip.user_id).maybeSingle()),
+      kesin(supabase.from('bahce_nesneler').select('tur, item_id, subject, sinav, unite, x, z, yon').eq('user_id', sahip.user_id)),
+      kesin(supabase.rpc('bahce_unite_durumu', { p_user_id: sahip.user_id })),
+      kesin(supabase.rpc('bahce_acik_dersler', { p_user_id: sahip.user_id })),
     ])
-    for (const r of [nesneler, uniteler, dersler]) if (r.error) throw r.error
     const durumlar = (uniteler.data ?? []) as UniteSayilari[]
     res.json({
       ad: String(prof.data?.name ?? '').trim().split(/\s+/)[0] || 'Arkadaşın',
@@ -312,10 +309,9 @@ bahceOyunuRouter.get('/ziyaret/:kod', async (req, res, next) => {
 /** Şu an susamış dikili ağaçlar (yağmur ve son sulama hesaba katılır). */
 async function susuzAgaclar(userId: string): Promise<{ id: string; ders: string }[]> {
   const [agaclar, uniteler] = await Promise.all([
-    supabase.from('bahce_nesneler').select('id, subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac'),
-    supabase.rpc('bahce_unite_durumu', { p_user_id: userId }),
+    kesin(supabase.from('bahce_nesneler').select('id, subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac')),
+    kesin(supabase.rpc('bahce_unite_durumu', { p_user_id: userId })),
   ])
-  for (const r of [agaclar, uniteler]) if (r.error) throw r.error
   const durumlar = new Map(((uniteler.data ?? []) as UniteSayilari[]).map((u) => [uniteAnahtari(u), u]))
   const simdi = new Date(), yagmur = yagmurluMu(userId)
   return ((agaclar.data ?? []) as Nesne[]).flatMap((a) => {
@@ -328,7 +324,7 @@ async function susuzAgaclar(userId: string): Promise<{ id: string; ders: string 
 bahceOyunuRouter.post('/su-al', async (req, res, next) => {
   try {
     const userId = req.userId!
-    const { data: mevcut } = await supabase.from('inventory').select('count').eq('user_id', userId).eq('item_id', SU_ITEM).maybeSingle()
+    const { data: mevcut } = await kesin(supabase.from('inventory').select('count').eq('user_id', userId).eq('item_id', SU_ITEM).maybeSingle())
     if ((mevcut?.count ?? 0) > 0) { hata(res, 409, 'Kovan zaten dolu.'); return }
     // Susayan ağaç yokken coin boşa gitmesin
     if ((await susuzAgaclar(userId)).length === 0) { hata(res, 409, 'Şu an susayan ağacın yok, coinin sende kalsın.'); return }

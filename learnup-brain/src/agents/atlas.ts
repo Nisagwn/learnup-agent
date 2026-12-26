@@ -1,5 +1,6 @@
 import { redis } from '../clients/redis.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { logger } from '../utils/logger.js'
 import { routedChat, jsonCoz } from '../lib/model-router.js'
 import { retrieveGrounding } from '../lib/rag.js'
@@ -42,12 +43,12 @@ export async function onAnswer(p: {
   selectedOption: string | null
 }): Promise<void> {
   try {
-    const { data: row } = await supabase
+    const { data: row } = await kesin(supabase
       .from('user_mastery')
       .select('misconceptions')
       .eq('user_id', p.userId)
       .eq('node_id', p.kazanimId)
-      .maybeSingle()
+      .maybeSingle())
     const list = (Array.isArray(row?.misconceptions) ? row!.misconceptions : []) as Misconception[]
     const open = list.find((m) => m.status === 'open')
     const aktif = list.find(aktifYanilgi)
@@ -55,12 +56,12 @@ export async function onAnswer(p: {
     if (p.correct && aktif) {
       // Kapanış son 3 cevaba bakar; 3 cevap dolmadan görev açılırsa saatlik debounce'u boşa harcar
       // ve düzelen yanılgı bahçede bir saat daha yabani ot olarak kalırdı.
-      const { count } = await supabase
+      const { count } = await kesin(supabase
         .from('user_logs')
         .select('id', { count: 'exact', head: true })
         .eq('student_id', p.userId)
         .eq('kazanim_id', p.kazanimId)
-        .gt('created_at', aktif.opened_at)
+        .gt('created_at', aktif.opened_at))
       if ((count ?? 0) < 3) return
       // Kapanış adayı: doğru cevap + açık yanılgı → doğrulamayı kuyruğa al (debounce'lu).
       await debouncedEnqueue(`lb:closure:${p.userId}:${p.kazanimId}`, {
@@ -70,13 +71,13 @@ export async function onAnswer(p: {
     }
     if (!p.correct && p.selectedOption && !open) {
       // Tuzak sayacı: aynı (kazanım, şık) 2. isabette teşhis (kalite modu).
-      const { count } = await supabase
+      const { count } = await kesin(supabase
         .from('user_logs')
         .select('id', { count: 'exact', head: true })
         .eq('student_id', p.userId)
         .eq('kazanim_id', p.kazanimId)
         .eq('selected_option', p.selectedOption)
-        .eq('is_correct', false)
+        .eq('is_correct', false))
       if ((count ?? 0) >= 2) {
         await debouncedEnqueue(`lb:diagnose:${p.userId}:${p.kazanimId}`, {
           userId: p.userId, kind: 'diagnose',
@@ -107,36 +108,36 @@ export async function runDiagnose(task: AgentTask): Promise<unknown> {
   const userId = task.userId
 
   // 1) KANIT PAKETİ (deterministik)
-  const { data: node } = await supabase
+  const { data: node } = await kesin(supabase
     .from('curriculum_nodes')
     .select('id, code, title, subject, path, prereq_paths')
-    .eq('id', kazanimId).single()
+    .eq('id', kazanimId).single())
   if (!node) return { error: 'kazanım yok' }
 
-  const { data: wrongs } = await supabase
+  const { data: wrongs } = await kesin(supabase
     .from('user_logs')
     .select('question_id, selected_option, duration_ms, created_at')
     .eq('student_id', userId).eq('kazanim_id', kazanimId).eq('is_correct', false)
-    .order('created_at', { ascending: false }).limit(5)
+    .order('created_at', { ascending: false }).limit(5))
 
   // cevaplanabilir_sorular VIEW'i (0013): yanlış cevaplanan soru AI de olabilir çıkmış da —
   // teşhis ikisini de okuyabilmeli. Tek tablo sorgulasak öğrencinin çıkmış-soru hatası
   // ATLAS'ın gözünden kaçardı.
   const qIds = [...new Set((wrongs ?? []).map((w) => w.question_id).filter(Boolean))] as string[]
   const { data: qs } = qIds.length
-    ? await supabase.from('cevaplanabilir_sorular')
-        .select('id, question_text, options, correct_option, solution').in('id', qIds)
+    ? await kesin(supabase.from('cevaplanabilir_sorular')
+        .select('id, question_text, options, correct_option, solution').in('id', qIds))
     : { data: [] as any[] }
 
   // Önkoşul ustalıkları (prereq_paths → node → user_mastery)
   let prereqInfo = ''
   if (Array.isArray(node.prereq_paths) && node.prereq_paths.length) {
-    const { data: prereqNodes } = await supabase
-      .from('curriculum_nodes').select('id, title, path').in('path', node.prereq_paths as string[])
+    const { data: prereqNodes } = await kesin(supabase
+      .from('curriculum_nodes').select('id, title, path').in('path', node.prereq_paths as string[]))
     for (const pn of prereqNodes ?? []) {
-      const { data: um } = await supabase
+      const { data: um } = await kesin(supabase
         .from('user_mastery').select('mastery, stability, updated_at')
-        .eq('user_id', userId).eq('node_id', pn.id).maybeSingle()
+        .eq('user_id', userId).eq('node_id', pn.id).maybeSingle())
       const mEff = um ? effectiveMastery(um.mastery, um.stability ?? 0, um.updated_at) : null
       prereqInfo += `- ${pn.title} (${pn.path}): m_eff=${mEff === null ? 'veri yok' : mEff.toFixed(2)}\n`
     }
@@ -210,14 +211,14 @@ export async function runDiagnose(task: AgentTask): Promise<unknown> {
     status: 'open',
     opened_at: new Date().toISOString(),
   }
-  const { data: row } = await supabase
+  const { data: row } = await kesin(supabase
     .from('user_mastery').select('misconceptions')
-    .eq('user_id', userId).eq('node_id', kazanimId).maybeSingle()
+    .eq('user_id', userId).eq('node_id', kazanimId).maybeSingle())
   const list = (Array.isArray(row?.misconceptions) ? row!.misconceptions : []) as Misconception[]
-  await supabase.from('user_mastery').upsert(
+  await kesin(supabase.from('user_mastery').upsert(
     { user_id: userId, node_id: kazanimId, misconceptions: [...list.filter((m) => m.id !== mis.id), mis] },
     { onConflict: 'user_id,node_id' },
-  )
+  ))
   await upsertBrief(
     userId, 'atlas',
     `Açık yanılgı: ${node.title} → ${mis.id} (${mis.taxonomy}, güven ${Math.round(mis.confidence * 100)}%). ` +
@@ -234,28 +235,28 @@ export async function runClosureCheck(task: AgentTask): Promise<unknown> {
   const kazanimId = Number(task.payload.kazanimId)
   const userId = task.userId
 
-  const { data: row } = await supabase
+  const { data: row } = await kesin(supabase
     .from('user_mastery').select('misconceptions')
-    .eq('user_id', userId).eq('node_id', kazanimId).maybeSingle()
+    .eq('user_id', userId).eq('node_id', kazanimId).maybeSingle())
   const list = (Array.isArray(row?.misconceptions) ? row!.misconceptions : []) as Misconception[]
   const open = list.find(aktifYanilgi)
   if (!open) return { skipped: 'açık yanılgı yok' }
 
-  const { data: recent } = await supabase
+  const { data: recent } = await kesin(supabase
     .from('user_logs')
     .select('is_correct, created_at')
     .eq('student_id', userId).eq('kazanim_id', kazanimId)
     .gt('created_at', open.opened_at)
-    .order('created_at', { ascending: false }).limit(3)
+    .order('created_at', { ascending: false }).limit(3))
   if ((recent ?? []).length < 3) return { pending: 'henüz 3 cevap yok' }
 
   const clean = (recent ?? []).every((r) => r.is_correct)
   open.status = clean ? 'resolved' : 'persists'
   open.closed_at = clean ? new Date().toISOString() : undefined
-  await supabase.from('user_mastery').upsert(
+  await kesin(supabase.from('user_mastery').upsert(
     { user_id: userId, node_id: kazanimId, misconceptions: list },
     { onConflict: 'user_id,node_id' },
-  )
+  ))
   if (clean) {
     // Tarihçe saklanır — Kaptan "geçen hafta kırdığın tuzak" diyebilir.
     await upsertBrief(userId, 'atlas', `Yanılgı KAPANDI: ${open.id} — 3/3 temiz. Övgü fırsatı (kısa, somut).`)
