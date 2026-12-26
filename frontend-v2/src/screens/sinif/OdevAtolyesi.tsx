@@ -8,27 +8,18 @@ import { useAsync } from '../../lib/useAsync'
 import { useSinif } from '../../lib/sinif'
 import { dersAnahtar, gunEtiketi } from '../../lib/format'
 import { NAV_H } from '../../lib/layout'
-import { cn } from '../../lib/cn'
 import type { IsiHaritasiYaniti } from '../../lib/types.teacher'
 import { Icon } from '../../ui'
-import { Sayfa } from '../../components/RolGecidi'
+import { Sayfa, PanoIskeleti } from '../../components/RolGecidi'
 import { SubjectName } from '../../components/ui'
 import { Sayi } from '../../components/cekirdek'
-import { Reveal } from '../../components/fx'
+import { Bolum, Gelmedi, HataEkrani, Masa, PanoBas, sart } from '../../components/masa'
+import '../../components/pano-ekran.css'
 import { MathMarkdown } from '../../components/MathMarkdown'
 
 /**
- * ÖDEV ATÖLYESİ — havuzdan derle, sınıfa ya da tek öğrenciye gönder.
- * GOREV-037: onaylı önizleme portu (`docs/design/onizleme/odev-atolyesi.html`, onay 2026-07-23) —
- * inline FİDAN `oa-*` deseni (SinifPanosu `sp-*` kalıbı). DAVRANIŞ AYNEN korunmuştur.
- *
- * ⚠️ SİHİRBAZ YOK (plandan bilinçli sapma): "Sorular" ve "İnceleme" adımları pratikte
- * aynı şey — filtre kurulunca eşleşenler zaten görünüyor. Havuzun seyrek olduğu
- * (kazanımların %70'inde soru yok) bir ortamda ayrı bir "seçim" adımı, kullanıcıyı
- * sık sık BOŞ bir ekrana götürürdü. Tek sayfa: solda kapsam + eşleşenler, sağda sepet.
- *
- * ⚠️ LLM YOK: backend havuzdan derler. Yetmezse `bulunan < istenen` gelir ve
- * uyarı olduğu gibi gösterilir — sayı uydurulmaz.
+ * ÖDEV ATÖLYESİ: havuzdan soru seç, sınıfa ya da tek öğrenciye gönder. Tek sayfa: solda konu ve
+ * sorular, sağda ödevin özeti ve tek ana düğme. Havuzda yeterli soru yoksa sayı olduğu gibi söylenir.
  */
 
 type HavuzSorusu = {
@@ -84,120 +75,13 @@ function goreceliGun(iso: string, simdi: number): string {
   return gunEtiketi(iso.slice(0, 10))
 }
 
-/* Ekran stilleri — önizleme CSS'inin FİDAN değişkenli karşılığı (oa- öneki çakışmayı önler).
-   Animasyonlar hareket-azalt kapılı; kart girişleri Reveal (useReducedMotion).
-   Tık hedefleri ≥44px (FİDAN §9.10) — önizlemedeki 30-38px mini/segment dolguları bilinçli büyütüldü. */
-const STIL = `
-  .oa-kart { background: var(--cam);
-    border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-  .oa-monoduz { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
-  .oa-h1 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 20px; color: var(--metin1); }
-  .oa-h3 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 15px; color: var(--metin1); }
-  .oa-alt { font-size: 14px; color: var(--metin3); margin-top: 3px; }
-  .oa-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--yaprak); display: inline-block; }
-  .oa-etiket { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--metin3); margin-bottom: 8px; }
-  .oa-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; border-radius: 12px;
-    cursor: pointer; border: none; min-height: 44px; padding: 0 16px;
-    transition: filter .2s, background .2s, color .2s, border-color .2s; }
-  .oa-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-  .oa-btn-birincil { background: var(--cta); color: var(--cta-yazi);
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-  .oa-btn-birincil:hover:not(:disabled) { filter: brightness(1.12); box-shadow: var(--parilti); }
-  .oa-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
-  .oa-btn-soluk:hover:not(:disabled) { color: var(--metin1); border-color: var(--adacayi); }
-  .oa-btn-mini { background: var(--v1); color: var(--vurgu); font-size: 13px; border-radius: 10px; padding: 0 12px; }
-  .oa-btn-mini:hover:not(:disabled) { background: var(--v2); }
-  .oa-cip { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin2);
-    background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 12px; min-height: 44px;
-    padding: 0 14px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
-  .oa-cip:hover { color: var(--metin1); border-color: var(--adacayi); }
-  .oa-cip.aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
-  .oa-segment { display: inline-flex; background: var(--v0); border: 1px solid var(--cam-kenar);
-    border-radius: 12px; padding: 3px; gap: 2px; }
-  .oa-segment button { font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: var(--metin3);
-    background: transparent; border: none; border-radius: 9px; min-height: 44px; padding: 0 13px; cursor: pointer;
-    transition: background .2s, color .2s; }
-  .oa-segment button.aktif { background: var(--mat); color: var(--vurgu); box-shadow: 0 2px 8px rgba(24,49,33,.08); }
-  .oa-sayi-girdi { width: 76px; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
-    background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 10px; min-height: 44px;
-    padding: 0 12px; outline: none; transition: border-color .2s; }
-  .oa-sayi-girdi:focus { border-color: var(--yaprak); }
-  .oa-kazanim-cip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
-    color: var(--vurgu); background: var(--v1); padding: 6px 12px; border-radius: 11px; }
-  .oa-kazanim-kaldir { color: var(--metin3); background: none; border: none; cursor: pointer;
-    font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; padding: 12px 8px; }
-  .oa-kazanim-kaldir:hover { color: var(--metin1); }
-  .oa-ara { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--cam-kenar);
-    border-radius: 12px; min-height: 44px; padding: 0 13px; margin-bottom: 12px; color: var(--metin3);
-    transition: border-color .2s; }
-  .oa-ara:focus-within { border-color: var(--yaprak); }
-  .oa-ara input { flex: 1; border: none; background: transparent; outline: none;
-    font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1); min-height: 42px; }
-  .oa-ara input::placeholder { color: var(--metin3); }
-  .oa-ara-temizle { background: none; border: none; cursor: pointer; color: var(--metin3); padding: 12px 6px; }
-  .oa-ara-temizle:hover { color: var(--metin1); }
-  .oa-soru { width: 100%; text-align: left; background: transparent; border: 1.5px solid var(--cam-kenar);
-    border-radius: 14px; padding: 11px 13px; cursor: pointer; font-family: Inter, sans-serif;
-    transition: border-color .18s, background .18s; }
-  .oa-soru:hover { border-color: var(--adacayi); }
-  .oa-soru.secili { border-color: var(--yaprak); background: color-mix(in srgb, var(--yaprak) 7%, transparent); }
-  .oa-soru .isaret { color: var(--yaprak); font-weight: 800; font-size: 14px; }
-  .oa-rozet { font-size: 13px; font-weight: 700; padding: 2.5px 9px; border-radius: 9px; white-space: nowrap; }
-  .oa-rz-ai { background: var(--v1); color: var(--vurgu); }
-  .oa-rz-zorluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
-  .oa-rz-kalite { background: color-mix(in srgb, var(--dogru) 13%, transparent); color: var(--dogru); }
-  .oa-sepet-ic { border: 1.5px solid var(--adacayi); border-radius: 20px; background: var(--cam); box-shadow: var(--golge);
-    padding: 20px 22px; }
-  .oa-secim { border: 1.5px solid var(--cam-kenar); border-radius: 12px; width: 100%; background: transparent;
-    font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1); min-height: 44px; padding: 0 12px;
-    outline: none; margin-bottom: 14px; transition: border-color .2s; }
-  .oa-secim:focus { border-color: var(--yaprak); }
-  .oa-ozet-satir { display: flex; justify-content: space-between; gap: 8px; font-family: Inter, sans-serif;
-    font-size: 13px; color: var(--metin3); padding: 3.5px 0; }
-  .oa-ozet-satir b { color: var(--metin2); font-weight: 500; min-width: 0; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap; }
-  .oa-buyuk { margin: 14px 0 4px; text-align: center; border-radius: 14px; padding: 12px;
-    border: 1.5px solid color-mix(in srgb, var(--dogru) 30%, transparent);
-    background: color-mix(in srgb, var(--dogru) 5%, transparent); }
-  .oa-buyuk.eksik { border-color: color-mix(in srgb, var(--uyari) 35%, transparent);
-    background: color-mix(in srgb, var(--uyari) 6%, transparent); }
-  .oa-buyuk.notr { border-color: var(--cam-kenar); background: transparent; }
-  .oa-buyuk .n { font-family: Bricolage, Outfit, sans-serif; font-size: 30px; font-weight: 800; line-height: 1; color: var(--metin1); }
-  .oa-buyuk .a { font-size: 13px; color: var(--metin3); margin-top: 4px; display: block; }
-  .oa-eksik-not { font-size: 13px; line-height: 1.55; color: var(--uyari); margin: 8px 0 2px; }
-  .oa-odev-satir { display: flex; align-items: center; gap: 12px; padding: 8px 0;
-    border-bottom: 1px solid var(--cam-kenar); font-size: 14px; flex-wrap: wrap; color: var(--metin1); }
-  .oa-odev-satir:last-child { border-bottom: none; }
-  .oa-odev-satir b { font-weight: 600; min-width: 150px; }
-  .oa-odev-meta { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); }
-  .oa-durum { font-size: 13px; font-weight: 700; padding: 2.5px 10px; border-radius: 9px; white-space: nowrap; }
-  .oa-durum-acik { background: var(--v1); color: var(--vurgu); }
-  .oa-durum-kapandi { background: var(--v0); color: var(--metin3); }
-  .oa-tamamlama { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; }
-  .oa-ray { flex: 1; height: 10px; border-radius: 5px; background: var(--v0); overflow: hidden; }
-  .oa-ray i { display: block; height: 100%; border-radius: 5px;
-    background: linear-gradient(90deg, var(--adacayi), var(--yaprak)); }
-  .oa-hata { font-size: 14px; color: var(--yanlis); background: color-mix(in srgb, var(--yanlis) 9%, transparent);
-    border: 1px solid color-mix(in srgb, var(--yanlis) 25%, transparent); border-radius: 12px;
-    padding: 10px 14px; line-height: 1.5; }
-  .oa-bos { padding: 24px 0; text-align: center; font-size: 14px; color: var(--metin3); line-height: 1.6; }
-  .oa-iskelet { background: var(--v0); border-radius: 12px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .oa-soru:hover { transform: translateY(-1px); }
-    .oa-soru { transition: border-color .18s, background .18s, transform .18s; }
-    .oa-iskelet { animation: oa-nabiz 1.6s ease-in-out infinite; }
-    @keyframes oa-nabiz { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-    .oa-ray i { transform-origin: left; animation: oa-dolx .7s cubic-bezier(.2,.7,.3,1) backwards; }
-    @keyframes oa-dolx { from { transform: scaleX(0); } }
-  }
-`
 
 export function OdevAtolyesi() {
   const nav = useSinifNav()
   const [params] = useSearchParams()
   // ⚠️ `loading` DE OKUNUR (panelin diğer ekranları gibi). Yalnız `roster` alınıp
   // yüklenme beklenmediğinde hedefli ödev sessizce SINIFA gidiyordu — bkz. hedefKilitli.
-  const { roster, loading: sinifYukleniyor, error: sinifHatasi } = useSinif()
+  const { roster, loading: sinifYukleniyor, error: sinifHatasi, reload: sinifYenile } = useSinif()
   const azalt = useReducedMotion()
 
   // Derin bağlantı ön-dolgusu: röntgendeki "Set gönder" buraya böyle gelir.
@@ -230,11 +114,11 @@ export function OdevAtolyesi() {
 
   // Ders listesi sınıfın ısı haritasından: öğretmene "sınıfının çalıştığı dersler"
   // gösterilir, müfredatın tamamı değil.
-  const isi = useAsync<IsiHaritasiYaniti>((signal) => tGet('/teacher/sinif/isi-haritasi', {}, { signal }), [])
+  const isi = useAsync<IsiHaritasiYaniti>((signal) => tGet('/teacher/sinif/isi-haritasi', {}, { signal }).then(sart('subjects')), [])
   const dersler = isi.data?.subjects ?? []
 
   // Geçmiş ödevler (GOREV-037) — GERÇEK uç, mock yok: GET /teacher/odevler (teacher.routes.ts:534).
-  const gecmis = useAsync<GecmisYaniti>((signal) => tGet('/teacher/odevler', {}, { signal }), [])
+  const gecmis = useAsync<GecmisYaniti>((signal) => tGet('/teacher/odevler', {}, { signal }).then(sart('assignments')), [])
 
   // ⚠️ Bağımlılıklar İLKEL: useAsync deps'i effect dizisine yayar (useAsync.ts:19),
   // taze nesne geçmek sonsuz refetch olurdu.
@@ -249,7 +133,7 @@ export function OdevAtolyesi() {
         q: araGecikmeli,
         limit: SAYFA_BOY,
         offset: sayfa * SAYFA_BOY,
-      }),
+      }).then(sart('sorular', 'total')),
     [ders, kazanimId, zorluk, araGecikmeli, sayfa],
   )
 
@@ -339,7 +223,7 @@ export function OdevAtolyesi() {
           // sanıyordu — arayüzün vaadi ile giden istek sessizce ayrışıyordu.
           ...(secili.length ? { questionIds: secili } : {}),
         })
-        toast.success(`${hedefOgrenci.name ?? 'Öğrenciye'} ${y.bulunan} soruluk set gönderildi`)
+        toast.success(`${hedefOgrenci.name ?? 'Öğrenciye'} ${y.bulunan} soruluk ödev gönderildi`)
         if (y.uyari) toast.warning(y.uyari)
       } else {
         const y = await tPost('/teacher/odev', {
@@ -354,12 +238,12 @@ export function OdevAtolyesi() {
           // gönderirsek UTC gece yarısı (TSİ 03:00) olur ve son gün baştan kapanırdı.
           ...(sonTarih ? { dueDate: sonTarih } : {}),
         })
-        toast.success(`Ödev yayınlandı, ${y.bulunan} soru sınıfa gitti`)
+        toast.success(`${y.bulunan} soruluk ödev sınıfa gitti`)
         if (y.uyari) toast.warning(y.uyari)
       }
       nav('/sinif')
     } catch (e: any) {
-      toast.error(e?.message ?? 'Yayınlanamadı')
+      toast.error(e?.message ?? 'Ödev gönderilemedi')
     } finally {
       setYayinlaniyor(false)
     }
@@ -383,7 +267,7 @@ export function OdevAtolyesi() {
     setSonTarih('')
     if (kazanimId || onDolguOgrenci || onDolguDers) nav('/sinif/odev', { replace: true })
     window.scrollTo({ top: 0, behavior: azalt ? 'auto' : 'smooth' })
-    toast.success('Şablon yüklendi, yayınlamadan önce gözden geçir')
+    toast.success('Eski ödevin ayarları yüklendi, göndermeden önce bak')
   }
 
   /* ── Ödev yaşam döngüsü (kapat / sil) ─────────────────────────────────────
@@ -394,15 +278,15 @@ export function OdevAtolyesi() {
   const [silinecek, setSilinecek] = useState<GecmisOdev | null>(null)
   const [odevIsleniyor, setOdevIsleniyor] = useState(false)
 
-  const odevKapat = async (o: GecmisOdev): Promise<void> => {
+  const odevDurumu = async (o: GecmisOdev, status: 'archived' | 'active'): Promise<void> => {
     if (odevIsleniyor) return
     setOdevIsleniyor(true)
     try {
-      await tPatch(`/teacher/odev/${o.id}`, { status: 'archived' })
-      toast.success('Ödev kapatıldı, yeni gönderim alınmaz')
+      await tPatch(`/teacher/odev/${o.id}`, { status })
+      toast.success(status === 'active' ? 'Ödev yeniden açıldı' : 'Ödev kapatıldı, artık gönderilemez')
       gecmis.reload()
     } catch (e: any) {
-      toast.error(e?.message ?? 'Ödev kapatılamadı')
+      toast.error(e?.message ?? 'Ödevin durumu değişmedi')
     } finally {
       setOdevIsleniyor(false)
     }
@@ -418,7 +302,7 @@ export function OdevAtolyesi() {
       toast.success(
         y.silindi
           ? 'Ödev silindi'
-          : `Ödev arşivlendi, ${y.gonderimSayisi} gönderim olduğu için silinmedi`,
+          : `Ödev kapatıldı. ${y.gonderimSayisi} öğrenci yaptığı için silinmedi`,
       )
       setSilinecek(null)
       gecmis.reload()
@@ -431,456 +315,262 @@ export function OdevAtolyesi() {
 
   const kapsamVar = Boolean(ders || kazanimId)
 
+  if (sinifYukleniyor && !roster.length) return <PanoIskeleti sutun={2} />
+
+  if (!roster.length && !sinifHatasi) {
+    return (
+      <Sayfa>
+        <PanoBas baslik="Önce öğrencilerin gelsin." soz="Ödev gönderebilmek için sınıfında en az bir öğrenci olmalı." resim="solved_25" />
+        <Masa>
+          <section className="pn-kart pn-bos">
+            <b>Sınıfında henüz öğrenci yok</b>
+            <p>Sınıf kodunu paylaş. Öğrencilerin katıldığında buradan ilk ödevlerini gönderebilirsin.</p>
+            <button type="button" className="dugme az" onClick={() => nav('/sinif')}>Sınıf koduna git</button>
+          </section>
+        </Masa>
+      </Sayfa>
+    )
+  }
+  if (!roster.length) return <HataEkrani ne="Öğrenci listen" hata={sinifHatasi} yenile={sinifYenile} />
+
+  const suzgecVar = Boolean(araGecikmeli || zorluk)
+  const konudan = kazanimId ? eslesen[0]?.topic : null
   return (
     <Sayfa>
-      <style>{STIL}</style>
-
-      {/* ═══ BAŞLIK — havuz-durum şeridi gerçek `total` ═══ */}
-      <Reveal>
-        <section className="pn-bas">
+      <PanoBas
+        baslik={hedefOgrenci ? `${hedefOgrenci.name ?? 'Öğrencin'} için ödev hazırla.` : 'Yeni bir ödev hazırla.'}
+        soz="Dersi seç, soruları belirle, gönder."
+        resim="solved_25"
+      />
+      <Masa>
+        <div className="pn-iki">
           <div>
-            <h1>Yeni bir ödev hazırla.</h1>
-            <p>Havuzdan soru derle, sınıfa ya da tek öğrenciye gönder.</p>
-          </div>
-          <div className="pn-yan">
-            <i className="oa-nokta" aria-hidden />
-            {havuz.loading ? 'havuz taranıyor…' : `${havuzToplam} doğrulanmış soru`}
-          </div>
-<img className="pn-resim" src="/dunya/raf/solved_25.webp?v=1" alt="" width={150} height={150} /></section>
-      </Reveal>
-
-      <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        {/* ── SOL: kapsam + havuz ── */}
-        <div className="min-w-0 space-y-3.5">
-          <Reveal delay={0.06}>
-            <section className="oa-kart px-[22px] py-[18px]">
-              <h3 className="oa-h3 mb-3">Kapsam</h3>
-
-              <span className="oa-etiket">Ders</span>
-              <div className="flex flex-wrap gap-2">
-                {isi.loading ? (
-                  <div className="oa-iskelet h-11 w-64" />
-                ) : dersler.length === 0 ? (
-                  <p className="text-[14px]" style={{ color: 'var(--metin3)' }}>Sınıfın henüz çalıştığı ders yok.</p>
-                ) : (
-                  dersler.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      aria-pressed={ders === d}
-                      onClick={() => { setDers(ders === d ? null : d); filtreDegisti() }}
-                      className={cn('oa-cip', ders === d && 'aktif')}
-                    >
-                      <SubjectName subject={d} anahtar={dersAnahtar(d)} className="!text-[14px]" />
+            <section className="pn-kart" aria-label="Ders ve zorluk">
+              <h2 className="mb-3">Hangi dersten?</h2>
+              {isi.loading && !isi.data ? (
+                <div className="pn-iskelet h-11 w-64 max-w-full" />
+              ) : isi.error ? (
+                <Gelmedi ne="Dersler" hata={isi.error} yenile={isi.reload} />
+              ) : dersler.length === 0 && !ders ? (
+                <p className="pn-alt">Sınıfın henüz soru çözmedi, o yüzden ders listesi boş. Öğrencilerin çözmeye başladığında dersler burada görünür.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {(dersListeDisi ? [ders as string, ...dersler] : dersler.length ? dersler : [ders as string]).map((d) => (
+                    <button key={d} type="button" className="pn-cip" aria-pressed={ders === d} onClick={() => { setDers(ders === d ? null : d); filtreDegisti() }}>
+                      <SubjectName subject={d} anahtar={dersAnahtar(d)} className="!text-[15px]" />
                     </button>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
 
-              <div className="mt-4 flex flex-wrap items-end gap-5">
+              {kazanimId && (
+                <div className="mt-3 flex flex-wrap items-center gap-x-4">
+                  <span>{konudan ? <>Yalnız <b>{konudan}</b> konusundan</> : 'Yalnız seçtiğin konudan'}</span>
+                  <button type="button" className="pn-yazi" onClick={() => { filtreDegisti(); nav('/sinif/odev', { replace: true }) }}>Bütün konulara aç</button>
+                </div>
+              )}
+
+              <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
                 <div>
-                  <span className="oa-etiket">Zorluk</span>
-                  <div className="oa-segment" role="group" aria-label="Zorluk filtresi">
+                  <span className="pn-etiket" id="oa-zorluk">Zorluk</span>
+                  <div className="pn-segment" role="group" aria-labelledby="oa-zorluk">
                     {(ZORLUK as Array<[string, string]>).map(([deger, etiket]) => (
-                      <button
-                        key={etiket}
-                        type="button"
-                        aria-pressed={zorluk === deger}
-                        onClick={() => { setZorluk(deger); filtreDegisti() }}
-                        className={zorluk === deger ? 'aktif' : undefined}
-                      >
-                        {etiket}
-                      </button>
+                      <button key={etiket} type="button" aria-pressed={zorluk === deger} onClick={() => { setZorluk(deger); filtreDegisti() }}>{etiket}</button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="adet" className="oa-etiket">Soru sayısı</label>
+                  <label htmlFor="adet" className="pn-etiket">Soru sayısı</label>
                   <input
-                    id="adet"
-                    type="number"
-                    min={1}
-                    max={40}
-                    value={adet}
+                    id="adet" type="number" inputMode="numeric" min={1} max={40} value={adet} className="w-24"
                     onChange={(e) => setAdet(Math.min(40, Math.max(1, Number(e.target.value) || 1)))}
-                    className="oa-sayi-girdi"
                   />
                 </div>
               </div>
-
-              {kazanimId && (
-                <div className="mt-4 flex items-center gap-1.5">
-                  <span className="oa-kazanim-cip">Yalnız seçtiğin konudan</span>
-                  <button
-                    type="button"
-                    onClick={() => nav('/sinif/odev', { replace: true })}
-                    className="oa-kazanim-kaldir"
-                  >
-                    kaldır ✕
-                  </button>
-                </div>
-              )}
             </section>
-          </Reveal>
 
-          <Reveal delay={0.12}>
-            <section className="oa-kart px-[22px] py-[18px]">
-              <div className="mb-3 flex items-center gap-2">
-                <h3 className="oa-h3">Havuz</h3>
-                {/* ⚠️ ARALIK BOŞ SAYFADA KURULMAZ. Etiket `sayfa*20+1`'den başlıyordu; sonuç
-                    kümesi küçülüp sayfa dışında kalındığında (sunucu boş dizi döner)
-                    "61–60 / 18 eşleşen" gibi İMKÂNSIZ bir aralık yazıyordu. Sayfa sıfırlama
-                    bunu tetiklemeyi zorlaştırdı ama etiket yine de kendi başına dürüst olmalı. */}
-                <span className="oa-monoduz ml-auto">
-                  {havuzToplam > 0 && (eslesen.length > 0
-                    ? `${sayfa * SAYFA_BOY + 1}–${sayfa * SAYFA_BOY + eslesen.length} / ${havuzToplam} eşleşen`
-                    : `${havuzToplam} eşleşen`)}
-                </span>
-              </div>
-
-              {/* Arama — geniş havuzda filtre tek başına yetmez */}
-              <div className="oa-ara">
-                <Icon name="search" size={15} color="currentColor" style={{ opacity: 0.6 }} />
-                <input
-                  value={ara}
-                  onChange={(e) => setAra(e.target.value)}
-                  placeholder="Soru metninde ara…"
-                  aria-label="Soru metninde ara"
-                />
-                {ara && (
-                  <button type="button" onClick={() => setAra('')} aria-label="Aramayı temizle" className="oa-ara-temizle">
-                    <Icon name="close" size={14} color="currentColor" />
-                  </button>
-                )}
-              </div>
-
-              {havuz.loading ? (
-                <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="oa-iskelet h-16" />)}</div>
-              ) : !kapsamVar ? (
-                <p className="oa-bos">Başlamak için bir ders seç.</p>
-              ) : eslesen.length === 0 ? (
-                <div className="oa-bos">
-                  <p className="font-semibold" style={{ color: 'var(--metin2)' }}>
-                    {araGecikmeli ? 'Aramaya uyan soru yok' : 'Bu kriterlere uyan soru yok'}
-                  </p>
-                  <p className="mt-1">
-                    {araGecikmeli
-                      ? 'Arama terimini kısaltmayı dene.'
-                      : "Havuz bu konuda henüz boş. Zorluk filtresini 'Hepsi' yap ya da başka ders dene."}
-                  </p>
+            {kapsamVar && (
+              <section className="pn-kart" aria-labelledby="oa-sorular">
+                <div className="pn-kbas">
+                  <h2 id="oa-sorular">Sorular</h2>
+                  {havuz.data && havuzToplam > 0 && <span className="say">{havuzToplam} uygun soru</span>}
                 </div>
-              ) : (
-                <>
-                  <ul className="space-y-2">
+                <p className="pn-alt mb-3">İstersen tek tek seç. Seçmezsen {adet} soru rastgele gider.</p>
+                <label className="pn-ara mb-2">
+                  <Icon name="search" size={16} color="currentColor" />
+                  <input value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Soru metninde ara" aria-label="Soru metninde ara" />
+                </label>
+
+                {havuz.loading ? (
+                  <div>{[0, 1, 2].map((i) => <div key={i} className="pn-iskelet mt-3 h-16" />)}</div>
+                ) : havuz.error ? (
+                  <div className="mt-4"><Gelmedi ne="Sorular" hata={havuz.error} yenile={havuz.reload} /></div>
+                ) : eslesen.length === 0 ? (
+                  <div className="pn-bos">
+                    <p>{suzgecVar ? 'Buna uyan soru bulunamadı.' : 'Burada henüz hazır soru yok. Başka bir ders ya da konu dene.'}</p>
+                    {suzgecVar && <button type="button" className="pn-btn" onClick={() => { setAra(''); setAraGecikmeli(''); setZorluk(''); filtreDegisti() }}>Süzgeci temizle</button>}
+                  </div>
+                ) : (
+                  <ul>
                     {eslesen.map((q) => {
                       const isaretli = secili.includes(q.id)
                       return (
                         <li key={q.id}>
-                          <button
-                            type="button"
-                            onClick={() => secimCevir(q.id)}
-                            aria-pressed={isaretli}
-                            className={cn('oa-soru', isaretli && 'secili')}
-                          >
-                            {/* KELİMELİ rozetler + ✓ işaret: seçim asla yalnız renkle anlatılmaz */}
-                            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                              {isaretli && <span className="isaret" aria-hidden>✓</span>}
-                              <span className="oa-rozet oa-rz-ai">AI</span>
-                              {q.difficulty && <span className="oa-rozet oa-rz-zorluk">{q.difficulty}</span>}
-                              {q.quality != null && <span className="oa-rozet oa-rz-kalite">kalite {q.quality}</span>}
-                            </div>
-                            <div className="line-clamp-3 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-                              <MathMarkdown>{q.questionText}</MathMarkdown>
-                            </div>
+                          <button type="button" className="oa-soru" aria-pressed={isaretli} onClick={() => secimCevir(q.id)}>
+                            <span className="oa-tik" aria-hidden>{isaretli && <Icon name="check" size={16} color="currentColor" strokeWidth={3} />}</span>
+                            <span className="min-w-0">
+                              <span className="line-clamp-3"><MathMarkdown>{q.questionText ?? 'Soru metni gelmedi'}</MathMarkdown></span>
+                              {(q.topic || q.difficulty) && <span className="pn-alt">{[q.topic, q.difficulty].filter(Boolean).join(', ')}</span>}
+                            </span>
                           </button>
                         </li>
                       )
                     })}
                   </ul>
+                )}
 
-                  {sonSayfa > 0 && (
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        className="oa-btn oa-btn-soluk"
-                        disabled={sayfa === 0}
-                        onClick={() => setSayfa((s) => Math.max(0, s - 1))}
-                      >
-                        ← Önceki
-                      </button>
-                      <span className="oa-monoduz">sayfa {sayfa + 1} / {sonSayfa + 1}</span>
-                      <button
-                        type="button"
-                        className="oa-btn oa-btn-soluk"
-                        disabled={sayfa >= sonSayfa}
-                        onClick={() => setSayfa((s) => Math.min(sonSayfa, s + 1))}
-                      >
-                        Sonraki
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-            </section>
-          </Reveal>
-        </div>
+                {sonSayfa > 0 && !havuz.loading && (
+                  <nav className="pn-sayfa" aria-label="Soru sayfaları">
+                    <button type="button" className="pn-btn" disabled={sayfa === 0} onClick={() => setSayfa((s) => Math.max(0, s - 1))}>Önceki</button>
+                    <span>{sonSayfa + 1} sayfadan {sayfa + 1}.</span>
+                    <button type="button" className="pn-btn" disabled={sayfa >= sonSayfa} onClick={() => setSayfa((s) => Math.min(sonSayfa, s + 1))}>Sonraki</button>
+                  </nav>
+                )}
+              </section>
+            )}
+          </div>
 
-        {/* ── SAĞ: yapışkan sepet — sayfanın TEK birincil eylemi burada ── */}
-        <div className="min-w-0">
-          <Reveal delay={0.1}>
-            <div className="sticky" style={{ top: NAV_H + 24 }}>
-              <section className="oa-sepet-ic">
-                <h3 className="oa-h3 mb-3.5">Ödevin özeti</h3>
-
-                <label htmlFor="oa-hedef" className="oa-etiket">Kime</label>
-                <select
-                  id="oa-hedef"
-                  value={hedef}
-                  onChange={(e) => setHedef(e.target.value)}
-                  aria-label="Ödevin hedefi"
-                  className="oa-secim"
-                  disabled={sinifYukleniyor}
-                >
-                  <option value="sinif">
-                    {sinifYukleniyor ? 'Tüm sınıf' : `Tüm sınıf (${roster.length} öğrenci)`}
-                  </option>
-                  {/* Roster gelmemişken seçili öğrenci listede YOKTUR; adını bilmediğimiz
-                      için uydurmuyoruz ama seçimi de düşürmüyoruz (düşseydi hedef sessizce
-                      "sınıf" olurdu — tam kaçındığımız şey). */}
-                  {hedefKilitli && (
-                    <option value={hedef}>
-                      {sinifYukleniyor ? 'Seçili öğrenci (yükleniyor…)' : 'Seçili öğrenci (bulunamadı)'}
-                    </option>
-                  )}
-                  {roster.map((o) => (
-                    <option key={o.studentId} value={o.studentId}>
-                      {o.name ?? 'İsimsiz öğrenci'}
-                    </option>
-                  ))}
-                </select>
-
+          {/* ── ödevin özeti: ekranın tek ana düğmesi burada ── */}
+          <div>
+            <div className="oa-yapiskan" style={{ top: NAV_H + 24 }}>
+              <section className="pn-kart" aria-labelledby="oa-ozet">
+                <h2 id="oa-ozet">Ödevin özeti</h2>
+                <label className="pn-alan">
+                  <span>Kime</span>
+                  <select value={hedef} onChange={(e) => setHedef(e.target.value)} disabled={sinifYukleniyor}>
+                    <option value="sinif">Tüm sınıf ({roster.length} öğrenci)</option>
+                    {hedefKilitli && <option value={hedef}>{sinifYukleniyor ? 'Seçili öğrenci yükleniyor' : 'Seçili öğrenci bulunamadı'}</option>}
+                    {roster.map((o) => <option key={o.studentId} value={o.studentId}>{o.name ?? 'İsimsiz öğrenci'}</option>)}
+                  </select>
+                </label>
                 {hedefBulunamadi && (
-                  <p className="oa-hata mt-2">
-                    Öğrenci listesi yüklenemedi{sinifHatasi ? `: ${sinifHatasi}` : ''}. Hedefli set
-                    gönderilemez, <b>sınıfa yayın yapılmaz</b>. Sayfayı yenile ya da hedefi
-                    "Tüm sınıf" olarak yeniden seç.
-                  </p>
+                  <p className="pn-hata mt-2" role="alert">Seçili öğrenci listende yok. Ödev kimseye gitmez, yukarıdan yeniden seç.</p>
                 )}
 
-                <label htmlFor="oa-son-tarih" className="oa-etiket mt-3.5 block">Son tarih</label>
-                <input
-                  id="oa-son-tarih"
-                  type="date"
-                  value={sonTarih}
-                  min={new Date().toLocaleDateString('en-CA')}
-                  onChange={(e) => setSonTarih(e.target.value)}
-                  className="oa-secim"
-                />
-                <p className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>
-                  {sonTarih
-                    ? 'O günün sonuna kadar gönderilebilir.'
-                    : 'Boş bırakılırsa süresiz, istediğin zaman "Kapat" ile bitirebilirsin.'}
-                </p>
+                {/* Tek öğrenciye giden ödevde son tarih sunucuya gitmez; sorulmaz. */}
+                {hedef === 'sinif' && (
+                  <>
+                    <label className="pn-alan">
+                      <span>Son tarih</span>
+                      <input type="date" value={sonTarih} min={new Date().toLocaleDateString('en-CA')} onChange={(e) => setSonTarih(e.target.value)} />
+                    </label>
+                    <p className="pn-alt mt-1">{sonTarih ? 'O günün sonuna kadar gönderilebilir.' : 'Boş bırakırsan süresiz olur, istediğinde kapatırsın.'}</p>
+                  </>
+                )}
 
-                <div>
-                  <div className="oa-ozet-satir">
-                    <span>Ders</span>
-                    <b>{ders ?? '—'}{dersListeDisi ? ' (sınıfta ölçüm yok)' : ''}</b>
-                  </div>
-                  {/* TELİF: kaynak seçici YOK — sabit satır; her istek kaynak:'ai' gönderir */}
-                  <div className="oa-ozet-satir"><span>Kaynak</span><b>AI havuzu</b></div>
-                  <div className="oa-ozet-satir"><span>Zorluk</span><b>{zorluk || 'Hepsi'}</b></div>
-                  <div className="oa-ozet-satir">
-                    <span>Seçim</span><b>{secili.length ? `${secili.length} soru elle` : `${adet} soru rastgele`}</b>
-                  </div>
-                  <div className="oa-ozet-satir"><span>Havuzda</span><b>{havuzToplam} soru</b></div>
+                <div className="oa-toplam">
+                  {!kapsamVar ? <p>Başlamak için bir ders seç.</p>
+                    : havuz.loading ? <p>Sorular aranıyor</p>
+                      : havuz.error ? <p>Sorular gelmediği için henüz gönderemezsin.</p>
+                        : (
+                          <>
+                            <b><Sayi value={gonderilecek} /></b>
+                            <p>
+                              {ders ? `${ders} sorusu` : 'soru'}{secili.length > 0 ? ', elle seçtin' : ', rastgele'}
+                              {!yeterli && havuzToplam > 0 && <span className="block text-[var(--uyari)]">{adet} istedin ama uygun {havuzToplam} soru var.</span>}
+                            </p>
+                          </>
+                        )}
                 </div>
-
-                {secili.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSecili([])}
-                    className="oa-btn oa-btn-mini mt-2 w-full"
-                  >
-                    Seçimi temizle, filtreye dön
-                  </button>
-                )}
-
-                {/* Rakamlar filtre değiştikçe YUVARLANIR (NumberFlow) — bu ekranın
-                    en yüksek kaldıraçlı mikro-etkileşimi. */}
-                <div className={cn('oa-buyuk', !kapsamVar ? 'notr' : !yeterli && 'eksik')}>
-                  <span className="n"><Sayi value={gonderilecek} /></span>
-                  <span className="a">
-                    {!kapsamVar
-                      ? 'ders seçilmedi'
-                      : secili.length > 0
-                        ? 'soru gidecek, elle seçildi'
-                        : yeterli
-                          ? 'soru gidecek'
-                          : `soru gidecek, ${adet} istendi`}
-                  </span>
-                </div>
-
-                {/* Eksikse ŞİMDİDEN söyle — yayınladıktan sonra sürpriz olmasın. */}
-                {kapsamVar && !yeterli && havuzToplam > 0 && (
-                  <p className="oa-eksik-not">
-                    Havuzda bu kriterlerde {havuzToplam} soru var; set o kadarıyla
-                    oluşacak. <b>Soru uydurulmaz, eksik olduğu gibi görünür.</b>
-                  </p>
-                )}
+                {secili.length > 0 && <button type="button" className="pn-yazi" onClick={() => setSecili([])}>Seçimi temizle, rastgele gitsin</button>}
 
                 <button
                   type="button"
-                  className="oa-btn oa-btn-birincil mt-3.5 w-full"
-                  disabled={yayinlaniyor || !kapsamVar || gonderilecek === 0 || hedefKilitli}
+                  className="dugme az mt-3 w-full"
+                  disabled={yayinlaniyor || !kapsamVar || havuz.loading || gonderilecek === 0 || hedefKilitli}
                   onClick={() => { void yayinla() }}
                 >
-                  <Icon name="send" size={15} color="currentColor" />
-                  {/* ⚠️ ETİKET HEDEFİ YANSITIR. Kilitliyken "Sınıfa yayınla" yazmak, öğretmene
-                      yapmak istediğinden BAŞKA bir işi vaat etmek olurdu. */}
-                  {yayinlaniyor
-                    ? 'Yayınlanıyor…'
-                    : hedefKilitli
-                      ? 'Öğrenci bekleniyor…'
-                      : hedefOgrenci ? 'Sete gönder' : 'Sınıfa yayınla'}
+                  {/* Etiket hedefi söyler: öğretmen kime gönderdiğini düğmede okur. */}
+                  {yayinlaniyor ? 'Gönderiliyor' : hedefOgrenci ? `${(hedefOgrenci.name ?? 'Öğrenci').split(' ')[0]} için gönder` : hedefKilitli ? 'Öğrenci seç' : 'Sınıfa gönder'}
                 </button>
-
-                {hedefOgrenci && (
-                  <p className="mt-2.5 text-center text-[13px] leading-relaxed" style={{ color: 'var(--metin3)' }}>
-                    Hedefli set, <strong style={{ color: 'var(--metin2)' }}>{hedefOgrenci.name}</strong> için
-                    zayıf konularından derlenir.
-                  </p>
-                )}
               </section>
             </div>
-          </Reveal>
-        </div>
-      </div>
-
-      {/* ═══ GEÇMİŞ ÖDEVLER (GOREV-037) — gerçek uç; sayı uydurulmaz ═══ */}
-      <Reveal delay={0.18}>
-        <section className="oa-kart mt-3.5 px-[22px] py-[18px]">
-          <div className="mb-2 flex items-center gap-2">
-            <h3 className="oa-h3">Geçmiş ödevler</h3>
-            <span className="oa-monoduz ml-auto">
-              {/* Önizlemedeki "son 30 gün" ibaresi uç gerçeğiyle eşleşmiyor (uç son kayıtları döner) —
-                  yerine GERÇEK toplam yazılır. */}
-              {gecmis.data ? `${gecmis.data.total} ödev` : ''}
-            </span>
           </div>
+        </div>
 
-          {gecmis.loading ? (
-            <div className="space-y-2">{[0, 1].map((i) => <div key={i} className="oa-iskelet h-12" />)}</div>
-          ) : gecmis.error ? (
-            <div className="oa-hata">
-              Geçmiş ödevler yüklenemedi: {gecmis.error}{' '}
-              <button type="button" className="oa-btn oa-btn-mini ml-2" onClick={gecmis.reload}>Yeniden dene</button>
+        <Bolum ne="Geçmiş ödevlerin" gerek={[gecmis.loading || gecmis.data]} hata={gecmis.error} yenile={gecmis.reload}>{() => (
+          <section className="pn-kart" aria-labelledby="oa-gecmis">
+            <div className="pn-kbas">
+              <h2 id="oa-gecmis">Geçmiş ödevler</h2>
+              {gecmis.data?.total ? <span className="say">{gecmis.data.total} ödev</span> : null}
             </div>
-          ) : (gecmis.data?.assignments.length ?? 0) === 0 ? (
-            <p className="oa-bos">Henüz ödev göndermedin, ilk seti yukarıdan derle.</p>
-          ) : (
-            gecmis.data!.assignments.map((o) => {
-              const acik = o.status === 'active'
-              const ogrenciSayisi = gecmis.data!.ogrenciSayisi
-              const baslikMetni = [o.subject, o.topic].filter(Boolean).join(', ') || 'Ödev'
-              return (
-                <div key={o.id} className="oa-odev-satir">
-                  <b>{baslikMetni}</b>
-                  <span className="oa-odev-meta">{o.soruSayisi} soru, {goreceliGun(o.createdAt, simdi)}</span>
-                  {/* KELİMELİ durum — renk tek başına bilgi taşımaz */}
-                  <span className={cn('oa-durum', acik ? 'oa-durum-acik' : 'oa-durum-kapandi')}>
-                    {acik ? 'açık' : 'kapandı'}
-                  </span>
-                  {/* Tamamlanma = gönderim/öğrenci (uç verisi). Öğrenci sayısı 0 ise çubuk GİZLENİR — pay uydurulmaz. */}
-                  {ogrenciSayisi > 0 && (
-                    <div className="oa-tamamlama">
-                      <div className="oa-ray" aria-hidden>
-                        <i style={{ width: `${Math.min(100, Math.round((o.gonderim.toplam / ogrenciSayisi) * 100))}%` }} />
+            {!gecmis.data ? (
+              <div>{[0, 1].map((i) => <div key={i} className="pn-iskelet mt-3 h-12" />)}</div>
+            ) : gecmis.data.assignments.length === 0 ? (
+              <p className="pn-alt">Henüz ödev göndermedin. İlk ödevin burada görünecek.</p>
+            ) : (
+              <ul>
+                {gecmis.data.assignments.map((o) => {
+                  const acik = o.status === 'active'
+                  const sayi = gecmis.data?.ogrenciSayisi
+                  return (
+                    <li key={o.id} className="oa-odev">
+                      <div>
+                        <b>{[o.subject, o.topic].filter(Boolean).join(', ') || 'Ödev'}</b>
+                        <span className="pn-alt">
+                          {[o.soruSayisi != null && `${o.soruSayisi} soru`, o.createdAt && goreceliGun(o.createdAt, simdi), acik ? 'sürüyor' : 'kapandı'].filter(Boolean).join(', ')}
+                        </span>
                       </div>
-                      <span className="oa-odev-meta" style={{ width: 52, textAlign: 'right' }}>
-                        {o.gonderim.toplam}/{ogrenciSayisi}
-                      </span>
-                    </div>
-                  )}
-                  <button type="button" className="oa-btn oa-btn-mini" onClick={() => sablonKopyala(o)}>
-                    Şablon olarak kopyala
-                  </button>
-                  {/* Kapatma yıkıcı DEĞİL (geri açılabilir) → onay istemez. Silme yıkıcı →
-                      Radix Dialog (proje kuralı: window.confirm asla). */}
-                  {acik && (
-                    <button
-                      type="button"
-                      className="oa-btn oa-btn-mini"
-                      disabled={odevIsleniyor}
-                      onClick={() => { void odevKapat(o) }}
-                    >
-                      Kapat
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="oa-btn oa-btn-mini"
-                    disabled={odevIsleniyor}
-                    onClick={() => setSilinecek(o)}
-                  >
-                    Sil
-                  </button>
-                </div>
-              )
-            })
-          )}
-        </section>
-      </Reveal>
+                      {o.gonderim && !!sayi && (
+                        <div className="oa-oran">
+                          <span>{sayi} öğrenciden {o.gonderim.toplam} yaptı</span>
+                          <div className="sp-cubuk"><i style={{ width: `${Math.min(100, Math.round((o.gonderim.toplam / sayi) * 100))}%` }} /></div>
+                        </div>
+                      )}
+                      <div className="oa-isler">
+                        <button type="button" className="pn-yazi" onClick={() => sablonKopyala(o)}>Yeniden kullan</button>
+                        {/* Kapatma geri açılabilir, onay istemez; silme onay ister. */}
+                        <button type="button" className="pn-yazi" disabled={odevIsleniyor} onClick={() => { void odevDurumu(o, acik ? 'archived' : 'active') }}>{acik ? 'Kapat' : 'Yeniden aç'}</button>
+                        <button type="button" className="pn-yazi sessiz" disabled={odevIsleniyor} onClick={() => setSilinecek(o)}>Sil</button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        )}</Bolum>
+      </Masa>
 
       {/* ═══ SİLME ONAYI — yıkıcı eylem daima Radix Dialog ═══ */}
       <Dialog.Root open={!!silinecek} onOpenChange={(a) => { if (!a) setSilinecek(null) }}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[85]" style={{ background: 'rgba(20,32,24,.42)' }} />
-          <Dialog.Content className="oa-kart fixed left-1/2 top-1/2 z-[86] w-[min(92vw,400px)] -translate-x-1/2 -translate-y-1/2 p-6">
-            <Dialog.Title className="font-display text-[16px] font-bold" style={{ color: 'var(--metin1)' }}>
-              Ödev kaldırılsın mı?
+          <Dialog.Overlay className="pn-perde" />
+          <Dialog.Content className="pn-pencere">
+            <Dialog.Title>
+              Ödev silinsin mi?
             </Dialog.Title>
-            <Dialog.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              <b>{[silinecek?.subject, silinecek?.topic].filter(Boolean).join(', ') || 'Ödev'}</b> öğrenci
-              listelerinden kalkar. Gönderim yapılmışsa ödev <b>silinmez, arşivlenir</b>, öğrencilerin
-              verdiği cevaplar ve aldıkları puanlar korunur.
+            <Dialog.Description className="aciklama">
+              <b>{[silinecek?.subject, silinecek?.topic].filter(Boolean).join(', ') || 'Ödev'}</b> öğrencilerin
+              listesinden kalkar. Yapan öğrenci varsa silinmez, kapatılıp saklanır; cevaplar ve puanlar kalır.
             </Dialog.Description>
-            <div className="mt-5 flex justify-end gap-2.5">
+            <div className="dugmeler">
               <Dialog.Close asChild>
-                <button type="button" className="oa-btn oa-btn-soluk">Vazgeç</button>
+                <button type="button" className="pn-btn">Vazgeç</button>
               </Dialog.Close>
               <button
                 type="button"
-                className="oa-btn oa-btn-birincil"
+                className="pn-btn tehlike"
                 disabled={odevIsleniyor}
                 onClick={() => { void odevSil() }}
               >
-                {odevIsleniyor ? 'Kaldırılıyor…' : 'Kaldır'}
+                {odevIsleniyor ? 'Siliniyor' : 'Evet, sil'}
               </button>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
-      {/* Sınıf boş — FİDAN filiz görseli (Lighthouse emekli) + tek köprü: Sınıf Panosu */}
-      {roster.length === 0 && (
-        <Reveal delay={0.24}>
-          <section className="oa-kart mx-auto mt-8 max-w-md px-8 py-8 text-center">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden className="mx-auto mb-3">
-              <path d="M12 21V9" stroke="var(--vurgu)" strokeWidth="1.8" strokeLinecap="round" />
-              <path d="M12 12C12 8 9 5 4 5c0 5 3 8 8 8" fill="var(--adacayi)" />
-              <path d="M12 9c0-3.5 2.5-6 7-6 0 4.5-2.5 7-7 7" fill="var(--yaprak)" />
-            </svg>
-            <h3 className="oa-h3">Sınıfında henüz öğrenci yok</h3>
-            <p className="oa-alt mx-auto mt-1.5 max-w-[320px] leading-relaxed">
-              Ödev gönderebilmek için önce sınıf kodunu paylaş, öğrencilerin katılsın.
-            </p>
-            <button type="button" className="oa-btn oa-btn-soluk mt-4" onClick={() => nav('/sinif')}>
-              Sınıf Panosu'na git
-            </button>
-          </section>
-        </Reveal>
-      )}
     </Sayfa>
   )
 }
