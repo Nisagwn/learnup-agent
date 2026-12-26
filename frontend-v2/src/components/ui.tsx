@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../ui'
    veri-güdümlü değer → inline style (bilinçli istisna).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const TONE = {
+const TONE = {
   teal: 'bg-teal-500/10 text-teal-700 border-teal-500/25 dark:bg-teal-400/15 dark:text-teal-300 dark:border-teal-400/25',
   sky: 'bg-sky-500/10 text-sky-700 border-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/25',
   amber: 'bg-amber-500/10 text-amber-700 border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25',
@@ -17,10 +17,10 @@ export const TONE = {
   rose: 'bg-rose-500/10 text-rose-700 border-rose-500/25 dark:bg-rose-400/15 dark:text-rose-300 dark:border-rose-400/25',
   slate: 'bg-slate-500/10 text-slate-600 border-slate-500/15 dark:bg-slate-400/10 dark:text-slate-300 dark:border-slate-400/15',
 } as const
-export type Tone = keyof typeof TONE
+type Tone = keyof typeof TONE
 
 // Ders kimliği — nokta rengi her iki temada okunur orta tonlar.
-export const SUBJECT_UI: Record<string, { hex: string }> = {
+const SUBJECT_UI: Record<string, { hex: string }> = {
   mat: { hex: '#EA8A2E' },
   geo: { hex: '#8B6CD9' },
   fiz: { hex: '#2E9BD6' },
@@ -43,26 +43,8 @@ export function SubjectName({ subject, anahtar, className }: {
   )
 }
 
-export function GlassCard({
-  interactive, blur = true, className, children, onClick,
-}: {
-  interactive?: boolean; blur?: boolean; className?: string
-  children: ReactNode; onClick?: () => void
-}) {
-  return (
-    <div
-      onClick={onClick}
-      className={cn(
-        'rounded-2xl',
-        blur ? 'glass' : 'glass-solid',
-        interactive &&
-          'cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/30 hover:shadow-card dark:hover:border-sky-400/25',
-        className,
-      )}
-    >
-      {children}
-    </div>
-  )
+export function GlassCard({ blur = true, className, children }: { blur?: boolean; className?: string; children: ReactNode }) {
+  return <div className={cn('rounded-2xl', blur ? 'glass' : 'glass-solid', className)}>{children}</div>
 }
 
 const BTN = {
@@ -100,20 +82,6 @@ export function GlowButton({
   )
 }
 
-export function Chip({ tone = 'slate', icon, className, children }: {
-  tone?: Tone; icon?: IconName; className?: string; children: ReactNode
-}) {
-  return (
-    <span className={cn(
-      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-[13px] font-semibold',
-      TONE[tone], className,
-    )}>
-      {icon && <Icon name={icon} size={13} color="currentColor" />}
-      {children}
-    </span>
-  )
-}
-
 export function Badge({ tone = 'slate', className, children }: {
   tone?: Tone; className?: string; children: ReactNode
 }) {
@@ -146,91 +114,7 @@ export function SectionLabel({ children, action, onAction, className }: {
   )
 }
 
-/** İsim yanındaki canlı durum halkası — sayfada 1 adet (ping bütçesi). */
-export function PingDot({ className }: { className?: string }) {
-  return (
-    <span className={cn('relative inline-flex size-2.5', className)}>
-      <span className="absolute inline-flex size-full rounded-full bg-teal-500 opacity-70 motion-safe:animate-ping dark:bg-teal-400" />
-      <span className="relative inline-flex size-2.5 rounded-full bg-teal-500 dark:bg-teal-400" />
-    </span>
-  )
-}
-
-/** Mono statü satırı — yumuşak nabız noktalı. */
-export function StatusLine({ active = true, className, children }: {
-  active?: boolean; className?: string; children: ReactNode
-}) {
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 font-mono text-[13px] text-teal-700 dark:text-teal-300/90', className)}>
-      <span className={cn('size-1.5 rounded-full bg-teal-500 dark:bg-teal-400', active && 'motion-safe:animate-pulse-soft')} />
-      {children}
-    </span>
-  )
-}
-
 export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
   return <div className={cn('glass-solid animate-pulse rounded-2xl', className)} style={style} />
 }
 
-/**
- * Segment anahtarı — TrendPaneli'nin 4/12 hafta kontrolünün çıkarılmış hâli.
- *
- * Çıkarma sebebi çoğaltma değil TERSİ: aynı kontrol rontgen.tsx'te iki kez kopyalanmıştı.
- * Tek yerde durunca öğretmen panelindeki sıralama anahtarı, öğrencinin trend anahtarıyla
- * piksel-aynı olur — "aynı ürün" hissi bu ayrıntılardan doğar.
- */
-export function SegmentGecis<T extends string>({ secenekler, deger, onDegis, className }: {
-  secenekler: Array<[T, string]>
-  deger: T
-  onDegis: (v: T) => void
-  className?: string
-}) {
-  return (
-    <div className={cn('flex gap-1 rounded-lg bg-shore-100/80 p-0.5 dark:bg-ocean-950/60', className)}>
-      {secenekler.map(([v, etiket]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={deger === v}
-          onClick={() => onDegis(v)}
-          className={cn(
-            'cursor-pointer rounded-md px-2 py-0.5 font-display text-[13px] font-semibold transition-colors',
-            deger === v
-              ? 'bg-white text-slate-700 shadow-sm dark:bg-ocean-800 dark:text-slate-200'
-              : 'text-slate-400 hover:text-slate-600 dark:text-slate-500',
-          )}
-        >
-          {etiket}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Filtre çipi — Arsiv.tsx:127 kalıbı, sky tonunda.
- * (Arsiv brass kullanır çünkü orası ÖSYM mührünün evi; genel filtreler sky'dır.)
- */
-export function FiltreCipi({ aktif, onClick, children, className }: {
-  aktif: boolean
-  onClick: () => void
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={aktif}
-      onClick={onClick}
-      className={cn(
-        'cursor-pointer rounded-lg border px-3 py-1.5 font-display text-[14px] font-semibold transition-colors',
-        aktif
-          ? 'border-sky-600/40 bg-sky-500/10 text-sky-700 dark:border-sky-400/30 dark:text-sky-300'
-          : 'border-slate-300/50 text-slate-400 hover:text-slate-600 dark:border-ocean-700 dark:hover:text-slate-300',
-        className,
-      )}
-    >
-      {children}
-    </button>
-  )
-}

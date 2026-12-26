@@ -3,127 +3,45 @@ import {
   ResponsiveContainer, ComposedChart, Area, Bar, XAxis, YAxis, Tooltip, ReferenceLine,
 } from 'recharts'
 import { m } from 'framer-motion'
-import { cn } from '../lib/cn'
 // gunEtiketi lib/format'tan gelir (GOREV-034 taşıması): buradan re-export edilmez —
 // çizelge-dışı bir tüketici onu bu modülden alırsa recharts'ı yine eager grafiğe sokar.
 import { dersAnahtar, gunEtiketi } from '../lib/format'
 import type { RontgenNode, TrendGunu, Tuzak } from '../lib/types'
-import { Icon, type IconName } from '../ui'
-import { SubjectName, SUBJECT_UI, Badge } from './ui'
-import { Halka, Meter, IsiHucre, Tip } from './cekirdek'
+import { Icon } from '../ui'
+import { SubjectName } from './ui'
+import { Meter, IsiHucre } from './cekirdek'
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   ANALİZ PANELLERİ — Analizler ekranının sunum katmanı (FİDAN v1.2).
-   Referans: docs/design/onizleme/analizler.html (onay 2026-07-22).
-   İki yüzeyde yaşar: öğrenci Analizler (Harita.tsx) + Öğretmen Röntgeni
-   (OgrenciRontgeni.tsx) — imzalar geriye-uyumlu tutulur, fark yalnız fiildir
-   ("Çöz" ↔ "Set gönder"). Dataviz sözleşmesi: magnitude = TEK renk (adaçayı
-   4 ton) · dual-axis yok (hacim çubukları eksensiz de-emphasis katmandır) ·
-   metin asla seri rengi giymez · null ≠ 0 (veri yoksa panel kendini gizler).
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ÖĞRENCİ ANALİZİNİN BÖLÜMLERİ (OgrenciRontgeni). Büyüklük tek rengin dört tonudur,
+   ölçülmeyen konu kesikli kutudur, 0 değildir. */
 
 const GUN_MS = 86_400_000
 
-export const gunFarki = (iso: string): number =>
+const gunFarki = (iso: string): number =>
   Math.floor((Date.now() - +new Date(iso)) / GUN_MS)
 
-/** Tarih-YALNIZ ('2026-07-19') dizgiler için gün farkı — UTC kayması yemesin. */
-const gunFarkiGun = (isoGun: string): number =>
-  Math.floor((Date.now() - +new Date(isoGun + 'T12:00:00')) / GUN_MS)
 
-
-/* ── FİDAN yerel yapı taşları ─────────────────────────────────────────────────
-   007 kararı gereği ortak varyantlar components/ui.tsx'e İNMEDİ — panel dili
-   burada inline kurulur. Kart: standart buzlu cam; yoğun hücre yüzeyleri
-   (matris, takvim) mat ikiz kullanır (TASARIM-DILI §9.2 perf sınırı). */
-
-const KART = 'glass rounded-[20px] p-[22px] shadow-card transition-[transform,box-shadow] duration-200 motion-safe:hover:-translate-y-[3px] hover:[box-shadow:var(--golge-h)]'
-const KART_MAT = 'glass-solid rounded-[20px] p-[22px] shadow-card'
-
-function BaslikSatir({ ikon, renk, sag, children }: {
-  ikon: IconName; renk: string; sag?: ReactNode; children: ReactNode
-}) {
-  return (
-    <div className="mb-2.5 flex flex-wrap items-center gap-2.5">
-      <span
-        className="grid size-[30px] shrink-0 place-items-center rounded-[10px]"
-        style={{ background: `color-mix(in srgb, ${renk} 15%, transparent)` }}
-      >
-        <Icon name={ikon} size={16} color={renk} strokeWidth={2} />
-      </span>
-      <h2 className="text-[17.5px] font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
-        {children}
-      </h2>
-      {sag != null && <span className="ml-auto flex items-center">{sag}</span>}
-    </div>
-  )
+function Baslik({ sag, children }: { sag?: ReactNode; children: ReactNode }) {
+  return <div className="pn-kbas"><h2>{children}</h2>{sag}</div>
 }
 
-function Segment<T extends string | number>({ secenekler, deger, onDegis }: {
+function Segment<T extends string | number>({ ad, secenekler, deger, onDegis }: {
+  ad: string
   secenekler: ReadonlyArray<readonly [T, string]>
   deger: T
   onDegis: (v: T) => void
 }) {
   return (
-    <div className="flex gap-1 rounded-[10px] p-0.5" style={{ background: 'var(--ic)' }}>
+    <div className="pn-segment" role="group" aria-label={ad}>
       {secenekler.map(([v, etiket]) => (
-        <button
-          key={String(v)}
-          type="button"
-          aria-pressed={deger === v}
-          onClick={() => onDegis(v)}
-          className="cursor-pointer rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-colors"
-          style={deger === v
-            ? { background: 'var(--vurgu)', color: '#fff', fontFamily: 'Bricolage, Outfit, sans-serif' }
-            : { color: 'var(--metin3)', fontFamily: 'Bricolage, Outfit, sans-serif' }}
-        >
-          {etiket}
-        </button>
+        <button key={String(v)} type="button" aria-pressed={deger === v} onClick={() => onDegis(v)}>{etiket}</button>
       ))}
     </div>
   )
 }
 
-function FBtn({ birincil, kucuk, onClick, className, children }: {
-  birincil?: boolean; kucuk?: boolean; onClick?: () => void; className?: string; children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl font-semibold transition-all',
-        kucuk ? 'px-3 py-1.5 text-[14px]' : 'px-4 py-2.5 text-[15px]',
-        birincil
-          ? '[color:var(--cta-yazi)] [background:var(--cta)] hover:[box-shadow:var(--parilti)] motion-safe:hover:-translate-y-px'
-          : '[color:var(--vurgu)] [background:color-mix(in_srgb,var(--adacayi)_24%,transparent)] hover:[background:color-mix(in_srgb,var(--adacayi)_38%,transparent)]',
-        className,
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-/** İmzalı fark rozeti — düşüş DÜRÜSTÇE sıcak toprak/uyarı tonuyla, kelime + yön okuyla. */
-function DeltaRozet({ delta, sozel, birim = '' }: { delta: number; sozel?: string; birim?: string }) {
-  const iyi = delta >= 0
-  const renk = iyi ? 'var(--dogru)' : 'var(--uyari)'
-  return (
-    <span
-      className="inline-flex items-center gap-1 rounded-xl px-2 py-0.5 text-[14px] font-semibold"
-      style={{ background: `color-mix(in srgb, ${renk} 14%, transparent)`, color: renk }}
-    >
-      {iyi ? '▲' : '▼'} {sozel ? `${sozel} ` : ''}{iyi ? '+' : '−'}{Math.abs(delta)}{birim}
-    </span>
-  )
-}
-
-const dersHex = (subject: string): string => SUBJECT_UI[dersAnahtar(subject)]?.hex ?? '#84A98C'
-
 /* ── Cam grafik tooltip'i (recharts content) ──────────────────────────────── */
 
-export function CamTooltip({ active, payload, label, satirlar }: {
+function CamTooltip({ active, payload, label, satirlar }: {
   active?: boolean
   payload?: Array<{ value: number; dataKey: string; payload: Record<string, unknown> }>
   label?: string
@@ -150,18 +68,13 @@ export function CamTooltip({ active, payload, label, satirlar }: {
    Kesikli hedef çizgisi GERÇEK bir sayıya bağlanır: öğrencinin yerel günlük
    soru hedefi (hacim ölçeğinde). Uydurma "doğruluk hedefi" çizilmez. */
 
-export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
+export function TrendPaneli({ trend, sinifOrt }: {
   trend: TrendGunu[]
-  /** Verilirse pencere DIŞARIDAN yönetilir (URL dönem filtresi) ve panel içi anahtar gizlenir. */
-  aralikGun?: number
-  /** Öğrencinin günlük soru hedefi (yerel tercih) — kesikli hedef çizgisi hacim ölçeğinde çizilir. */
-  hedefGunluk?: number
   /** Sınıf doğruluk ortalaması (0–100) — Öğretmen Röntgeni geçer, kesikli referans
       çizgisi çizilir. Verilmezse yok: öğrenci Analizler yüzeyi ETKİLENMEZ (GOREV-036). */
   sinifOrt?: number | null
 }) {
-  const [icAralik, setIcAralik] = useState<28 | 84>(28)
-  const aralik = aralikGun ?? icAralik
+  const [aralik, setAralik] = useState<28 | 84>(28)
 
   const veri = useMemo(() => {
     // Boş günler 0 ile doldurulur — "hiç çözmedim" günü grafikte kaybolmasın
@@ -179,40 +92,16 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
 
   const toplamCozulen = veri.reduce((s, g) => s + g.solved, 0)
 
-  // Pencerenin ilk yarısı ↔ ikinci yarısı doğruluk farkı (puan).
-  // İki yarımdan biri boşsa rozet HİÇ çizilmez (null = ölçülmedi).
-  const delta = useMemo(() => {
-    const yari = Math.floor(veri.length / 2)
-    const acc = (d: typeof veri): number | null => {
-      const s = d.reduce((x, g) => x + g.solved, 0)
-      const c = d.reduce((x, g) => x + g.correct, 0)
-      return s ? (c / s) * 100 : null
-    }
-    const a = acc(veri.slice(0, yari))
-    const b = acc(veri.slice(yari))
-    return a != null && b != null ? Math.round(b - a) : null
-  }, [veri])
-
-  const hacimMax = Math.max(1, hedefGunluk ?? 0, ...veri.map((g) => g.solved))
+  const hacimMax = Math.max(1, ...veri.map((g) => g.solved))
   const tikAralik = Math.max(1, Math.floor(veri.length / 6))
 
   return (
-    <section className={KART} aria-label="Doğruluk trendi">
-      <BaslikSatir
-        ikon="trend"
-        renk="var(--bilgi)"
-        sag={aralikGun == null
-          ? <Segment secenekler={[[28, '4 hafta'], [84, '12 hafta']] as const} deger={icAralik} onDegis={setIcAralik} />
-          : delta != null && toplamCozulen > 0
-            ? <DeltaRozet delta={delta} sozel={`${aralik} günde`} birim=" puan" />
-            : undefined}
-      >
-        Doğruluk
-      </BaslikSatir>
+    <section className="pn-kart" aria-label="Doğruluk trendi">
+      <Baslik sag={<Segment ad="Süre" secenekler={[[28, '4 hafta'], [84, '12 hafta']] as const} deger={aralik} onDegis={setAralik} />}>Doğruluğu</Baslik>
 
       {toplamCozulen === 0 ? (
-        <p className="py-6 text-center text-[14px]" style={{ color: 'var(--metin3)' }}>
-          Bu aralıkta çözüm yok, ilk soruyu çözünce eğri burada belirir.
+        <p className="pn-alt">
+          Bu aralıkta soru çözmedi.
         </p>
       ) : (
         <>
@@ -241,18 +130,11 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
                 <Tooltip
                   cursor={{ stroke: 'var(--adacayi)', strokeWidth: 1 }}
                   content={<CamTooltip satirlar={(p) => [
-                    { ad: 'doğruluk', deger: p.acc == null ? '—' : `%${p.acc}` },
+                    { ad: 'doğruluk', deger: p.acc == null ? 'çözmedi' : `%${p.acc}` },
                     { ad: 'çözülen', deger: String(p.solved) },
                     { ad: 'XP', deger: `+${p.xp}` },
                   ]} />}
                 />
-                {hedefGunluk != null && hedefGunluk > 0 && (
-                  <ReferenceLine
-                    yAxisId="hacim" y={hedefGunluk}
-                    stroke="var(--toprak)" strokeWidth={1.5} strokeDasharray="6 5"
-                    label={{ value: `hedef ${hedefGunluk} soru/gün`, position: 'insideTopRight', fill: 'var(--toprak)', fontSize: 12.5, fontWeight: 600 }}
-                  />
-                )}
                 {sinifOrt != null && sinifOrt > 0 && (
                   <ReferenceLine
                     yAxisId="acc" y={Math.min(100, sinifOrt)}
@@ -274,14 +156,7 @@ export function TrendPaneli({ trend, aralikGun, hedefGunluk, sinifOrt }: {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-            <span>çizgi = doğruluk %</span>
-            <span>
-              çubuklar = günlük çözüm hacmi
-              {hedefGunluk ? ', kesikli çizgi = günlük hedef' : ''}
-              {sinifOrt != null && sinifOrt > 0 ? ', kesikli çizgi = sınıf ortalaması' : ''}
-            </span>
-          </div>
+          <p className="pn-alt mt-2">Çizgi doğruluğu, sütunlar çözdüğü soru sayısını gösterir.{sinifOrt != null && sinifOrt > 0 && ' Kesikli çizgi sınıfın ortalaması.'}</p>
         </>
       )}
     </section>
@@ -319,18 +194,12 @@ export function TakvimIsi({ trend }: { trend: TrendGunu[] }) {
     return { haftalar, maks }
   }, [trend])
 
-  if (!trend.length) return null // günlük kayıt hiç yok → panel gizlenir
+  if (!trend.length) return null
 
   let sira = 0
   return (
-    <section className={KART_MAT} aria-label="Çalışma takvimi">
-      <BaslikSatir
-        ikon="today"
-        renk="var(--toprak)"
-        sag={<span className="text-[14px]" style={{ color: 'var(--metin2)' }}>son 6 hafta</span>}
-      >
-        Çalışma takvimi
-      </BaslikSatir>
+    <section className="pn-kart" aria-label="Çalışma takvimi">
+      <Baslik sag={<span className="say">son 6 hafta</span>}>Çalışma takvimi</Baslik>
       <div className="flex gap-2.5">
         <div className="grid shrink-0 grid-rows-7 gap-1.5 pt-0.5">
           {HAFTA_GUN.map((g, i) => (
@@ -391,15 +260,13 @@ export interface DersGrubu {
   toplam?: number
 }
 
-export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çalış' }: {
+export function UstalikMatrisi({ gruplar, havuzda, onCalis }: {
   gruplar: DersGrubu[]
   havuzda: Set<number>
   onCalis: (n: RontgenNode) => void
-  /** Öğrencide "Çalış", öğretmende "Set gönder" — aynı bileşen, farklı fiil. */
-  calisEtiketi?: string
 }) {
   const [acik, setAcik] = useState<string | null>(null)
-  const [siralama, setSiralama] = useState<'ustalik' | 'hacim'>('hacim')
+  const [siralama, setSiralama] = useState<'ustalik' | 'hacim'>('ustalik')
 
   const sirali = useMemo(() => {
     const kopya = [...gruplar]
@@ -410,17 +277,9 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
 
   let hucreSira = 0
   return (
-    <section className={KART_MAT} aria-label="Ustalık matrisi">
-      <BaslikSatir
-        ikon="scan"
-        renk="var(--yaprak)"
-        sag={<Segment secenekler={[['hacim', 'hacme göre'], ['ustalik', 'zayıftan']] as const} deger={siralama} onDegis={setSiralama} />}
-      >
-        Ustalık haritası
-      </BaslikSatir>
-      <p className="mb-2 text-[14px]" style={{ color: 'var(--metin2)' }}>
-        Kutunun üstüne gel, konuyu gör. Derse tıkla, konularını aç.
-      </p>
+    <section className="pn-kart" aria-label="Ustalık matrisi">
+      <Baslik sag={<Segment ad="Sıra" secenekler={[['ustalik', 'Zayıftan'], ['hacim', 'Çok konudan']] as const} deger={siralama} onDegis={setSiralama} />}>Konu haritası</Baslik>
+      <p className="pn-alt mb-2">Her kutu bir konu. Derse bas, konularını aç.</p>
 
       <div className="space-y-1">
         {sirali.map((g) => {
@@ -428,14 +287,16 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
           const yok = Math.max(0, (g.toplam ?? 0) - g.nodes.length)
           const yokGoster = yok > 0 ? Math.min(yok, Math.max(1, 12 - g.nodes.length)) : 0
           return (
-            <div key={g.subject} className="rounded-xl transition-colors hover:[background:color-mix(in_srgb,var(--adacayi)_10%,transparent)]">
+            <div key={g.subject}>
               {/* Ders satırı */}
               <button
+                type="button"
+                aria-expanded={acikMi}
                 onClick={() => setAcik(acikMi ? null : g.subject)}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 text-left"
+                className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-left sm:flex-nowrap"
               >
                 <SubjectName subject={g.subject} anahtar={dersAnahtar(g.subject)} className="w-28 shrink-0" />
-                <div className="flex min-w-0 flex-1 flex-wrap content-center gap-1.5">
+                <div className="order-last flex min-w-0 basis-full flex-wrap content-center gap-1.5 sm:order-none sm:flex-1 sm:basis-auto">
                   {g.nodes.map((n) => {
                     const i = hucreSira++
                     const tekrarVakti = gunFarki(n.updatedAt) >= 14
@@ -455,7 +316,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                             <div className="mt-0.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
                               son çalışma {gunFarki(n.updatedAt)} gün önce
                               {tekrarVakti ? ', tekrar vakti' : ''}
-                              {n.openMisconceptions > 0 ? ', üstünde çalıştığın nokta var' : ''}
+                              {n.openMisconceptions > 0 ? ', açık yanılgısı var' : ''}
                             </div>
                           </div>
                         }
@@ -472,7 +333,7 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                     />
                   ))}
                 </div>
-                <span className="w-11 shrink-0 text-right font-mono text-[14px] font-semibold" style={{ color: 'var(--metin2)' }}>
+                <span className="ml-auto w-11 shrink-0 text-right font-mono text-[14px] font-semibold" style={{ color: 'var(--metin2)' }}>
                   %{Math.round(g.ortalama * 100)}
                 </span>
                 <Icon
@@ -494,14 +355,14 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                       const tekrarVakti = gunFarki(n.updatedAt) >= 14
                       const havuzVar = havuzda.has(n.kazanimId)
                       return (
-                        <div key={n.kazanimId} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
+                        <div key={n.kazanimId} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-1.5">
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate text-[14px] font-medium" style={{ color: 'var(--metin2)' }} title={n.title}>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="text-[15px] font-medium" style={{ color: 'var(--metin2)' }} title={n.title}>
                                 {n.title}
                               </span>
-                              {n.openMisconceptions > 0 && <Badge tone="amber">çalışılıyor</Badge>}
-                              {tekrarVakti && <Badge tone="slate">tekrar vakti</Badge>}
+                              {n.openMisconceptions > 0 && <span className="pn-rozet uyari">yanılgısı var</span>}
+                              {tekrarVakti && <span className="pn-rozet">tekrar vakti</span>}
                             </div>
                             <div className="mt-1.5 flex items-center gap-2.5">
                               <Meter oran={n.mastery} className="max-w-44 flex-1" yukseklik={5} />
@@ -511,11 +372,9 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
                             </div>
                           </div>
                           {havuzVar ? (
-                            <FBtn kucuk onClick={() => onCalis(n)}>{calisEtiketi}</FBtn>
+                            <button type="button" className="pn-btn shrink-0" onClick={() => onCalis(n)} aria-label={`${n.title} konusundan ödev gönder`}>Ödev gönder</button>
                           ) : (
-                            <Tip icerik="Havuzda bu konu için hazır soru yok, Koç doldurunca açılır.">
-                              <span className="cursor-default font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>havuz boş</span>
-                            </Tip>
+                            <span className="shrink-0">hazır soru yok</span>
                           )}
                         </div>
                       )
@@ -538,251 +397,72 @@ export function UstalikMatrisi({ gruplar, havuzda, onCalis, calisEtiketi = 'Çal
         <span className="inline-block size-3 rounded-[4px] border border-dashed" style={{ background: 'var(--v0)', borderColor: 'var(--cam-kenar)' }} />
         <span>ölçüm yok</span>
         <span className="mx-1.5" />
-        <span>sağdaki sayı = ders ortalaması</span>
+        <span>sağdaki sayı dersin ortalaması</span>
       </div>
     </section>
   )
 }
 
-/* ── ÖNCE BUNLARA ÇALIŞ — mini ustalık halkaları + gerekçe satırı ──────────── */
+/* ── Öncelikli konular: gerekçe yalnız ölçülen sinyallerden yazılır ── */
 
-export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis, onKesfet, calisEtiketi = 'Çöz' }: {
+export function OncelikRadari({ zayiflar, kesfedilmemis, onCalis }: {
   zayiflar: RontgenNode[]
   kesfedilmemis: Array<{ kazanimId: number; title: string; subject: string }>
-  onCalis: (n: RontgenNode) => void
-  onKesfet: (k: { kazanimId: number; title: string; subject: string }) => void
-  /** Öğrencide "Çöz", öğretmende "Set gönder" (UstalikMatrisi ile aynı sözleşme). */
-  calisEtiketi?: string
+  onCalis: (n: { kazanimId: number; title: string; subject: string }) => void
 }) {
-  // Gerekçe GERÇEK sinyallerden türetilir — sınav ağırlığı gibi elimizde
-  // olmayan veri yazılmaz (uydurma yasak).
-  const gerekce = (n: RontgenNode): string => {
-    const par: string[] = ['ustalık düşük']
-    if (n.openMisconceptions > 0) par.push('açık yanılgı var')
-    if (gunFarki(n.updatedAt) >= 14) par.push('uzun süredir tekrar yok')
-    return par.join(', ')
-  }
-
-  // Satırın tamamı buton (≥44px tık hedefi) — sağdaki "Çöz" görsel bir pil,
-  // iç içe buton değil. Sayfanın TEK koyu eylemi #1'in pilidir.
-  const pil = (birincil: boolean): string => cn(
-    'inline-flex shrink-0 items-center rounded-xl px-3.5 py-2 text-[14px] font-semibold transition-all',
-    birincil
-      ? '[color:var(--cta-yazi)] [background:var(--cta)] group-hover:[box-shadow:var(--parilti)]'
-      : '[color:var(--vurgu)] [background:color-mix(in_srgb,var(--adacayi)_24%,transparent)] group-hover:[background:color-mix(in_srgb,var(--adacayi)_38%,transparent)]',
-  )
-
+  const neden = (n: RontgenNode): string => [
+    `ustalığı %${Math.round(n.mastery * 100)}`,
+    n.openMisconceptions > 0 && 'açık yanılgısı var',
+    gunFarki(n.updatedAt) >= 14 && 'uzun süredir çalışmadı',
+  ].filter(Boolean).join(', ')
+  const satirlar = [...zayiflar.map((n) => ({ ...n, soz: neden(n) })), ...kesfedilmemis.map((k) => ({ ...k, soz: 'henüz hiç çalışmadı' }))]
   return (
-    <section className={KART} aria-label="Öncelikli konular">
-      <BaslikSatir ikon="target" renk="var(--yaprak)">Öncelikli konular</BaslikSatir>
-      {zayiflar.length === 0 && kesfedilmemis.length === 0 ? (
-        <p className="py-4 text-center text-[14px]" style={{ color: 'var(--metin3)' }}>
-          Zayıf görünen konu yok.
-        </p>
-      ) : (
-        <div className="space-y-2.5">
-          {zayiflar.map((n, i) => {
-            const bir = i === 0
-            return (
-              <button
-                key={n.kazanimId}
-                type="button"
-                onClick={() => onCalis(n)}
-                aria-label={`${n.title}, ${calisEtiketi}`}
-                className="group flex w-full cursor-pointer items-center gap-3 rounded-[14px] p-3 text-left transition-transform motion-safe:hover:translate-x-1"
-                style={{
-                  background: bir ? 'color-mix(in srgb, var(--yaprak) 7%, var(--ic))' : 'var(--ic)',
-                  border: `1px solid ${bir ? 'color-mix(in srgb, var(--yaprak) 35%, transparent)' : 'transparent'}`,
-                }}
-              >
-                <Halka oran={n.mastery} boyut={44} kalinlik={4.5} renk={bir ? 'var(--yaprak)' : 'var(--adacayi)'}>
-                  <span className="font-mono text-[13px] font-semibold" style={{ color: 'var(--metin2)' }}>
-                    %{Math.round(n.mastery * 100)}
-                  </span>
-                </Halka>
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="size-2 shrink-0 rounded-full" style={{ background: dersHex(n.subject) }} />
-                    <b className="truncate text-[15px] font-semibold" style={{ color: 'var(--metin1)' }} title={n.title}>
-                      {n.title}
-                    </b>
-                  </span>
-                  <span className="mt-0.5 block truncate text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    {gerekce(n)}
-                  </span>
-                </span>
-                <span className={pil(bir)}>{calisEtiketi}</span>
-              </button>
-            )
-          })}
-          {kesfedilmemis.map((k) => (
-            <button
-              key={k.kazanimId}
-              type="button"
-              onClick={() => onKesfet(k)}
-              aria-label={`${k.title}, ${calisEtiketi}`}
-              className="group flex w-full cursor-pointer items-center gap-3 rounded-[14px] p-3 text-left transition-transform motion-safe:hover:translate-x-1"
-              style={{ background: 'var(--ic)', border: '1px solid transparent' }}
-            >
-              <span
-                className="grid size-11 shrink-0 place-items-center rounded-full border border-dashed"
-                style={{ borderColor: 'color-mix(in srgb, var(--vurgu) 40%, transparent)', color: 'var(--vurgu)' }}
-              >
-                <Icon name="sparkle" size={15} color="currentColor" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: dersHex(k.subject) }} />
-                  <b className="truncate text-[15px] font-semibold" style={{ color: 'var(--metin1)' }} title={k.title}>
-                    {k.title}
-                  </b>
-                </span>
-                <span className="mt-0.5 block truncate text-[14px]" style={{ color: 'var(--metin2)' }}>
-                  yeni konu, henüz hiç dokunmadın
-                </span>
-              </span>
-              <span className={pil(false)}>{calisEtiketi}</span>
-            </button>
+    <section className="pn-kart" aria-label="Öncelikli konular">
+      <h2>Öncelikli konular</h2>
+      {satirlar.length === 0 ? <p className="pn-alt">Zayıf görünen konu yok.</p> : (
+        <ul className="or-liste">
+          {satirlar.map((n) => (
+            <li key={n.kazanimId} className="or-satir">
+              <div><b>{n.title}</b><span className="pn-alt">{n.subject}, {n.soz}</span></div>
+              <button type="button" className="pn-btn" onClick={() => onCalis(n)} aria-label={`${n.title} konusundan ödev gönder`}>Ödev gönder</button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   )
 }
 
-/* ── DİKKAT: TUZAKLARIN — sık düşülen çeldiriciler (öğrenci dili) ──────────── */
+/* ── Tekrarlanan yanlışlar: aynı yanlış şıkkı birden çok kez seçtiği konular ── */
 
-export function TuzakPaneli({ traps, onKir }: {
-  traps: Tuzak[]
-  /** Verilirse "Bu konuyu çöz →" köprüsü çizilir (o kazanımdan pratik başlatır).
-      Öğretmen yüzeyi vermeden çağırır (geriye-uyumlu). */
-  onKir?: (t: Tuzak) => void
-}) {
+export function TuzakPaneli({ traps }: { traps: Tuzak[] }) {
   if (!traps.length) return null
   return (
-    <section className={KART} aria-label="Sık düşülen tuzaklar">
-      <BaslikSatir ikon="bolt" renk="var(--uyari)">Tekrarlanan yanlışlar</BaslikSatir>
-      <p className="mb-1 text-[14px]" style={{ color: 'var(--metin2)' }}>
-        Aynı yanlış şıkkı birden çok kez seçtiği konular.
-      </p>
-      <div>
-        {traps.map((t, i) => (
-          <div
-            key={`${t.kazanimId}-${t.selectedOption}`}
-            className={cn('flex gap-3 py-3', i > 0 && 'border-t')}
-            style={{ borderColor: 'var(--cizgi)' }}
-          >
-            <span
-              className="grid size-[34px] shrink-0 place-items-center rounded-[11px]"
-              style={{ background: 'color-mix(in srgb, var(--uyari) 13%, transparent)', color: 'var(--uyari)' }}
-            >
-              <Icon name="bolt" size={16} color="currentColor" strokeWidth={2} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <b className="block truncate text-[15px] font-semibold" style={{ color: 'var(--metin1)' }} title={t.title}>
-                {t.title}
-              </b>
-              <span className="block text-[14px]" style={{ color: 'var(--metin2)' }}>
-                {t.subject}, hep {t.selectedOption} şıkkına takılıyor
-              </span>
-              {onKir && (
-                <button
-                  type="button"
-                  onClick={() => onKir(t)}
-                  className="mt-0.5 cursor-pointer text-[14px] font-semibold hover:underline"
-                  style={{ color: 'var(--vurgu)' }}
-                >
-                  Bu konuyu çöz
-                </button>
-              )}
-            </div>
-            <span
-              className="shrink-0 self-start rounded-[9px] px-2 py-0.5 font-mono text-[13px] font-medium"
-              style={{ background: 'color-mix(in srgb, var(--uyari) 14%, transparent)', color: 'var(--uyari)' }}
-            >
-              {t.missCount} kez
-            </span>
-          </div>
+    <section className="pn-kart" aria-label="Tekrarlanan yanlışlar">
+      <h2>Tekrarlanan yanlışları</h2>
+      <ul className="or-liste">
+        {traps.map((t) => (
+          <li key={`${t.kazanimId}-${t.selectedOption}`}>
+            <b>{t.title}</b>
+            <span className="pn-alt">{t.subject}, {t.missCount} kez {t.selectedOption} şıkkını seçti</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
 
-/* ── HIZIN — gradyan çubuklar + hedef imi + kelimeli yorum ─────────────────── */
+/* ── Yavaş çözdüğü konular ── */
 
-
-export function HizPaneli({ yavaslar, zorluk }: {
-  yavaslar: RontgenNode[]
-  zorluk: { kolay: number; orta: number; zor: number }
-}) {
-  const zToplam = zorluk.kolay + zorluk.orta + zorluk.zor
-  if (!yavaslar.length && !zToplam) return null
-  const maksSn = Math.max(1, ...yavaslar.map((n) => (n.avgLatencyMs ?? 0) / 1000)) * 1.15
+export function HizPaneli({ yavaslar }: { yavaslar: RontgenNode[] }) {
   return (
-    <section className={KART} aria-label="Hız analizi">
-      <BaslikSatir ikon="clock" renk="var(--bilgi)">Yavaş çözdüğü konular</BaslikSatir>
-      {yavaslar.length > 0 && (
-        <>
-          {yavaslar.map((n) => {
-            const sn = Math.round((n.avgLatencyMs ?? 0) / 1000)
-            return (
-              <div key={n.kazanimId} className="mt-3 first:mt-1">
-                <div className="flex items-baseline justify-between gap-2 text-[14px]" style={{ color: 'var(--metin2)' }}>
-                  <span className="min-w-0 truncate" title={n.title}>
-                    <span className="mr-1.5 inline-block size-2 rounded-full align-[1px]" style={{ background: dersHex(n.subject) }} />
-                    {n.title}
-                  </span>
-                  <span className="shrink-0 font-mono text-[13px]">
-                    <b style={{ color: 'var(--metin1)' }}>ort {sn} sn</b>
-                  </span>
-                </div>
-                <div className="relative mt-1.5 h-[9px] rounded-full" style={{ background: 'var(--ic)' }}>
-                  <span
-                    className="absolute inset-y-0 left-0 block rounded-full"
-                    style={{
-                      width: `${Math.min(100, (sn / maksSn) * 100)}%`,
-                      background: 'linear-gradient(90deg, var(--toprak), color-mix(in srgb, var(--toprak) 70%, var(--uyari)))',
-                    }}
-                  />
-                </div>
-              </div>
-            )
-          })}
-          <p className="mt-3 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-            Bu konularda doğru çözüyor ama kendi ortalamasından belirgin biçimde yavaş.
-          </p>
-        </>
-      )}
-      {zToplam > 0 && (
-        <div
-          className={cn('pt-3', yavaslar.length > 0 && 'mt-3.5 border-t')}
-          style={{ borderColor: 'var(--cizgi)' }}
-        >
-          <div className="mb-1.5 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-            Son 30 günde zorluğa göre
-          </div>
-          <div className="flex gap-1.5">
-            {([['kolay', zorluk.kolay], ['orta', zorluk.orta], ['zor', zorluk.zor]] as const).map(([ad, n]) => (
-              <span key={ad} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1" style={{ background: 'var(--ic)' }}>
-                <span className="text-[13px]" style={{ color: 'var(--metin2)' }}>{ad}</span>
-                <span className="font-mono text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{n}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+    <section className="pn-kart" aria-label="Yavaş çözdüğü konular">
+      <h2>Yavaş çözdüğü konular</h2>
+      <ul className="or-liste">
+        {yavaslar.map((n) => (
+          <li key={n.kazanimId}><b>{n.title}</b><span className="pn-alt">{n.subject}, soru başına {Math.round((n.avgLatencyMs ?? 0) / 1000)} saniye</span></li>
+        ))}
+      </ul>
     </section>
-  )
-}
-
-/** FİDAN filizi — kapsama/boş durum süsü (kapsama arttıkça canlanır). */
-export function FidanIkon({ acik = true, boyut = 15 }: { acik?: boolean; boyut?: number }) {
-  return (
-    <svg width={boyut} height={boyut * 1.2} viewBox="0 0 24 28" style={{ opacity: acik ? 1 : 0.35 }} aria-hidden>
-      <path d="M12 26v-9" stroke="#A9713F" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M12 17C12 12 8 9 3 9c0 5 4 8 9 8" fill={acik ? 'var(--yaprak)' : 'var(--adacayi)'} />
-      <path d="M12 15c0-4 3-6 8-6 0 4.5-3.5 6.5-8 6.5" fill="var(--adacayi)" />
-    </svg>
   )
 }

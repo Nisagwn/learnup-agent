@@ -2,30 +2,18 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { toast } from 'sonner'
-import { tDelete, tGet, tPost, useSinifNav } from '../../lib/sinif-kapsam'
+import { tDelete, tGet, useSinifNav } from '../../lib/sinif-kapsam'
 import { useAsync } from '../../lib/useAsync'
 import { useSinif } from '../../lib/sinif'
 import type { OgrenciRisk, OgrenciSatiri, SinifZayifKazanim, SinifZayifYaniti } from '../../lib/types.teacher'
 import { Sayfa, PanoIskeleti } from '../../components/RolGecidi'
-import { Reveal } from '../../components/fx'
+import { HataEkrani, Bolum, Gelmedi, Masa, PanoBas, sart } from '../../components/masa'
+import { Icon } from '../../ui'
+import '../../components/pano-ekran.css'
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   SINIF PANOSU — onaylı önizleme portu (`docs/design/onizleme/sinif-panosu.html`,
-   onay 2026-07-23). İnline FİDAN deseni (Bugun.tsx / GOREV-007 kalıbı).
-
-   Yerleşim: üst şerit (kod + haftalık 3 KPI + 84 gün trendi) → İlgi Bekleyenler +
-   zayıf kazanımlar (TEK birincil: "Seçili kazanımdan ödev derle") → öğrenci tablosu
-   (arama/filtre/sıralama URL'de, CSV istemcide) → aktif ödev takibi + öğrenci yönetimi.
-
-   Veri TAMAMI mevcut uçlardan: SinifSaglayici (/teacher/ozet + /teacher/sinif),
-   /teacher/sinif/zayif-kazanimlar, /teacher/odevler. `v_mastery_rollup` KULLANILMAZ.
-
-   Kurallar: teşhis dili öğretmende AÇIK ama risk rozetleri KELİMELİ · null ≠ 0
-   (ölçülmeyen "ölçüm yok" der, panel gizlenir; sayı uydurulmaz — önizlemedeki
-   değerler temsilîydi) · 409 sessiz-devralma sınırı açık Türkçe hatayla korunur ·
-   ambiyans sakin (süzülen yaprak YOK — yoğun veri yüzeyi) · bulanıklık: cam yüzeyler
-   üst şerit + orta paneller (5) + TopBar; tablo ve alt paneller MAT (yoğun liste).
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* SINIF PANOSU: her öğrenci bir ada, altında ilgi bekleyenler, zorlanılan konular, liste ve ödevler.
+   Kurallar: süzgeç ve sıralama adreste durur; ölçülmeyen "ölçüm yok" der, gelmeyen "gelmedi" der,
+   ikisi de 0 gibi gösterilmez; risk rozeti yalnız renkle değil sözle anlatır. */
 
 type SiraAnahtar = 'risk' | 'ad' | 'aktiflik' | 'cozulen' | 'dogruluk'
 type Yon = 'asc' | 'desc'
@@ -45,7 +33,7 @@ const RISK_ETIKET: Record<OgrenciRisk, string> = {
   yuksek: 'yüksek risk', orta: 'orta risk', dusuk: 'düşük risk', 'veri-yok': 'ölçüm yok',
 }
 const RISK_TON: Record<OgrenciRisk, string> = {
-  yuksek: 'sp-rz-yuksek', orta: 'sp-rz-orta', dusuk: 'sp-rz-iyi', 'veri-yok': 'sp-rz-notr',
+  yuksek: 'kotu', orta: 'uyari', dusuk: 'iyi', 'veri-yok': '',
 }
 
 /** Düşük doğruluk filtre eşiği — UI kararı, çipte açıkça yazılır (%50 altı). */
@@ -85,12 +73,6 @@ interface OdevTakipYaniti {
     createdAt: string
   }>
   ogrenciSayisi: number
-}
-
-const basHarf = (ad: string | null): string => {
-  const p = (ad ?? '').trim().split(/\s+/).filter(Boolean)
-  if (!p.length) return '?'
-  return p.slice(0, 2).map((x) => x.charAt(0).toLocaleUpperCase('tr-TR')).join('')
 }
 
 const gunOnce = (iso: string | null, simdi: number): number | null =>
@@ -141,86 +123,13 @@ function karsilastir(a: OgrenciSatiri, b: OgrenciSatiri, anahtar: SiraAnahtar, y
   }
 }
 
-/* Ekran stilleri — önizleme CSS'inin FİDAN değişkenli karşılığı (sp- öneki çakışmayı önler).
-   Bar/çubuk büyümeleri yalnız hareket-serbest ortamda; kart girişleri Reveal (useReducedMotion). */
-const STIL = `
-  .sp-kart { background: var(--cam);
-    border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-  .sp-mat { background: var(--mat); border: 1px solid var(--cam-kenar); border-radius: 20px; box-shadow: var(--golge); }
-  .sp-mono { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; }
-  .sp-h2 { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 16.5px; color: var(--metin1); }
-  .sp-alt { font-size: 14px; color: var(--metin3); }
-  .sp-kpi { font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 24px; color: var(--metin1); }
-  .sp-kpi small { font-size: 14px; color: var(--metin3); font-weight: 600; }
-  .sp-btn { font-family: Inter, sans-serif; font-weight: 600; font-size: 14px; border-radius: 12px;
-    cursor: pointer; border: none; min-height: 44px; padding: 0 16px; transition: filter .2s, background .2s, color .2s, border-color .2s; }
-  .sp-btn:disabled { opacity: .55; cursor: not-allowed; }
-  .sp-btn-birincil { background: var(--cta); color: var(--cta-yazi); }
-  .sp-btn-birincil:hover:not(:disabled) { filter: brightness(1.12); box-shadow: var(--parilti); }
-  .sp-btn-soluk { background: var(--v0); color: var(--metin2); border: 1px solid var(--cam-kenar); }
-  .sp-btn-soluk:hover:not(:disabled) { color: var(--metin1); border-color: var(--adacayi); }
-  .sp-btn-tehlike { background: var(--yanlis); color: #fff; }
-  .sp-btn-tehlike:hover:not(:disabled) { filter: brightness(1.08); }
-  .sp-rozet { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700;
-    padding: 3.5px 10px; border-radius: 11px; white-space: nowrap; }
-  .sp-rz-yuksek { background: color-mix(in srgb, var(--yanlis) 13%, transparent); color: var(--yanlis); }
-  .sp-rz-orta { background: color-mix(in srgb, var(--uyari) 15%, transparent); color: var(--uyari); }
-  .sp-rz-iyi { background: color-mix(in srgb, var(--dogru) 13%, transparent); color: var(--dogru); }
-  .sp-rz-notr { background: var(--v1); color: var(--metin2); }
-  .sp-avatar { width: 36px; height: 36px; border-radius: 12px; background: var(--v2); color: var(--vurgu);
-    display: grid; place-items: center; font-family: Bricolage, Outfit, sans-serif; font-weight: 700; font-size: 14px; flex: none; }
-  .sp-triaj { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; background: var(--v0); }
-  .sp-link { font-size: 13px; color: var(--vurgu); font-weight: 700; text-decoration: none;
-    white-space: nowrap; background: none; border: none; cursor: pointer; padding: 12px 6px; }
-  .sp-link:hover { text-decoration: underline; }
-  .sp-ara { flex: 1; min-width: 180px; font-family: Inter, sans-serif; font-size: 14px; color: var(--metin1);
-    background: var(--ic); border: 1.5px solid var(--cam-kenar); border-radius: 12px; min-height: 44px;
-    padding: 0 14px; outline: none; transition: border-color .2s; }
-  .sp-ara::placeholder { color: var(--metin3); }
-  .sp-ara:focus { border-color: var(--yaprak); }
-  .sp-cip { font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; color: var(--metin2);
-    background: transparent; border: 1.5px solid var(--cam-kenar); border-radius: 12px; min-height: 44px;
-    padding: 0 13px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
-  .sp-cip:hover { color: var(--metin1); border-color: var(--adacayi); }
-  .sp-cip.aktif { color: var(--vurgu); background: var(--v1); border-color: var(--adacayi); }
-  .sp-tablo { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--metin1); }
-  .sp-tablo th { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; text-align: left;
-    padding: 8px 10px; border-bottom: 1px solid var(--cizgi); cursor: pointer; white-space: nowrap; }
-  .sp-tablo th:hover { color: var(--vurgu); }
-  .sp-tablo td { padding: 11px 10px; border-bottom: 1px solid var(--cizgi); }
-  .sp-tablo tbody tr { cursor: pointer; }
-  .sp-tablo tbody tr:hover td, .sp-tablo tbody tr:focus-visible td { background: var(--v0); }
-  .sp-soluk { color: var(--metin3); font-size: 14px; }
-  .sp-zayif { display: flex; width: 100%; align-items: center; gap: 11px; padding: 10px 12px;
-    border: none; background: transparent; border-radius: 12px; cursor: pointer; text-align: left;
-    font-size: 14px; color: var(--metin1); font-family: Inter, sans-serif; min-height: 44px; }
-  .sp-zayif:hover { background: var(--v0); }
-  .sp-zayif[aria-pressed='true'] { background: var(--v0); box-shadow: inset 0 0 0 1.5px var(--adacayi); }
-  .sp-cubuk { height: 9px; border-radius: 6px; background: var(--ic); overflow: hidden; }
-  .sp-cubuk i { display: block; height: 100%; border-radius: 6px;
-    background: linear-gradient(90deg, var(--adacayi), var(--yaprak)); }
-  .sp-trend { display: flex; align-items: flex-end; gap: 2.5px; height: 52px; }
-  .sp-trend i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--adacayi), var(--yaprak)); opacity: .85; }
-  .sp-trend i.sifir { background: var(--v2); opacity: .5; }
-  .sp-hata { font-size: 14px; color: var(--yanlis); background: color-mix(in srgb, var(--yanlis) 9%, transparent);
-    border: 1px solid color-mix(in srgb, var(--yanlis) 25%, transparent); border-radius: 12px;
-    padding: 10px 14px; line-height: 1.5; }
-  .sp-kod { font-family: Inter, sans-serif; font-size: 22px; letter-spacing: .24em;
-    font-weight: 500; color: var(--vurgu); }
-  @media (prefers-reduced-motion: no-preference) {
-    .sp-cubuk i { transform-origin: left; animation: sp-dolx .7s cubic-bezier(.2,.7,.3,1) backwards; }
-    .sp-trend i { transform-origin: bottom; animation: sp-doly .7s cubic-bezier(.2,.7,.3,1) backwards; }
-    @keyframes sp-dolx { from { transform: scaleX(0); } }
-    @keyframes sp-doly { from { transform: scaleY(0); } }
-  }
-`
 
 export function SinifPanosu() {
   const nav = useSinifNav()
   const { ozet, roster, loading, error, reload } = useSinif()
   // Zayıf kazanımlar ilk 5 — N+1'siz RPC ucu (M§10); v_mastery_rollup KULLANILMAZ.
-  const zayif = useAsync<SinifZayifYaniti>((signal) => tGet('/teacher/sinif/zayif-kazanimlar', { limit: 5 }, { signal }), [])
-  const odevler = useAsync<OdevTakipYaniti>((signal) => tGet('/teacher/odevler', {}, { signal }), [])
+  const zayif = useAsync<SinifZayifYaniti>((signal) => tGet('/teacher/sinif/zayif-kazanimlar', { limit: 5 }, { signal }).then(sart('kazanimlar')), [])
+  const odevler = useAsync<OdevTakipYaniti>((signal) => tGet('/teacher/odevler', {}, { signal }).then(sart('assignments')), [])
 
   // "Şimdi" mount'ta bir kez: göreli süre metinleri render'lar arasında titremesin.
   const [simdi] = useState(() => Date.now())
@@ -347,23 +256,13 @@ export function SinifPanosu() {
   // Sınıf ödevleriyle aynı panelde ama ayrı şeritte; uç zaten tarihe göre sıralı veriyor.
   const hedefliSetler = useMemo(() => (odevler.data?.hedefli ?? []).slice(0, 5), [odevler.data])
 
-  if (loading) return <PanoIskeleti sutun={2} />
+  if (loading && !roster.length) return <PanoIskeleti sutun={2} />
 
-  if (error) {
-    return (
-      <Sayfa>
-        <style>{STIL}</style>
-        <div className="sp-kart mx-auto max-w-md px-6 py-8 text-center">
-          <p className="text-sm" style={{ color: 'var(--metin2)' }}>Sınıf verisi alınamadı: {error}</p>
-          <button className="sp-btn sp-btn-soluk mt-4" onClick={reload}>Yeniden dene</button>
-        </div>
-      </Sayfa>
-    )
-  }
+  if (error && !roster.length) return <HataEkrani ne="Sınıf listen" hata={error} yenile={reload} />
 
   const o = ozet
-  const kod = o?.ogretmen.classCode ?? null
-  const ogrenciSayisi = o?.sinif.ogrenciSayisi ?? roster.length
+  const kod = o?.ogretmen?.classCode ?? null
+  const ogrenciSayisi = o?.sinif?.ogrenciSayisi ?? roster.length
   const sinifBos = roster.length === 0
 
   const kazanimlar = zayif.data?.kazanimlar ?? []
@@ -383,7 +282,7 @@ export function SinifPanosu() {
    * kuruyordu (SinifIsi.tsx · `havuzdaSoru.ai === 0`); iki ekran aynı soruya iki
    * farklı cevap veriyordu.
    */
-  const havuzBos = seciliKazanim != null && seciliKazanim.havuzdaSoru.ai === 0
+  const havuzBos = seciliKazanim != null && seciliKazanim.havuzdaSoru?.ai === 0
 
   /**
    * SINIF MEVCUDU DEĞİŞTİ → EKRANIN ÜÇÜ DE YENİLENİR.
@@ -470,56 +369,45 @@ export function SinifPanosu() {
     setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
+  const sinif = o?.sinif, hafta = o?.hafta
+  const haftaSozu = sinif?.aktif7Gun != null && hafta?.cozulen != null
+    ? `Bu hafta ${ogrenciSayisi} öğrencinin ${sinif.aktif7Gun} tanesi çalıştı, birlikte ${hafta.cozulen} soru çözdüler${hafta.basariOrani != null ? ` ve %${Math.round(hafta.basariOrani * 100)} doğruluk tutturdular` : ''}.`
+    : 'Bu haftanın özeti gelmedi.'
+  const suzulu = Boolean(arama || filtre !== 'tumu')
+  const odevVar = aktifOdevler.length > 0 || hedefliSetler.length > 0
+  const kopyalaDugmesi = <button type="button" className="yazi-dugme" onClick={() => { void kopyala() }}>Kopyala</button>
+
   return (
     <Sayfa>
-      <style>{STIL}</style>
-
-      {sinifBos && (
-        <header className="pn-bas"><div>
-          <h1>Sınıfın</h1>
-          <p>Öğrencilerin katıldıkça her biri burada bir ada olarak belirir.</p>
-        </div></header>
-      )}
-
       {sinifBos ? (
-        /* ═══ BOŞ SINIF — kod paylaşımı odaklı boş durum (sayı uydurulmaz) ═══ */
-        <Reveal delay={0.06}>
-          <section className="sp-kart mx-auto mt-10 max-w-xl px-8 py-10 text-center" aria-label="Sınıf kurulumu">
-            <h2 className="sp-h2 text-[18px]">Sınıfın henüz boş</h2>
-            <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              Öğrencilerin aşağıdaki kodla katıldığında pano canlanır: aktivite, risk işaretleri
-              ve zayıf konular burada belirir.
-            </p>
-            {kod ? (
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <span className="sp-kod text-[26px]">{kod}</span>
-                {/* Boş ekranın TEK birincil eylemi kodu paylaşmak */}
-                <button className="sp-btn sp-btn-birincil" onClick={() => { void kopyala() }}>Kodu kopyala</button>
-              </div>
-            ) : (
-              <p className="sp-alt mt-6">Sınıf kodun henüz oluşmamış görünüyor.</p>
-            )}
-          </section>
-        </Reveal>
+        <>
+          <PanoBas baslik="Sınıfın seni bekliyor." soz="Her öğrencin burada bir ada olarak belirecek." />
+          <Masa>
+            <section className="pn-kart pn-bos" aria-label="Sınıf kurulumu">
+              <b>Sınıf kodunu öğrencilerinle paylaş</b>
+              <p>Kodu kayıt olurken ya da sonradan profillerinden yazarlar. İlk katılan öğrenciyle sınıfın açılır.</p>
+              {kod ? (
+                <div className="mt-5 flex flex-wrap items-center gap-x-6">
+                  <span className="sp-kod">{kod}</span>
+                  <button type="button" className="dugme az" onClick={() => { void kopyala() }}>Kodu kopyala</button>
+                </div>
+              ) : o?.ogretmen ? (
+                <p>Sınıf kodun henüz oluşmamış. Okul yöneticine haber ver.</p>
+              ) : (
+                <div className="mt-5"><Gelmedi ne="Sınıf kodun" yenile={reload} /></div>
+              )}
+            </section>
+          </Masa>
+        </>
       ) : (
         <>
           {/* ═══ SINIF BAHÇESİ: her öğrenci bir ada; ada ustalıkla büyür (null = soluk, "ölçüm yok") ═══ */}
           <header className="pn-bas sb">
-            <div className="sb-ust">
-              <div>
-                <h1>{triaj.length > 0 ? `${triaj.length} öğrencin seni bekliyor.` : 'Bahçende her şey yolunda.'}</h1>
-                <p>
-                  Bu hafta {ogrenciSayisi} öğrencinin {o?.sinif.aktif7Gun ?? 0} tanesi çalıştı, birlikte {o?.hafta.cozulen ?? 0} soru çözdüler
-                  {o?.hafta.basariOrani != null && <> ve %{Math.round(o.hafta.basariOrani * 100)} doğruluk tutturdular</>}.
-                </p>
-              </div>
-              {kod && (
-                <div className="sb-kod">
-                  <span>Sınıf kodu</span><b>{kod}</b>
-                  <button type="button" onClick={() => { void kopyala() }}>Kopyala</button>
-                </div>
-              )}
+            <div>
+              <h1>{triaj.length > 0 ? `${triaj.length} öğrencin seni bekliyor.` : 'Bahçende her şey yolunda.'}</h1>
+              <p>{haftaSozu}</p>
             </div>
+            {kod && <div className="sb-kod pn-yan"><span>Sınıf kodu</span><b>{kod}</b>{kopyalaDugmesi}</div>}
             <div className={`sb-adalar${bahce.length > 14 ? ' cok' : ''}`}>
               {bahce.map((og, i) => {
                 const neden = triaj.find((t) => t.og.studentId === og.studentId)
@@ -533,224 +421,119 @@ export function SinifPanosu() {
                 )
               })}
             </div>
-            <p className="sb-not">
-              Ada, öğrencinin ustalığıyla büyür. Soluk adada henüz ölçüm yok.
-              {roster.length > bahce.length && ` ${roster.length - bahce.length} öğrenci daha aşağıdaki tabloda.`}
-            </p>
           </header>
 
-          {/* ═══ ORTA: İlgi Bekleyenler + zayıf kazanımlar ═══ */}
-          <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <Reveal delay={0.1}>
-              <section className="sp-kart px-6 py-5" aria-label="İlgi bekleyen öğrenciler">
-                <h2 className="sp-h2">İlgi bekleyenler</h2>
-                <p className="sp-alt mb-3.5 mt-0.5">
-                  Bu notları yalnız sen görürsün, öğrenciler görmez.
-                </p>
+          <Masa>
+            <div className="pn-iki">
+              <section className="pn-kart" aria-labelledby="sp-ilgi">
+                <h2 id="sp-ilgi">İlgi bekleyenler</h2>
+                <p className="pn-alt mb-2">Bu notları yalnız sen görürsün.</p>
                 {triajGoster.length === 0 ? (
-                  <p className="py-4 text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    Şu an ilgi bekleyen öğrenci yok.
-                  </p>
+                  <p className="pn-bos">Şu an ilgi bekleyen öğrenci yok.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <ul>
                     {triajGoster.map(({ og, rozet, ton, neden }) => (
-                      <div key={og.studentId} className="sp-triaj">
-                        <div className="sp-avatar" aria-hidden>{basHarf(og.name)}</div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[15px] font-semibold">{og.name ?? 'İsimsiz öğrenci'}</div>
-                          <div className="mt-0.5 text-[13px]" style={{ color: 'var(--metin2)' }}>{neden}</div>
+                      <li key={og.studentId} className="sp-triaj">
+                        <div>
+                          <b>{og.name ?? 'İsimsiz öğrenci'}</b>
+                          <p>{neden}</p>
                         </div>
-                        <span className={`sp-rozet ${ton === 'yuksek' ? 'sp-rz-yuksek' : 'sp-rz-notr'}`}>{rozet}</span>
-                        <button className="sp-link" onClick={() => { rontgeneGit(og.studentId) }}>
-                          Analizini aç
-                        </button>
-                      </div>
+                        <span className={`pn-rozet${ton === 'yuksek' ? ' kotu' : ''}`}>{rozet}</span>
+                        <button type="button" className="pn-yazi" aria-label={`${og.name ?? 'Öğrenci'}, analizini aç`} onClick={() => { rontgeneGit(og.studentId) }}>Analizini aç</button>
+                      </li>
                     ))}
-                    {triaj.length > triajGoster.length && (
-                      <p className="sp-alt pt-1">
-                        +{triaj.length - triajGoster.length} öğrenci daha, tabloda risk sıralamasıyla görebilirsin.
-                      </p>
-                    )}
-                  </div>
+                  </ul>
+                )}
+                {triaj.length > triajGoster.length && (
+                  <p className="pn-alt mt-2">{triaj.length - triajGoster.length} öğrenci daha var. Aşağıdaki listede risk sırasıyla görebilirsin.</p>
                 )}
               </section>
-            </Reveal>
 
-            <Reveal delay={0.14}>
-              <section className="sp-kart px-6 py-5" aria-label="Sınıfın zayıf konuları">
-                <h2 className="sp-h2">Sınıfın zorlandığı konular</h2>
-                <p className="sp-alt mb-3 mt-0.5">Birini seç, o konudan ödev hazırla.</p>
-                {zayif.loading ? (
-                  <div className="h-40 animate-pulse rounded-xl" style={{ background: 'var(--ic)' }} />
+              <section className="pn-kart" aria-labelledby="sp-zor">
+                <h2 id="sp-zor">Sınıfın zorlandığı konular</h2>
+                {zayif.loading && !zayif.data ? (
+                  <div className="pn-iskelet mt-4 h-52" />
                 ) : zayif.error ? (
-                  <div className="text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    Zayıf konular alınamadı: {zayif.error}
-                    <div className="mt-2.5">
-                      <button className="sp-btn sp-btn-soluk" onClick={zayif.reload}>Yeniden dene</button>
-                    </div>
-                  </div>
+                  <div className="mt-3"><Gelmedi ne="Zorlanılan konular" hata={zayif.error} yenile={zayif.reload} /></div>
                 ) : kazanimlar.length === 0 ? (
-                  <p className="py-3 text-[14px]" style={{ color: 'var(--metin2)' }}>
-                    Sınıf geneli zayıflık ölçülecek kadar veri yok, öğrenciler çözdükçe burada belirir.
-                  </p>
+                  <p className="pn-bos">Henüz ölçecek kadar soru çözülmedi. Öğrenciler çözdükçe konular burada belirir.</p>
                 ) : (
                   <>
-                    <div role="radiogroup" aria-label="Ödev derlenecek konu seçimi">
-                      {kazanimlar.map((k) => {
-                        const secili = seciliKazanim?.kazanimId === k.kazanimId
-                        return (
-                          <button
-                            key={k.kazanimId}
-                            className="sp-zayif"
-                            aria-pressed={secili}
-                            onClick={() => { setSecilenKazanim(k.kazanimId) }}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate font-semibold">{k.title}</div>
-                              <div className="sp-alt text-[13px]">{k.subject}</div>
-                            </div>
-                            <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-                              {k.weakStudentCount}/{k.studentCount} öğrenci
-                            </span>
-                          </button>
-                        )
-                      })}
+                    <p className="pn-alt mb-2">Birini seç, o konudan ödev hazırla.</p>
+                    <div role="group" aria-label="Ödev hazırlanacak konu">
+                      {kazanimlar.map((k) => (
+                        <button
+                          key={k.kazanimId}
+                          type="button"
+                          className="sp-zayif"
+                          aria-pressed={seciliKazanim?.kazanimId === k.kazanimId}
+                          onClick={() => { setSecilenKazanim(k.kazanimId) }}
+                        >
+                          <span><b>{k.title}</b>{k.subject}</span>
+                          {k.weakStudentCount != null && k.studentCount != null && <span>{k.studentCount} öğrenciden {k.weakStudentCount}</span>}
+                        </button>
+                      ))}
                     </div>
-                    {havuzBos && (
-                      <p className="sp-alt mt-2">
-                        Seçili konu için havuzda soru yok, ödev derlenemez, önce havuz dolmalı.
-                      </p>
-                    )}
-                    {/* Sayfanın TEK birincil eylemi (FİDAN §9.1) */}
-                    <button
-                      className="sp-btn sp-btn-birincil mt-3.5 w-full"
-                      onClick={odevDerle}
-                      disabled={!seciliKazanim || havuzBos}
-                    >
+                    {havuzBos && <p className="pn-uyari mt-3">Bu konuda henüz hazır soru yok. Başka bir konu seç.</p>}
+                    <button type="button" className="dugme az mt-4 w-full" onClick={odevDerle} disabled={!seciliKazanim || havuzBos}>
                       Seçili konudan ödev hazırla
                     </button>
                   </>
                 )}
               </section>
-            </Reveal>
-          </div>
+            </div>
 
-          {/* ═══ ÖĞRENCİ TABLOSU — MAT yüzey (kaydırılan yoğun liste, FİDAN §9.2) ═══ */}
-          <Reveal delay={0.18}>
-            <section className="sp-mat mt-3.5 px-6 py-5" aria-label="Öğrenci listesi">
-              <h2 className="sp-h2">Öğrenciler</h2>
-              <p className="sp-alt mb-3 mt-0.5">
-                Bir öğrenciye tıkla, analizi açılsın. Sütun başlığına tıklarsan tablo sıralanır.
-              </p>
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <input
-                  className="sp-ara"
-                  value={arama}
-                  onChange={(e) => { paramGuncelle({ q: e.target.value || null }) }}
-                  placeholder="Öğrenci ara…"
-                  aria-label="Öğrenci ara"
-                />
-                <button
-                  className={`sp-cip${filtre === 'tumu' ? ' aktif' : ''}`}
-                  aria-pressed={filtre === 'tumu'}
-                  onClick={() => { paramGuncelle({ filtre: null }) }}
-                >
-                  Tümü ({roster.length})
-                </button>
-                <button
-                  className={`sp-cip${filtre === 'pasif' ? ' aktif' : ''}`}
-                  aria-pressed={filtre === 'pasif'}
-                  onClick={() => { paramGuncelle({ filtre: filtre === 'pasif' ? null : 'pasif' }) }}
-                >
-                  7 gündür çalışmayan ({pasifSayi})
-                </button>
-                <button
-                  className={`sp-cip${filtre === 'dusuk' ? ' aktif' : ''}`}
-                  aria-pressed={filtre === 'dusuk'}
-                  onClick={() => { paramGuncelle({ filtre: filtre === 'dusuk' ? null : 'dusuk' }) }}
-                  title={`Doğruluğu %${DUSUK_DOGRULUK_ESIK * 100} altında olanlar (son 30 gün)`}
-                >
-                  Düşük doğruluk ({dusukSayi})
-                </button>
-                <button className="sp-btn sp-btn-soluk" onClick={csvIndir} disabled={gorunum.length === 0}>
-                  CSV indir
-                </button>
+            <section className="pn-kart" aria-labelledby="sp-ogr">
+              <div className="pn-kbas">
+                <h2 id="sp-ogr">Öğrenciler</h2>
+                <button type="button" className="pn-yazi" onClick={csvIndir} disabled={gorunum.length === 0}>Listeyi indir (CSV)</button>
+              </div>
+              <div className="pn-arac">
+                <label className="pn-ara">
+                  <Icon name="search" size={16} color="currentColor" />
+                  <input value={arama} onChange={(e) => { paramGuncelle({ q: e.target.value || null }) }} placeholder="Öğrenci ara" aria-label="Öğrenci ara" />
+                </label>
+                {([['tumu', `Tümü (${roster.length})`], ['pasif', `7 gündür çalışmayan (${pasifSayi})`], ['dusuk', `Doğruluğu %${DUSUK_DOGRULUK_ESIK * 100} altında (${dusukSayi})`]] as Array<[Filtre, string]>).map(([v, etiket]) => (
+                  <button key={v} type="button" className="pn-cip" aria-pressed={filtre === v} onClick={() => { paramGuncelle({ filtre: v === 'tumu' || filtre === v ? null : v }) }}>{etiket}</button>
+                ))}
               </div>
 
               {gorunum.length === 0 ? (
-                <p className="py-6 text-center text-[14px]" style={{ color: 'var(--metin2)' }}>
-                  Bu filtreyle eşleşen öğrenci yok.
-                </p>
+                <div className="pn-bos">
+                  <p>Bu aramaya uyan öğrenci yok.</p>
+                  {suzulu && <button type="button" className="pn-btn" onClick={() => { paramGuncelle({ q: null, filtre: null }) }}>Süzgeci temizle</button>}
+                </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="sp-tablo">
+                <div className="pn-kay">
+                  <table className="pn-tablo" style={{ minWidth: 680 }}>
                     <thead>
                       <tr>
-                        {([
-                          ['ad', 'Ad'],
-                          ['aktiflik', 'Son aktivite'],
-                          ['cozulen', '30 günde çözülen'],
-                          ['dogruluk', 'Doğruluk'],
-                          ['risk', 'Risk'],
-                        ] as Array<[SiraAnahtar, string]>).map(([anahtar, etiket]) => {
+                        {([['ad', 'Ad'], ['aktiflik', 'Son çalışma'], ['cozulen', '30 günde çözülen'], ['dogruluk', 'Doğruluk'], ['risk', 'Risk']] as Array<[SiraAnahtar, string]>).map(([anahtar, etiket]) => {
                           const aktif = sirala === anahtar
                           return (
-                            <th
-                              key={anahtar}
-                              scope="col"
-                              aria-sort={aktif ? (yon === 'asc' ? 'ascending' : 'descending') : undefined}
-                              onClick={() => { basligaTikla(anahtar) }}
-                            >
-                              {etiket}{aktif ? (yon === 'asc' ? ' ↑' : ' ↓') : ''}
+                            <th key={anahtar} scope="col" aria-sort={aktif ? (yon === 'asc' ? 'ascending' : 'descending') : undefined}>
+                              <button type="button" onClick={() => { basligaTikla(anahtar) }}>
+                                {etiket}
+                                {aktif && <Icon name="chevronDown" size={14} color="currentColor" style={yon === 'asc' ? { transform: 'rotate(180deg)' } : undefined} />}
+                              </button>
                             </th>
                           )
                         })}
-                        <th scope="col" style={{ cursor: 'default' }} aria-label="İşlem" />
+                        <th scope="col"><span className="sr-only">İşlem</span></th>
                       </tr>
                     </thead>
                     <tbody>
                       {gorunum.map((og) => (
-                        <tr
-                          key={og.studentId}
-                          tabIndex={0}
-                          onClick={() => { rontgeneGit(og.studentId) }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              rontgeneGit(og.studentId)
-                            }
-                          }}
-                          aria-label={`${og.name ?? 'İsimsiz öğrenci'}, analizini aç`}
-                        >
+                        <tr key={og.studentId} className="cursor-pointer" onClick={() => { rontgeneGit(og.studentId) }}>
                           <td>
-                            <span className="flex items-center gap-2.5 font-semibold">
-                              <span
-                                className="sp-avatar"
-                                style={{ width: 28, height: 28, fontSize: 12.5, borderRadius: 9 }}
-                                aria-hidden
-                              >
-                                {basHarf(og.name)}
-                              </span>
-                              {og.name ?? 'İsimsiz'}
-                            </span>
+                            <button type="button" className="pn-yazi" aria-label={`${og.name ?? 'İsimsiz öğrenci'}, analizini aç`} onClick={(e) => { e.stopPropagation(); rontgeneGit(og.studentId) }}>{og.name ?? 'İsimsiz'}</button>
                           </td>
-                          <td className="sp-soluk">{sonAktifMetin(og.lastActive, simdi)}</td>
-                          <td>{og.solved} soru</td>
-                          <td>
-                            {og.basariOrani == null
-                              ? <span className="sp-soluk">ölçüm yok</span>
-                              : `%${Math.round(og.basariOrani * 100)}`}
-                          </td>
-                          <td><span className={`sp-rozet ${RISK_TON[og.risk]}`}>{RISK_ETIKET[og.risk]}</span></td>
-                          <td onClick={(e) => { e.stopPropagation() }} style={{ cursor: 'default' }}>
-                            <button
-                              className="sp-link"
-                              style={{ color: 'var(--metin3)' }}
-                              onClick={() => { setCikarilacak(og) }}
-                              aria-label={`${og.name ?? 'Öğrenciyi'} sınıftan çıkar`}
-                            >
-                              Çıkar
-                            </button>
+                          <td>{sonAktifMetin(og.lastActive, simdi)}</td>
+                          <td>{og.solved == null ? 'gelmedi' : `${og.solved} soru`}</td>
+                          <td>{og.basariOrani == null ? 'ölçüm yok' : `%${Math.round(og.basariOrani * 100)}`}</td>
+                          <td><span className={`pn-rozet ${RISK_TON[og.risk] ?? ''}`}>{RISK_ETIKET[og.risk] ?? 'ölçüm yok'}</span></td>
+                          <td className="sag" onClick={(e) => { e.stopPropagation() }}>
+                            <button type="button" className="pn-yazi sessiz" onClick={() => { setCikarilacak(og) }} aria-label={`${og.name ?? 'Öğrenciyi'} sınıftan çıkar`}>Çıkar</button>
                           </td>
                         </tr>
                       ))}
@@ -759,126 +542,67 @@ export function SinifPanosu() {
                 </div>
               )}
             </section>
-          </Reveal>
 
-          {/* ═══ ALT: ödev takibi + öğrenci yönetimi (MAT — form/liste yüzeyi) ═══ */}
-          <div className={`mt-3.5 grid items-start gap-3.5 ${aktifOdevler.length > 0 || hedefliSetler.length > 0 || odevler.error ? 'md:grid-cols-2' : ''}`}>
-            {/* Aktif ödev yoksa panel GİZLENİR (null≠0); uçtan hata geldiyse dürüstçe söylenir. */}
-            {(aktifOdevler.length > 0 || hedefliSetler.length > 0 || odevler.error) && (
-              <Reveal delay={0.24}>
-                <section className="sp-mat px-6 py-5" aria-label="Aktif ödev takibi">
-                  <h2 className="sp-h2">Süren ödevler</h2>
-                  <div className="mb-3.5" />
-                  {odevler.error ? (
-                    <div className="text-[14px]" style={{ color: 'var(--metin2)' }}>
-                      Ödev verisi alınamadı: {odevler.error}
-                      <div className="mt-2.5">
-                        <button className="sp-btn sp-btn-soluk" onClick={odevler.reload}>Yeniden dene</button>
-                      </div>
-                    </div>
-                  ) : (
-                    aktifOdevler.map((od) => {
-                      const mevcut = odevler.data?.ogrenciSayisi ?? 0
-                      const oran = mevcut > 0 ? od.gonderim.toplam / mevcut : 0
-                      const baslik = [od.subject, od.topic].filter(Boolean).join(', ') || 'Ödev'
-                      return (
-                        <div key={od.id} className="mb-3.5 last:mb-0">
-                          <div className="mb-1.5 flex items-center justify-between gap-2 text-[14px]">
-                            <b className="min-w-0 truncate font-semibold">{baslik}</b>
-                            <span style={{ color: 'var(--metin2)' }}>
-                              {od.gonderim.toplam}/{mevcut} tamamladı
-                            </span>
-                          </div>
-                          <div className="sp-cubuk">
-                            <i style={{ width: `${Math.round(Math.min(1, oran) * 100)}%` }} />
-                          </div>
-                          <p className="sp-alt mt-1.5">
-                            {od.gonderim.bekleyen > 0
-                              ? `Henüz yapmayan ${od.gonderim.bekleyen} öğrenci`
-                              : 'Herkes tamamladı'}
-                            {od.dueDate ? `, son tarih ${tarihMetni(od.dueDate)}` : ''}
-                          </p>
-                        </div>
-                      )
-                    })
-                  )}
-
-                  {/* ── Hedefli setler — sınıf ödevlerinden AYRI şerit ──
-                      Ayrı tutulur çünkü ölçüsü farklıdır: sınıf ödevinde "kaç kişi
-                      tamamladı", hedefli sette "o öğrenci yaptı mı". İkisini aynı
-                      çubukta göstermek, 1 kişilik seti %100 ya da %0 diye okuturdu. */}
-                  {hedefliSetler.length > 0 && (
-                    <div className="mt-4 border-t pt-3.5" style={{ borderColor: 'var(--cam-kenar)' }}>
-                      <h3 className="text-[14px] font-semibold" style={{ color: 'var(--metin1)' }}>
-                        Hedefli setler
-                      </h3>
-                      <p className="sp-alt mb-2 mt-0.5">Tek öğrenciye gönderilenler, son {hedefliSetler.length}</p>
-                      {hedefliSetler.map((h) => {
-                        const bitti = h.status === 'completed'
-                        return (
-                          <div key={h.id} className="flex items-center gap-2 py-1 text-[14px]">
-                            <button
-                              className="sp-link min-w-0 truncate"
-                              onClick={() => { rontgeneGit(h.studentId) }}
-                              aria-label={`${h.studentName ?? 'Öğrenci'} analizini aç`}
-                            >
-                              {h.studentName ?? 'İsimsiz öğrenci'}
-                            </button>
-                            <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--metin3)' }}>
-                              {h.title}
-                            </span>
-                            {/* KELİMELİ durum; puan yalnız GERÇEKTEN varsa yazılır (null ≠ 0) */}
-                            <span style={{ color: 'var(--metin2)' }}>
-                              {bitti
-                                ? h.score != null && h.maxScore
-                                  ? `${h.score}/${h.maxScore}`
-                                  : 'tamamlandı'
-                                : 'bekliyor'}
-                            </span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </section>
-              </Reveal>
-            )}
-
-            <div className="space-y-3.5">
-            {trendKova.length > 0 && (
-                <section
-                  className="sp-mat flex flex-col gap-4 px-6 py-5"
-                  aria-label="Son 84 günde çözülen soru dağılımı"
-                >
-                  <h2 className="sp-h2">Son 12 hafta</h2>
-                  <div className="sp-trend" aria-hidden>
-                    {trendKova.map((oran, i) => (
-                      <i
-                        key={i}
-                        className={oran === 0 ? 'sifir' : undefined}
-                        style={{
-                          height: oran === 0 ? 2 : `${Math.max(10, Math.round(oran * 100))}%`,
-                          animationDelay: `${Math.min(i * 6, 280)}ms`,
-                        }}
-                      />
-                    ))}
+            <div className="pn-iki esit">
+              <section className="pn-kart" aria-labelledby="sp-odev">
+                <h2 id="sp-odev" className="mb-3">Süren ödevler</h2>
+                {odevler.loading && !odevler.data ? (
+                  <div className="pn-iskelet h-24" />
+                ) : odevler.error ? (
+                  <Gelmedi ne="Ödevler" hata={odevler.error} yenile={odevler.reload} />
+                ) : !odevVar ? (
+                  <div className="pn-bos">
+                    <p>Şu an süren ödev yok.</p>
+                    <button type="button" className="pn-btn" onClick={() => nav('/sinif/odev')}>Ödev hazırla</button>
                   </div>
-                </section>
-              )}
-            <Reveal delay={0.28}>
-              <section className="sp-mat px-6 py-5" aria-label="Öğrenci yönetimi">
-                <h2 className="sp-h2">Öğrenciler nasıl katılır?</h2>
-                <p className="sp-alt mt-1">
-                  Sınıf kodunu paylaş. Öğrenci kayıt olurken ya da sonradan profilinden yazar, sen onun adına ekleyemezsin.
-                </p>
-                <p className="sp-alt mt-3">
-                  Öğrenci çıkarmak için tablodaki satırda "Çıkar"a bas, onay diyaloğu açılır;
-                  kayıtlı veri silinmez, yalnız sınıf bağı kalkar.
-                </p>
+                ) : aktifOdevler.map((od) => {
+                  const mevcut = odevler.data?.ogrenciSayisi ?? ogrenciSayisi
+                  const g = od.gonderim
+                  return (
+                    <div key={od.id} className="mb-4">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <b className="min-w-0 truncate">{[od.subject, od.topic].filter(Boolean).join(', ') || 'Ödev'}</b>
+                        {g && <span className="shrink-0">{mevcut} öğrenciden {g.toplam}</span>}
+                      </div>
+                      {g && mevcut > 0 && <div className="sp-cubuk"><i style={{ width: `${Math.round(Math.min(1, g.toplam / mevcut) * 100)}%` }} /></div>}
+                      <p className="pn-alt">
+                        {!g ? 'Kimin yaptığı bilgisi gelmedi' : g.bekleyen > 0 ? `${g.bekleyen} öğrenci henüz yapmadı` : 'Herkes tamamladı'}
+                        {od.dueDate ? `, son tarih ${tarihMetni(od.dueDate)}` : ''}
+                      </p>
+                    </div>
+                  )
+                })}
+
+                {/* Tek öğrenciye gidenler AYRI: ölçüsü "kaç kişi" değil "o öğrenci yaptı mı". */}
+                {hedefliSetler.length > 0 && (
+                  <>
+                    <h3 className="mt-6">Tek öğrenciye gönderdiklerin</h3>
+                    {hedefliSetler.map((h) => (
+                      <div key={h.id} className="flex items-center gap-3">
+                        <button type="button" className="pn-yazi shrink-0" onClick={() => { rontgeneGit(h.studentId) }} aria-label={`${h.studentName ?? 'Öğrenci'}, analizini aç`}>{h.studentName ?? 'İsimsiz öğrenci'}</button>
+                        <span className="min-w-0 flex-1 truncate">{h.title}</span>
+                        <span className="shrink-0">{h.status !== 'completed' ? 'bekliyor' : h.score != null && h.maxScore ? `${h.maxScore} üzerinden ${h.score}` : 'tamamlandı'}</span>
+                      </div>
+                    ))}
+                  </>
+                )}
               </section>
-            </Reveal>
+
+              <Bolum ne="Son 12 haftanın dökümü" gerek={[o?.trend]} yenile={reload}>{() => (
+                <section className="pn-kart" aria-labelledby="sp-hafta">
+                  <h2 id="sp-hafta">Son 12 hafta</h2>
+                  {trendKova.length > 0 ? (
+                    <>
+                      <p className="pn-alt mb-4">Sınıfın çözdüğü soru, soldan sağa bugüne.</p>
+                      <div className="sp-trend" aria-hidden>
+                        {trendKova.map((oran, i) => <i key={i} className={oran === 0 ? 'sifir' : undefined} style={{ height: oran === 0 ? 2 : `${Math.max(10, Math.round(oran * 100))}%` }} />)}
+                      </div>
+                    </>
+                  ) : <p className="pn-bos">Son 12 haftada çözülen soru yok.</p>}
+                </section>
+              )}</Bolum>
             </div>
-          </div>
+          </Masa>
         </>
       )}
 
@@ -888,33 +612,29 @@ export function SinifPanosu() {
         onOpenChange={(acik) => { if (!acik && !cikariliyor) setCikarilacak(null) }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay
-            className="fixed inset-0 z-[85]"
-            style={{ background: 'rgba(12, 18, 14, 0.45)' }}
-          />
-          <Dialog.Content className="sp-kart fixed left-1/2 top-1/2 z-[86] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 p-6">
-            <style>{STIL}</style>
-            <Dialog.Title className="font-display text-[16px] font-bold" style={{ color: 'var(--metin1)' }}>
+          <Dialog.Overlay className="pn-perde" />
+          <Dialog.Content className="pn-pencere">
+            <Dialog.Title>
               Öğrenciyi sınıftan çıkar?
             </Dialog.Title>
-            <Dialog.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
+            <Dialog.Description className="aciklama">
               {cikarilacak?.name ?? 'Öğrenci'} sınıftan çıkarılacak. Kayıtlı verisi silinmez,
               yalnız sınıf bağı kalkar; istediğinde kodla yeniden katılabilir.
             </Dialog.Description>
-            <div className="mt-5 flex justify-end gap-2.5">
+            <div className="dugmeler">
               <button
-                className="sp-btn sp-btn-soluk"
+                className="pn-btn"
                 onClick={() => { setCikarilacak(null) }}
                 disabled={cikariliyor}
               >
                 Vazgeç
               </button>
               <button
-                className="sp-btn sp-btn-tehlike"
+                className="pn-btn tehlike"
                 onClick={() => { void ogrenciCikar() }}
                 disabled={cikariliyor}
               >
-                {cikariliyor ? 'Çıkarılıyor…' : 'Evet, çıkar'}
+                {cikariliyor ? 'Çıkarılıyor' : 'Evet, çıkar'}
               </button>
             </div>
           </Dialog.Content>
