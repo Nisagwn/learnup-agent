@@ -145,7 +145,6 @@ function konuGecerli(s: string): boolean {
   if (tok.length >= 4 && kisa / tok.length > 0.35) return false
   return true
 }
-const RE_SIK_SATIR = /(?:^|\s)([A-E])\)\s/
 // Şekil/grafik bağımlılığı — metinde açıkça görsel referansı var mı?
 const RE_SEKIL = /(şekil|şekild|grafik|tablo|görsel|çizim|harita|yukarıdaki resim|aşağıdaki resim|diyagram|görselde)/i
 
@@ -395,7 +394,6 @@ const hepsi: Soru[] = []
 const rapor: Array<{ pdf: string; ders: string; cikan: number; bozuk: number; cevap: number; durum: string }> = []
 const tumCevapsiz: string[] = []
 const tumCakisma: string[] = []
-let toplamBozuk = 0
 
 for (const p of pdfler) {
   const base = join(DIR, p)
@@ -415,7 +413,6 @@ for (const p of pdfler) {
   for (const [ders, beklenen] of anahtarSay) {
     const cikan = cikanSay.get(ders) ?? 0
     const bozuk = sikBozuk.get(ders) ?? 0
-    toplamBozuk += bozuk
     const fark = cikan + bozuk - beklenen
     rapor.push({
       pdf: p, ders, cikan, bozuk, cevap: beklenen,
