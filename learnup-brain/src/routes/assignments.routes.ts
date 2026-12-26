@@ -10,7 +10,7 @@ const SubmitSchema = z.object({
   answers: z.array(z.object({
     questionId: z.string().uuid(),
     selectedIndex: z.number().int().min(0),
-  })).default([]),
+  })).max(200).default([]),
 })
 
 const TargetedSubmitSchema = z.object({
@@ -18,7 +18,7 @@ const TargetedSubmitSchema = z.object({
   answers: z.array(z.object({
     questionId: z.string().uuid(),
     selectedIndex: z.number().int().min(0),
-  })).default([]),
+  })).max(200).default([]),
 })
 
 /** Ödevler — otoriter (backend) puanlama. record-answer ÇAĞRILMAZ (çift sayım yok).
@@ -156,7 +156,7 @@ assignmentsRouter.get('/:id/questions', validateParams(IdParam), async (req, res
     }
     const { data: profil } = await kesin(supabase.from('profiles').select('teacher_id').eq('id', userId).single())
     if (!(profil as any)?.teacher_id || (profil as any).teacher_id !== (assignment as any).teacher_id) {
-      res.status(403).json({ error: 'Bu ödev size atanmamış.' })
+      res.status(403).json({ error: 'Bu ödev sana atanmamış.' })
       return
     }
     const ids = Array.isArray((assignment as any).question_ids)
@@ -225,7 +225,7 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
       .eq('id', userId)
       .single())
     if (!profil?.teacher_id || profil.teacher_id !== assignment.teacher_id) {
-      res.status(403).json({ error: 'Bu ödev size atanmamış.' })
+      res.status(403).json({ error: 'Bu ödev sana atanmamış.' })
       return
     }
 
@@ -253,7 +253,7 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
       .eq('assignment_id', assignmentId)
       .eq('student_id', userId))
     if ((oncekiler ?? 0) > 0) {
-      res.status(409).json({ error: 'Bu ödevi zaten gönderdiniz.' })
+      res.status(409).json({ error: 'Bu ödevi zaten gönderdin.' })
       return
     }
 
@@ -286,7 +286,7 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
     if (iErr) {
       // 23505 = unique_violation → yarışı kaybeden ikinci gönderim (0036 kısıtı).
       if (iErr.code === '23505') {
-        res.status(409).json({ error: 'Bu ödevi zaten gönderdiniz.' })
+        res.status(409).json({ error: 'Bu ödevi zaten gönderdin.' })
         return
       }
       throw iErr   // iErr.message dışarı verilmez (şema keşfi)
@@ -332,7 +332,7 @@ assignmentsRouter.post('/targeted/submit', validateBody(TargetedSubmitSchema), a
     // gözleyerek doğru cevapları birer birer türetebiliyordu. `status:'completed'` ve
     // `completed_at` da her turda yeniden yazılıyordu.
     if (ta.status === 'completed') {
-      res.status(409).json({ error: 'Bu seti zaten gönderdiniz.' })
+      res.status(409).json({ error: 'Bu seti zaten gönderdin.' })
       return
     }
 
@@ -359,7 +359,7 @@ assignmentsRouter.post('/targeted/submit', validateBody(TargetedSubmitSchema), a
       .select('id')
     if (uErr) throw uErr   // uErr.message dışarı verilmez (şema keşfi)
     if (!guncellenen?.length) {
-      res.status(409).json({ error: 'Bu seti zaten gönderdiniz.' })
+      res.status(409).json({ error: 'Bu seti zaten gönderdin.' })
       return
     }
 

@@ -2,6 +2,11 @@ import rateLimit from 'express-rate-limit'
 import type { Request } from 'express'
 import { RedisStore } from 'rate-limit-redis'
 import { redisLimiter } from '../clients/redis.js'
+import { env } from '../config/env.js'
+import { krizMi } from '../lib/kriz.js'
+
+/** Güvenlik yanıtı hiçbir sınıra takılmaz: model çağırmaz ve o anda gelmesi gerekir. */
+const krizMesaji = (req: Request): boolean => typeof req.body?.message === 'string' && krizMi(req.body.message)
 
 /** Anahtar = doğrulanmış userId. Limiter'lar requireAuth'tan SONRA mount edilir, yani
  *  userId daima vardır; IP yalnız teorik bir yedek. */
@@ -35,7 +40,7 @@ function buildStore(prefix: string): RedisStore | undefined {
 const storeHatasindaGec = { passOnStoreError: true } as const
 
 /**
- * Normal/mutating rotalar (tests, telemetry, question-state, agents…) için standart limit.
+ * Normal rotalar için standart limit.
  * `/api/chat` (SSE) bu limiter'a mount EDİLMEZ — bkz. chatLimiter.
  *
  * ⚠️ ESKİDEN keyGenerator YOKTU → express-rate-limit varsayılan olarak req.ip'yi kullanır.
@@ -56,18 +61,12 @@ export const standardLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: kullaniciAnahtari,
+  message: { error: 'cok_fazla_istek', message: 'Çok hızlı istek gönderdin. Bir dakika bekleyip yeniden dene.' },
   store: buildStore('std'),
   ...storeHatasindaGec,
 })
 
-/**
- * LLM ÇAĞIRAN rotalar için DAR limit — burada mesele hız değil, PARA.
- * Tek /tests/generate isteği havuz boşsa onlarca LLM çağrısı zinciri tetikleyebilir
- * (üret → aday başına bağımsız doğrula → onar → yeniden doğrula, 3 tura kadar).
- * 60/dk bu rotalar için makul değil; kullanıcı başına dakikada 10 üretim fazlasıyla yeter.
- *
- * Store: Redis varsa dağıtık; fatura limitinin instance başına çarpılması engellenir.
- */
+/** Model çağırabilen yazma uçları (plan kurma) için dar limit: burada mesele hız değil, para. */
 export const llmLimiter = rateLimit({
   windowMs: 60_000,
   limit: 10,
@@ -80,6 +79,24 @@ export const llmLimiter = rateLimit({
   store: buildStore('llm'),
   ...storeHatasindaGec,
 })
+
+/**
+ * GÜNLÜK TAVAN — dakika sınırı tek başına yetmez: dakikada 20 mesaj günde 28.800 paralı çağrıdır.
+ * Sayılar yoğun çalışan bir öğrencinin çok üstünde; yalnız otomatik kötüye kullanımı keser.
+ */
+const gunluk = (ad: string, sinir: number, mesaj: string) => rateLimit({
+  windowMs: 86_400_000,
+  limit: sinir,
+  standardHeaders: false,
+  legacyHeaders: false,
+  keyGenerator: kullaniciAnahtari,
+  skip: (req) => req.method !== 'POST' || krizMesaji(req),
+  message: { error: 'gunluk_sinir', message: mesaj },
+  store: buildStore(ad),
+  ...storeHatasindaGec,
+})
+export const gunlukSohbetLimiter = gunluk('chat-gun', env.GUNLUK_SOHBET, 'Bugünlük mesaj sınırına ulaştın. Yarın devam edebiliriz.')
+export const gunlukPlanLimiter = gunluk('plan-gun', env.GUNLUK_PLAN, 'Bugün çok fazla plan kurdun. Yarın yeniden dene.')
 
 /**
  * ANTRENMAN İPUCU: yalnız modelin GERÇEKTEN çağrılacağı istek sayılır (yanlış cevap + soru metni).
@@ -106,7 +123,8 @@ export const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: kullaniciAnahtari,
-  message: { error: 'cok_fazla_mesaj', message: 'çok hızlı mesaj gönderdin' },
+  skip: krizMesaji,
+  message: { error: 'cok_fazla_mesaj', message: 'Çok hızlı mesaj gönderdin. Bir dakika bekleyip yeniden dene.' },
   store: buildStore('chat'),
   ...storeHatasindaGec,
 })

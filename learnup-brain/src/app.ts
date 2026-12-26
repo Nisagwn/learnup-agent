@@ -16,7 +16,7 @@ import { notFound, errorHandler } from './middleware/error.js'
 import { requireAuth } from './middleware/auth.js'
 import { requireAktifHesap } from './middleware/requireAktifHesap.js'
 import { oturumKapisi } from './middleware/oturum.js'
-import { standardLimiter, chatLimiter, llmLimiter } from './middleware/rateLimit.js'
+import { standardLimiter, chatLimiter, llmLimiter, gunlukSohbetLimiter, gunlukPlanLimiter } from './middleware/rateLimit.js'
 import { healthRouter } from './routes/health.routes.js'
 import { chatRouter } from './routes/chat.routes.js'
 import { agentsRouter, agentsStatusRouter, planIsaretRouter } from './routes/agents.routes.js'
@@ -87,14 +87,14 @@ export function createApp(): Express {
   // Eski `/api/*` eşi kaldırıldı: arayüz yalnız /api/v1 kullanıyor, ikinci yüzey yalnız saldırı alanıydı.
   const base = '/api/v1'
   // SSE: compression YOK, standardLimiter YOK → kimlik zinciri → chatLimiter (yalnız başlatma)
-  app.use(`${base}/chat`, kimlikli, chatLimiter, chatRouter)
+  app.use(`${base}/chat`, kimlikli, chatLimiter, gunlukSohbetLimiter, chatRouter)
   // Görev durumu YOKLAMA ucu — /agents'tan ÖNCE (Express sıralı eşleşir, V§3.5.8).
   // llmLimiter DEĞİL standardLimiter: tek SELECT, sıfır LLM. 10/dk kovasına konması
   // yoklamayı imkânsız kılıyordu (3 sn'de bir = 20 istek/dk → 429).
   app.use(`${base}/agents/status`, kimlikli, standardLimiter, agentsStatusRouter)
   app.use(`${base}/agents/isaret`, kimlikli, standardLimiter, planIsaretRouter)
   // Okuma uçları (plan, dürtme listesi) da burada: onları standardLimiter, model çağıranları ikisi sayar.
-  app.use(`${base}/agents`, kimlikli, standardLimiter, llmLimiter, agentsRouter)
+  app.use(`${base}/agents`, kimlikli, standardLimiter, llmLimiter, gunlukPlanLimiter, agentsRouter)
   // Birleşik cevap ucu (record-answer + telemetry'nin halefi)
   app.use(`${base}/answers`, kimlikli, standardLimiter, answersRouter)
   // TELİF KARARI (2026-07-22): /questions/osym KALDIRILDI — çıkmış ÖSYM soruları hiçbir

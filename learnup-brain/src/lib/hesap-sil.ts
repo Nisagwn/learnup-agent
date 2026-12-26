@@ -39,12 +39,12 @@ async function redisiTemizle(userId: string, gorevIdleri: string[]): Promise<voi
     await r.srem('lb:active:compact', userId)
     const anahtarlar = [
       ...['desk', 'chatwin', 'affect', 'signals', 'lastseen'].map((ad) => `lb:${ad}:${userId}`),
-      ...['std', 'llm', 'chat'].map((ad) => `lb:rl:${ad}:${userId}`),
+      ...['std', 'llm', 'ipucu', 'chat', 'chat-gun', 'plan-gun'].map((ad) => `lb:rl:${ad}:${userId}`),
       `user:${userId}:context`,
       ...gorevIdleri.map((id) => `agent:events:${id}`),
     ]
     // Kazanım numarası taşıyan anahtarlar (atlas.ts) taranarak bulunur.
-    for (const desen of [`lb:closure:${userId}:*`, `lb:diagnose:${userId}:*`]) {
+    for (const desen of [`lb:closure:${userId}:*`, `lb:diagnose:${userId}:*`, `lb:uretim:${userId}:*`]) {
       let imlec = '0'
       do {
         const [sonraki, bulunan] = await r.scan(imlec, 'MATCH', desen, 'COUNT', 500)

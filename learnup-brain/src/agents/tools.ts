@@ -3,6 +3,9 @@ import { buildStudentContext } from '../lib/generation.js'
 import { getWeakPaths } from '../lib/curriculum.js'
 import { buildMicroTest, type ServedQuestion } from '../lib/test-modes.js'
 import { saveQuestionState, loadQuestionState } from '../lib/canvas.js'
+import { redisTry } from '../clients/redis.js'
+import { env } from '../config/env.js'
+import { todayISO } from '../lib/gamification.js'
 import { recallMemories } from '../lib/desk.js'
 import { enqueueTask } from './bus.js'
 
@@ -218,6 +221,17 @@ function eylemKur(args: Record<string, unknown>): EylemTarifi | null {
   return null
 }
 
+/** Günlük üretim hakkı (env GUNLUK_URETIM). Redis yoksa sayılamaz, sohbetin günlük tavanı geçerli kalır. */
+async function uretimHakki(userId: string): Promise<boolean> {
+  const anahtar = `lb:uretim:${userId}:${todayISO()}`
+  const sayi = await redisTry(async (r) => {
+    const n = await r.incr(anahtar)
+    if (n === 1) await r.expire(anahtar, 172_800)
+    return n
+  }, 1)
+  return sayi <= env.GUNLUK_URETIM
+}
+
 export async function runKaptanTool(
   name: string,
   args: Record<string, unknown>,
@@ -240,6 +254,9 @@ export async function runKaptanTool(
         ? String(args.difficulty)
         : 'orta'
       const adet = Math.min(10, Math.max(1, Math.floor(Number(args.count)) || 3))
+      if (!(await uretimHakki(userId))) {
+        return { error: 'Bugünlük özel soru hazırlama hakkı doldu. Öğrenciye antrenman ya da konu listesini öner (eylem_oner).' }
+      }
       const questions: ServedQuestion[] = await buildMicroTest({
         userId,
         kazanimId,

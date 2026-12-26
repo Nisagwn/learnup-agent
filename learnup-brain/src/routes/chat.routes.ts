@@ -182,6 +182,11 @@ chatRouter.post('/', async (req, res) => {
     return
   }
 
+  if (!kriz && !/^[A-Za-z0-9-]{1,64}$/.test(sessionId)) {
+    res.status(400).json({ error: 'gecersiz_oturum', message: 'Sohbet açılamadı. Sayfayı yenileyip yeniden dene.' })
+    return
+  }
+
   /**
    * Gizli tur bağlamı — YALNIZ sunucu üretir. Şema tutmazsa SESSİZCE düşülür: analiz
    * bağlamsız devam eder, sohbet 400'e düşmez. Bozuk bir yan-veri yüzünden öğrencinin
@@ -204,18 +209,24 @@ chatRouter.post('/', async (req, res) => {
     res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`)
   }
 
+  // Öğrenci sayfayı kapatınca üretim de durur: döngüden çıkmak akışı iptal eder, model yazmayı
+  // (ve ücreti) keser. O ana kadar yazılan kısım yine kaydedilir (kaptan.ts · finally).
+  let ayrildi = false
+  res.on('close', () => { ayrildi = true })
+
   try {
     const akis = kriz ? krizAkisi(req.userId!) : streamKaptan(req.userId!, sessionId, message, gizliBaglam)
     for await (const ev of akis) {
+      if (ayrildi) break
       send(ev.type, ev.data)
     }
-    send('done', 'ok')
+    if (!ayrildi) send('done', 'ok')
   } catch (err) {
     // ⚠️ HAM err.message SSE ile İSTEMCİYE GİTMEZ — merkezî errorHandler'ın kapattığı
     // sızıntının aynısı bu kanaldan açılıyordu (PostgREST/Postgres mesajları tablo ve kolon
     // adı taşır). Teşhis sunucu log'unda kalır; istemci sabit bir metin görür.
     logger.error({ err, sessionId }, 'sohbet akışı hatası')
-    send('error', 'Yanıt tamamlanamadı — lütfen tekrar dene.')
+    if (!ayrildi) send('error', 'Yanıt tamamlanamadı — lütfen tekrar dene.')
   } finally {
     res.end()
   }

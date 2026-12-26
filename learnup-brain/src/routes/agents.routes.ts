@@ -80,7 +80,7 @@ agentsRouter.get('/nudges', async (req, res, next) => {
 agentsRouter.post('/nudges/seen', async (req, res, next) => {
   try {
     const ids = Array.isArray((req.body as { ids?: unknown[] })?.ids)
-      ? (req.body as { ids: unknown[] }).ids.map(Number).filter(Number.isFinite)
+      ? (req.body as { ids: unknown[] }).ids.map(Number).filter(Number.isInteger).slice(0, 100)
       : []
     if (!ids.length) {
       res.status(400).json({ error: 'ids gerekli' })

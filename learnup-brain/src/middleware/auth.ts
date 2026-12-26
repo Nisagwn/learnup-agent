@@ -29,10 +29,12 @@ declare global {
  */
 const JWKS = createRemoteJWKSet(new URL(env.SUPABASE_JWKS_URL))
 
+const OTURUM_YOK = 'Oturumun sona ermiş. Yeniden giriş yap.'
+
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization
   if (!header?.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'missing_bearer' })
+    res.status(401).json({ error: 'missing_bearer', message: OTURUM_YOK })
     return
   }
   try {
@@ -41,7 +43,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       audience: 'authenticated',
     })
     if (!payload.sub) {
-      res.status(401).json({ error: 'invalid_token' })
+      res.status(401).json({ error: 'invalid_token', message: OTURUM_YOK })
       return
     }
     req.userId = payload.sub
@@ -61,6 +63,6 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       neden = err.name
     }
     logger.debug({ neden, path: req.path }, 'JWT doğrulama reddedildi')
-    res.status(401).json({ error: 'invalid_token' })
+    res.status(401).json({ error: 'invalid_token', message: OTURUM_YOK })
   }
 }

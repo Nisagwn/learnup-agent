@@ -1,7 +1,7 @@
 import { env } from './config/env.js'
 import { logger } from './utils/logger.js'
 import { createApp } from './app.js'
-import { redis, redisBlocking, redisLimiter, pingRedis, redisReady } from './clients/redis.js'
+import { redis, redisBlocking, redisLimiter, redisSession, pingRedis, redisReady } from './clients/redis.js'
 import { setInprocHandler } from './agents/bus.js'
 import { handleTask } from './agents/ritim.js'
 
@@ -35,18 +35,29 @@ if (redis) {
 }
 
 /** Nazik kapanış — açık bağlantıları bitirip çıkar. */
-function shutdown(signal: string): void {
+let kapaniyor = false
+function shutdown(signal: string, kod = 0): void {
+  if (kapaniyor) return
+  kapaniyor = true
   logger.info({ signal }, 'kapanıyor…')
   server.close(() => {
     logger.info('HTTP sunucusu kapandı')
     // Açık Redis soketlerini nazikçe kapat (varsa).
-    void Promise.allSettled([redis?.quit(), redisBlocking?.quit(), redisLimiter?.quit()]).then(() =>
-      process.exit(0),
+    void Promise.allSettled([redis?.quit(), redisBlocking?.quit(), redisLimiter?.quit(), redisSession?.quit()]).then(() =>
+      process.exit(kod),
     )
   })
-  // Emniyet: 10 sn içinde kapanmazsa zorla çık.
-  setTimeout(() => process.exit(1), 10_000).unref()
+  // Emniyet: açık sohbet akışı kapanışı tutabilir. 20 sn sonra zorla çık (compose 30 sn bekler).
+  setTimeout(() => process.exit(1), 20_000).unref()
 }
 
 process.on('SIGTERM', () => shutdown('SIGTERM'))
 process.on('SIGINT', () => shutdown('SIGINT'))
+
+// Yakalanmamış bir ret tek isteğin arızasıdır: kaydet, süreci (ve öteki öğrencileri) düşürme.
+process.on('unhandledRejection', (err) => logger.error({ err }, 'yakalanmamış söz reddi'))
+// Yakalanmamış istisnadan sonra süreç durumu güvenilmez: kaydet, kapan, yeniden başlatılsın.
+process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'yakalanmamış istisna')
+  shutdown('uncaughtException', 1)
+})

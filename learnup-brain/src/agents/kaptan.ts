@@ -188,6 +188,7 @@ export async function* streamKaptan(
             yield { type: 'durum', data: 'yanit' }
           }
           text += delta.content
+          finalText = text // akış yarıda kesilirse eldeki kısım kaydedilsin (finally)
           yield { type: 'token', data: delta.content }
         }
         if (delta.tool_calls) accumulate(toolAcc, delta.tool_calls)
@@ -199,7 +200,6 @@ export async function* streamKaptan(
           ? { role: 'assistant', content: text || null, tool_calls: toolCalls }
           : { role: 'assistant', content: text },
       )
-      if (text) finalText = text
 
       if (!toolCalls.length) return // düz yanıt tamamlandı → finally persist eder
 
@@ -217,7 +217,8 @@ export async function* streamKaptan(
         try {
           out = await runKaptanTool(call.function.name, parsed, userId)
         } catch (err) {
-          out = { error: err instanceof Error ? err.message : 'araç hatası' }
+          // Ham hata modele verilmez: tablo/kolon adı taşır ve model onu öğrenciye aktarabilir.
+          out = { error: 'Bu bilgiye şu an ulaşılamadı.' }
           logger.error({ err, tool: call.function.name }, 'Kaptan aracı hata verdi')
         }
 

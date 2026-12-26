@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
 import { routedText } from '../lib/model-router.js'
@@ -7,6 +8,7 @@ import { antrenmanSorusu } from '../lib/test-modes.js'
 import { cozulenSorular } from '../lib/cozulenler.js'
 import { acikOdevSorulari } from '../lib/acik-odev.js'
 import { cevabiDenetle } from '../lib/cevap-anahtari.js'
+import { validateBody } from '../middleware/validate.js'
 import { ipucuLimiter } from '../middleware/rateLimit.js'
 import { MESAJ_SINIRI } from '../lib/mesaj-siniri.js'
 import { poolTopics } from './aiquestions.routes.js'
@@ -180,11 +182,22 @@ practiceRouter.get('/review', async (req, res, next) => {
   }
 })
 
+const metin = (n: number) => z.string().max(n).nullish()
+const SonrakiSchema = z.object({
+  subject: metin(80), topic: metin(200), sub_topic: metin(200), concept_tag: metin(200), conceptTag: metin(200),
+  questionId: metin(64), questionText: metin(10_000), givenAnswer: metin(4_000),
+  isCorrect: z.boolean().nullish(),
+  difficulty: z.coerce.number().int().min(1).max(3).nullish().catch(null),
+  duration: z.number().min(0).max(86_400).nullish().catch(null),
+  // Uzun bir oturum reddedilmez; en yenileri yeter, çözülmüş sorular zaten sunucudan da okunur.
+  solvedQuestionIds: z.array(z.string().max(64)).max(5_000).transform((l) => l.slice(-300)).nullish(),
+})
+
 // POST /api/practice/next — cevabı analitik kaydeder ve SIRADAKI adaptif soruyu döndürür.
-practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
+practiceRouter.post('/next', validateBody(SonrakiSchema), ipucuLimiter, async (req, res, next) => {
   try {
     const userId = req.userId!
-    const body = req.body ?? {}
+    const body = ((req as unknown) as { validatedBody: z.infer<typeof SonrakiSchema> }).validatedBody
     const {
       subject: reqSubject = null, topic: reqTopic = null, sub_topic: reqSubTopic = null,
       isCorrect = null, givenAnswer = null, duration = null, questionId = null, questionText = null,
@@ -192,14 +205,11 @@ practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
 
     const subject = reqSubject || reqTopic || 'Matematik'
     const topic = reqTopic || subject
-    const sub_topic = reqSubTopic || body?.concept_tag || body?.conceptTag || 'Genel'
+    const sub_topic = reqSubTopic || body.concept_tag || body.conceptTag || 'Genel'
     // `Number(duration) || 15`: 0 saniye (anlık cevap) FALSY olduğu için 15'e yuvarlanıyordu —
     // hız temelli ölçümler (tuzak analizi, duration_ms) tam da en anlamlı uçta bozuluyordu.
-    const durationSayi = Number(duration)
-    const durationValue = Number.isFinite(durationSayi) && durationSayi >= 0 ? durationSayi : 15
-    const solvedFromClient: string[] = Array.isArray(body?.solvedQuestionIds)
-      ? body.solvedQuestionIds.map((x: any) => String(x))
-      : []
+    const durationValue = duration ?? 15
+    const solvedFromClient = body.solvedQuestionIds ?? []
 
     // Quiz session: son 30 soru id + mevcut zorluk
     const { data: sessionRow } = await kesin(supabase.from('quiz_sessions').select('*').eq('user_id', userId).maybeSingle())
@@ -207,7 +217,7 @@ practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
     let last30Ids: string[] = Array.isArray(sessionData.last_30_ids)
       ? sessionData.last_30_ids.map((x: any) => String(x))
       : []
-    const difficultyNum = Number(body?.difficulty) || Number(sessionData.current_difficulty) || 2
+    const difficultyNum = body.difficulty || Number(sessionData.current_difficulty) || 2
 
     /**
      * Doğruluk SUNUCUDA hesaplanır; gövdedeki `isCorrect` yalnız ipucu isteğidir. Açık ödevdeki

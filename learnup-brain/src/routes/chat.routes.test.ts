@@ -6,6 +6,8 @@ const pencere: string[] = []
 const yazilan: [string, unknown][] = []
 const modelCagrilari: Record<string, unknown>[] = []
 const kayitlar: unknown[] = []
+/** Sahte modelin yazacağı parça sayısı; `uretilen` gerçekte kaçını yazdığı. */
+let uzunluk = 1, uretilen = 0, akisKapandi = false
 
 const sahteRedis = {
   get: async (k: string) => redisVeri.get(k) ?? null,
@@ -39,7 +41,15 @@ mock.module('../clients/openrouter.js', () => ({
     embeddings: { create: async (g: Record<string, unknown>) => { modelCagrilari.push({ ...g, tur: 'embed' }); return { data: [{ embedding: new Array(768).fill(0) }] } } },
     chat: { completions: { create: async (g: Record<string, unknown>) => {
       modelCagrilari.push({ ...g, tur: 'sohbet' })
-      return (async function* () { yield { choices: [{ delta: { content: 'Tamam.' } }] } })()
+      return (async function* () {
+        try {
+          for (let i = 0; i < uzunluk; i++) {
+            if (i) await new Promise((r) => setTimeout(r, 10))
+            uretilen++
+            yield { choices: [{ delta: { content: 'Tamam.' } }] }
+          }
+        } finally { akisKapandi = true }
+      })()
     } } },
   },
 }))
@@ -68,6 +78,7 @@ const gonder = async (message: string) => {
 
 beforeEach(() => {
   redisVeri.clear(); pencere.length = 0; yazilan.length = 0; modelCagrilari.length = 0; kayitlar.length = 0
+  uzunluk = 1; uretilen = 0; akisKapandi = false
 })
 
 const MESAJ = 'babam beni dövüyor, artık yaşamak istemiyorum'
@@ -126,5 +137,32 @@ describe('olağan sohbet', () => {
     await gonder('türevi anlat')
     expect(modelCagrilari.map((c) => c.tur).sort()).toEqual(['embed', 'sohbet'])
     for (const c of modelCagrilari) expect((c.provider as { data_collection?: string }).data_collection).toBe('deny')
+  })
+})
+
+describe('sohbet akışı', () => {
+  test('öğrenci ayrılınca model yazmayı bırakır, yazılan kısım kaydedilir', async () => {
+    uzunluk = 500
+    const kesici = new AbortController()
+    const r = await fetch(`http://127.0.0.1:${(sunucu.address() as { port: number }).port}/chat`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: 's', message: 'türev nedir' }), signal: kesici.signal,
+    })
+    const okuyucu = r.body!.getReader()
+    while (uretilen < 3) await okuyucu.read()
+    kesici.abort()
+    for (let i = 0; i < 100 && !akisKapandi; i++) await new Promise((c) => setTimeout(c, 10))
+    expect(akisKapandi).toBe(true)
+    expect(uretilen).toBeLessThan(100)
+    await new Promise((c) => setTimeout(c, 20))
+    expect(JSON.stringify(yazilan)).toContain('Tamam.')
+  })
+
+  test('oturum kimliği geçersizse model çağrılmaz', async () => {
+    const r = await fetch(`http://127.0.0.1:${(sunucu.address() as { port: number }).port}/chat`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: 'a b', message: 'selam' }),
+    })
+    expect(r.status).toBe(400)
+    expect(modelCagrilari).toHaveLength(0)
   })
 })
