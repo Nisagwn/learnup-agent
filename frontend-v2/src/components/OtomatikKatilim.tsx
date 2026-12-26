@@ -34,14 +34,14 @@ export function OtomatikKatilim() {
     denendi.current = true
     apiPost('/sinif/katil', { classCode: kod.trim().toUpperCase() })
       .then((y: { ogretmen?: { name?: string | null } }) => {
-        toast.success(`${y.ogretmen?.name ?? 'Öğretmeninin'} sınıfına katıldın`)
+        toast.success(y.ogretmen?.name ? `${y.ogretmen.name} sınıfına katıldın` : 'Sınıfa katıldın')
         void refreshProfile()
       })
       .catch((e: Error) => {
         // Kod artık geçersizse SESSİZ KALMA: kullanıcı kaydolurken kod girdiğini
         // biliyor, katılmadığını da bilmeli. Profil ekranından elle girebilir.
-        toast.error('Sınıfa otomatik katılım olmadı', {
-          description: `${e?.message ?? 'Kod doğrulanamadı.'} Profil ekranından tekrar deneyebilirsin.`,
+        toast.error('Yazdığın sınıf koduyla katılamadın', {
+          description: `${e?.message ?? 'Kod doğrulanamadı.'} İstersen profilinden yeniden yazabilirsin.`,
         })
       })
   }, [user, profile, profilYukleniyor, refreshProfile])

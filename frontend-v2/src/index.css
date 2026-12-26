@@ -288,12 +288,21 @@
 
 /* ── EKRAN GEÇİŞİ (lib/gecis.tsx): eski ve yeni ekran karışır, menü yerinde durur ── */
 ::view-transition { pointer-events: none; }
-::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-.alt-menu { view-transition-name: alt-menu; }
+:root { view-transition-name: none; }
+/* Adlar yalnız geçiş sürerken takılır: kalıcı dururlarsa ekranın içindeki pencereler menünün altında kalır. */
+.geciyor .ekran { view-transition-name: ekran; } .geciyor .kb { view-transition-name: ust-menu; }
+::view-transition-group(*) { animation: none; }
+::view-transition-group(ekran) { z-index: 0; } ::view-transition-group(ust-menu), ::view-transition-group(alt-menu) { z-index: 1; }
+::view-transition-old(ust-menu), ::view-transition-old(alt-menu) { display: none; } ::view-transition-new(ust-menu), ::view-transition-new(alt-menu) { animation: none; }
+::view-transition-old(ekran), ::view-transition-new(ekran) { height: auto; mix-blend-mode: normal; }
+::view-transition-old(ekran) { translate: 0 var(--gec-kay, 0); animation: gec-git .18s ease-in both; }
+::view-transition-new(ekran) { animation: gec-gel .34s .12s ease-out both; }
+@keyframes gec-git { to { opacity: 0; } }
+.geciyor .alt-menu { view-transition-name: alt-menu; }
 @keyframes gec-gel { from { opacity: 0; } }
 @keyframes gec-don { to { rotate: 1turn; } }
 /* Kısa süren bekleyiş görünmez; yazılar ancak çeyrek saniye sonra belirir. */
 .gec-bekle { min-height: 60svh; display: grid; place-items: center; animation: gec-gel .2s .3s backwards; }
 .gec-bekle i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--yaprak) 24%, transparent); border-top-color: var(--yaprak); }
-.kn-tek > p[role=status], .pl-orta > p[role=status], .an p[role=status]:only-child, .cz-orta > p[role=status]:only-child { animation: gec-gel .2s .3s backwards; }
+.kn-tek > p[role=status], .pl-orta > p[role=status], .an-soz p[role=status]:only-child, .cz-orta > p[role=status]:only-child { animation: gec-gel .2s .3s backwards; }
 @media (prefers-reduced-motion: no-preference) { .gec-bekle i { animation: gec-don .8s linear infinite; } }

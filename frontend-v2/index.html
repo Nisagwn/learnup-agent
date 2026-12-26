@@ -3,9 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- theme-color: tarayıcı çubuğu sayfa zeminiyle aynı tonda — tema başına ayrı -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F7F4" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C120E" />
+    <!-- theme-color: tarayıcı çubuğu bahçenin göğüyle aynı tonda; tema değişince lib/theme.tsx günceller -->
+    <meta name="theme-color" content="#1b4d5e" />
     <meta name="description" content="LearnUp: YKS hazırlığında sana göre sorular, analizler ve Koç tek yerde." />
     <title>LearnUp, YKS hazırlık</title>
     <!-- İkon: gökyüzünde ağaç. nginx .png/.ico dosyalarını 1 yıl önbellekler → görsel değişirse ?v= artırılır. -->
@@ -24,7 +23,8 @@
           if (t !== 'light' && t !== 'dark') t = 'light'; // VARSAYILAN AÇIK (Gün Işığı); OS tercihi yok sayılır
           if (t === 'dark') document.documentElement.classList.add('dark');
           document.documentElement.style.colorScheme = t;
-          document.documentElement.style.background = t === 'dark' ? '#0C120E' : '#F4F7F4';
+          document.documentElement.style.background = t === 'dark' ? '#14254b' : '#1b4d5e';
+          if (t === 'dark') document.querySelector('meta[name=theme-color]').content = '#14254b';
         } catch (e) { /* localStorage kapalıysa varsayılan açık */ }
       })();
     </script>

@@ -52,8 +52,13 @@ export function GecisliRouter({ hazirla, children }: { hazirla: (yol: string) =>
       const bas = (document as any).startViewTransition?.bind(document)
       // Oyun sahnesinin görüntüsünü almak kareleri durdurur; oraya ve oradan doğrudan geçilir.
       if (!bas || azalt || document.hidden || oyun(eski) || oyun(yeni)) { uygula(); return }
-      const g = bas(uygula)
-      g.ready?.catch(() => {}); g.finished?.catch(() => {})
+      // Zemin (Zemin.tsx) geçişe girmez, altta kendi kayar; karışan yalnız ekranın içeriğidir.
+      // Eski içerik, kaydırma başa dönse de gözün gördüğü yerde kalarak silinir.
+      const kay = scrollY
+      const kok = document.documentElement.classList
+      kok.add('geciyor')
+      const g = bas(() => { uygula(); document.documentElement.style.setProperty('--gec-kay', `${scrollY - kay}px`) })
+      g.ready?.catch(() => {}); g.finished?.catch(() => {}).then(() => { if (no === sira.current) kok.remove('geciyor') })
     })
   }), [gecmis, hazirla])
 

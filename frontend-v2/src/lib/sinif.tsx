@@ -94,10 +94,8 @@ export function SinifSaglayici({ children }: { children: ReactNode }) {
     [ogrenciler],
   )
 
-  const reload = useCallback(() => {
-    ozet.reload()
-    roster.reload()
-  }, [ozet.reload, roster.reload])
+  const { reload: ozetYenile } = ozet, { reload: rosterYenile } = roster
+  const reload = useCallback(() => { ozetYenile(); rosterYenile() }, [ozetYenile, rosterYenile])
 
   const deger: SinifDeger = useMemo(
     () => ({

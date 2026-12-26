@@ -11,7 +11,7 @@ const AYLAR = [
 ]
 
 /** Bir sonraki YKS varsayılanı: yaklaşık 20 Haziran (geçtiyse gelecek yıl). */
-export function varsayilanHedef(): Date {
+function varsayilanHedef(): Date {
   const simdi = new Date()
   let yks = new Date(simdi.getFullYear(), 5, 20)
   if (yks.getTime() < simdi.getTime()) yks = new Date(simdi.getFullYear() + 1, 5, 20)

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Odak Zamanlayıcısı — FİDAN, FRONTEND-ONLY (backend ucu YOK; localStorage seans sayacı).
- * 25 dk odak seansı; çizgi dolar, tamamlanınca günün seans sayacı + odak süresi artar.
- * Bugün KPI'sı `bugunkuOdakDk()` ile bugünkü toplam odak dakikasını okur.
+ * Odak zamanlayıcısı: 25 dakikalık seans, yalnız bu cihazda tutulur (sunucu ucu yok).
+ * Görünüşü bugun.css'te (.oz-*).
  */
 
 const SEANS_SN = 25 * 60
@@ -18,58 +17,79 @@ function yaz(anahtar: string, deger: number) {
   try { localStorage.setItem(anahtar, String(deger)) } catch { /* localStorage kapalı olabilir */ }
 }
 
-/** Bugün biriken odak süresi (dakika) — Bugün ekranı "Çalışma Süresi" KPI'sı. */
-export function bugunkuOdakDk(): number {
+/** Bugün biriken odak süresi (dakika). */
+function bugunkuOdakDk(): number {
   return Math.floor(oku('learnup.odak.sn.' + bugunKey()) / 60)
 }
 /** Bugün tamamlanan odak seansı sayısı. */
-export function bugunkuOdakSeans(): number {
+function bugunkuOdakSeans(): number {
   return oku('learnup.odak.seans.' + bugunKey())
 }
 
+/**
+ * Süren seans. `son`: sayılan son an (ms); duruyorsa null. Süre saatten hesaplanır, tık sayısından değil:
+ * arka plandaki sekmede tarayıcı saniye saymayı yavaşlatır, öğrenci soru çözmeye geçince de bileşen kalkar.
+ */
+interface Seans { kalan: number; son: number | null }
+const ANAHTAR = 'learnup.odak.suren'
+const BOS: Seans = { kalan: SEANS_SN, son: null }
+
+function seansOku(): Seans {
+  try {
+    const s = JSON.parse(localStorage.getItem(ANAHTAR) ?? 'null') as Seans | null
+    if (!s || !(s.kalan > 0 && s.kalan <= SEANS_SN)) return BOS
+    // Seans çoktan bitmiş olmalıydı (sekme kapatılıp unutuldu): o süre çalışılmış sayılmaz.
+    if (s.son != null && Date.now() - s.son > 2 * SEANS_SN * 1000) return BOS
+    return s
+  } catch { return BOS }
+}
+function seansYaz(s: Seans) {
+  try { localStorage.setItem(ANAHTAR, JSON.stringify(s)) } catch { /* localStorage kapalı olabilir */ }
+}
+
 export function OdakZamanlayici() {
-  const [kalan, setKalan] = useState(SEANS_SN)
-  const [calisiyor, setCalisiyor] = useState(false)
-  const [seans, setSeans] = useState(() => bugunkuOdakSeans())
+  const [s, setS] = useState(seansOku)
+  const [bitti, setBitti] = useState(false)
+  const calisiyor = s.son != null
+  const kur = (y: Seans) => { seansYaz(y); setS(y) }
 
-  // Saniye tik'i — çalışırken kalanı azalt + bugünkü odak saniyesini biriktir.
+  // Geçen saniyeleri say; süre dolduysa seansı günün sayacına ekle.
   useEffect(() => {
-    if (!calisiyor) return
-    const id = setInterval(() => {
-      yaz('learnup.odak.sn.' + bugunKey(), oku('learnup.odak.sn.' + bugunKey()) + 1)
-      setKalan((k) => Math.max(0, k - 1))
-    }, 1000)
+    if (s.son == null) return
+    const son = s.son
+    const say = () => {
+      const gecen = Math.min(s.kalan, Math.floor((Date.now() - son) / 1000))
+      if (gecen < 1) return
+      yaz('learnup.odak.sn.' + bugunKey(), oku('learnup.odak.sn.' + bugunKey()) + gecen)
+      if (gecen < s.kalan) { kur({ kalan: s.kalan - gecen, son: son + gecen * 1000 }); return }
+      yaz('learnup.odak.seans.' + bugunKey(), bugunkuOdakSeans() + 1)
+      setBitti(true)
+      kur(BOS)
+    }
+    const id = setInterval(say, 250)
     return () => clearInterval(id)
-  }, [calisiyor])
+  }, [s])
 
-  // Seans tamamlandı → sayaç + sıfırla (yan etki kalan===0'da, updater içinde değil).
-  useEffect(() => {
-    if (kalan !== 0) return
-    yaz('learnup.odak.seans.' + bugunKey(), bugunkuOdakSeans() + 1)
-    setSeans(bugunkuOdakSeans())
-    setCalisiyor(false)
-    setKalan(SEANS_SN)
-  }, [kalan])
-
-  const dk = String(Math.floor(kalan / 60)).padStart(2, '0')
-  const sn = String(kalan % 60).padStart(2, '0')
+  const dk = String(Math.floor(s.kalan / 60)).padStart(2, '0')
+  const sn = String(s.kalan % 60).padStart(2, '0')
+  const seans = bugunkuOdakSeans(), toplam = bugunkuOdakDk()
 
   return (
     <div>
-      <style>{`
-        .oz-sure { font: 700 76px/1 Bricolage, Outfit, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 14px 0 8px; }
-        .oz-cizgi { height: 5px; border-radius: 9px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden; margin-bottom: 18px; }
-        .oz-cizgi i { display: block; height: 100%; background: currentColor; border-radius: 9px; transform-origin: 0 50%; }
-      `}</style>
-      <div className="oz-sure" role="timer">{dk}:{sn}</div>
-      <div className="oz-cizgi" aria-hidden><i style={{ transform: `scaleX(${1 - kalan / SEANS_SN})` }} /></div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-        <button type="button" onClick={() => setCalisiyor((c) => !c)} className="bd-koyu">{calisiyor ? 'Duraklat' : 'Başlat'}</button>
-        {kalan < SEANS_SN && <button type="button" onClick={() => { setCalisiyor(false); setKalan(SEANS_SN) }} className="bd-ikinci">Sıfırla</button>}
+      <div className="oz-sure" role="timer" aria-label={`Kalan süre ${dk} dakika ${sn} saniye`}>{dk}:{sn}</div>
+      <div className="oz-cizgi" aria-hidden><i style={{ transform: `scaleX(${1 - s.kalan / SEANS_SN})` }} /></div>
+      <div className="oz-eylem">
+        <button type="button" className="bd-tahta" onClick={() => { setBitti(false); kur({ kalan: s.kalan, son: calisiyor ? null : Date.now() }) }}>
+          {calisiyor ? 'Duraklat' : s.kalan < SEANS_SN ? 'Sürdür' : 'Başlat'}
+        </button>
+        {s.kalan < SEANS_SN && <button type="button" onClick={() => kur(BOS)} className="yazi-dugme">Sıfırla</button>}
       </div>
-      <p style={{ marginTop: 14 }}>{seans > 0 ? `Bugün ${seans} seans tamamladın.` : 'Bir seans 25 dakika sürer.'}</p>
+      <p>
+        <span role="status">{bitti ? 'Seans bitti. Kısa bir mola ver.' : ''}</span>
+        {bitti ? '' : seans > 0 ? `Bugün ${seans} seans tamamladın, ${toplam} dakika odaklandın.`
+          : toplam > 0 ? `Bugün ${toplam} dakika odaklandın.` : 'Bir seans 25 dakika sürer.'}
+      </p>
     </div>
   )
 }
 
-export default OdakZamanlayici

@@ -1,15 +1,15 @@
 import {
   createContext, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react'
-import { makeTokens, type Theme, type Tokens } from '../ui'
+
+export type Theme = 'light' | 'dark'
 
 // Tema: Gün Işığı (açık) VARSAYILAN · Gece Ormanı (koyu) tercihe bağlı. Tercih localStorage'da.
-// Tailwind tarafı: <html>.dark sınıfı (@custom-variant dark) · legacy tarafı: makeTokens.
+// Tailwind tarafı: <html>.dark sınıfı (@custom-variant dark).
 const KEY = 'learnup.theme'
 
 interface ThemeValue {
   theme: Theme
-  t: Tokens
   toggle: () => void
   setTheme: (th: Theme) => void
 }
@@ -34,11 +34,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(KEY, theme) } catch { /* yut */ }
     document.documentElement.classList.toggle('dark', theme === 'dark')
     document.documentElement.style.colorScheme = theme
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#14254b' : '#1b4d5e')
   }, [theme])
 
   const value = useMemo<ThemeValue>(() => ({
     theme,
-    t: makeTokens(theme),
     toggle: () => setTheme((p) => (p === 'light' ? 'dark' : 'light')),
     setTheme,
   }), [theme])

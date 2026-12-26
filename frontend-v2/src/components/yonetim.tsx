@@ -1,30 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import * as Dialog from '@radix-ui/react-dialog'
-import { cn } from '../lib/cn'
 import { Icon } from '../ui'
-import { BosDurum, Sayi } from './cekirdek'
 import { EYLEM_ADI } from '../lib/types.admin'
 import type {
   AdminKullaniciDetayi, AdminKullaniciSatiri, DenetimSatiri,
 } from '../lib/types.admin'
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   YÖNETİM — KULLANICI & DENETİM BİLEŞENLERİ  (FİDAN v1.2 inline desen)
-
-   kule.tsx sistemin DURUMUNU çizer (havuz, eval, ajanlar); burası KİŞİLERİ ve
-   onlar üzerinde yapılmış işlemleri. Ayrı dosya, aynı admin chunk'ı: öğrenci ve
-   öğretmen bu koddan tek bayt indirmez.
-
-   ⚠️ STİL KAYNAĞI: bu bileşenlerin `ku-*` sınıfları Kullanicilar.tsx içindeki tek
-   <style> bloğunda tanımlıdır (onaylı önizleme: docs/design/onizleme/kullanicilar.html).
-   Bu bileşenler YALNIZ Kullanicilar ekranında render edilir — dialog'lar Radix Portal
-   ile body'ye taşınsa da <style> belge-global olduğu için sınıflar orada da geçerlidir.
-
-   ⚠️ ORTAK KURAL: her yıkıcı eylem Radix Dialog onayından geçer ve sonucun
-   denetim defterine yazılıp yazılmadığı KULLANICIYA SÖYLENİR. Sessizce izsiz
-   kalan bir yönetici işlemi, olmamış işlemden beterdir.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* KULLANICI VE DENETİM PARÇALARI (yalnız yönetici ekranları). Geri dönüşü zor her iş pencerede
+   sonucunu önceden yazar ve onay ister. */
 
 export type RolAdi = 'student' | 'teacher' | 'admin'
 
@@ -34,36 +19,23 @@ const ROL_ETIKET: Record<RolAdi, string> = {
   admin: 'Yönetici',
 }
 
-/**
- * Rol rozeti — ASLA yalnız renk: her rozet kelimeyi de taşır. Onaysız öğretmen
- * AYRI bir "onaysız" rozeti alır (önizleme deseni), tek amber rozete gömülmez.
- * (kehribar/brass KULLANILMAZ: o ton ÖSYM mührünün kimliğine ayrılmış.)
- */
+/** Rol rozeti kelimeyle anlatır; onay bekleyen öğretmen ayrı bir rozet daha alır. */
 export function RolRozeti({ rol, onaysiz }: { rol: RolAdi; onaysiz?: boolean }) {
-  if (rol === 'admin') return <span className="ku-rrozet ku-r-admin">yönetici</span>
-  if (rol === 'teacher') {
-    return onaysiz ? (
-      <span className="ku-rozet-grup">
-        <span className="ku-rrozet ku-r-teacher">öğretmen</span>
-        <span className="ku-rrozet ku-r-onaysiz">onaysız</span>
-      </span>
-    ) : (
-      <span className="ku-rrozet ku-r-teacher">öğretmen</span>
-    )
-  }
-  return <span className="ku-rrozet ku-r-student">öğrenci</span>
+  return (
+    <>
+      <span className="pn-rozet">{(ROL_ETIKET[rol] ?? 'rolü bilinmiyor').toLocaleLowerCase('tr-TR')}</span>
+      {onaysiz && <span className="pn-rozet uyari">onay bekliyor</span>}
+    </>
+  )
 }
 
 /** Sınıf sütunu — role göre kod / öğrenci sayısı / başvuru işareti. */
 function sinifHucresi(k: AdminKullaniciSatiri): ReactNode {
   if (k.role === 'teacher') {
-    // Onaysız öğretmenin henüz sınıfı yok → yalnız kod; onaylıda öğrenci sayısı da.
-    return k.isApproved && k.ogrenciSayisi != null
-      ? <>kod {k.classCode ?? '—'}, <Sayi value={k.ogrenciSayisi} /> öğrenci</>
-      : <>kod {k.classCode ?? '—'}</>
+    return [k.classCode && `kod ${k.classCode}`, k.isApproved && k.ogrenciSayisi != null && `${k.ogrenciSayisi} öğrenci`].filter(Boolean).join(', ') || 'kodu yok'
   }
-  if (k.role === 'student' && k.basvuruDurumu === 'bekliyor') return <>Başvuru bekliyor</>
-  return '—'
+  if (k.role === 'student') return k.basvuruDurumu === 'bekliyor' ? 'öğretmenlik başvurusu var' : ''
+  return ''
 }
 
 /* ── Kullanıcı tablosu ───────────────────────────────────────────────────── */
@@ -74,24 +46,15 @@ export function KullaniciTablosu({ satirlar, seciliId, onSec, onOnay }: {
   onSec: (id: string) => void
   onOnay: (k: AdminKullaniciSatiri, onayli: boolean) => Promise<void>
 }) {
-  if (!satirlar.length) {
-    return (
-      <BosDurum
-        baslik="Eşleşen hesap yok"
-        aciklama="Arama ya da filtreleri gevşetmeyi dene."
-      />
-    )
-  }
-
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table className="ku-utablo" style={{ minWidth: 560 }}>
+    <div className="pn-kay">
+      <table className="pn-tablo" style={{ minWidth: 600 }}>
         <thead>
           <tr>
             <th scope="col">Hesap</th>
             <th scope="col">Rol</th>
             <th scope="col">Sınıf</th>
-            <th scope="col" aria-label="İşlem" />
+            <th scope="col"><span className="sr-only">İşlem</span></th>
           </tr>
         </thead>
         <tbody>
@@ -99,24 +62,24 @@ export function KullaniciTablosu({ satirlar, seciliId, onSec, onOnay }: {
             const secili = k.id === seciliId
             const onayBekliyor = k.role === 'teacher' && !k.isApproved
             return (
-              <tr key={k.id} className={secili ? 'ku-secili' : undefined}>
+              <tr key={k.id} aria-selected={secili} className={secili ? 'ku-secili' : undefined}>
                 <td>
                   {/* Tıklanabilir <button>, tıklanabilir <tr> DEĞİL: Tab+Enter doğal çalışsın. */}
-                  <button type="button" className="ad-btn" onClick={() => onSec(k.id)}>
+                  <button type="button" className="ku-ad" aria-label={`${k.name ?? 'İsimsiz hesap'}, hesabı aç`} onClick={() => onSec(k.id)}>
                     <b>{k.name ?? 'İsimsiz hesap'}</b>
-                    <span className="epost">{k.email ?? '—'}</span>
+                    <span>{k.email ?? 'e-postası yok'}</span>
                   </button>
                 </td>
                 <td>
-                  <span className="ku-rozet-grup">
+                  <span className="inline-flex flex-wrap gap-1.5">
                     <RolRozeti rol={k.role} onaysiz={onayBekliyor} />
                     {/* Askı rozeti ROLDEN AYRI (0025): askı bir yetki seviyesi değil,
                         erişimin tümden kesilmesidir. Rol rozetine gömmek ikisini karıştırırdı. */}
-                    {k.askidaMi && <span className="ku-rrozet ku-r-askida">askıda</span>}
+                    {k.askidaMi && <span className="pn-rozet kotu">askıda</span>}
                   </span>
                 </td>
-                <td className="epost">{sinifHucresi(k)}</td>
-                <td style={{ textAlign: 'right' }}>
+                <td>{sinifHucresi(k)}</td>
+                <td className="sag">
                   {k.role === 'teacher' && <OnayDugmesi kullanici={k} onOnay={onOnay} />}
                 </td>
               </tr>
@@ -145,11 +108,11 @@ function OnayDugmesi({ kullanici, onOnay }: {
     return (
       <button
         type="button"
-        className="ku-mini-onay"
+        className="dugme az"
         disabled={mesgul}
         onClick={() => { setMesgul(true); void onOnay(kullanici, true).finally(() => setMesgul(false)) }}
       >
-        {mesgul ? 'Onaylanıyor…' : 'Onayla'}
+        {mesgul ? 'Onaylanıyor' : 'Onayla'}
       </button>
     )
   }
@@ -157,11 +120,11 @@ function OnayDugmesi({ kullanici, onOnay }: {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <button type="button" className="ku-mini-kaldir">Onayı kaldır</button>
+        <button type="button" className="pn-btn">Onayı kaldır</button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="ku-overlay" />
-        <Dialog.Content className="ku-modal">
+        <Dialog.Overlay className="pn-perde" />
+        <Dialog.Content className="pn-pencere">
           <Dialog.Title>Onay kaldırılsın mı?</Dialog.Title>
           <Dialog.Description className="aciklama">
             <strong>{kullanici.name ?? 'Bu öğretmen'}</strong> en geç 60 saniye içinde
@@ -170,12 +133,12 @@ function OnayDugmesi({ kullanici, onOnay }: {
           </Dialog.Description>
           <div className="dugmeler">
             <Dialog.Close asChild>
-              <button type="button" className="ku-btn ku-btn-soluk">Vazgeç</button>
+              <button type="button" className="pn-btn">Vazgeç</button>
             </Dialog.Close>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="ku-btn ku-btn-tehlike"
+                className="pn-btn tehlike"
                 disabled={mesgul}
                 onClick={() => { setMesgul(true); void onOnay(kullanici, false).finally(() => setMesgul(false)) }}
               >
@@ -210,9 +173,7 @@ export function RolDegisDialog({ kullanici, kendisiMi, onKaydet }: {
   if (kendisiMi) {
     return (
       <p className="ku-kilit-kutu">
-        Kendi rolünü değiştiremezsin, sistemin son yöneticisini yanlışlıkla
-        yetkisizleştirmek elle SQL gerektiren tek onarılamaz hatadır. Bunu başka
-        bir yönetici yapmalı.
+        Kendi rolünü değiştiremezsin. Bunu başka bir yönetici yapmalı.
       </p>
     )
   }
@@ -222,24 +183,24 @@ export function RolDegisDialog({ kullanici, kendisiMi, onKaydet }: {
   return (
     <Dialog.Root onOpenChange={(a) => { if (!a) setHedef(kullanici.role) }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="ku-btn ku-btn-soluk">Rolü değiştir</button>
+        <button type="button" className="pn-btn">Rolü değiştir</button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="ku-overlay" />
-        <Dialog.Content className="ku-modal">
+        <Dialog.Overlay className="pn-perde" />
+        <Dialog.Content className="pn-pencere">
           <Dialog.Title>Rol değiştir</Dialog.Title>
           <Dialog.Description className="aciklama">
             <strong>{kullanici.name ?? kullanici.email ?? 'Bu hesap'}</strong> şu an{' '}
             {ROL_ETIKET[kullanici.role]}.
           </Dialog.Description>
 
-          <div className="ku-segment ku-segment-genis">
+          <div className="pn-segment genis">
             {(['student', 'teacher', 'admin'] as RolAdi[]).map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={hedef === r}
-                className={hedef === r ? 'ku-aktif' : undefined}
+                className={hedef === r ? 'aktif' : undefined}
                 onClick={() => setHedef(r)}
               >
                 {ROL_ETIKET[r]}
@@ -251,12 +212,12 @@ export function RolDegisDialog({ kullanici, kendisiMi, onKaydet }: {
 
           <div className="dugmeler">
             <Dialog.Close asChild>
-              <button type="button" className="ku-btn ku-btn-soluk">Vazgeç</button>
+              <button type="button" className="pn-btn">Vazgeç</button>
             </Dialog.Close>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="ku-btn ku-btn-birincil"
+                className="dugme az"
                 disabled={!degisti || mesgul}
                 onClick={() => {
                   if (!degisti) return
@@ -281,9 +242,9 @@ function uyariMetni(k: AdminKullaniciDetayi['kullanici'], hedef: RolAdi): string
     const n = k.ogrenciSayisi ?? 0
     return n > 0
       ? `Bu hesap öğretmenlikten çıkacağı için sınıfındaki ${n} öğrencinin bağı kopar ve ` +
-        `sınıf kodu (${k.classCode ?? '—'}) geçersiz olur. Öğrencilerin verisi silinmez, ` +
+        `sınıf kodu (${k.classCode ?? 'yok'}) geçersiz olur. Öğrencilerin verisi silinmez, ` +
         'ama yeniden bir sınıfa katılmaları gerekir.'
-      : `Sınıf kodu (${k.classCode ?? '—'}) geçersiz olacak.`
+      : `Sınıf kodu (${k.classCode ?? 'yok'}) geçersiz olacak.`
   }
   if (hedef === 'teacher') {
     return 'Hesaba yeni bir sınıf kodu üretilecek ve doğrudan onaylı sayılacak, ' +
@@ -329,13 +290,13 @@ export function AskiDialog({ kullanici, kendisiMi, onKaydet }: {
   return (
     <Dialog.Root onOpenChange={(a) => { if (!a) setNeden('') }}>
       <Dialog.Trigger asChild>
-        <button type="button" className={askida ? 'ku-btn ku-btn-soluk' : 'ku-btn ku-btn-tehlike'}>
+        <button type="button" className={askida ? 'pn-btn' : 'pn-btn tehlike'}>
           {askida ? 'Askıyı kaldır' : 'Askıya al'}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="ku-overlay" />
-        <Dialog.Content className="ku-modal">
+        <Dialog.Overlay className="pn-perde" />
+        <Dialog.Content className="pn-pencere">
           <Dialog.Title>{askida ? 'Askıyı kaldır' : 'Hesabı askıya al'}</Dialog.Title>
           <Dialog.Description className="aciklama">
             {askida ? (
@@ -348,11 +309,8 @@ export function AskiDialog({ kullanici, kendisiMi, onKaydet }: {
           </Dialog.Description>
 
           {!askida && (
-            <label className="ku-alan" style={{ display: 'block', marginTop: 14 }}>
-              <span className="etiket" style={{
-                display: 'block', fontSize: 12.5, fontWeight: 600, 
-                textTransform: '', color: 'var(--metin3)', marginBottom: 5,
-              }}>
+            <label className="pn-alan">
+              <span>
                 Gerekçe (zorunlu)
               </span>
               <input
@@ -360,29 +318,24 @@ export function AskiDialog({ kullanici, kendisiMi, onKaydet }: {
                 onChange={(e) => setNeden(e.target.value)}
                 maxLength={500}
                 placeholder="Örn. tekrarlanan kötüye kullanım bildirimi"
-                style={{
-                  width: '100%', fontFamily: 'Inter, sans-serif', fontSize: 13, color: 'var(--metin1)',
-                  background: 'var(--v0)', border: '1.5px solid var(--cam-kenar)', borderRadius: 11,
-                  padding: '10px 12px', minHeight: 44, outline: 'none',
-                }}
               />
             </label>
           )}
 
           {!askida && (
             <p className="uyari-kutu">
-              Askı kalıcı silme DEĞİLDİR ve istediğin an kaldırılabilir. Gerekçe denetim defterine yazılır.
+              Hesap silinmez, istediğin an askıyı kaldırabilirsin. Gerekçe denetim defterine yazılır.
             </p>
           )}
 
           <div className="dugmeler">
             <Dialog.Close asChild>
-              <button type="button" className="ku-btn ku-btn-soluk">Vazgeç</button>
+              <button type="button" className="pn-btn">Vazgeç</button>
             </Dialog.Close>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className={askida ? 'ku-btn ku-btn-birincil' : 'ku-btn ku-btn-tehlike'}
+                className={askida ? 'dugme az' : 'pn-btn tehlike'}
                 disabled={mesgul || (!askida && !neden.trim())}
                 onClick={() => {
                   if (!askida && !neden.trim()) return
@@ -424,35 +377,26 @@ export function ProfilDuzeltDialog({ kullanici, onKaydet }: {
   return (
     <Dialog.Root onOpenChange={(a) => { if (a) setForm(bosla()) }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="ku-btn ku-btn-soluk">Künyeyi düzelt</button>
+        <button type="button" className="pn-btn">Bilgilerini düzelt</button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="ku-overlay" />
-        <Dialog.Content className="ku-modal">
-          <Dialog.Title>Künyeyi düzelt</Dialog.Title>
+        <Dialog.Overlay className="pn-perde" />
+        <Dialog.Content className="pn-pencere">
+          <Dialog.Title>Bilgilerini düzelt</Dialog.Title>
           <Dialog.Description className="aciklama">
-            Yalnız kimlik bilgileri. Rol, onay ve sınıf bağı buradan değişmez, her birinin
-            kendi kapısı ve kendi korumaları var.
+            Adı, okulu ve sınıfı. Rol, onay ve öğretmen bağı buradan değişmez.
           </Dialog.Description>
 
           <div style={{ marginTop: 12 }}>
             {alanlar.map(([alan, etiket]) => (
-              <label key={alan} style={{ display: 'block', marginTop: 10 }}>
-                <span style={{
-                  display: 'block', fontSize: 12.5, fontWeight: 600, 
-                  textTransform: '', color: 'var(--metin3)', marginBottom: 5,
-                }}>
+              <label key={alan} className="pn-alan">
+                <span>
                   {etiket}
                 </span>
                 <input
                   value={form[alan]}
                   onChange={(e) => setForm((f) => ({ ...f, [alan]: e.target.value }))}
                   maxLength={200}
-                  style={{
-                    width: '100%', fontFamily: 'Inter, sans-serif', fontSize: 13, color: 'var(--metin1)',
-                    background: 'var(--v0)', border: '1.5px solid var(--cam-kenar)', borderRadius: 11,
-                    padding: '10px 12px', minHeight: 44, outline: 'none',
-                  }}
                 />
               </label>
             ))}
@@ -460,12 +404,12 @@ export function ProfilDuzeltDialog({ kullanici, onKaydet }: {
 
           <div className="dugmeler">
             <Dialog.Close asChild>
-              <button type="button" className="ku-btn ku-btn-soluk">Vazgeç</button>
+              <button type="button" className="pn-btn">Vazgeç</button>
             </Dialog.Close>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="ku-btn ku-btn-birincil"
+                className="dugme az"
                 disabled={mesgul}
                 onClick={() => {
                   setMesgul(true)
@@ -497,11 +441,8 @@ export function HesapAcDialog({ onKaydet }: {
   const gecerli = f.email.includes('@') && f.name.trim().length > 0
 
   const alan = (etiket: string, deger: string, yaz: (v: string) => void, tur = 'text'): ReactNode => (
-    <label style={{ display: 'block', marginTop: 10 }}>
-      <span style={{
-        display: 'block', fontSize: 12.5, fontWeight: 600, 
-        textTransform: '', color: 'var(--metin3)', marginBottom: 5,
-      }}>
+    <label className="pn-alan">
+      <span>
         {etiket}
       </span>
       <input
@@ -509,11 +450,6 @@ export function HesapAcDialog({ onKaydet }: {
         value={deger}
         onChange={(e) => yaz(e.target.value)}
         maxLength={200}
-        style={{
-          width: '100%', fontFamily: 'Inter, sans-serif', fontSize: 13, color: 'var(--metin1)',
-          background: 'var(--v0)', border: '1.5px solid var(--cam-kenar)', borderRadius: 11,
-          padding: '10px 12px', minHeight: 44, outline: 'none',
-        }}
       />
     </label>
   )
@@ -521,27 +457,26 @@ export function HesapAcDialog({ onKaydet }: {
   return (
     <Dialog.Root onOpenChange={(a) => { if (a) setF(bos) }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="ku-btn ku-btn-birincil">
-          <Icon name="check" size={14} color="currentColor" />
+        <button type="button" className="dugme az">
           Hesap aç
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="ku-overlay" />
-        <Dialog.Content className="ku-modal">
+        <Dialog.Overlay className="pn-perde" />
+        <Dialog.Content className="pn-pencere">
           <Dialog.Title>Hesap aç</Dialog.Title>
           <Dialog.Description className="aciklama">
             Kullanıcıya davet e-postası gider ve şifresini kendisi kurar. Yönetici hiçbir an
             şifreyi görmez.
           </Dialog.Description>
 
-          <div className="ku-segment ku-segment-genis">
+          <div className="pn-segment genis">
             {(['student', 'teacher'] as const).map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={f.rol === r}
-                className={f.rol === r ? 'ku-aktif' : undefined}
+                className={f.rol === r ? 'aktif' : undefined}
                 onClick={() => setF((x) => ({ ...x, rol: r }))}
               >
                 {r === 'student' ? 'Öğrenci' : 'Öğretmen'}
@@ -562,12 +497,12 @@ export function HesapAcDialog({ onKaydet }: {
 
           <div className="dugmeler">
             <Dialog.Close asChild>
-              <button type="button" className="ku-btn ku-btn-soluk">Vazgeç</button>
+              <button type="button" className="pn-btn">Vazgeç</button>
             </Dialog.Close>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="ku-btn ku-btn-birincil"
+                className="dugme az"
                 disabled={!gecerli || mesgul}
                 onClick={() => {
                   if (!gecerli) return
@@ -625,22 +560,23 @@ export function SinifAtaDialog({ kullanici, mevcutOgretmenId, ogretmenler, onKay
   return (
     <Dialog.Root onOpenChange={(a) => { if (!a) { setHedef(mevcutOgretmenId); setAra('') } }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="ku-btn ku-btn-soluk">Sınıfa ata</button>
+        <button type="button" className="pn-btn">Sınıfa ata</button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="ku-overlay" />
-        <Dialog.Content className="ku-modal ku-genis">
+        <Dialog.Overlay className="pn-perde" />
+        <Dialog.Content className="pn-pencere ku-genis">
           <Dialog.Title>Sınıf ataması</Dialog.Title>
           <Dialog.Description className="aciklama">
             <strong>{kullanici.name ?? 'Bu öğrenci'}</strong> hangi öğretmenin sınıfında olsun?
           </Dialog.Description>
 
-          <label className="ku-ara" style={{ marginTop: 16, marginBottom: 0, flex: 'none' }}>
+          <label className="pn-ara mt-4 !flex-none">
             <Icon name="search" size={14} color="currentColor" style={{ opacity: 0.55 }} />
             <input
               value={ara}
               onChange={(e) => setAra(e.target.value)}
-              placeholder="Öğretmen adı, e-posta ya da sınıf kodu"
+              placeholder="Öğretmen adı, e-posta ya da kod"
+              aria-label="Öğretmen ara"
             />
           </label>
 
@@ -657,12 +593,12 @@ export function SinifAtaDialog({ kullanici, mevcutOgretmenId, ogretmenler, onKay
                 secili={hedef === o.id}
                 onSec={() => setHedef(o.id)}
                 baslik={o.name ?? o.email ?? 'İsimsiz öğretmen'}
-                alt={`${o.classCode ?? 'kod yok'}, ${o.ogrenciSayisi ?? 0} öğrenci${o.school ? `, ${o.school}` : ''}`}
+                alt={[o.classCode ?? 'kodu yok', o.ogrenciSayisi != null && `${o.ogrenciSayisi} öğrenci`, o.school].filter(Boolean).join(', ')}
                 isaret={o.id === mevcutOgretmenId ? 'şu anki' : undefined}
               />
             ))}
             {!liste.length && (
-              <p style={{ padding: '24px 8px', textAlign: 'center', fontSize: 12, color: 'var(--metin3)' }}>
+              <p className="pn-alt p-3">
                 Onaylı öğretmen bulunamadı.
               </p>
             )}
@@ -670,12 +606,12 @@ export function SinifAtaDialog({ kullanici, mevcutOgretmenId, ogretmenler, onKay
 
           <div className="dugmeler">
             <Dialog.Close asChild>
-              <button type="button" className="ku-btn ku-btn-soluk">Vazgeç</button>
+              <button type="button" className="pn-btn">Vazgeç</button>
             </Dialog.Close>
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="ku-btn ku-btn-birincil"
+                className="dugme az"
                 disabled={!degisti || mesgul}
                 onClick={() => {
                   if (!degisti) return
@@ -700,7 +636,8 @@ function SecenekSatiri({ secili, onSec, baslik, alt, isaret }: {
     <button
       type="button"
       onClick={onSec}
-      className={cn('ku-secenek', secili && 'ku-secili')}
+      aria-pressed={secili}
+      className="ku-secenek"
     >
       {/* Seçim asla YALNIZ renkle işaretlenmez — ikon da taşır (görünürlük değişir, yer sabit). */}
       <span className="tik" style={{ visibility: secili ? 'visible' : 'hidden' }}>
@@ -717,59 +654,39 @@ function SecenekSatiri({ secili, onSec, baslik, alt, isaret }: {
 
 /* ── Denetim akışı ───────────────────────────────────────────────────────── */
 
-/** Kanonik etiket listesi types.admin.ts'te (EYLEM_ADI) — burası onu kullanır. */
-const EYLEM_METNI = EYLEM_ADI
-
-export function DenetimAkisi({ kayitlar, defterYok }: {
+export function DenetimAkisi({ kayitlar, defterYok, yukleniyor }: {
   kayitlar: DenetimSatiri[]
   defterYok: boolean
+  yukleniyor: boolean
 }) {
-  // ⚠️ "Defter yok" ile "hiç işlem yok" AYRI hâller. 0020 uygulanmadığında boş
-  // liste çizmek, denetimsiz bir sistemi "temiz" göstermek olurdu.
-  if (defterYok) {
-    return (
-      <section className="ku-kart ku-panel-ic">
-        <div className="ku-panel-bas"><h3>Denetim Defteri</h3></div>
-        <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--metin2)' }}>
-          Defter tablosu henüz yok —{' '}
-          <span style={{ fontFamily: "Inter, sans-serif" }}>0020_yonetim_denetim.sql</span>{' '}
-          uygulanmamış. Bu, "hiç yönetim işlemi yapılmadı" demek <strong>değildir</strong>:
-          yapılan işlemler kaydedilmiyor. Migration uygulanana kadar rol değişimleri ve
-          sınıf atamaları izsiz kalıyor.
-        </p>
-      </section>
-    )
-  }
-
   return (
-    <section className="ku-kart ku-panel-ic">
-      <div className="ku-panel-bas">
-        <h3>Denetim Defteri</h3>
-        <span className="sag-mono" style={{ marginLeft: 'auto' }}>silinemez</span>
-      </div>
-      {!kayitlar.length ? (
-        <p style={{ fontSize: 12, color: 'var(--metin3)' }}>Henüz yönetim işlemi yapılmamış.</p>
-      ) : (
-        <div>
-          {kayitlar.map((d) => (
-            <div key={d.id} className="ku-denetim-satir">
-              <span className="zaman">
-                {new Date(d.createdAt).toLocaleString('tr-TR', {
-                  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    <section className="pn-kart" aria-labelledby="ku-son">
+      <div className="pn-kbas"><h2 id="ku-son">Son işlemler</h2><Link to="/kule/denetim" className="pn-yazi">Tümünü gör</Link></div>
+      {/* "Kayıt tutulmuyor" ile "hiç işlem yok" ayrı şeyler; karıştırılırsa izsiz işler temiz görünür. */}
+      {yukleniyor ? <div className="pn-iskelet h-32" />
+        : defterYok ? <p className="pn-uyari">İşlemler şu an kaydedilmiyor. Denetim defteri henüz kurulmamış.</p>
+          : !kayitlar.length ? <p className="pn-alt">Henüz bir işlem yapılmadı.</p>
+            : (
+              <ul className="or-liste">
+                {kayitlar.slice(0, 6).map((d) => {
+                  const ozet = detayOzeti(d)
+                  return (
+                    <li key={d.id}>
+                      <b>{EYLEM_ADI[d.eylem] ?? d.eylem}{d.hedefAdi && `, ${d.hedefAdi}`}</b>
+                      <span className="pn-alt">{[ozet, d.adminAdi ?? 'yönetici', tarihSaat(d.createdAt)].filter(Boolean).join(', ')}</span>
+                    </li>
+                  )
                 })}
-              </span>
-              <span className="eylem">
-                <b>{EYLEM_METNI[d.eylem] ?? d.eylem}</b>
-                {d.hedefAdi && <>, {d.hedefAdi}</>}
-                {detayOzeti(d) && <>, {detayOzeti(d)}</>}
-                {', '}{d.adminAdi ?? 'yönetici'}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+              </ul>
+            )}
     </section>
   )
+}
+
+/** 24 Aralık 18.20; okunamayan tarih boş kalır. */
+export const tarihSaat = (iso: string | null | undefined): string | null => {
+  const d = new Date(iso ?? NaN)
+  return Number.isNaN(+d) ? null : d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
 
 /**
@@ -780,21 +697,22 @@ export function DenetimAkisi({ kayitlar, defterYok }: {
  */
 export function detayOzeti(d: DenetimSatiri): string | null {
   const x = d.detay ?? {}
+  const rolSoz = (v: unknown): string => (ROL_ETIKET[v as RolAdi] ?? String(v ?? 'bilinmiyor')).toLocaleLowerCase('tr-TR')
   const s = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
 
   switch (d.eylem) {
     case 'rol_degis': {
       const n = Number(x.serbestBirakilanOgrenci ?? 0)
-      return `${x.oncekiRol} → ${x.yeniRol}${n > 0 ? `, ${n} öğrenci serbest bırakıldı` : ''}`
+      return `${rolSoz(x.oncekiRol)} iken ${rolSoz(x.yeniRol)} oldu${n > 0 ? `, ${n} öğrenci serbest bırakıldı` : ''}`
     }
     case 'ogretmen_onay':
-      return x.onayli === true ? 'onaylandı' : 'onay kaldırıldı'
+      return x.onayli === true ? 'onaylandı' : x.onayli === false ? 'onay kaldırıldı' : null
     case 'sinif_ata':
-      return x.yeniOgretmenId ? 'sınıfa atandı' : 'sınıftan çıkarıldı'
+      return x.yeniOgretmenId ? 'sınıfa atandı' : 'yeniOgretmenId' in x ? 'sınıftan çıkarıldı' : null
     case 'gorev_yeniden':
-      return `${x.kind ?? 'görev'}, ${x.akisaItildi === true ? 'hemen başladı' : 'sıraya alındı'}`
+      return `${x.kind ?? 'iş'}, ${x.akisaItildi === true ? 'hemen başladı' : 'sıraya alındı'}`
     case 'gorev_iptal':
-      return `${x.kind ?? 'görev'}, ${x.oncekiDurum ?? '—'} → iptal edildi`
+      return `${x.kind ?? 'iş'} iptal edildi`
     case 'hesap_olustur':
       return `${x.rol ?? ''}, ${s(x.email) ?? ''}`.trim() || null
     case 'profil_duzelt': {
@@ -818,19 +736,17 @@ export function detayOzeti(d: DenetimSatiri): string | null {
       return alanlar.length ? alanlar.join(', ') : null
     }
     case 'uretim_tetik':
-      return `${x.kazanimBaslik ?? 'konu'}, ${x.adet ?? '?'} soru${x.difficulty ? `, ${x.difficulty}` : ''}`
+      return [s(x.kazanimBaslik), x.adet != null && `${x.adet} soru`, s(x.difficulty)].filter(Boolean).join(', ') || null
     case 'esik_degis':
-      // ⚠️ DÜŞÜRME AYRICA İŞARETLENİR: eşiği düşürmek kalite bariyerini gevşetir ve
-      // defterde bir artırımdan ayırt edilebilir olmalı.
-      return `${x.subject ?? '—'}, ${x.onceki ?? 'taban'} → ${x.yeni}${x.dusuruldu === true ? ' (düşürüldü)' : ''}`
+      return [s(x.subject), x.yeni != null && `${x.onceki ?? 'ortak sınır'} yerine ${x.yeni}`].filter(Boolean).join(', ') || null
     case 'eval_tetik':
-      return 'ölçüm kuyruğa alındı'
+      return null
     case 'onbellek_dus':
-      return `panel ${x.panel ?? 0}, kimlik ${x.kimlik ?? 0}, sınıf ${x.sinif ?? 0}, redis ${x.redis ?? 0}`
+      return null
     case 'ogretmen_adina_odev':
       return x.tur === 'hedefli_set'
-        ? `hedefli set, ${x.ogrenciAdi ?? 'öğrenci'}, ${x.soruAdedi ?? '?'} soru`
-        : `sınıf ödevi, ${x.baslik ?? ''}, ${x.soruAdedi ?? '?'} soru`
+        ? `${x.ogrenciAdi ?? 'tek öğrenci'} için${x.soruAdedi != null ? ` ${x.soruAdedi} soru` : ''}`
+        : ['sınıf ödevi', s(x.baslik), x.soruAdedi != null && `${x.soruAdedi} soru`].filter(Boolean).join(', ')
     case 'ogretmen_adina_ogrenci':
       return `${x.ogrenciAdi ?? 'öğrenci'}, ${x.islem === 'cikar' ? 'sınıftan çıkarıldı' : 'sınıfa eklendi'}`
     default:

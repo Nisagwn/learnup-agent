@@ -17,11 +17,12 @@ interface Konu { kazanimId: number; title: string; subject: string }
 
 const SAYFALAR: Array<{ to: string; ad: string; icon: IconName }> = [
   { to: '/', ad: 'Bugün', icon: 'today' },
-  { to: '/harita', ad: 'Analizler', icon: 'scan' },
+  { to: '/konular', ad: 'Konular', icon: 'book' },
   { to: '/rota', ad: 'Plan', icon: 'route' },
-  { to: '/kaptan', ad: 'Koç', icon: 'anchor' },
+  { to: '/kaptan', ad: 'Koç', icon: 'chat' },
   { to: '/bahce', ad: 'Bahçem', icon: 'sprout' },
-  { to: '/bahce-oyun', ad: 'Bahçe oyunu, bahçende gez', icon: 'sprout' },
+  { to: '/harita', ad: 'Analizler', icon: 'scan' },
+  { to: '/odevler', ad: 'Ödevler', icon: 'book' },
   { to: '/ben', ad: 'Profil', icon: 'chart' },
 ]
 
@@ -71,7 +72,7 @@ export function CommandPalette() {
     <Command.Dialog
       open={acik}
       onOpenChange={setAcik}
-      label="Komut paleti"
+      label="Ara"
       className="fixed left-1/2 top-[18vh] z-[95] w-[min(92vw,560px)] -translate-x-1/2"
       overlayClassName="fixed inset-0 z-[94] bg-[#0a1d22]/70"
     >
@@ -118,7 +119,7 @@ export function CommandPalette() {
             </Command.Group>
           )}
 
-          <Command.Group heading="Eylemler">
+          <Command.Group heading="Görünüm">
             <Satir icon={theme === 'light' ? 'moon' : 'sun'} onSelect={() => git(toggle)}>
               {theme === 'light' ? 'Gece görünümüne geç' : 'Gündüz görünümüne geç'}
             </Satir>
@@ -143,15 +144,15 @@ export function CommandPalette() {
           )}
 
           {rol === 'student' && (
-          <Command.Group heading="Öğrenci eylemleri">
+          <Command.Group heading="Çalış">
             <Satir icon="scan" onSelect={() => git(() => nav(...TANISMA_YOLU))}>
-              Tanışma Sınavı'nı başlat
+              Tanışma sınavını başlat
             </Satir>
             <Satir icon="bolt" onSelect={() => git(() => nav('/coz', { state: { source: 'antrenman' } }))}>
-              Adaptif antrenman başlat
+              Karışık soru çöz
             </Satir>
             <Satir icon="history" onSelect={() => git(() => nav('/coz', { state: { source: 'review', title: 'Tekrar Zamanı' } }))}>
-              Tekrar destesini başlat
+              Tekrarı başlat
             </Satir>
           </Command.Group>
           )}

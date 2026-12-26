@@ -9,6 +9,8 @@ import { Icon } from '../ui'
 // recharts'lı modülü (→ 383 kB vendor-charts) eager kabuk grafiğine sokuyordu.
 import { gunEtiketi } from '../lib/format'
 
+const SATIR = 'flex min-h-12 cursor-pointer items-center px-4 text-[16px] font-semibold text-sky-600 outline-none hover:bg-white/8 focus:bg-white/8 dark:text-sky-300'
+
 /** Dürtme zili — Koç'un proaktif mesaj defteri (nudges).
     Menü AÇILINCA görüldü işaretlenir (PENDING→SENT) → rozet söner. */
 export function DurtmeZili() {
@@ -30,12 +32,14 @@ export function DurtmeZili() {
     <Dropdown.Root onOpenChange={acildi}>
       <Dropdown.Trigger asChild>
         <button
-          title="Koç'un mesajları"
-          className="relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-500 transition-colors hover:bg-sky-500/10 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-sky-400/10 dark:hover:text-slate-200"
+          type="button"
+          title="Koç’un mesajları"
+          aria-label={rozet ? `Koç’un mesajları, ${liste.length} yeni` : 'Koç’un mesajları'}
+          className="relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg transition-colors"
         >
           <Icon name="bell" size={17} color="currentColor" />
           {rozet && (
-            <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-rose-500 font-mono text-[13px] font-bold text-white ring-2 ring-white/80 dark:ring-ocean-900/80">
+            <span aria-hidden className="absolute right-0.5 top-0.5 grid size-4.5 place-items-center rounded-full text-[13px] leading-none font-bold" style={{ background: 'var(--bal)', color: 'var(--murekkep)' }}>
               {liste.length}
             </span>
           )}
@@ -47,35 +51,29 @@ export function DurtmeZili() {
           sideOffset={8}
           className="kb-acilir z-[70] w-[min(92vw,340px)] overflow-hidden rounded-2xl shadow-card"
         >
-          <div className="border-b border-slate-500/10 px-4 py-3 dark:border-sky-500/10">
-            <span className="font-display text-[14px] font-bold text-slate-700 dark:text-slate-200">Koç’un mesajları</span>
-          </div>
+          <div className="px-4 pb-1 pt-4 font-display text-[18px] font-bold">Koç’un mesajları</div>
           {liste.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[13px] text-slate-400 dark:text-slate-500">
+            <p className="px-4 pb-4 pt-1 text-[15px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
               {nudges.error ? 'Mesajların şu an gelmedi.' : nudges.loading ? 'Mesajların yükleniyor…' : 'Yeni mesaj yok. Koç gerektiğinde buradan seslenir.'}
             </p>
           ) : (
-            <div className="max-h-72 overflow-y-auto">
+            <div className="max-h-72 overflow-y-auto pb-2">
               {liste.map((n) => (
-                <div key={n.id} className="flex items-start gap-2.5 border-b border-slate-500/5 px-4 py-3 last:border-0 dark:border-sky-500/5">
-                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-600 to-cyan-600">
-                    <Icon name="anchor" size={12} color="#fff" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[14px] leading-relaxed text-slate-600 dark:text-slate-300">{n.message}</p>
-                    <span className="mt-1 block font-mono text-[13px] text-slate-400 dark:text-slate-500">
-                      {gunEtiketi(n.created_at.slice(0, 10))}
-                    </span>
-                  </div>
+                <div key={n.id} className="px-4 py-2.5">
+                  <p className="text-[15px] leading-relaxed">{n.message}</p>
+                  <span className="mt-0.5 block text-[14px]" style={{ color: 'var(--metin3)' }}>{gunEtiketi(n.created_at.slice(0, 10))}</span>
                 </div>
               ))}
             </div>
           )}
+          {nudges.error && (
+            <Dropdown.Item onSelect={(e) => { e.preventDefault(); nudges.reload() }} className={SATIR}>Yeniden dene</Dropdown.Item>
+          )}
           <Dropdown.Item
             onSelect={() => nav('/kaptan')}
-            className="cursor-pointer border-t border-slate-500/10 px-4 py-2.5 text-center font-display text-[14px] font-semibold text-sky-600 outline-none hover:bg-sky-500/5 dark:border-sky-500/10 dark:text-sky-300"
+            className={SATIR}
           >
-            Koç'la konuş
+            Koç’la konuş
           </Dropdown.Item>
         </Dropdown.Content>
       </Dropdown.Portal>

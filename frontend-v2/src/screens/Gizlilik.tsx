@@ -8,7 +8,7 @@ import './gizlilik.css'
 
 /**
  * GİZLİLİK — herkese açık okuma sayfası; oturumlu da oturumsuz da açılır, kabuğun dışında durur.
- * Bölümler solda ipten sarkan tabelalarda.
+ * Bölümler solda ipten sarkan tabelalarda, uzun metin ortak kâğıdın üstünde.
  *
  * ⚠️ İÇERİK SÖZLEŞMESİ: burada yalnız kodun gerçekten yaptığı yazar. Yeni bir alan toplanır, yeni
  * bir dış hizmet eklenir ya da bir silme davranışı değişirse bu metin de aynı değişiklikte güncellenir.
@@ -20,7 +20,7 @@ const BOLUMLER: { id: string; ad: string; baslik: string; icerik: ReactNode }[] 
     icerik: <>
       <p>Bilgilerin üç yoldan gelir: senin yazdıkların, uygulamayı kullanırken oluşanlar ve bunlardan çıkardığımız sonuçlar.</p>
       <h3>Hesabın</h3>
-      <p>Kayıt olurken adını, e-postanı ve bir şifre istiyoruz. Öğrenci misin öğretmen mi, onu da seçiyorsun. İstersen alanını ve öğretmeninin verdiği sınıf kodunu ekliyorsun. Seçtiğin avatar ve günlük hedefin de hesabında durur.</p>
+      <p>Kayıt olurken adını, e-postanı ve bir şifre istiyoruz. Öğrenci misin öğretmen mi, onu da seçiyorsun. İstersen alanını ve öğretmeninin verdiği sınıf kodunu ekliyorsun. Bahçede seçtiğin karakter ve günlük hedefin de hesabında durur.</p>
       <h3>Çözdüğün sorular</h3>
       <p>Her soruda hangi şıkkı seçtiğini, doğru olup olmadığını, ne kadar sürdüğünü ve ne zaman çözdüğünü kaydederiz. Bunlardan hangi konuyu ne kadar bildiğini, hangi hatayı tekrarladığını ve haftalık planını çıkarırız. Serin, puanın, rozetlerin ve ödev sonuçların da burada birikir.</p>
       <h3>Koç’la konuşmaların</h3>
@@ -134,7 +134,8 @@ const BOLUMLER: { id: string; ad: string; baslik: string; icerik: ReactNode }[] 
 export function Gizlilik() {
   const { session, loading } = useAuth()
   const [acik, setAcik] = useState(BOLUMLER[0].id)
-  const don = donusYeri()
+  // Oturumlu okur geldiği ekrana, ziyaretçi tanıtıma döner.
+  const don = session ? donusYeri() : { yol: '/', ad: 'Ana sayfaya dön' }
 
   // Okunan bölümün tabelası sarıya döner: ekranın üst üçte birini son geçen başlık.
   useEffect(() => {
@@ -153,14 +154,14 @@ export function Gizlilik() {
   }, [])
 
   return (
-    <div className="kp gz">
-      <nav className="gz-nav" aria-label="Site">
+    <div className="kp gz ekran">
+      <nav className="kp-ust" aria-label="Site">
         <Link to="/" className="kp-marka"><img src="/ikon/ikon-192.png?v=1" alt="" />LearnUp</Link>
-        {!loading && (session ? <Link to={don.yol}>{don.ad}</Link> : <Link to="/giris">Giriş yap</Link>)}
+        {!loading && <Link className="yazi-dugme" to={don.yol}>{don.ad}</Link>}
       </nav>
       <header className="gz-ust">
         <div>
-          <h1>Bilgilerin nerede, kim görüyor?</h1>
+          <h1 className="b1">Bilgilerin nerede, kim görüyor?</h1>
           <p>Adını, e-postanı, çözdüğün soruları ve Koç’la yazışmalarını saklıyoruz. Koç’a yazdıkların LearnUp’ın dışındaki yapay zekâ hizmetlerine gidiyor. Öğretmenin soru sonuçlarını görür, sohbetlerini görmez.</p>
           <small>{B.sorumlu && B.basvuru && B.hukukiSebep && 'Kişisel Verilerin Korunması Kanunu kapsamındaki aydınlatma metnimiz. '}Son güncelleme {B.tarih}</small>
         </div>
@@ -170,8 +171,9 @@ export function Gizlilik() {
         <nav className="gz-tabela" aria-label="Bu sayfadaki bölümler">
           {BOLUMLER.map((b) => <a key={b.id} href={`#${b.id}`} aria-current={b.id === acik ? 'true' : undefined}>{b.ad}</a>)}
         </nav>
-        <main>
-          {BOLUMLER.map((b) => <section key={b.id} id={b.id} aria-labelledby={`${b.id}-b`}><h2 id={`${b.id}-b`}>{b.baslik}</h2>{b.icerik}</section>)}
+        <main className="kagit">
+          {BOLUMLER.map((b) => <section key={b.id} id={b.id} aria-labelledby={`${b.id}-b`}><h2 className="b2" id={`${b.id}-b`}>{b.baslik}</h2>{b.icerik}</section>)}
+          {!loading && <Link className="dugme gz-don" to={don.yol}>{don.ad}</Link>}
         </main>
       </div>
     </div>

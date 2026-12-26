@@ -1,6 +1,10 @@
 import { Router } from 'express'
 import { enqueueTask, type TaskKind } from '../agents/bus.js'
-import { runPusula } from '../agents/pusula.js'
+import { kocaAnlat, runPusula } from '../agents/pusula.js'
+import { buildPlan, otomatikIlerleme, type Plan } from '../lib/planner.js'
+import { ilerlemeEkle, kalanlariDagit, planOku, planYaz, secimPlaniKur, suruyorMu, tarifOku } from '../lib/secim-plan.js'
+import { gecersizIstek } from '../lib/hata.js'
+import { logger } from '../utils/logger.js'
 import { supabase } from '../clients/supabase.js'
 
 /** Ajan orkestrasyonu — dispatch (async), pusula (senkron), status. */
@@ -52,8 +56,9 @@ agentsRouter.post('/pusula', async (req, res, next) => {
   }
 })
 
-/** GET /api/v1/agents/roadmap — Pusula'nın yazdığı haftalık plan (roadmaps.steps).
- *  Üretim MEVCUT POST /agents/pusula ile; bu uç yalnız okur. */
+const tarihMi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(+new Date(t))
+
+/** GET /api/v1/agents/roadmap — etkin plan. Bloklar ilerlemesiyle gelir: `cozulen` null ise okunamadı. */
 agentsRouter.get('/roadmap', async (req, res, next) => {
   try {
     const { data, error } = await supabase
@@ -62,7 +67,40 @@ agentsRouter.get('/roadmap', async (req, res, next) => {
       .eq('user_id', req.userId!)
       .maybeSingle()
     if (error) throw error
-    res.json({ steps: data?.steps ?? null, updatedAt: data?.updated_at ?? null })
+    const plan = (data?.steps ?? null) as Plan | null
+    const days = !plan?.days ? null : tarifOku(plan) ? await ilerlemeEkle(req.userId!, plan) : await otomatikIlerleme(req.userId!, plan)
+    res.json({ steps: plan && days ? { days, generated_at: plan.generated_at, inputs: plan.inputs } : null, updatedAt: data?.updated_at ?? null })
+  } catch (err) {
+    next(err)
+  }
+})
+
+/**
+ * POST /api/v1/agents/plan — planı kurar, YANITI BEKLETMEZ (Koç'a anlatım arkadan yazılır).
+ *  { tur: 'otomatik' }                                     çözümlere göre yedi gün
+ *  { tur: 'secim', ad, konular, gun, bosGunler }           öğrencinin seçtiği konular ve süre
+ *  { tur: 'kalan' }                                        bitmeyenleri bugünden yeniden dağıt
+ */
+agentsRouter.post('/plan', async (req, res, next) => {
+  try {
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const userId = req.userId!
+    const sinavTarihi = tarihMi(b.sinavTarihi) ? b.sinavTarihi : undefined
+    let plan: Plan
+    if (b.tur === 'secim') {
+      const sayilar = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(Number))].filter((n) => Number.isInteger(n) && n >= 0) : [])
+      const konular = sayilar(b.konular), bosGunler = sayilar(b.bosGunler).filter((g) => g < 7), gun = Number(b.gun)
+      if (!konular.length || konular.length > 250) throw gecersizIstek('gecersiz_konu', 'En az bir konu seç.')
+      if (!Number.isInteger(gun) || gun < 1 || gun > 180) throw gecersizIstek('gecersiz_gun', 'Süre 1 ile 180 gün arasında olmalı.')
+      const ad = typeof b.ad === 'string' && b.ad.trim() ? b.ad.trim().slice(0, 60) : 'Kendi planın'
+      plan = await secimPlaniKur(userId, { ad, konular, gun, bosGunler, sinavTarihi })
+    } else if (b.tur === 'kalan') {
+      const onceki = await planOku(userId)
+      plan = suruyorMu(onceki) ? await kalanlariDagit(userId, onceki!, sinavTarihi) : await buildPlan(userId, sinavTarihi)
+    } else if (b.tur === 'otomatik') plan = await buildPlan(userId, sinavTarihi)
+    else throw gecersizIstek('gecersiz_tur', 'Plan türü anlaşılamadı.')
+    void kocaAnlat(userId, plan).catch((err) => logger.warn({ err }, 'plan Koç masasına yazılamadı'))
+    res.json({ ok: true })
   } catch (err) {
     next(err)
   }
@@ -140,6 +178,26 @@ agentsStatusRouter.get('/:taskId', async (req, res, next) => {
       return
     }
     res.json(data)
+  } catch (err) {
+    next(err)
+  }
+})
+
+/** POST /api/v1/agents/isaret — { anahtar, bitti }: "çalıştım" beyanı. Puan kazandırmaz.
+ *  Ayrı router: model çağırmaz, plan kurmanın dar kovasından yemesin. */
+export const planIsaretRouter = Router()
+planIsaretRouter.post('/', async (req, res, next) => {
+  try {
+    const { anahtar, bitti } = (req.body ?? {}) as { anahtar?: unknown; bitti?: unknown }
+    const plan = await planOku(req.userId!)
+    const gecerli = typeof anahtar === 'string' && plan?.days.some((d) => d.blocks.some((x) =>
+      (x.konu_id ? `${x.konu_id}:${x.tur ?? 1}` : `${d.day}:${x.kazanim_id}`) === anahtar && (x.konu_id || x.kazanim_id > 0)))
+    if (!plan || !gecerli) throw gecersizIstek('is_yok', 'Bu konu planında yok.')
+    const isaretler = { ...plan.isaretler }
+    if (bitti === false) delete isaretler[anahtar as string]
+    else isaretler[anahtar as string] = new Date().toISOString()
+    await planYaz(req.userId!, { ...plan, isaretler })
+    res.json({ ok: true })
   } catch (err) {
     next(err)
   }

@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useRef, useState } from 'react'
 import {
   Routes, Route, Navigate, NavLink, useNavigate, useLocation, useOutlet,
 } from 'react-router-dom'
@@ -8,17 +8,17 @@ import { useAuth } from './lib/auth'
 import { useTheme } from './lib/theme'
 import { NAV_H } from './lib/layout'
 import { cn } from './lib/cn'
-import { useIsDesktop } from './lib/responsive'
 import { rolBul, ROL_ADI, ROL_ANA_YOL, type Rol } from './lib/rol'
 import { bahceOzetiSifirla, useBahceOzeti } from './lib/bahceOzet'
 import { yolKaydet } from './lib/yon'
 import { ekran, Bekleyis, type Ekran } from './lib/gecis'
 import { onbellekSil } from './lib/onbellek'
 import { useVeri } from './lib/useAsync'
-import { ekranVerisi, GUNLUK, ogrenciMi, YOK } from './lib/veriler'
+import { ekranVerisi, GUNLUK, ogrenciMi } from './lib/veriler'
 import { NAV_ROL, NAV_AYRAC, baslikBul, type NavOgesi } from './lib/nav'
 import { Icon, type IconName } from './ui'
-import { MotionRoot, YakamozBackdrop } from './components/fx'
+import { Zemin } from './components/Zemin'
+import { MotionRoot } from './components/fx'
 import { useBahce } from './components/bahce-oyun/durum'
 import { RolGecidi, PanoIskeleti } from './components/RolGecidi'
 import { OtomatikKatilim } from './components/OtomatikKatilim'
@@ -31,9 +31,6 @@ import { NotFound } from './screens/NotFound'
 import Login, { YeniSifre } from './screens/Login'
 import './screens/bugun.css'
 import './components/kabuk.css' // menü: ekranla birlikte geç yüklenirse yanıp söner
-
-// Ambiyans yaprakları — kendi chunk'ında (lazy); yalnız masaüstü + hareket-serbest ortamda yüklenir.
-const Ambiyans = lazy(() => import('./components/Ambiyans'))
 
 // Tanıtım (landing) — kimliksiz kök; kendi chunk'ında. Yalnız react+router kullanır:
 // three/recharts/katex/framer-motion ÇEKMEZ (animasyonları saf CSS — GOREV-023).
@@ -119,13 +116,14 @@ export default function App() {
 
   return (
     <>
+      <Zemin />
       {/* Toast katmanı — Login dahil her yüzeyde kullanılabilir olsun diye kökte */}
       <Toaster
         position="top-center"
         theme={theme}
         gap={8}
         toastOptions={{
-          className: 'glass-solid !rounded-xl !font-sans !text-[13px] !shadow-card',
+          className: 'kagit !rounded-[14px] !border-0 !bg-(--kagit) !font-sans !text-[15px] !text-(--murekkep)',
         }}
       />
       {GIZLILIK_YOLU.test(loc.pathname) ? <Suspense fallback={<Splash />}><Gizlilik /></Suspense> : loading ? <Splash /> : !session ? (
@@ -233,7 +231,7 @@ function AnaKapi() {
 
 function Splash() {
   return (
-    <div className="grid min-h-screen place-items-center" style={{ background: 'var(--page-bg)' }}>
+    <div className="grid min-h-screen place-items-center" role="status">
       <img src="/ikon/ikon-192.png?v=1" alt="Yükleniyor" width={84} height={84} className="rounded-[22px] motion-safe:animate-pulse" />
     </div>
   )
@@ -242,7 +240,6 @@ function Splash() {
 function Shell() {
   const loc = useLocation()
   const outlet = useOutlet()
-  const isDesktop = useIsDesktop()
   const { profile, profilYukleniyor } = useAuth()
   const rol = rolBul(profile)
   const [tur, setTur] = useState(turGerekli)
@@ -255,19 +252,22 @@ function Shell() {
   }, [profilYukleniyor, rol])
   // Oyun alt kenarı kendisi kullanıyor; orada üst menü kalır.
   const altMenu = !profilYukleniyor && !/^\/bahce/.test(loc.pathname)
-  const hareketSerbest =
-    typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  // Ekran değişince klavye ve ekran okuyucu yeni içerikten başlar, menünün ortasında kalmaz.
+  const icerik = useRef<HTMLElement>(null)
+  const oncekiYol = useRef(loc.pathname)
+  useEffect(() => {
+    if (oncekiYol.current === loc.pathname) return
+    oncekiYol.current = loc.pathname
+    icerik.current?.focus({ preventScroll: true })
+  }, [loc.pathname])
   return (
     <MotionRoot>
       <TipProvider>
       <div className={cn('min-h-screen font-sans', altMenu && 'alt-menulu')} style={{ color: 'var(--metin1)' }}>
-        <YakamozBackdrop />
-        {isDesktop && hareketSerbest && (
-          <Suspense fallback={null}><Ambiyans /></Suspense>
-        )}
+        <a href="#icerik" className="icerige-gec" onClick={(e) => { e.preventDefault(); icerik.current?.focus() }}>İçeriğe geç</a>
         <TopBar />
         {altMenu && <AltMenu rol={rol} />}
-        <main style={{ paddingTop: NAV_H, '--nav': `${NAV_H}px` } as React.CSSProperties}>
+        <main ref={icerik} id="icerik" tabIndex={-1} className="ekran" style={{ paddingTop: NAV_H, '--nav': `${NAV_H}px` } as React.CSSProperties}>
           {/* sifirlaAnahtari: rota değişince sınır kendini temizler — yoksa bir kez çöken
               ekran, kullanıcı başka sayfaya geçse bile hata ekranını orada tutuyordu. */}
           <ErrorBoundary sifirlaAnahtari={loc.pathname}>
@@ -309,8 +309,7 @@ function TopBar() {
   const navOgeleri = navListesi(rol, !!profile?.teacher_id)
   const ayrac = NAV_AYRAC[rol]
   const yol = useLocation().pathname
-  // Menünün şeridi yoktur; kaydırınca arkasına ekranın kendi göğünden bir sis iner.
-  const sis = { '/harita': 'gece', '/rota': 'plan', '/kaptan': 'aksam', '/ben': 'duvar', '/odevler': 'mercan' }[yol]
+  // Menünün şeridi yoktur; kaydırınca arkasına bahçenin göğünden bir sis iner.
   const pano = rol !== 'student' && yol !== '/ben'
   const [kaydi, setKaydi] = useState(false)
   useEffect(() => {
@@ -327,7 +326,8 @@ function TopBar() {
     if (!azalt) void salla.start({ rotate: [0, 0.9, -0.55, 0.25, 0], transition: { duration: 1.1, ease: 'easeOut' } })
   }, [yol, azalt, salla])
   return (
-    <header className={cn('kb', pano ? 'pano' : sis, kaydi && 'kaydi')} style={{ height: NAV_H }}>
+    /* layoutRoot: sabit üst menüde sarı tahta kayarken sayfanın kaydırması hesaba katılır, yoksa menüden kopup uçuyor */
+    <m.header layoutRoot className={cn('kb', pano && 'pano', kaydi && 'kaydi')} style={{ height: NAV_H }}>
       <KabukStil />
       <Brand />
       <m.nav className="kb-tabela" aria-label="Ekranlar" animate={salla}>
@@ -346,6 +346,7 @@ function TopBar() {
         <button
           onClick={toggle}
           title={theme === 'light' ? 'Koyu tema' : 'Açık tema'}
+          aria-label={theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç'}
           className="kb-ikonbtn grid size-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg transition-colors"
         >
           {/* Güneş↔ay devri — tema her değiştiğinde ikon yuvarlanarak gelir (hareket-azalt'ta düz geçiş) */}
@@ -364,7 +365,7 @@ function TopBar() {
         </button>
         <ProfileMenu />
       </div>
-    </header>
+    </m.header>
   )
 }
 
@@ -383,14 +384,14 @@ function Seri() {
   )
 }
 
-/** Telefonda öğrencinin bütün ekranları parmağının altında; geniş ekranda CSS gizler. */
 /** Telefonda alt menü: her gün girilen beş ekran. Kalanlar (ALTTA_YOK) profil menüsünde durur. */
 const ALTTA_YOK = ['/harita', '/odevler', '/ben', '/kule/ozgunluk', '/kule/denetim']
+const ALTTA_KISA: Record<string, string> = { '/sinif/isi': 'Harita', '/sinif/odev': 'Ödev', '/kule/havuz': 'Sorular' }
 function AltMenu({ rol }: { rol: Rol }) {
   return (
     <nav className="alt-menu" aria-label="Ekranlar">
       {NAV_ROL[rol].filter((o) => rol === 'teacher' || !ALTTA_YOK.includes(o.to)).map((o) => (
-        <NavLink key={o.to} to={o.to} end={o.end} onPointerDown={() => void hazirla(o.to).catch(() => {})}><Icon name={o.icon} size={22} color="currentColor" />{o.label === 'Ödev Atölyesi' ? 'Ödev' : o.label}</NavLink>
+        <NavLink key={o.to} to={o.to} end={o.end} onPointerDown={() => void hazirla(o.to).catch(() => {})}><Icon name={o.icon} size={22} color="currentColor" />{ALTTA_KISA[o.to] ?? o.label}</NavLink>
       ))}
     </nav>
   )
@@ -398,7 +399,7 @@ function AltMenu({ rol }: { rol: Rol }) {
 
 function Brand() {
   return (
-    <NavLink to="/" className="kb-marka">
+    <NavLink to="/" className="kb-marka" aria-label="LearnUp, ana sayfa">
       <img src="/ikon/ikon-192.png?v=1" alt="" width={38} height={38} />
       <span className="kb-ad">LearnUp</span>
     </NavLink>
@@ -440,8 +441,11 @@ function NavPill({ item }: { item: NavOgesi }) {
 
 function ProfileMenu() {
   const nav = useNavigate()
+  // Alt menüde yeri olmayan ekranlar buradan açılır; oradayken düğme "buradasın" der.
+  const yol = useLocation().pathname
   const { profile, user, signOut } = useAuth()
   const rol = rolBul(profile)
+  const burada = yol === '/ben' && rol === 'student'
   const ham = profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Öğrenci'
   const ad = ham.split(' ').map((w: string) => w ? w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1) : w).join(' ')
   const [open, setOpen] = useState(false)
@@ -469,7 +473,7 @@ function ProfileMenu() {
         ref={dugme}
         onClick={() => setOpen((o) => !o)}
         aria-label={`${ad}, profil menüsü`} aria-expanded={open}
-        className="kb-profil"
+        className={cn('kb-profil', burada && 'burada')}
       >
         {/* Bahçede seçilen karakter; henüz seçilmediyse adın baş harfi */}
         <span className="kb-kutuk">
@@ -489,10 +493,10 @@ function ProfileMenu() {
             className="kb-acilir absolute right-0 top-11 z-60 min-w-48 overflow-hidden rounded-xl shadow-card"
           >
             <div className="border-b px-3.5 py-3" style={{ borderColor: 'var(--cam-kenar)' }}>
-              <div className="truncate font-display text-[13px] font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</div>
-              <div className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--metin3)' }}>{user?.email}</div>
+              <div className="truncate font-display text-[16px] font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</div>
+              <div className="mt-0.5 truncate text-[14px]" style={{ color: 'var(--metin3)' }}>{user?.email}</div>
               {rol !== 'student' && (
-                <div className="mt-1 text-[13px]" style={{ color: 'var(--metin3)' }}>{rol === 'admin' ? 'Yönetici' : ROL_ADI[rol]}</div>
+                <div className="mt-1 text-[14px]" style={{ color: 'var(--metin3)' }}>{rol === 'admin' ? 'Yönetici' : ROL_ADI[rol]}</div>
               )}
             </div>
             {/* "Profilim" YALNIZ öğrencide: /ben rozet, lig, günlük görev ve bahçe
@@ -520,7 +524,7 @@ function MenuItem({ icon, label, onClick, danger, darEkran }: {
     <button
       onClick={onClick}
       className={cn(
-        'flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors',
+        'flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left text-[15px] font-medium transition-colors',
         danger ? 'kb-menu-danger' : 'kb-menu-item', 'kb-menu-satir', darEkran && 'yalniz-dar',
       )}
     >

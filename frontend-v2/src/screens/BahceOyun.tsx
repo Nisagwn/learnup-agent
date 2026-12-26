@@ -66,7 +66,7 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
   // haritadaki ağaçlardan biri susamış mı (kuyu boşuna su satmaz)
   const susuzVar = useBahce((s) => s.mod === 'ornek' || s.dikili.some((d) => d.agac?.evre === 'susuz'))
   if (!secim || (ziyaret && secim.tur === 'yer' && (secim.v.id === 'kulube' || secim.v.id === 'kuyu'))) return null
-  let renk = '#84A98C', baslik = '', alt = '', bar: number | null = null, portre: string | null = null, dugme: string | null = null
+  let renk = '#84A98C', baslik: string, alt: string, bar: number | null = null, portre: string | null = null, dugme: string | null = null
   let ikincil: { ad: string; eylem: () => void }[] = []
   if (secim.tur === 'agac') {
     const a = secim.v

@@ -21,7 +21,7 @@ export function sahteDb() {
 
   function sorgu(tablo: string) {
     const suz: ((r: Satir) => boolean)[] = []
-    let islem: 'oku' | 'guncelle' | 'sil' | 'ekle' = 'oku', deger: Satir = {}, tek = false, atla = false
+    let islem: 'oku' | 'guncelle' | 'sil' | 'ekle' = 'oku', deger: Satir = {}, tek = false, atla = false, cakisma = ''
     const calistir = async (): Promise<{ data: any; error: Hata }> => {
       await Promise.resolve()   // gerçek istemci gibi: paralel istekler araya girebilsin
       if (db.bozuk.has(tablo)) return { data: null, error: { code: '57014', message: 'zaman aşımı' } }
@@ -30,6 +30,7 @@ export function sahteDb() {
       if (islem !== 'oku') db.yazimlar.push(tablo)
       if (islem === 'guncelle') uyan.forEach((r) => Object.assign(r, deger, { updated_at: String(Math.random()) }))
       if (islem === 'sil') db.tablolar[tablo] = satirlar(tablo).filter((r) => !uyan.includes(r))
+      if (cakisma) db.tablolar[tablo] = satirlar(tablo).filter((r) => r[cakisma] !== deger[cakisma])
       if (islem === 'ekle' && !(atla && satirlar(tablo).some((r) => r.uid === deger.uid))) satirlar(tablo).push(deger)
       return { data: structuredClone(tek ? uyan[0] ?? null : uyan), error: null }
     }
@@ -39,13 +40,13 @@ export function sahteDb() {
       update: (v: Satir) => { islem = 'guncelle'; deger = v; return s },
       delete: () => { islem = 'sil'; return s },
       insert: (v: Satir) => { islem = 'ekle'; deger = v; return s },
-      upsert: (v: Satir, o?: { ignoreDuplicates?: boolean }) => { islem = 'ekle'; deger = v; atla = o?.ignoreDuplicates === true; return s },
+      upsert: (v: Satir, o?: { ignoreDuplicates?: boolean; onConflict?: string }) => { islem = 'ekle'; deger = v; atla = o?.ignoreDuplicates === true; if (o?.onConflict === 'user_id' && !atla) cakisma = 'user_id'; return s },
       eq: (k: string, v: unknown) => { suz.push((r) => r[k] === v); return s },
       neq: (k: string, v: unknown) => { suz.push((r) => r[k] !== v); return s },
       in: (k: string, v: unknown[]) => { suz.push((r) => v.includes(r[k])); return s },
       contains: (k: string, v: string) => { suz.push((r) => (JSON.parse(v) as unknown[]).every((x) => r[k].includes(x))); return s },
     }
-    for (const ad of ['select', 'gte', 'order', 'limit']) s[ad] = () => s
+    for (const ad of ['select', 'gte', 'lte', 'not', 'order', 'limit', 'range']) s[ad] = () => s
     return s
   }
 

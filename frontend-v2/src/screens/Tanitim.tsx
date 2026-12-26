@@ -6,7 +6,8 @@ import './tanitim.css'
 
 /**
  * Tanıtım: kimliksiz kök `/`. Ziyaretçi okumaz, dener: soruyu çözdükçe ada yeşerir, bahçenin ilk
- * gününü son hâline sürükler, kaydırdıkça bir günü sabahtan geceye yaşar.
+ * gününü son hâline sürükler, kaydırdıkça bahçede yürür ve bir günü sabahtan geceye yaşar.
+ * Zemin sitenin ortak bahçesidir (Zemin.tsx); sayfa kendi göğünü boyamaz, yalnız bahçeyi kaydırır.
  *
  * İçerik sözleşmesi (EKRAN-HARITASI §0): uydurma sosyal kanıt YOK (kullanıcı sayısı, yorum,
  * istatistik eklenmez); çıkmış soru YAYINI vaadi YOK (telif kararı 2026-07-22); "ÖSYM
@@ -16,29 +17,45 @@ import './tanitim.css'
  */
 const KAYIT = '/giris?sekme=kayit'
 
+/** Ortak zemine söz geçirir: `yol` bahçede ne kadar yüründüğü, `gece` akşamın ne kadar indiği (0 ile 1 arası). */
+const zemineYaz = (ad: '--yol' | '--gece', deger: number | null) => {
+  const i = document.querySelector<HTMLElement>('.zemin i')
+  if (deger == null) i?.style.removeProperty(ad)
+  else i?.style.setProperty(ad, deger.toFixed(4))
+}
+
 export function Tanitim() {
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const bak = () => zemineYaz('--yol', scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))
+    bak()
+    addEventListener('scroll', bak, { passive: true })
+    return () => { removeEventListener('scroll', bak); zemineYaz('--yol', null) }
+  }, [])
   return (
-    <div className="kp tn">
-      <nav className="tn-nav">
+    <div className="kp tn ekran">
+      <nav className="kp-ust tn-nav" aria-label="Site">
         <span className="kp-marka"><img src="/ikon/ikon-192.png?v=1" alt="" />LearnUp</span>
         <a href="#bahce">Bahçe</a>
         <a href="#gun">Bir gün</a>
         <a href="#ogretmen">Öğretmenler</a>
         <i />
         <Link to="/giris">Giriş yap</Link>
-        <Link className="ana" to={KAYIT}>Ücretsiz başla</Link>
+        <Link className="dugme az" to={KAYIT}>Ücretsiz başla</Link>
       </nav>
-      <Deneme />
-      <Bahce />
-      <Gun />
-      <Sinif />
+      <main>
+        <Deneme />
+        <Bahce />
+        <Gun />
+        <Sinif />
+      </main>
       <footer className="tn-son">
         <AgacSahnesi />
         <div>
-          <h2>İlk tohumu bugün dik.</h2>
+          <h2 className="b2">İlk tohumu bugün dik.</h2>
           <p>Hesap açmak bir dakika sürer. Tanışma sınavı on soru.</p>
-          <Link className="kp-dugme" to={KAYIT}>Ücretsiz başla</Link>
-          <small>LearnUp, 2026 <Link to="/gizlilik">Gizlilik</Link></small>
+          <Link className="dugme" to={KAYIT}>Ücretsiz başla</Link>
+          <small>LearnUp, 2026 <Link className="yazi-dugme" to="/giris">Giriş yap</Link> <Link className="yazi-dugme" to="/gizlilik">Gizlilik</Link></small>
         </div>
       </footer>
     </div>
@@ -84,16 +101,15 @@ function Deneme() {
   }
 
   return (
-    <header className="tn-bas">
-      <div className="tn-gokyuzu" aria-hidden><i /><i /><i /></div>
+    <section className="tn-bas">
       <div className="tn-soz">
-        <h1>Soru çöz, dünyan yeşersin.</h1>
+        <h1 className="b1">Soru çöz, dünyan yeşersin.</h1>
         <p>ÖSYM formatına en yakın sorularla YKS’ye hazırlan. Üç soru dene, adaya ne olduğuna bak.</p>
         {bitti ? (
           <div className="tn-soru" role="status">
-            <h2>Üç soruda boş ada böyle değişti.</h2>
+            <h2 className="b2">Üç soruda boş ada böyle değişti.</h2>
             <p>TYT ve AYT’nin her ünitesi böyle bir ağaç olur. Kendi bahçeni şimdi başlat.</p>
-            <Link className="kp-dugme" to={KAYIT}>Bahçemi başlat</Link>
+            <Link className="dugme" to={KAYIT}>Bahçemi başlat</Link>
           </div>
         ) : (
           <div className="tn-soru" key={no}>
@@ -110,7 +126,7 @@ function Deneme() {
               })}
             </div>
             <div className="cozum" role="status">
-              {bildi ? <><p>{s.cozum}</p><button type="button" className="kp-dugme" onClick={sonraki}>{no === SORULAR.length - 1 ? 'Adama bak' : 'Sıradaki soru'}</button></>
+              {bildi ? <><p>{s.cozum}</p><button type="button" className="dugme" onClick={sonraki}>{no === SORULAR.length - 1 ? 'Adama bak' : 'Sıradaki soru'}</button></>
                 : yanlis.length > 0 && <p>Bu değil. Bir daha dene, ada seni bekliyor.</p>}
             </div>
           </div>
@@ -123,7 +139,7 @@ function Deneme() {
         </div>
         <figcaption aria-live="polite">{EVRELER[evre]}</figcaption>
       </figure>
-    </header>
+    </section>
   )
 }
 
@@ -162,7 +178,7 @@ function Bahce() {
   return (
     <section className="tn-bahce" id="bahce" ref={kutu} style={{ '--v': `${v}%` } as CSSProperties}>
       <div className="ust">
-        <h2>Bu bahçe senin çözdüğün sorulardan.</h2>
+        <h2 className="b2">Bu bahçe senin çözdüğün sorulardan.</h2>
         <p>İçinde gezdiğin üç boyutlu bir oyun. Her ünitenin bir ağacı var; bilgin arttıkça uzar, tekrarı geciktirirsen susar.</p>
       </div>
       <div className="sahne">
@@ -196,7 +212,7 @@ function Gun() {
     let kare = 0, p = -1, once = 0
     const hedef = () => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))) }
     const ciz = () => {
-      el.style.setProperty('--p', p.toFixed(4))
+      zemineYaz('--gece', Math.min(1, Math.max(0, (p - 0.56) * 5)))
       anlar.forEach((a, n) => {
         // Bölümün ortasından uzaklık; ilk bölüm başta, son bölüm sonda sabit durur.
         let d = p * 4 - n - 0.5
@@ -221,7 +237,7 @@ function Gun() {
     const kay = () => { if (!kare) { once = performance.now(); kare = requestAnimationFrame(adim) } }
     kay()
     addEventListener('scroll', kay, { passive: true }); addEventListener('resize', kay)
-    return () => { cancelAnimationFrame(kare); removeEventListener('scroll', kay); removeEventListener('resize', kay) }
+    return () => { cancelAnimationFrame(kare); removeEventListener('scroll', kay); removeEventListener('resize', kay); zemineYaz('--gece', null) }
   }, [])
   const git = (n: number) => {
     const el = kok.current
@@ -231,13 +247,12 @@ function Gun() {
   return (
     <section className="tn-gun" id="gun" ref={kok} aria-label="LearnUp ile bir gün">
       <div className="kalan">
-        <div className="gokler" aria-hidden><i /><i /><i /><i /><b className="gunes" /><b className="ay" /></div>
         <div className="saatler" role="group" aria-label="Günün saati">
           {BOLUMLER.map((b, n) => <button key={b.ad} type="button" aria-current={n === i ? 'step' : undefined} onClick={() => git(n)}>{b.ad}</button>)}
         </div>
         {BOLUMLER.map((b, n) => (
           <div key={b.ad} className="an" inert={n !== i}>
-            <div className="soz"><h2>{b.baslik}</h2><p>{b.soz}</p></div>
+            <div className="soz"><h2 className="b2">{b.baslik}</h2><p>{b.soz}</p></div>
             <div className="gor">{SAHNE[n]}</div>
           </div>
         ))}
@@ -337,9 +352,9 @@ function Sinif() {
   return (
     <section className="tn-sinif" id="ogretmen">
       <div className="soz">
-        <h2>Öğretmensen sınıfını bir bakışta gör.</h2>
+        <h2 className="b2">Öğretmensen sınıfını bir bakışta gör.</h2>
         <p>Sınıf kodunu ver, öğrencilerin katılsın. Kim ilerliyor, kim nerede takılıyor, hepsi bu sırada. Konuyu seçip ödevi buradan gönderirsin.</p>
-        <Link className="kp-dugme" to={KAYIT}>Öğretmen hesabı aç</Link>
+        <Link className="dugme" to={KAYIT}>Öğretmen hesabı aç</Link>
       </div>
       <div className="sira">
         <ul>
@@ -353,5 +368,3 @@ function Sinif() {
     </section>
   )
 }
-
-export default Tanitim

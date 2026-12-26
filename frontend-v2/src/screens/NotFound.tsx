@@ -11,7 +11,7 @@ export function NotFound() {
       <div>
         <h1>Burada bir sayfa yok.</h1>
         <p>Bağlantı eskimiş ya da adres yanlış yazılmış olabilir.</p>
-        <Link className="kp-dugme" to="/">Ana sayfaya dön</Link>
+        <Link className="dugme" to="/">Ana sayfaya dön</Link>
       </div>
     </div>
   )

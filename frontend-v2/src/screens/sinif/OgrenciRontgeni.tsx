@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { apiGet } from '../../lib/api'
 import { tGet, useSinifNav } from '../../lib/sinif-kapsam'
@@ -10,27 +10,17 @@ import type {
 } from '../../lib/types.teacher'
 import type { RontgenNode } from '../../lib/types'
 import { Sayfa, PanoIskeleti } from '../../components/RolGecidi'
-import { CanliSayi, Halka, Sparkline } from '../../components/cekirdek'
-import { Reveal } from '../../components/fx'
+import { Sparkline } from '../../components/cekirdek'
+import { Bolum, Masa, Say, sart } from '../../components/masa'
+import '../../components/pano-ekran.css'
 import {
   HizPaneli, OncelikRadari, TakvimIsi, TrendPaneli, TuzakPaneli, UstalikMatrisi,
-  FidanIkon, type DersGrubu,
+  type DersGrubu,
 } from '../../components/rontgen'
 import { OgrenciBaslik, OgrenciGezinme } from '../../components/sinif'
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   ÖĞRENCİ RÖNTGENİ — öğretmenin gördüğü, ÖĞRENCİNİN KENDİ EKRANIDIR.
-   Onaylı önizleme: docs/design/onizleme/ogrenci-rontgeni.html (2026-07-23).
-
-   Paneller rontgen.tsx'ten AYNEN gelir; fark eylem fiili ("Set gönder") ve
-   teşhis dökümünün açık olması. Ekrana özgü GERÇEK-uç panelleri:
-   · Son cevaplar — GET /teacher/ogrenci/:id/loglar (sayfalı; yanıtta doğru
-     şık alanı YOK → doğru şık GÖSTERİLMEZ, uydurma yasak)
-   · Geçmiş ödevleri — GET /teacher/ogrenci/:id `sonOdevler` (öğrenci-bazlı,
-     sunucuda süzülmüş; soru-bazlı ilerleme uçta yok → yalnız puan çizilir)
-   · Trend'e sınıf ortalaması referansı — sınıf sağlayıcısının ZATEN çektiği
-     /teacher/ozet trend'inden türetilir (yeni istek yok).
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ÖĞRENCİ ANALİZİ: öğretmenin bir öğrencide görmek istediği her şey, tek kâğıtta.
+   Her bölüm kendi verisine bağlıdır; biri gelmezse yalnız o "gelmedi" der. */
 
 const GUN_MS = 86_400_000
 const LOG_LIMIT = 20
@@ -72,7 +62,7 @@ const zamanEtiketi = (iso: string): string => {
 
 /** ms → "58 sn" · "1 dk 42 sn" · yoksa "—". */
 const sureEtiketi = (ms: number | null): string => {
-  if (ms == null || ms <= 0) return '—'
+  if (ms == null || ms <= 0) return 'bilinmiyor'
   const sn = Math.round(ms / 1000)
   if (sn < 60) return `${sn} sn`
   return `${Math.floor(sn / 60)} dk ${String(sn % 60).padStart(2, '0')} sn`
@@ -86,7 +76,7 @@ export function OgrenciRontgeni() {
   const { ozet, ogrenciBul, siradaki } = useSinif()
 
   const rontgen = useAsync<OgretmenRontgenYaniti>(
-    (signal) => tGet(`/teacher/ogrenci/${ogrenciId}/rontgen`, {}, { signal }),
+    (signal) => tGet(`/teacher/ogrenci/${ogrenciId}/rontgen`, {}, { signal }).then(sart('nodes')),
     [ogrenciId],
   )
   const konular = useAsync<{ subjects: Array<{ subject: string; topics: Konu[] }> }>(
@@ -95,7 +85,7 @@ export function OgrenciRontgeni() {
   )
   // Ödev geçmişi: öğrenci-bazlı `sonOdevler` bu uçta SUNUCUDA süzülü döner.
   const detay = useAsync<OgrenciDetayYaniti>(
-    (signal) => tGet(`/teacher/ogrenci/${ogrenciId}`, {}, { signal }),
+    (signal) => tGet(`/teacher/ogrenci/${ogrenciId}`, {}, { signal }).then(sart('sonOdevler')),
     [ogrenciId],
   )
   const [logSayfa, setLogSayfa] = useState(0)
@@ -110,7 +100,7 @@ export function OgrenciRontgeni() {
   // Logları" paneli "yüklenemedi" diyordu — üstelik yalnız YÖNETİCİDE (öğretmende kapsam
   // null olduğu için hata görünmüyordu). Ayrıca offset NaN oluyordu.
   const loglar = useAsync<OgrenciLoglarYaniti>(
-    (signal) => tGet(`/teacher/ogrenci/${ogrenciId}/loglar`, { limit: LOG_LIMIT, offset: logSayfa * LOG_LIMIT }, { signal }),
+    (signal) => tGet(`/teacher/ogrenci/${ogrenciId}/loglar`, { limit: LOG_LIMIT, offset: logSayfa * LOG_LIMIT }, { signal }).then(sart('logs', 'total')),
     [ogrenciId, logSayfa],
   )
 
@@ -140,7 +130,7 @@ export function OgrenciRontgeni() {
   /* ── Türetimler — Harita.tsx ile birebir ── */
 
   const genelUstalik = useMemo(
-    () => (nodes.length ? nodes.reduce((s, n) => s + n.mastery, 0) / nodes.length : 0),
+    () => (nodes.length ? nodes.reduce((s, n) => s + (n.mastery ?? 0), 0) / nodes.length : null),
     [nodes],
   )
   const toplamKazanim = useMemo(
@@ -215,7 +205,7 @@ export function OgrenciRontgeni() {
   }, [nodes, mufredat])
 
   const havuzKonulari = useMemo(
-    () => (konular.data?.subjects ?? []).flatMap((s) => s.topics),
+    () => (konular.data?.subjects ?? []).flatMap((s) => s.topics ?? []),
     [konular.data],
   )
   const havuzda = useMemo(() => new Set(havuzKonulari.map((k) => k.kazanimId)), [havuzKonulari])
@@ -249,491 +239,202 @@ export function OgrenciRontgeni() {
     void nav(`/sinif/odev?ogrenci=${ogrenciId}&kazanim=${n.kazanimId}&ders=${encodeURIComponent(n.subject)}`)
   }
 
-  const baslik = (ctaGoster: boolean): ReactNode => (
-    <OgrenciBaslik
-      ad={rontgen.data?.student.name ?? satir?.name ?? null}
-      grade={rontgen.data?.student.grade ?? satir?.grade ?? null}
-      ustalik={ctaGoster ? satir?.avgMastery ?? undefined : undefined}
-      onGeri={() => nav('/sinif')}
-      altBilgi={
-        <>
-          {satir?.lastActive && <span>son çalışma {zamanEtiketi(satir.lastActive)}</span>}
-          {buHafta > 0 && <span>bu hafta {buHafta} soru</span>}
-        </>
-      }
-      sag={
-        <>
-          <OgrenciGezinme
-            onOnceki={onceki ? () => git(onceki) : null}
-            onSonraki={sonraki ? () => git(sonraki) : null}
-          />
-          {/* Ekranın TEK birincil eylemi — boş durumda oradaki CTA devralır */}
-          {ctaGoster && (
-            <button className="or-cta" onClick={() => nav(`/sinif/odev?ogrenci=${ogrenciId}`)}>
-              Hedefli ödev gönder
-            </button>
-          )}
-        </>
-      }
-    />
-  )
-
   if (rontgen.loading) return <PanoIskeleti sutun={2} />
 
-  if (rontgen.error) {
-    return (
-      <Sayfa>
-        <OrStil />
-        <div className="glass mx-auto max-w-md rounded-[20px] px-6 py-8 text-center shadow-card">
-          <p className="text-sm" style={{ color: 'var(--metin2)' }}>Öğrenci verisi yüklenemedi: {rontgen.error}</p>
-          <button className="or-dis mt-4" onClick={() => rontgen.reload()}>Yeniden dene</button>
-        </div>
-      </Sayfa>
-    )
-  }
-
-  if (!nodes.length) {
-    return (
-      <Sayfa>
-        <OrStil />
-        <Reveal>{baslik(false)}</Reveal>
-        <Reveal delay={0.06}>
-          <div className="glass mx-auto mt-10 max-w-lg rounded-[20px] px-8 py-10 text-center shadow-card">
-            <div className="mx-auto flex w-fit items-end gap-1.5">
-              <FidanIkon boyut={22} acik={false} />
-              <FidanIkon boyut={40} />
-              <FidanIkon boyut={22} acik={false} />
-            </div>
-            <h2 className="mt-4 text-xl font-bold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
-              Bu öğrenci için henüz ölçüm yok
-            </h2>
-            <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-              Harita, öğrenci soru çözdükçe belirir: her cevap, konu başına ustalık
-              ölçümünü günceller. Bir tanışma seti yeterli.
-            </p>
-            <button className="or-cta mt-6" onClick={() => nav(`/sinif/odev?ogrenci=${ogrenciId}`)}>
-              Tanışma seti gönder
-            </button>
-          </div>
-        </Reveal>
-      </Sayfa>
-    )
-  }
-
-  const yanilgilar = rontgen.data?.misconceptions ?? []
+  const veri = rontgen.data
+  const bos = veri != null && nodes.length === 0
+  const yenile = rontgen.reload
 
   return (
     <Sayfa>
-      <OrStil />
-      <Reveal>{baslik(true)}</Reveal>
-
-      {/* ── 4 stat şeridi — türetimler Harita ile birebir ── */}
-      <div className="pn-serit grid-cols-2 xl:grid-cols-4">
-        <Reveal delay={0.04}>
-          <section className="glass flex items-center gap-3.5 rounded-[20px] p-4 shadow-card" aria-label="Genel ustalık">
-            <Halka oran={genelUstalik} boyut={64} kalinlik={7} renk="var(--yaprak)">
-              <span className="text-[14px] font-extrabold" style={{ color: 'var(--metin1)', fontFamily: 'Bricolage, Outfit, sans-serif' }}>
-                %<CanliSayi value={Math.round(genelUstalik * 100)} />
-              </span>
-            </Halka>
-            <div className="min-w-0">
-              <div className="or-etiket">Genel ustalık</div>
-              <div className="or-alt">{nodes.length} konu üzerinden</div>
-            </div>
+      <OgrenciBaslik
+        ad={veri?.student?.name ?? satir?.name ?? (veri?.student || satir ? null : 'Öğrenci analizi')}
+        grade={veri?.student?.grade ?? satir?.grade ?? null}
+        ustalik={bos ? 0 : satir?.avgMastery ?? undefined}
+        onGeri={() => nav('/sinif')}
+        altBilgi={
+          <>
+            {satir?.lastActive && <span>son çalışma {zamanEtiketi(satir.lastActive)}</span>}
+            {buHafta > 0 && <span>bu hafta {buHafta} soru</span>}
+          </>
+        }
+        sag={
+          <>
+            <OgrenciGezinme onOnceki={onceki ? () => git(onceki) : null} onSonraki={sonraki ? () => git(sonraki) : null} />
+            {!bos && <button type="button" className="dugme az" onClick={() => nav(`/sinif/odev?ogrenci=${ogrenciId}`)}>Ona ödev gönder</button>}
+          </>
+        }
+      />
+      <Masa>
+        {bos ? (
+          <section className="pn-kart pn-bos">
+            <b>Henüz ölçüm yok</b>
+            <p>Bu öğrenci soru çözdükçe hangi konularda iyi, hangilerinde zorlandığı burada belirir. Kısa bir tanışma ödevi yeter.</p>
+            <button type="button" className="dugme az" onClick={() => nav(`/sinif/odev?ogrenci=${ogrenciId}`)}>Tanışma ödevi gönder</button>
           </section>
-        </Reveal>
-
-        <Reveal delay={0.08}>
-          <section className="glass flex items-center rounded-[20px] p-4 shadow-card" aria-label="Kapsama">
-            <div className="min-w-0">
-              <div className="or-deger"><CanliSayi value={nodes.length} /></div>
-              <div className="or-etiket">Çalışılan konu</div>
-              {toplamKazanim > 0 && <div className="or-alt">{toplamKazanim} konu içinden</div>}
-            </div>
-          </section>
-        </Reveal>
-
-        <Reveal delay={0.12}>
-          <section className="glass flex items-center gap-3 rounded-[20px] p-4 shadow-card" aria-label="7 gün doğruluk">
-            <div className="min-w-0 flex-1">
-              <div className="or-deger">
-                {dogruluk.son == null
-                  ? <span style={{ color: 'var(--metin3)' }}>—</span>
-                  : <>%<CanliSayi value={dogruluk.son} /></>}
-                {dogruluk.delta != null && dogruluk.delta !== 0 && (
-                  <span
-                    className="ml-1.5 align-[3px] text-[14px] font-bold"
-                    style={{ color: dogruluk.delta > 0 ? 'var(--dogru)' : 'var(--uyari)' }}
-                  >
-                    {dogruluk.delta > 0 ? '▲' : '▼'}{Math.abs(dogruluk.delta)}
-                  </span>
-                )}
+        ) : (
+          <>
+            {veri && (
+              <div className="pn-serit">
+                <div className="pn-stat">
+                  <div className="etiket">Genel ustalık</div>
+                  <div className="deger"><Say v={genelUstalik == null ? null : Math.round(genelUstalik * 100)} on="%" /></div>
+                  <div className="alt">çalıştığı konuların ortalaması</div>
+                </div>
+                <div className="pn-stat">
+                  <div className="etiket">Çalıştığı konu</div>
+                  <div className="deger"><Say v={nodes.length} /></div>
+                  {toplamKazanim > 0 && <div className="alt">{toplamKazanim} konu içinden</div>}
+                </div>
+                <div className="pn-stat">
+                  <div className="etiket">Son 7 günde doğruluk</div>
+                  <div className="deger">
+                    {veri.trend && dogruluk.son == null ? <span className="pn-yok">soru çözmedi</span> : <Say v={dogruluk.son} on="%" />}
+                    {trend.length > 0 && <Sparkline veri={kivilcim} genislik={64} yukseklik={22} />}
+                  </div>
+                  <div className="alt">
+                    {dogruluk.n7 > 0 && `${dogruluk.n7} soru`}
+                    {dogruluk.delta != null && dogruluk.delta !== 0 && `, önceki haftadan ${Math.abs(dogruluk.delta)} puan ${dogruluk.delta > 0 ? 'yüksek' : 'düşük'}`}
+                  </div>
+                </div>
+                <div className="pn-stat">
+                  <div className="etiket">Açık yanılgı</div>
+                  <div className="deger"><Say v={veri.misconceptions?.length} /></div>
+                  <div className="alt">{zayiflar.length} konu öncelikli</div>
+                </div>
               </div>
-              <div className="or-etiket">7 günlük doğruluk</div>
-              <div className="or-alt">{dogruluk.n7} soru, önceki haftaya göre</div>
+            )}
+
+            <div className="pn-iki">
+              <div>
+                <Bolum ne="Konu haritası" gerek={[veri]} hata={rontgen.error} yenile={yenile}>{() => (
+                  <UstalikMatrisi gruplar={gruplar} havuzda={havuzda} onCalis={setGonder} />
+                )}</Bolum>
+                {veri && (
+                  <Bolum ne="Günlük çalışma" gerek={[veri.trend]} yenile={yenile}>{() => (
+                    <>
+                      {trend.length > 1 && <TrendPaneli trend={trend} sinifOrt={sinifOrt} />}
+                      <TakvimIsi trend={trend} />
+                    </>
+                  )}</Bolum>
+                )}
+                <Bolum ne="Son cevaplar" gerek={[loglar.loading || loglar.data]} hata={loglar.error} yenile={loglar.reload}>{() => (
+                  <CevapLoglari veri={loglar.data} yukleniyor={loglar.loading} sayfa={logSayfa} onSayfa={setLogSayfa} kazanimAdi={kazanimAdi} />
+                )}</Bolum>
+              </div>
+              <div>
+                {veri && <OncelikRadari zayiflar={zayiflar} kesfedilmemis={kesfedilmemis} onCalis={setGonder} />}
+                {veri && (
+                  <Bolum ne="Yanılgıları" gerek={[veri.misconceptions]} yenile={yenile}>{() => (
+                    veri.misconceptions!.length > 0 && <YanilgiTeshisi yanilgilar={veri.misconceptions!} />
+                  )}</Bolum>
+                )}
+                {veri && (
+                  <Bolum ne="Tekrarlanan yanlışları" gerek={[veri.traps]} yenile={yenile}>{() => <TuzakPaneli traps={veri.traps} />}</Bolum>
+                )}
+                {yavaslar.length > 0 && <HizPaneli yavaslar={yavaslar} />}
+                <Bolum ne="Geçmiş ödevleri" gerek={[detay.loading || detay.data]} hata={detay.error} yenile={detay.reload}>{() => (
+                  <OdevGecmisi odevler={detay.data?.sonOdevler ?? []} yukleniyor={detay.loading} />
+                )}</Bolum>
+              </div>
             </div>
-            <Sparkline veri={kivilcim} genislik={64} yukseklik={22} />
-          </section>
-        </Reveal>
-
-        <Reveal delay={0.16}>
-          <section className="glass flex items-center rounded-[20px] p-4 shadow-card" aria-label="Açık yanılgı">
-            <div className="min-w-0">
-              <div className="or-deger"><CanliSayi value={yanilgilar.length} /></div>
-              <div className="or-etiket">Açık yanılgı</div>
-              <div className="or-alt">{zayiflar.length} konu öncelikli</div>
-            </div>
-          </section>
-        </Reveal>
-      </div>
-
-      {/* ── Ana ızgara ── */}
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        {/* SOL */}
-        <div className="min-w-0 space-y-4">
-          <Reveal delay={0.1}>
-            <UstalikMatrisi
-              gruplar={gruplar}
-              havuzda={havuzda}
-              calisEtiketi="Set gönder"
-              onCalis={setGonder}
-            />
-          </Reveal>
-          {trend.length > 1 && (
-            <Reveal delay={0.16}>
-              <TrendPaneli trend={trend} sinifOrt={sinifOrt} />
-            </Reveal>
-          )}
-          {trend.length > 0 && <Reveal delay={0.22}><TakvimIsi trend={trend} /></Reveal>}
-          <Reveal delay={0.28}>
-            <CevapLoglari
-              veri={loglar.data}
-              yukleniyor={loglar.loading}
-              hata={loglar.error}
-              tekrar={() => loglar.reload()}
-              sayfa={logSayfa}
-              onSayfa={setLogSayfa}
-              kazanimAdi={kazanimAdi}
-            />
-          </Reveal>
-        </div>
-
-        {/* SAĞ */}
-        <div className="min-w-0 space-y-4">
-          <Reveal delay={0.1}>
-            <OncelikRadari
-              zayiflar={zayiflar}
-              kesfedilmemis={kesfedilmemis}
-              calisEtiketi="Set gönder"
-              onCalis={setGonder}
-              onKesfet={setGonder}
-            />
-          </Reveal>
-          {/* TEŞHİS DÖKÜMÜ — yalnız öğretmende. Öğrenci ucu bu alanı hiç döndürmez
-              (persona TESHIS_DILI_YOK: teşhis öğrenciye METİN olarak gösterilmez). */}
-          {yanilgilar.length > 0 && (
-            <Reveal delay={0.16}><YanilgiTeshisi yanilgilar={yanilgilar} /></Reveal>
-          )}
-          {(rontgen.data?.traps.length ?? 0) > 0 && (
-            <Reveal delay={0.22}><TuzakPaneli traps={rontgen.data!.traps} /></Reveal>
-          )}
-          {yavaslar.length > 0 && (
-            <Reveal delay={0.26}><HizPaneli yavaslar={yavaslar} zorluk={rontgen.data!.zorluk} /></Reveal>
-          )}
-          <Reveal delay={0.3}>
-            <OdevGecmisi odevler={detay.data?.sonOdevler ?? []} yukleniyor={detay.loading} />
-          </Reveal>
-        </div>
-      </div>
+          </>
+        )}
+      </Masa>
     </Sayfa>
   )
 }
 
-/* ── Ekran stilleri — FİDAN (007 inline deseni) ── */
-
-function OrStil() {
-  return (
-    <style>{`
-      .or-cta { border: none; cursor: pointer; border-radius: 12px; padding: 11px 18px;
-        font-family: Inter, sans-serif; font-weight: 600; font-size: 14px;
-        display: inline-flex; align-items: center; gap: 7px; background: var(--cta); color: var(--cta-yazi);
-        transition: box-shadow .2s, transform .15s; }
-      .or-cta:hover { box-shadow: var(--parilti); transform: translateY(-1px); }
-      .or-dis { border: 1px solid color-mix(in srgb, var(--vurgu) 35%, transparent); cursor: pointer;
-        border-radius: 12px; padding: 9px 14px; font-family: Inter, sans-serif; font-weight: 600;
-        font-size: 14px; background: transparent; color: var(--vurgu); transition: background .15s; }
-      .or-dis:hover { background: var(--ic); }
-      .or-etiket { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 0; color: var(--metin3); font-weight: 500; margin-top: 4px; }
-      .or-deger { font-family: Bricolage, Outfit, sans-serif; font-size: 23px; font-weight: 800; line-height: 1;
-        color: var(--metin1); }
-      .or-alt { font-family: Inter, sans-serif; font-size: 13px; color: var(--metin3); margin-top: 4px; }
-      .or-h3 { font-family: Bricolage, Outfit, sans-serif; font-size: 15px; font-weight: 700; color: var(--metin1); }
-      .or-th { text-align: left; font-family: Inter, sans-serif; font-size: 13px;
-        letter-spacing: 0; color: var(--metin3); font-weight: 500;
-        padding: 7px 10px; border-bottom: 1px solid var(--cizgi); }
-      .or-td { padding: 9px 10px; border-bottom: 1px solid var(--cizgi); color: var(--metin2); font-size: 14px; }
-      .or-tablo tr:last-child .or-td { border-bottom: none; }
-    `}</style>
-  )
-}
-
-/* ── YANILGI TEŞHİSİ — yalnız öğretmen görür (uyarı tonu; kehribar RAFTA) ── */
-
+/* ── Yanılgılar: yalnız öğretmen görür, öğrenci ucu bu alanı hiç göndermez ── */
 function YanilgiTeshisi({ yanilgilar }: { yanilgilar: YanilgiAyrinti[] }) {
-  const cip = (bg: string, renk: string): CSSProperties => ({ background: bg, color: renk })
   return (
-    <section className="glass rounded-[20px] p-[22px] shadow-card" aria-label="Yanılgı teşhisi">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="or-h3">Yanılgıları</h3>
-        <span
-          className="rounded-[9px] px-2.5 py-1 text-[13px] font-bold"
-          style={{ background: 'color-mix(in srgb, var(--uyari) 16%, transparent)', color: 'var(--uyari)' }}
-        >
-          yalnız öğretmen görür
-        </span>
-      </div>
-      <div className="space-y-2.5">
+    <section className="pn-kart" aria-labelledby="or-yanilgi">
+      <h2 id="or-yanilgi">Yanılgıları</h2>
+      <p className="pn-alt">Bunları yalnız sen görürsün.</p>
+      <ul className="or-liste">
         {yanilgilar.slice(0, 5).map((y, i) => (
-          <div
-            key={`${y.kazanimId}-${i}`}
-            className="rounded-[14px] px-3.5 py-3"
-            style={{ border: '1px solid color-mix(in srgb, var(--uyari) 25%, transparent)' }}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <b className="min-w-0 text-[14px] font-semibold leading-snug" style={{ color: 'var(--metin1)' }}>
-                {y.title}
-              </b>
-              {y.confidence != null && (
-                <span className="shrink-0 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-                  güven %{Math.round(y.confidence * 100)}
-                </span>
-              )}
-            </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <span className="rounded-[9px] px-2 py-0.5 text-[13px] font-semibold" style={cip('var(--v1)', 'var(--vurgu)')}>
-                {y.subject}
-              </span>
-              {y.taxonomy && (
-                <span
-                  className="rounded-[9px] px-2 py-0.5 text-[13px] font-semibold"
-                  style={cip('color-mix(in srgb, var(--uyari) 15%, transparent)', 'var(--uyari)')}
-                >
-                  {y.taxonomy}
-                </span>
-              )}
-              {y.selectedOption && (
-                <span
-                  className="rounded-[9px] px-2 py-0.5 text-[13px] font-semibold"
-                  style={cip('color-mix(in srgb, var(--yanlis) 12%, transparent)', 'var(--yanlis)')}
-                >
-                  sık seçilen: {y.selectedOption}
-                </span>
-              )}
-            </div>
-            {y.evidence && (
-              <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--metin2)' }}>
-                {y.evidence}
-              </p>
-            )}
-            {y.prereqHypothesis && (
-              <p className="mt-1 text-[13px] italic leading-relaxed" style={{ color: 'var(--metin3)' }}>
-                Önkoşul hipotezi: {y.prereqHypothesis}
-              </p>
-            )}
-          </div>
+          <li key={`${y.kazanimId}-${i}`}>
+            <b>{y.title}</b>
+            <span className="pn-alt">{[y.subject, y.taxonomy].filter(Boolean).join(', ')}{y.selectedOption && `, en çok ${y.selectedOption} şıkkını seçiyor`}</span>
+            {y.evidence && <p>{y.evidence}</p>}
+            {y.prereqHypothesis && <p className="pn-alt">Önce şunu gözden geçirmesi iyi olur: {y.prereqHypothesis}</p>}
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
 
-/* ── CEVAP LOGLARI — sayfalı gerçek akış (doğru şık uçta YOK → çizilmez) ── */
-
-function SonucRozeti({ isCorrect, isSkipped }: { isCorrect: boolean | null; isSkipped: boolean }) {
-  if (isSkipped) {
-    return (
-      <span className="rounded-[9px] px-2.5 py-0.5 text-[13px] font-bold" style={{ background: 'var(--ic)', color: 'var(--metin2)' }}>
-        boş
-      </span>
-    )
-  }
-  if (isCorrect == null) return <span style={{ color: 'var(--metin3)' }}>—</span>
-  const renk = isCorrect ? 'var(--dogru)' : 'var(--yanlis)'
-  return (
-    <span
-      className="rounded-[9px] px-2.5 py-0.5 text-[13px] font-bold"
-      style={{ background: `color-mix(in srgb, ${renk} 14%, transparent)`, color: renk }}
-    >
-      {isCorrect ? 'doğru' : 'yanlış'}
-    </span>
-  )
-}
-
-/** Sayfa listesi: ilk · aktif±1 · son (aralar "…" ile). */
-const sayfaListesi = (aktif: number, toplam: number): number[] =>
-  [...new Set([0, aktif - 1, aktif, aktif + 1, toplam - 1])]
-    .filter((s) => s >= 0 && s < toplam)
-    .sort((a, b) => a - b)
-
-function CevapLoglari({ veri, yukleniyor, hata, tekrar, sayfa, onSayfa, kazanimAdi }: {
+/* ── Son cevaplar: doğru şık sunucudan gelmez, bu yüzden yalnız seçilen şık yazılır ── */
+function CevapLoglari({ veri, yukleniyor, sayfa, onSayfa, kazanimAdi }: {
   veri: OgrenciLoglarYaniti | null
   yukleniyor: boolean
-  hata: string | null
-  tekrar: () => void
   sayfa: number
   onSayfa: (s: number) => void
   kazanimAdi: (id: number | null) => string | null
 }) {
-  if (hata) {
-    return (
-      <section className="glass-solid rounded-[20px] p-[22px] text-center shadow-card">
-        <p className="text-[14px]" style={{ color: 'var(--metin2)' }}>Cevap kayıtları yüklenemedi: {hata}</p>
-        <button className="or-dis mt-3" onClick={tekrar}>Yeniden dene</button>
-      </section>
-    )
-  }
-  if (!veri) {
-    return yukleniyor ? <div className="glass-solid h-40 animate-pulse rounded-[20px]" /> : null
-  }
-  if (veri.total === 0) return null // hiç kayıt yok → panel gizlenir (null ≠ 0)
-
-  const toplamSayfa = Math.max(1, Math.ceil(veri.total / veri.limit))
-  const sayfalar = sayfaListesi(sayfa, toplamSayfa)
-
+  if (!veri) return <section className="pn-kart"><div className="pn-iskelet h-40" /></section>
+  const toplamSayfa = Math.max(1, Math.ceil(veri.total / (veri.limit || LOG_LIMIT)))
   return (
-    <section className="glass-solid rounded-[20px] p-[22px] shadow-card" aria-label="Cevap logları">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="or-h3">Son cevaplar</h3>
-        <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>
-          {veri.total} kayıt, son {veri.gunAraligi} gün, sayfa {sayfa + 1}/{toplamSayfa}
-        </span>
+    <section className="pn-kart" aria-labelledby="or-cevap" aria-busy={yukleniyor}>
+      <div className="pn-kbas">
+        <h2 id="or-cevap">Son cevapları</h2>
+        {veri.total > 0 && <span className="say">{veri.gunAraligi != null && `son ${veri.gunAraligi} günde `}{veri.total} cevap</span>}
       </div>
-      <div className={yukleniyor ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-        <div className="overflow-x-auto">
-          <table className="or-tablo w-full border-collapse">
-            <thead>
-              <tr>
-                {['Tarih', 'Konu', 'Sonuç', 'Süre', 'Seçilen'].map((b) => (
-                  <th key={b} className="or-th" scope="col">{b}</th>
-                ))}
-              </tr>
-            </thead>
+      {veri.total === 0 ? <p className="pn-alt">Bu aralıkta cevap yok.</p> : (
+        <div className="pn-kay">
+          <table className="pn-tablo" style={{ minWidth: 560 }}>
+            <thead><tr>{['Zaman', 'Konu', 'Sonuç', 'Süre', 'Seçtiği'].map((b) => <th key={b} scope="col">{b}</th>)}</tr></thead>
             <tbody>
               {veri.logs.map((l, i) => {
                 const ad = kazanimAdi(l.kazanimId) ?? l.subTopic
+                const [soz, ton] = l.isSkipped ? ['boş', ''] : l.isCorrect == null ? ['bilinmiyor', ''] : l.isCorrect ? ['doğru', 'iyi'] : ['yanlış', 'kotu']
                 return (
                   <tr key={`${l.createdAt}-${i}`}>
-                    <td className="or-td whitespace-nowrap">{zamanEtiketi(l.createdAt)}</td>
-                    <td className="or-td">
-                      {ad
-                        ? <b className="font-semibold" style={{ color: 'var(--metin1)' }}>{ad}</b>
-                        : <span style={{ color: 'var(--metin3)' }}>—</span>}
-                      {l.subject && <span>, {l.subject}</span>}
-                    </td>
-                    <td className="or-td"><SonucRozeti isCorrect={l.isCorrect} isSkipped={l.isSkipped} /></td>
-                    <td className="or-td whitespace-nowrap">{sureEtiketi(l.durationMs)}</td>
-                    {/* Uçta "doğru şık" alanı YOK — yalnız öğrencinin seçtiği çizilir */}
-                    <td className="or-td">{l.selectedOption ?? '—'}</td>
+                    <td className="whitespace-nowrap">{zamanEtiketi(l.createdAt)}</td>
+                    <td>{ad ? <><b>{ad}</b>{l.subject && `, ${l.subject}`}</> : l.subject ?? 'konu bilinmiyor'}</td>
+                    <td><span className={`pn-rozet ${ton}`}>{soz}</span></td>
+                    <td className="whitespace-nowrap">{sureEtiketi(l.durationMs)}</td>
+                    <td>{l.selectedOption ?? 'yok'}</td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
         </div>
-      </div>
+      )}
       {toplamSayfa > 1 && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5" role="navigation" aria-label="Log sayfaları">
-          <button
-            type="button"
-            className="or-dis !px-2.5 !py-1"
-            disabled={sayfa === 0}
-            style={sayfa === 0 ? { opacity: 0.35, cursor: 'default' } : undefined}
-            onClick={() => onSayfa(Math.max(0, sayfa - 1))}
-            aria-label="Önceki sayfa"
-          >
-            ‹
-          </button>
-          {sayfalar.map((s, i) => (
-            <span key={s} className="flex items-center gap-1.5">
-              {i > 0 && s - sayfalar[i - 1] > 1 && (
-                <span className="font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>…</span>
-              )}
-              <button
-                type="button"
-                onClick={() => onSayfa(s)}
-                aria-current={s === sayfa ? 'page' : undefined}
-                className="grid size-[30px] cursor-pointer place-items-center rounded-[10px] border text-[14px] font-semibold transition-colors"
-                style={s === sayfa
-                  ? { background: 'var(--v1)', color: 'var(--vurgu)', borderColor: 'var(--adacayi)' }
-                  : { background: 'transparent', color: 'var(--metin2)', borderColor: 'var(--cam-kenar)' }}
-              >
-                {s + 1}
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            className="or-dis !px-2.5 !py-1"
-            disabled={sayfa >= toplamSayfa - 1}
-            style={sayfa >= toplamSayfa - 1 ? { opacity: 0.35, cursor: 'default' } : undefined}
-            onClick={() => onSayfa(Math.min(toplamSayfa - 1, sayfa + 1))}
-            aria-label="Sonraki sayfa"
-          >
-            ›
-          </button>
-        </div>
+        <nav className="pn-sayfa" aria-label="Cevap sayfaları">
+          <button type="button" className="pn-btn" disabled={sayfa === 0} onClick={() => onSayfa(sayfa - 1)}>Önceki</button>
+          <span>{toplamSayfa} sayfadan {sayfa + 1}.</span>
+          <button type="button" className="pn-btn" disabled={sayfa >= toplamSayfa - 1} onClick={() => onSayfa(sayfa + 1)}>Sonraki</button>
+        </nav>
       )}
     </section>
   )
 }
 
-/* ── ÖDEV GEÇMİŞİ — öğrenci-bazlı son setler (sunucuda süzülü `sonOdevler`) ── */
-
 function OdevGecmisi({ odevler, yukleniyor }: {
   odevler: OgrenciDetayYaniti['sonOdevler']
   yukleniyor: boolean
 }) {
-  if (!odevler.length) {
-    return yukleniyor ? <div className="glass h-28 animate-pulse rounded-[20px]" /> : null
-  }
   return (
-    <section className="glass rounded-[20px] p-[22px] shadow-card" aria-label="Ödev geçmişi">
-      <h3 className="or-h3 mb-2">Geçmiş ödevleri</h3>
-      <div>
-        {odevler.map((o, i) => {
-          const bitti = o.submittedAt != null
-          // Soru-bazlı ilerleme (7/10) uçta YOK — yalnız gerçek puan çizilir.
-          const oran = o.score != null && o.maxScore
-            ? `${o.score}/${o.maxScore}, %${Math.round((o.score / o.maxScore) * 100)}`
-            : null
-          return (
-            <div
-              key={o.id}
-              className="flex items-center gap-2.5 py-2.5 text-[14px]"
-              style={i > 0 ? { borderTop: '1px solid var(--cizgi)' } : undefined}
-            >
-              <b className="min-w-0 truncate font-semibold" style={{ color: 'var(--metin1)' }}>{o.title}</b>
-              <span
-                className="shrink-0 rounded-[9px] px-2 py-0.5 text-[13px] font-semibold"
-                style={{ background: 'var(--v1)', color: 'var(--vurgu)' }}
-              >
-                {o.tur === 'hedefli' ? 'hedefli set' : 'sınıf ödevi'}
-              </span>
-              {oran && (
-                <span className="shrink-0 font-mono text-[13px]" style={{ color: 'var(--metin3)' }}>{oran}</span>
-              )}
-              <span
-                className="ml-auto shrink-0 rounded-[9px] px-2.5 py-0.5 text-[13px] font-bold"
-                style={bitti
-                  ? { background: 'color-mix(in srgb, var(--dogru) 14%, transparent)', color: 'var(--dogru)' }
-                  : { background: 'var(--v1)', color: 'var(--vurgu)' }}
-              >
-                {bitti ? 'tamamlandı' : 'sürüyor'}
-              </span>
-            </div>
-          )
-        })}
-      </div>
+    <section className="pn-kart" aria-labelledby="or-odev">
+      <h2 id="or-odev">Geçmiş ödevleri</h2>
+      {!odevler.length
+        ? yukleniyor ? <div className="pn-iskelet mt-3 h-16" /> : <p className="pn-alt">Henüz ödev almadı.</p>
+        : (
+          <ul className="or-liste">
+            {odevler.map((o) => (
+              <li key={o.id}>
+                <b>{o.title}</b>
+                <span className="pn-alt">
+                  {o.tur === 'hedefli' ? 'yalnız ona' : 'sınıf ödevi'}, {o.submittedAt == null ? 'sürüyor' : o.score != null && o.maxScore ? `${o.maxScore} üzerinden ${o.score}` : 'tamamlandı'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
     </section>
   )
 }

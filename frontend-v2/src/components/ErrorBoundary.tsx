@@ -39,7 +39,9 @@ export class ErrorBoundary extends Component<
         <div className="min-w-0">
           <h1>Bir şey ters gitti.</h1>
           <p>Bu ekran açılırken hata oluştu. Yenilemek çoğu zaman yeter.</p>
-          <button type="button" className="kp-dugme" onClick={() => window.location.reload()}>Sayfayı yenile</button>
+          <button type="button" className="dugme" onClick={() => window.location.reload()}>Sayfayı yenile</button>
+          {/* Soru ekranında menü yoktur; yenilemek işe yaramazsa çıkış burası. */}
+          <p><a href="/" className="yazi-dugme">Ana sayfaya dön</a></p>
           {import.meta.env.DEV && (
             <pre className="mt-5 max-h-40 max-w-md overflow-auto rounded-lg bg-slate-900/90 p-3 text-left font-mono text-[13px] text-rose-300">
               {String(this.state.error?.stack ?? this.state.error)}
