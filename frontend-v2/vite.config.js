@@ -34,6 +34,8 @@ export default defineConfig({
   define: { __VARLIK_SURUM__: JSON.stringify(varlikSurumu()) },
   build: {
     sourcemap: true,
+    // Sınırı aşan tek parça three.js: yalnız bahçe açılınca iner, sayfalar onu beklemez.
+    chunkSizeWarningLimit: 1100,
     rollupOptions: {
       output: {
         // Ağır kütüphaneler ayrı vendor chunk'larında: ana bundle küçülür, cache isabeti artar.
@@ -49,7 +51,7 @@ export default defineConfig({
         //   manualChunks TAMAMEN yok sayılıyor (vendor split çöküyor). Bu yüzden AYNI atama
         //   fonksiyonu rolldown-native advancedChunks grubunun `name` fonksiyonu olarak taşındı:
         //   kapsam birebir; react ailesi artık küçük eager vendor-react'te. Object formuna DÖNME.
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             // GRUP 1 — ÖNCELİKLİ (dizi sırası = öncelik): çekirdek react ailesi + ekosistem
             // şimleri tek küçük EAGER vendor'da. Ayrı ve ÖNDE olması şart: tek grupta
