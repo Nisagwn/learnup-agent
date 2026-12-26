@@ -3,7 +3,6 @@ import NumberFlow, { type Format } from '@number-flow/react'
 import * as RTooltip from '@radix-ui/react-tooltip'
 import { m, useReducedMotion } from 'framer-motion'
 import { cn } from '../lib/cn'
-import { Icon, type IconName } from '../ui'
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ÇEKİRDEK GÖRSEL BİLEŞENLER — FİDAN veri dili (TASARIM-DILI v1.2).
@@ -58,7 +57,7 @@ export function TipProvider({ children }: { children: ReactNode }) {
   return <RTooltip.Provider delayDuration={180} skipDelayDuration={220}>{children}</RTooltip.Provider>
 }
 
-export function Tip({ icerik, children, yan = 'top' }: {
+function Tip({ icerik, children, yan = 'top' }: {
   icerik: ReactNode; children: ReactNode; yan?: 'top' | 'bottom' | 'left' | 'right'
 }) {
   return (
@@ -176,20 +175,4 @@ export function IsiHucre({ deger, boyut = 14, uyari, tip, gecikmeMs = 0, classNa
     ? <button type="button" onClick={onClick} aria-label={etiket} {...ortak} />
     : <span {...ortak} />
   return tip ? <Tip icerik={tip}>{kutu}</Tip> : kutu
-}
-
-/* ── Panel başlığı — bölüm etiketi + sağ aksiyon/rozet ────────────────────── */
-
-export function PanelBaslik({ icon, children, sag, className }: {
-  icon?: IconName; children: ReactNode; sag?: ReactNode; className?: string
-}) {
-  return (
-    <div className={cn('mb-3 flex items-center justify-between gap-2', className)}>
-      <span className="inline-flex items-center gap-1.5 font-display text-[13px] font-semibold text-slate-400 dark:text-slate-500">
-        {icon && <Icon name={icon} size={13} color="currentColor" />}
-        {children}
-      </span>
-      {sag}
-    </div>
-  )
 }

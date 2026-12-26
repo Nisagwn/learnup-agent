@@ -368,5 +368,3 @@ function Sinif() {
     </section>
   )
 }
-
-export default Tanitim

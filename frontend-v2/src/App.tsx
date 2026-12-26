@@ -384,14 +384,14 @@ function Seri() {
   )
 }
 
-/** Telefonda öğrencinin bütün ekranları parmağının altında; geniş ekranda CSS gizler. */
 /** Telefonda alt menü: her gün girilen beş ekran. Kalanlar (ALTTA_YOK) profil menüsünde durur. */
 const ALTTA_YOK = ['/harita', '/odevler', '/ben', '/kule/ozgunluk', '/kule/denetim']
+const ALTTA_KISA: Record<string, string> = { '/sinif/isi': 'Harita', '/sinif/odev': 'Ödev', '/kule/havuz': 'Sorular' }
 function AltMenu({ rol }: { rol: Rol }) {
   return (
     <nav className="alt-menu" aria-label="Ekranlar">
       {NAV_ROL[rol].filter((o) => rol === 'teacher' || !ALTTA_YOK.includes(o.to)).map((o) => (
-        <NavLink key={o.to} to={o.to} end={o.end} onPointerDown={() => void hazirla(o.to).catch(() => {})}><Icon name={o.icon} size={22} color="currentColor" />{o.label === 'Ödev Atölyesi' ? 'Ödev' : o.label}</NavLink>
+        <NavLink key={o.to} to={o.to} end={o.end} onPointerDown={() => void hazirla(o.to).catch(() => {})}><Icon name={o.icon} size={22} color="currentColor" />{ALTTA_KISA[o.to] ?? o.label}</NavLink>
       ))}
     </nav>
   )
