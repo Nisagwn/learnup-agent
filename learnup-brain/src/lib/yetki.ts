@@ -207,14 +207,6 @@ export async function assertTeacherOwnsStudent(teacherId: string, studentId: str
   }
 }
 
-/** Sınıf kodunun öğretmenin kendi kodu olduğunu doğrular — ek sorgu yok. */
-export async function assertTeacherOwnsClass(teacherId: string, classCode: string): Promise<void> {
-  const kimlik = await kimlikAl(teacherId)
-  if (!kimlik.classCode || kimlik.classCode !== classCode) {
-    throw yetkisiz('sinif_yetkisiz', 'Bu sınıf üzerinde yetkiniz yok.')
-  }
-}
-
 /**
  * SINIF MEVCUDU ÖNBELLEĞİ — kimlik önbelleğiyle AYNI iki kademeli yapı (L1 → L2 → DB).
  *

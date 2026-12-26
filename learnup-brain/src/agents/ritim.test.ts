@@ -58,7 +58,6 @@ mock.module('../lib/generation.js', () => ({
 }))
 
 const { handleTask } = await import('./ritim.js')
-const { HTTP_GOREVLERI } = await import('../routes/agents.routes.js')
 
 describe('ritim topup — strateji bayrakları istemciden geçmez', () => {
   test('skipVerification/costOptimized payload’da olsa bile GenSpec.options kurulmaz', async () => {
@@ -89,17 +88,5 @@ describe('ritim topup — strateji bayrakları istemciden geçmez', () => {
     expect(yakalananSpec!.subject).toBe('Matematik')
     expect(yakalananSpec!.topic).toBe('Test kazanımı')
     expect(yakalananSpec!.kazanim).toBe('MAT.10.1.1')
-  })
-})
-
-describe('dispatch beyaz listesi — yönetim görevleri HTTP’den tetiklenemez', () => {
-  test("'eval' listede YOK (O(n²) tarama; kendi yolu admin arkasında)", () => {
-    expect(HTTP_GOREVLERI.has('eval')).toBe(false)
-  })
-
-  test('öğrencinin kendi hesabı için isteyebileceği görevler listede VAR', () => {
-    for (const k of ['topup', 'forge_topup', 'plan', 'diagnose'] as const) {
-      expect(HTTP_GOREVLERI.has(k)).toBe(true)
-    }
   })
 })

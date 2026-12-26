@@ -1,8 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
-import { llmChat, CHAT_MODEL } from '../lib/questions-ai.js'
-import { processAnswer } from '../lib/answers.js'
+import { routedText } from '../lib/model-router.js'
 import { resolveKazanimByTopic } from '../lib/curriculum.js'
 import { antrenmanSorusu } from '../lib/test-modes.js'
 import { cozulenSorular } from '../lib/cozulenler.js'
@@ -235,8 +234,8 @@ Soru: ${sonuc.soru.slice(0, MESAJ_SINIRI)}
 Seçtiği Yanlış Cevap: ${String(givenAnswer).slice(0, 300)}
 
 Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlamasını sağlayacak tam 2 cümlelik pedagojik bir ipucu üret.`
-        pedagogicalHint = (await llmChat([{ role: 'user', content: hintPrompt }], {
-          model: CHAT_MODEL, temperature: 0.6, max_tokens: 150,
+        pedagogicalHint = (await routedText('chat', {
+          messages: [{ role: 'user', content: hintPrompt }], temperature: 0.6, max_tokens: 150,
         })).trim()
       } catch (hintErr) {
         logger.warn({ err: hintErr }, 'Pedagojik ipucu üretilemedi')
@@ -329,16 +328,6 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
       pedagogicalHint,
       mastery: { topic, value: null, levelUp: false, levelName: null },
     })
-  } catch (err) {
-    next(err)
-  }
-})
-
-// POST /api/practice/record — birleşik cevap motoruna delege (lib/answers.ts).
-// Aynı hesap, artık atomik record_answer RPC + sinyal + mastery ile. Yanıt sözleşmesi birebir.
-practiceRouter.post('/record', async (req, res, next) => {
-  try {
-    res.json(await processAnswer(req.userId!, req.body ?? {}))
   } catch (err) {
     next(err)
   }

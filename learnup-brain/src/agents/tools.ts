@@ -1,11 +1,10 @@
 import type OpenAI from 'openai'
-import { supabase } from '../clients/supabase.js'
 import { buildStudentContext } from '../lib/generation.js'
 import { getWeakPaths } from '../lib/curriculum.js'
 import { buildMicroTest, type ServedQuestion } from '../lib/test-modes.js'
 import { saveQuestionState, loadQuestionState } from '../lib/canvas.js'
 import { recallMemories } from '../lib/desk.js'
-import { delegateAndAwait, enqueueTask } from './bus.js'
+import { enqueueTask } from './bus.js'
 
 type Tool = OpenAI.Chat.Completions.ChatCompletionTool
 type ToolResult = Record<string, unknown> | unknown[]
@@ -325,79 +324,6 @@ export async function runKaptanTool(
 
       if (!benzersiz.length) return { error: 'öneri listesi boş' }
       return { ok: true, sayi: benzersiz.length, [ONERI_ANAHTARI]: benzersiz.slice(0, 3) }
-    }
-    default:
-      return { error: `bilinmeyen araç: ${name}` }
-  }
-}
-
-// ─── Pusula (orkestratör) araçları ──────────────────────────────────────────
-export const PUSULA_TOOLS: Tool[] = [
-  {
-    type: 'function',
-    function: {
-      name: 'get_student_snapshot',
-      description: 'Öğrencinin zayıf kazanımlarını ve kişiselleştirme bağlamını getirir.',
-      parameters: { type: 'object', properties: {}, additionalProperties: false },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'delegate_session',
-      description:
-        'Bir çalışma oturumunu Ritim işçisine delege eder ve tamamlanmasını bekler (ör. soru havuzu doldurma).',
-      parameters: {
-        type: 'object',
-        properties: {
-          kind: { type: 'string', enum: ['topup', 'session'] },
-          payload: { type: 'object', additionalProperties: true },
-        },
-        required: ['kind', 'payload'],
-        additionalProperties: false,
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'persist_roadmap',
-      description: 'Öğrenci için oluşturulan çalışma yol haritasını kalıcılaştırır.',
-      parameters: {
-        type: 'object',
-        properties: {
-          steps: { type: 'array', items: { type: 'object', additionalProperties: true } },
-        },
-        required: ['steps'],
-        additionalProperties: false,
-      },
-    },
-  },
-]
-
-export async function runPusulaTool(
-  name: string,
-  args: Record<string, unknown>,
-  userId: string,
-): Promise<ToolResult> {
-  switch (name) {
-    case 'get_student_snapshot': {
-      const [brief, weak] = await Promise.all([buildStudentContext(userId), getWeakPaths(userId, 4)])
-      return { brief, weak }
-    }
-    case 'delegate_session': {
-      const kind = args.kind === 'session' ? 'session' : 'topup'
-      const payload = (args.payload as Record<string, unknown>) ?? {}
-      const result = await delegateAndAwait({ userId, kind, payload })
-      return { result }
-    }
-    case 'persist_roadmap': {
-      const steps = Array.isArray(args.steps) ? args.steps : []
-      const { error } = await supabase
-        .from('roadmaps')
-        .upsert({ user_id: userId, steps, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-      if (error) throw error
-      return { ok: true, count: steps.length }
     }
     default:
       return { error: `bilinmeyen araç: ${name}` }

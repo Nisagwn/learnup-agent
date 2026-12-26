@@ -52,7 +52,3 @@ export function validateParams<T>(schema: ZodSchema<T>) {
 
 /** Sık kullanılan atomik şemalar */
 export const IdParam = z.object({ id: z.string().uuid() })
-export const PaginationQuery = z.object({
-  sayfa: z.coerce.number().int().min(1).default(1),
-  sayi: z.coerce.number().int().min(1).max(200).default(20),
-})

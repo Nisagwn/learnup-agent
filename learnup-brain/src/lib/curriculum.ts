@@ -118,16 +118,3 @@ export async function getWeakPaths(userId: string, limit = 4): Promise<WeakPath[
     wrongRate: r.wrong_rate,
   }))
 }
-
-export type BlueprintRow = { subject: string; questionCount: number }
-
-/** ÖSYM deneme ders dağılımı (Makro test). */
-export async function osymBlueprint(examType: 'TYT' | 'AYT'): Promise<BlueprintRow[]> {
-  const { data, error } = await supabase
-    .from('osym_blueprint')
-    .select('subject, question_count')
-    .eq('exam_type', examType)
-  if (error) throw error
-  const rows = (data ?? []) as Array<{ subject: string; question_count: number }>
-  return rows.map((r) => ({ subject: r.subject, questionCount: r.question_count }))
-}

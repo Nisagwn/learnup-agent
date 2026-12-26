@@ -81,21 +81,3 @@ export const varOlmayanGorseleGonderme = (soruMetni: string): boolean =>
 const KONTROL_KARAKTER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/
 
 export const bozukGosterim = (metin: string): boolean => KONTROL_KARAKTER.test(metin ?? '')
-
-/**
- * Çıkmış (PDF kaynaklı) bir soru öğrenciye servis edilebilir mi? `true` → EDİLEMEZ.
- * Kök + BEŞ ŞIK birlikte denetlenir.
- *
- * ⚠️ ŞIKLARA `gorselBagimli` UYGULANMAZ — bilerek. ÖLÇÜLDÜ: şıkları da o desene sokunca
- * yakalama %8.6'dan %24.5'e fırlıyor, çünkü SAYISAL ŞIKLAR (`12 15 18 21 24`) tam olarak
- * OKSUZ_SAYI desenidir — "4+ ardışık öksüz sayı". Yani her sayısal soru bozuk sayılırdı.
- * Şıkta aranan tek şey, ölçütü KESİN olan glif çöpü.
- */
-export const cikmisSoruBozuk = (q: {
-  question_text?: string | null
-  options?: Record<string, unknown> | null
-}): boolean => {
-  const kok = q.question_text ?? ''
-  if (gorselBagimli(kok) || bozukGosterim(kok)) return true
-  return Object.values(q.options ?? {}).some((s) => bozukGosterim(String(s ?? '')))
-}

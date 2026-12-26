@@ -1,60 +1,13 @@
 import { Router } from 'express'
-import { enqueueTask, type TaskKind } from '../agents/bus.js'
-import { kocaAnlat, runPusula } from '../agents/pusula.js'
+import { kocaAnlat } from '../agents/pusula.js'
 import { buildPlan, otomatikIlerleme, type Plan } from '../lib/planner.js'
 import { ilerlemeEkle, kalanlariDagit, planOku, planYaz, secimPlaniKur, suruyorMu, tarifOku } from '../lib/secim-plan.js'
 import { gecersizIstek } from '../lib/hata.js'
 import { logger } from '../utils/logger.js'
 import { supabase } from '../clients/supabase.js'
 
-/** Ajan orkestrasyonu — dispatch (async), pusula (senkron), status. */
+/** Çalışma planı ve Koç dürtmeleri. */
 export const agentsRouter = Router()
-
-/**
- * HTTP'DEN TETİKLENEBİLEN GÖREV TÜRLERİ — BEYAZ LİSTE.
- *
- * ⚠️ Bu uç `kimlikli` ile mount ediliyor (app.ts), yani ROL KONTROLÜ YOK: her öğrenci
- * hesabı buraya yazabilir. Eskiden `kind` doğrudan gövdeden alınıyordu ve `TaskKind`
- * birleşiminin TAMAMI erişilebilirdi — `'eval'` dahil. `eval`, binlerce soru üzerinde
- * O(n²) benzerlik taraması koşan YÖNETİM görevidir (ritim.handleTask → evalKosVeYaz) ve
- * kendi yolu zaten admin arkasında (POST /admin/eval/kosum, requireRole('admin')).
- * Öğrenci hesabından tetiklenebilmesi bedava bir kaynak tüketim kapısıydı.
- *
- * Listeye ekleme yaparken ölçüt: "bu görevi öğrenci KENDİ hesabı için istemekte haklı mı?"
- * Sistem/yönetim görevleri buraya girmez; kendi yetkili uçlarından kuyruğa atılır.
- */
-export const HTTP_GOREVLERI = new Set<TaskKind>([
-  'topup', 'session', 'forge_topup',   // kendi kazanımı için soru üretimi
-  'roadmap', 'plan',                    // kendi yol haritası
-  'diagnose', 'closure_check',          // kendi yanılgı teşhisi
-  'affect', 'nudge', 'compact',         // kendi durumu / oturum özeti
-])
-
-// Görev enqueue (async) — Ritim worker tüketir; taskId hemen döner.
-agentsRouter.post('/dispatch', async (req, res, next) => {
-  try {
-    const body = req.body as { kind?: TaskKind; payload?: Record<string, unknown> }
-    const kind: TaskKind = body.kind ?? 'topup'
-    if (!HTTP_GOREVLERI.has(kind)) {
-      res.status(403).json({ error: `bu görev türü HTTP'den tetiklenemez: ${String(kind)}` })
-      return
-    }
-    const task = await enqueueTask({ userId: req.userId!, kind, payload: body.payload ?? {} })
-    res.status(202).json({ taskId: task.id, status: 'PENDING' })
-  } catch (err) {
-    next(err)
-  }
-})
-
-// Pusula orkestrasyonu (senkron tool-loop; oturumları Ritim'e delege eder).
-agentsRouter.post('/pusula', async (req, res, next) => {
-  try {
-    const result = await runPusula(req.userId!)
-    res.json(result)
-  } catch (err) {
-    next(err)
-  }
-})
 
 const tarihMi = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(+new Date(t))
 

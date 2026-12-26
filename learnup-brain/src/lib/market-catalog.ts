@@ -58,12 +58,3 @@ export function getCatalogItem(itemId: string): CatItem | null {
   if (Object.hasOwn(SPECIAL, itemId)) return { price: SPECIAL[itemId], kind: 'special', unlockBadge: null }
   return null
 }
-
-/** item_id → envanter kind (remove-plant iadesi için). */
-export function kindForItem(itemId: string): string {
-  if (itemId.endsWith('_seed')) return 'seed'
-  if (itemId.endsWith('_mature')) return 'tree'
-  if (itemId.startsWith('decor_')) return 'decor'
-  if (itemId.startsWith('special_')) return 'special'
-  return 'seed'
-}

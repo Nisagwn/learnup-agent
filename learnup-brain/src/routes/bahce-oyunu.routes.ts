@@ -125,7 +125,7 @@ bahceOyunuRouter.get('/ozet', async (req, res, next) => {
   try {
     if (env.BAHCE_OYUNU !== 'on') { res.json({ acik: false, susuz: 0, agac: 0 }); return }
     const userId = req.userId!
-    const [agaclar, uniteler, paylasim] = await Promise.all([
+    const [agaclar, uniteler] = await Promise.all([
       kesin(supabase.from('bahce_nesneler').select('subject, sinav, unite, sulandi_at').eq('user_id', userId).eq('tur', 'agac')),
       kesin(supabase.rpc('bahce_unite_durumu', { p_user_id: userId })),
       // 0041 uygulanmış mı: tablo yoksa hata → istemci eski Bahçem'de kalır

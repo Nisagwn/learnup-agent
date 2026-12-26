@@ -6,7 +6,7 @@ import { logger } from '../utils/logger.js'
 
 /**
  * Ajan görev veriyolu — Redis Streams (hot-path sinyal) + Supabase `agent_tasks` (kalıcı hakikat).
- *  - Pusula/dispatch → `enqueueTask` / `delegateAndAwait` ile görev basar.
+ *  - Sunucu içi çağrılar → `enqueueTask` ile görev basar (görev türünü istemci seçemez).
  *  - Ritim worker → `readTasks` (XREADGROUP BLOCK) ile tüketir, `publishEvent` ile sonuç yayınlar.
  *
  * Stream komutları `.call()` ile çağrılır: NodeNext + strict altında ioredis'in aşırı-yüklü
@@ -249,59 +249,5 @@ export async function publishEvent(taskId: string, event: AgentEvent): Promise<v
     }
     const { error } = await supabase.from('agent_tasks').update(patch).eq('id', taskId)
     if (error) logger.error({ err: error, taskId }, 'agent_tasks güncellenemedi')
-  }
-}
-
-/**
- * Pusula: görevi delege et ve terminal olayı (COMPLETED/FAILED) bekle.
- * Kendi (duplicate) soketinde bloklu okur → eşzamanlı delege çağrıları birbirini kilitlemez.
- */
-export async function delegateAndAwait(
-  input: { userId: string; kind: TaskKind; payload: Record<string, unknown> },
-  timeoutMs = 60_000,
-): Promise<AgentEvent> {
-  const task = await enqueueTask(input)
-  const key = eventsKey(task.id)
-  const sub = requireRedis().duplicate()
-  try {
-    // ⚠️ HAZIR OLMADAN KOMUT GÖNDERİLMEZ. `duplicate()` 'hot' profilinin
-    // `enableOfflineQueue:false` ayarını miras alır (clients/redis.ts): soket daha
-    // bağlanmadan gönderilen XREAD ioredis tarafından ANINDA reddedilir
-    // ("Stream isn't writeable"). Bu, redisReady()'nin worker açılışı için çözdüğü
-    // arızanın birebir aynısıydı; burada beklenmemişti — Pusula'nın delegate_session
-    // aracı çağrıldığı anda fırlıyordu.
-    if (sub.status !== 'ready') {
-      await new Promise<void>((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('redis duplicate hazır olmadı')), 10_000)
-        sub.once('ready', () => { clearTimeout(t); resolve() })
-        sub.once('error', (e) => { clearTimeout(t); reject(e) })
-      })
-    }
-    const deadline = Date.now() + timeoutMs
-    let lastId = '0'
-    for (;;) {
-      const remaining = deadline - Date.now()
-      if (remaining <= 0) return { status: 'FAILED', data: `timeout ${timeoutMs}ms` }
-      const res = (await sub.call('XREAD', 'BLOCK', Math.min(remaining, 5000), 'STREAMS', key, lastId)) as
-        | RawStream[]
-        | null
-      if (!res) continue
-      for (const [, entries] of res) {
-        for (const [id, fields] of entries) {
-          lastId = id
-          const raw = fieldValue(fields, 'event')
-          if (!raw) continue
-          let ev: AgentEvent | null = null
-          try {
-            ev = JSON.parse(raw) as AgentEvent
-          } catch {
-            ev = null
-          }
-          if (ev && (ev.status === 'COMPLETED' || ev.status === 'FAILED')) return ev
-        }
-      }
-    }
-  } finally {
-    sub.disconnect()
   }
 }

@@ -49,16 +49,15 @@ describe('app rota yüzeyi — telif kararı (2026-07-22)', () => {
     expect(desenler.some((d) => d.includes('osym'))).toBe(false)
   })
 
-  test("rota sırası korunur: /questions/ai, /questions'tan ÖNCE (V§3.5.8)", () => {
-    const aiIdx = desenler.findIndex((d) => d.includes('questions\\/ai'))
-    const govdeIdx = desenler.findIndex((d) => d.includes('questions\\/?') && !d.includes('questions\\/ai'))
-    expect(aiIdx).toBeGreaterThanOrEqual(0)
-    expect(govdeIdx).toBeGreaterThan(aiIdx)
+  test('kullanılmayan ve paralı model çağırabilen eski uçlar geri gelmez', () => {
+    for (const yol of ['tests', 'ai', 'telemetry', 'question-state', 'questions']) {
+      expect(desenler.some((d) => d.includes(`v1\\/${yol}\\/?(?=`))).toBe(false)
+    }
   })
 
-  test('oturum uçları hem /api hem /api/v1 altında mount edilir', () => {
-    const yollar = new Set(desenler.filter((d) => d.includes('oturum')))
-    expect(yollar.size).toBe(2) // /api/oturum + /api/v1/oturum
+  test('her uç yalnız /api/v1 altında: eski /api eşi yok', () => {
+    expect(new Set(desenler.filter((d) => d.includes('oturum'))).size).toBe(1)
+    expect(desenler.filter((d) => d.includes('api')).every((d) => d.includes('v1'))).toBe(true)
   })
 })
 

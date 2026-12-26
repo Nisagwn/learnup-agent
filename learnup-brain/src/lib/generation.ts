@@ -825,9 +825,10 @@ export async function generateVerifiedSet(
         }
       })()
     : await (async (): Promise<string[]> => {
-        const { data: kNode } = await kesin(supabase
+        // Hata olursa yalnız tekrar caydırıcısı düşer, üretim DURMAZ.
+        const kNode = await kesin(supabase
           .from('curriculum_nodes').select('id').eq('code', spec.kazanim).maybeSingle())
-          .catch(() => ({ data: null })) // yalnız tekrar caydırıcısı düşer, üretim DURMAZ
+          .then((r) => r.data, () => null)
         return kNode?.id
           ? havuz.filter((h) => h.kazanim_id === kNode.id).map((h) => h.question_text).slice(0, 5)
           : []
