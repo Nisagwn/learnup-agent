@@ -58,7 +58,7 @@ export function TipProvider({ children }: { children: ReactNode }) {
   return <RTooltip.Provider delayDuration={180} skipDelayDuration={220}>{children}</RTooltip.Provider>
 }
 
-function Tip({ icerik, children, yan = 'top' }: {
+export function Tip({ icerik, children, yan = 'top' }: {
   icerik: ReactNode; children: ReactNode; yan?: 'top' | 'bottom' | 'left' | 'right'
 }) {
   return (
