@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { apiGet, apiPost } from '../lib/api.js'
 import { useAsync } from '../lib/useAsync'
 import { Icon } from '../ui'
-import type { CihazCikisYaniti, CihazSatiri, OturumListesiYaniti } from '../lib/types'
+import type { CihazCikisYaniti, OturumListesiYaniti } from '../lib/types'
 import type { AdminOturumlarYaniti } from '../lib/types.admin'
 
 /**

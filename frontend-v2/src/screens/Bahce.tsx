@@ -557,7 +557,7 @@ function MarketUrunu({ urun, secili, sahipAdet, kilitli, yetersiz, mesgul, onSec
   const sahip = sahipAdet > 0
   const secilebilir = !kilitli && !sahip
   return (
-    <div
+    <div role="presentation"
       className={cn('bh-urun', secili && 'secili', kilitli && 'opacity-60')}
       onClick={() => { if (secilebilir) onSec() }}
       style={secilebilir ? undefined : { cursor: 'default' }}
@@ -581,7 +581,7 @@ function MarketUrunu({ urun, secili, sahipAdet, kilitli, yetersiz, mesgul, onSec
           )}
         </div>
       </div>
-      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+      <div role="presentation" className="shrink-0" onClick={(e) => e.stopPropagation()}>
         {kilitli ? (
           <button className="bh-soluk" disabled>kilitli</button>
         ) : sahip ? (
@@ -617,7 +617,7 @@ function DuzBahce({ bitkiler, seciliId, yerlesimModu, onTikla, onZemin }: {
     onZemin({ x, y })
   }
   return (
-    <div
+    <div role="presentation"
       ref={ref}
       onClick={zeminTik}
       className="relative h-[340px] overflow-hidden"

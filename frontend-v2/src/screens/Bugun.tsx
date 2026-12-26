@@ -92,7 +92,7 @@ export function Bugun() {
   const kalan = cozulen == null ? null : Math.max(0, hedef - cozulen)
   const tamam = kalan === 0
 
-  const bloklar = haftam.data?.steps?.days?.find((g) => g.day?.slice(0, 10) === bugun)?.blocks?.filter((b) => !b.bitti) ?? []
+  const bloklar = useMemo(() => haftam.data?.steps?.days?.find((g) => g.day?.slice(0, 10) === bugun)?.blocks?.filter((b) => !b.bitti) ?? [], [haftam.data, bugun])
   const planli = bloklar.length > 0
   const plan: PlanDuragi[] = useMemo(() => {
     if (!rontgen.data || ilkYol || (haftam.loading && !haftam.data)) return [] // ilk günün tek işi sıradaki adım
@@ -107,7 +107,7 @@ export function Bugun() {
       id: String(k.kazanimId), baslik: k.title, adet: k.count > 0 ? Math.min(10, k.count) : null,
       basla: () => nav('/coz', { state: { source: 'ai', kazanimId: k.kazanimId, subject: k.subject, title: k.title } }),
     }))
-  }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bugun, review.data, rontgen.data, nav])
+  }, [odak, ilkYol, konular.data, haftam.data, haftam.loading, bloklar, planli, review.data, rontgen.data, nav])
 
   const koru = useMemo(() => KORU.map((d) => {
     const dn = (rontgen.data?.nodes ?? []).filter((n) => dersAnahtar(n.subject) === d.key)
