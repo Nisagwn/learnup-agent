@@ -29,7 +29,7 @@ export const KENAR = { value: new THREE.Color('#ffe2ac') }
 export const BULUT_GOLGESI = { value: new THREE.Vector3() }
 
 type Golgelendirici = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }
-type Yuzey = 'zemin' | 'tepe' | 'cim' | 'yaprak' | 'sabit' | 'cicek' | 'govde' | 'esya'
+type Yuzey = 'zemin' | 'tepe' | 'cim' | 'yaprak' | 'sabit' | 'cicek' | 'govde' | 'tas' | 'esya'
 /** Zeminin leke dokusu: R büyük, G orta, B ince dalga. Hazır doku okumak her pikselde hesaplamaktan çok daha ucuz. */
 const LEKE = (() => {
   const N = 128, d = new Uint8Array(N * N * 4)
@@ -56,17 +56,30 @@ function yuzeyBul(ad: string, boyali: boolean): Yuzey {
   if (/^Grass/.test(ad)) return 'cim'
   if (/^(Flowers|nilufer|Mushroom)/.test(ad)) return 'cicek'
   if (/^Bark/.test(ad)) return 'govde'
+  if (ad === 'kulube_tas') return 'tas'
   if (/^Leaves/.test(ad)) return boyali || /Pine/.test(ad) ? 'sabit' : 'yaprak'
   return 'esya'
 }
+/** Çimin dört tonu: dünya konumuna göre geniş lekeler. Bahçe ile çevresindeki tepe aynı hesabı kullanır, aralarında dikiş görünmez. */
+const CIM_TONU = `vec3 ml=texture2D(uLeke,vMp.xz*.07).rgb;vec3 gl=texture2D(uLeke,vMp.zx*.021+.37).rgb;
+ float tn=clamp((gl.r*.6+gl.g*.15+ml.r*.25-.5)*1.7+.5,0.,1.);
+ vec3 cm=mix(uCim*vec3(.62,.76,.74),uCim*vec3(.86,.93,.88),smoothstep(.12,.4,tn));
+ cm=mix(cm,uCim*vec3(1.08,1.06,.96),smoothstep(.42,.66,tn));cm=mix(cm,uCim*vec3(1.3,1.17,.94),smoothstep(.74,.95,tn));`
 const RENKLE: Record<Yuzey, string> = {
-  // köşe renklerinin basamaklı sınırı gürültüyle kırılır; çayır ve toprak iki tonda dalgalanır
-  zemin: `vec3 ml=texture2D(uLeke,vMp.xz*.07).rgb;float mn=ml.r*.5+ml.g*.25+ml.b*.25;
- float mg=(diffuseColor.g-diffuseColor.r)/(diffuseColor.g+diffuseColor.r+.001);float my=smoothstep(-.04,.12,mg+(mn-.5)*.3);
- float mp=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*7.,.82,1.12);
- diffuseColor.rgb=mix(uToprak*(.78+.42*mn),mix(uCim*vec3(.8,.87,.86),uCim*vec3(1.14,1.1,.98),smoothstep(.25,.75,mn)),my)*mp;
+  // çim dört tonda geniş geniş dalgalanır; toprakla sınırı gürültüyle kırılır, arada otlu nemli bir şerit kalır
+  zemin: `${CIM_TONU}vec3 il=texture2D(uLeke,vMp.xz*.31+.13).rgb;
+ float mn=ml.r*.5+ml.g*.25+ml.b*.25;float kr=(ml.b-.5)*.34+(il.g-.5)*.4+(il.b-.5)*.22;
+ float mg=(diffuseColor.g-diffuseColor.r)/(diffuseColor.g+diffuseColor.r+.001)+kr;
+ float my=smoothstep(.06,.24,mg),serit=smoothstep(-.16,.1,mg)*(1.-smoothstep(.2,.42,mg));
+ float mp=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*7.,.86,1.26);
+ cm*=.94+.12*il.r;
+ vec3 tp=uToprak*(.8+.3*mn+.12*(il.g-.5));tp=mix(tp,uToprak*vec3(.72,.66,.56),serit*.55);
+ diffuseColor.rgb=mix(tp,mix(cm,cm*vec3(.94,.88,.8),serit*.6),my)*mix(mp,min(mp,1.1),my);
  karla(uKar*mix(smoothstep(.42,.62,mn)*.8,smoothstep(.16,.4,mn)*.96,my));`,
-  tepe: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.72+.4*mn),.55);karla(uKar*(.8+.14*mn));`,
+  // taşlar tek renk değil: kimi sıcak, kimi yosunlu, toprağa değen yanı koyu
+  tas: `float tl=texture2D(uLeke,vMp.xz*.19).r;diffuseColor.rgb*=mix(vec3(.84,.8,.74),vec3(1.1,1.06,1.),smoothstep(.25,.75,tl));
+ diffuseColor.rgb=mix(diffuseColor.rgb,uCim*.9,smoothstep(.7,.9,vLk)*.1*ust);karla(uKar*.92*smoothstep(.5,.8,ust));`,
+  tepe: `float mn=vLk;${CIM_TONU}diffuseColor.rgb=mix(diffuseColor.rgb,cm*1.04,.9);karla(uKar*(.8+.14*mn));`,
   cim: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.6+1.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))+.35*mn),.6);karla(uKar*.55);`,
   yaprak: `float mn=vLk;float ml=dot(diffuseColor.rgb,vec3(.3,.59,.11));
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(uYap1,uYap2,smoothstep(.45,.6,mn))*clamp(.86+ml*1.6,.86,1.25),uPay);karla(uKar*(.2+.6*ust));`,
