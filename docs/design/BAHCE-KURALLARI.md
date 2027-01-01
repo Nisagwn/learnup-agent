@@ -52,6 +52,20 @@ Ne olduğunu sunucu, öğrenci ve güne göre belirler; sayfa yenilemek değişt
 | Kayıp tohum kesesi | %10 | Bir ağaç tohumu |
 | Hiçbiri | %30 | Her gün olsaydı sürpriz olmazdı |
 
+### Mevsim ve rüzgâr (2027-01-01)
+
+- Bahçe takvimdeki mevsimi yaşar; öğrenci "Bahçe ayarları"ndan başka mevsim seçebilir.
+- Mevsim yalnız görüntü ve sestir. Büyüme, susama ve coin mevsimden etkilenmez.
+- Öğrencinin diktiği ağaç kendi rengini korur (kışın karlanır); böylece susamış ağaç sonbaharda da seçilir. Çözülen konunun çiçeği kışın da açık kalır.
+- Hareket azaltma açıksa uçuşan yaprak ve kar, rüzgâr salınımı ve kuşlar gösterilmez.
+
+### Sulama ve dikim elle yapılır (2027-01-01)
+
+- Sulama düğmesi basılı tutulur. Bırakınca su durur, yeniden basınca kaldığı yerden sürer. Kova ancak sulama tamamlanınca harcanır.
+- Dikim üç adımdır: basılı tutup kaz, tohumu bırak, basılı tutup ört. Tohum ancak üstü örtülünce harcanır; o ana kadar vazgeçmek bedavadır.
+- Basılı tutamayan için de yol vardır: ekran okuyucu ya da yardımcı araçla gelen tek tıklama adımı kendiliğinden tamamlar.
+- Göl canlıları, ağaç türlerinin küçük etkileri, dağlar ve bulutlar yalnız görüntüdür; coin, büyüme ya da görev vermez.
+
 ### Yabani ot ve çiçek
 
 - Bir konuda üst üste aynı yanlış yapılınca o ünitenin ağacının dibinde devedikeni çıkar. Künyede konunun adı ve "Çalış" düğmesi durur.
