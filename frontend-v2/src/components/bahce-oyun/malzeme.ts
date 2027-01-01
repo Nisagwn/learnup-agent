@@ -21,6 +21,9 @@ export const MEVSIM = {
 /** Oyuncunun kameraya göre yeri; kamerayla arasına giren yaprak ve gövdeler seyrelir (0: kapalı). */
 export const ARADA = { value: new THREE.Vector3() }
 
+/** Yerde gezen bulut gölgesi: kayma (x, y) ve koyuluk (z). Ufuk.tsx yazar. */
+export const BULUT_GOLGESI = { value: new THREE.Vector3() }
+
 type Golgelendirici = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }
 type Yuzey = 'zemin' | 'tepe' | 'cim' | 'yaprak' | 'sabit' | 'cicek' | 'govde' | 'esya'
 /** Zeminin leke dokusu: R büyük, G orta, B ince dalga. Hazır doku okumak her pikselde hesaplamaktan çok daha ucuz. */
@@ -70,18 +73,19 @@ const RENKLE: Record<Yuzey, string> = {
 }
 /** Mevsim rengi ve kar; yaprak ve gövdelerde ayrıca araya girme seyreltmesi. */
 function mevsimle(s: Golgelendirici, y: Yuzey) {
-  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE })
+  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE, uBulutG: BULUT_GOLGESI })
   s.vertexShader = 'varying vec3 vMp;varying float vLk;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
  {vec4 mw=vec4(transformed,1.);
  #ifdef USE_INSTANCING
  mw=instanceMatrix*mw;
  #endif
  vMp=(modelMatrix*mw).xyz;vLk=.5+.28*sin(vMp.x*.9+1.7*sin(vMp.z*.5))+.22*sin(vMp.z*1.3+vMp.y*.8+vMp.x*.4);}`)
+  const bulutG = y === 'zemin' || y === 'tepe' || y === 'cim' ? 'diffuseColor.rgb*=1.-uBulutG.z*smoothstep(.5,.68,texture2D(uLeke,vMp.xz*.011+uBulutG.xy).r);' : ''
   const seyrel = y === 'yaprak' || y === 'sabit' || y === 'govde' ? `
  if(uArada.z<-1.){vec3 q=-vViewPosition;float k=dot(q,uArada)/dot(uArada,uArada);
  float iz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  if(k<.88&&iz<smoothstep(1.15,.75,length(q-uArada*max(k,0.)))*.85)discard;}` : ''
-  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada;uniform float uPay,uKar;uniform sampler2D uLeke;varying vec3 vMp;varying float vLk;
+  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada,uBulutG;uniform float uPay,uKar;uniform sampler2D uLeke;varying vec3 vMp;varying float vLk;
 ` + s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>${seyrel}
  {
  #ifdef FLAT_SHADED
@@ -91,6 +95,7 @@ function mevsimle(s: Golgelendirici, y: Yuzey) {
  #endif
  #define karla(k) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.95),clamp(k,0.,1.))
  ${RENKLE[y]}
+ ${bulutG}
  }`)
 }
 /** Var olan gölgelendirici değişikliğinin üstüne mevsimi ekler. */
