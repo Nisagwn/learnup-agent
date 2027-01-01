@@ -1,6 +1,11 @@
 # Bahçe oyunu varlıkları
 
-- `karakter-*.glb`, `anim-*.glb`: KayKit Adventurers 2.0, Kay Lousberg — CC0 1.0 (https://kaylousberg.itch.io/kaykit-adventurers)
+- `karakter-farmer.glb`, `karakter-sailor.glb`, `anim-koylu.glb`: Cozy Chibi ücretsiz örnekleri (Farm & Fishing v1.0.5, Modular Characters v1.0.6), CozyChibi 3D Studio. **CC0 DEĞİL** (https://gyugyugaga.itch.io)
+  - Ticari web uygulamasında kullanılabilir ve değiştirilebilir, atıf gerekmez.
+  - Ham ya da değiştirilmiş modeller ayrı varlık olarak paylaşılamaz, yapay zekâ eğitiminde kullanılamaz. Bu yüzden **depo gizli kalmalıdır**.
+  - Yapımcı, modellerin yapay zekâ yardımıyla yazılmış Blender betikleriyle üretildiğini bildirir.
+  - Hazırlama betiği: prototipler/bahce-3d/araclar/koylu-karakter.mjs. Bunlardan render edilen görseller: `arayuz/kisi_farmer|sailor.webp`, `public/dunya/koc/farmer|sailor-*.webp`.
+- Diğer `karakter-*.glb`, `anim-genel.glb`, `anim-hareket.glb`: KayKit Adventurers 2.0, Kay Lousberg — CC0 1.0 (https://kaylousberg.itch.io/kaykit-adventurers)
 - `bahce.glb`, `ornek-kit.glb`: LearnUp bahçe sahnesi (Blender, `learnup-render/deneme_bahce.blend`); bitki ve doğa modelleri Quaternius Stylized Nature MegaKit — CC0 1.0
 - `harita.json`, `ornekler.*`: sahneden üretilen yükseklik, engel ve örnek (instance) verisi
 - `agac-kit.glb`: dikilebilir ağaç türleri, filiz ve mantarlar — Quaternius Stylized Nature MegaKit (ücretsiz sürüm), CC0 1.0 (https://quaternius.com)
@@ -25,7 +30,7 @@
 
 ## arayuz/
 
-- Görseller: yukarıdaki CC0 modellerden ve bu repodaki betiklerden render edildi (prototipler/bahce-3d/araclar/arayuz).
+- Görseller: yukarıdaki modellerden ve bu repodaki betiklerden render edildi (prototipler/bahce-3d/araclar/arayuz).
 - Yazı yüzü sitenin kendisidir: Bricolage Grotesque (`public/yazi/BRICOLAGE-LISANS.txt`).
 
 Konular ekranındaki Biyoloji adası (`public/dunya/ada/bio.webp`, hazır görüntü):
