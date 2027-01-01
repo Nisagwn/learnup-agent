@@ -144,7 +144,7 @@ try {
 
   const izle = (x) => s.evaluate(async (x) => { (await import('/src/components/bahce-oyun/yon.ts')).kameraSec(x) }, x)
   await izle(true)
-  await git(s, -0.6, 15.5)
+  await git(s, -1.5, 17)
   await s.keyboard.down('KeyD')
   await bekle(s, () => kamera.kamera.yawH < -1)
   await s.keyboard.up('KeyD')
@@ -159,7 +159,7 @@ try {
   await bekle(s, () => durum.getState().coin === 110 && durum.getState().kova && !durum.getState().sahne)
   adim('kuyudan su alındı')
 
-  await git(s, 9.4, 4.2)
+  await git(s, 9.4, 3.5)
   // yarıda bırakılan sulama kovayı harcamaz, kaldığı yerden sürer
   await bekle(s, () => !!document.querySelector('.bo-kart .tut'))
   await s.keyboard.down('Space')
@@ -176,7 +176,7 @@ try {
   await bekle(s, () => !document.querySelector('.bo-susuz'))
   adim('susamış ağaç sulandı ve yeşerdi')
 
-  await git(s, 9.4, 4.2)
+  await git(s, 9.4, 3.5)
   await bekle(s, () => /1 yabani ot/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
   await bas(s, '.bo-kart button', 'Künyeyi aç')
   await bekle(s, () => /Üslü Sayılar/.test(document.querySelector('.bo-kunye .dip')?.textContent ?? ''))

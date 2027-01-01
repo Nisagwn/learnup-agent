@@ -18,6 +18,7 @@ import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, suAkisi, efekt } from './sesler'
 import Citler from './Citler'
 import Cukurlar from './Cukurlar'
+import Adaciklar from './Adaciklar'
 import { cukurlar, uniteKimligi } from './cukur'
 import DipBitkileri from './DipBitkileri'
 import SurprizSahnesi from './SurprizSahnesi'
@@ -30,6 +31,7 @@ import AgacEtkileri from './AgacEtkileri'
 import Ufuk from './Ufuk'
 import OnPlan from './OnPlan'
 import { ARADA, malzemeDuzelt, golUstunuAc, kenarIsigi, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
+import { kapiYonu } from './adacik'
 import { bitkiYeri, GIRIS, kabarti, parcalariDiz, zeminiIsle, type OrmanAgaci } from './duzen'
 import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
@@ -196,6 +198,8 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
     bahce.scene.updateMatrixWorld(true)
     bahce.scene.userData.orman = modelDuzelt(bahce.scene, har)
     ISIK.fenerler = ['KD_fener', 'KM_fener', 'K_pencere'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
+    // kapı tabelalarının yeri birleştirmeden önce okunur (Adaciklar.tsx üstüne ders adını yazar)
+    bahce.scene.userData.tabela = Object.fromEntries(har.adacik.flatMap((a) => { const t = bahce.scene.getObjectByName('KAPI_tabela_' + a.id); return t ? [[a.id, t.matrixWorld.clone()]] : [] }))
     statikBirlestir(bahce.scene)
     bahce.scene.userData.hazir = true
     }
@@ -612,8 +616,8 @@ const _iz = new THREE.Vector3()
 function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null> }) {
   const surum = useBahce((s) => s.surum)
   const liste = useMemo(() => {
-    const l = har.adacik.map((a) => ({ id: a.id, x: a.kapi[0], z: a.kapi[1], y: 1.9, metin: a.ad, kilitli: a.kilitli, renk: DERS_RENK[a.ad] ?? '#2A5A3B', susuz: false }))
-    for (const a of har.agac) if (a.evre === 'susuz') l.push({ id: 'susuz-' + a.obj, x: a.p[0], z: a.p[1], y: 3.1, metin: 'Susadı', kilitli: false, renk: '#2f6f8f', susuz: true })
+    const l: { id: string; x: number; z: number; y: number; metin: string; kilitli: boolean; renk: string; susuz: boolean; yon: number | null }[] = har.adacik.map((a) => ({ id: a.id, x: a.kapi[0], z: a.kapi[1], y: 1.9, metin: a.ad, kilitli: a.kilitli, renk: DERS_RENK[a.ad] ?? '#2A5A3B', susuz: false, yon: kapiYonu(a) }))
+    for (const a of har.agac) if (a.evre === 'susuz') l.push({ id: 'susuz-' + a.obj, x: a.p[0], z: a.p[1], y: 3.1, metin: 'Susadı', kilitli: false, renk: '#2f6f8f', susuz: true, yon: null })
     return l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [har, surum])
@@ -632,7 +636,10 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
       _iz.set(e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z).project(camera)
       const ex = ((_iz.x + 1) / 2) * size.width, ey = ((1 - _iz.y) / 2) * size.height
       const ortulu = secimAcik || (ex < 330 && ey < 180 + NAV_H) || (ex > size.width - 120 && ey < 270 + NAV_H) || ey < NAV_H + 10
-      el.style.opacity = ortulu ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
+      // adı tabelada okunuyorsa ikinci kez yazılmaz
+      const kx = camera.position.x - e.x, kz = camera.position.z - e.z, ku = Math.hypot(kx, kz)
+      const okunur = e.yon !== null && ku < 21 && camera.position.y < 0.7 * ku + 3 && Math.abs(Math.sin(e.yon) * kx + Math.cos(e.yon) * kz) / (ku || 1) > 0.5
+      el.style.opacity = ortulu || okunur ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
     }
   })
   return (
@@ -1020,6 +1027,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Bahce har={har} ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
+      <Adaciklar har={har} ayar={ayar} />
       <Cukurlar har={har} />
       <DipBitkileri har={har} azHareket={ayar.azHareket} />
       <SurprizSahnesi har={har} azHareket={ayar.azHareket} />
