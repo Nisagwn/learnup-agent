@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { ZEMIN_TEMAS, ZEMIN_YER } from './temas'
 
 /*
  * Blender'dan gelen malzemeleri web için düzeltir (prototipte ayarlanan değerler).
@@ -29,7 +30,7 @@ export const KENAR = { value: new THREE.Color('#ffe2ac') }
 export const BULUT_GOLGESI = { value: new THREE.Vector3() }
 
 type Golgelendirici = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }
-type Yuzey = 'zemin' | 'tepe' | 'cim' | 'yaprak' | 'sabit' | 'cicek' | 'govde' | 'tas' | 'esya'
+type Yuzey = 'ortu' | 'zemin' | 'tepe' | 'cim' | 'yaprak' | 'sabit' | 'cicek' | 'govde' | 'tas' | 'esya'
 /** Zeminin leke dokusu: R büyük, G orta, B ince dalga. Hazır doku okumak her pikselde hesaplamaktan çok daha ucuz. */
 const LEKE = (() => {
   const N = 128, d = new Uint8Array(N * N * 4)
@@ -60,26 +61,37 @@ function yuzeyBul(ad: string, boyali: boolean): Yuzey {
   if (/^Leaves/.test(ad)) return boyali || /Pine/.test(ad) ? 'sabit' : 'yaprak'
   return 'esya'
 }
-/** Çimin dört tonu: dünya konumuna göre geniş lekeler. Bahçe ile çevresindeki tepe aynı hesabı kullanır, aralarında dikiş görünmez. */
-const CIM_TONU = `vec3 ml=texture2D(uLeke,vMp.xz*.07).rgb;vec3 gl=texture2D(uLeke,vMp.zx*.021+.37).rgb;
- float tn=clamp((gl.r*.6+gl.g*.15+ml.r*.25-.5)*1.7+.5,0.,1.);
- vec3 cm=mix(uCim*vec3(.62,.76,.74),uCim*vec3(.86,.93,.88),smoothstep(.12,.4,tn));
- cm=mix(cm,uCim*vec3(1.08,1.06,.96),smoothstep(.42,.66,tn));cm=mix(cm,uCim*vec3(1.3,1.17,.94),smoothstep(.74,.95,tn));`
+/**
+ * Zeminin rengi: güneşli sarı-yeşil, orta yeşil, gölgeli soğuk yeşil ve yer yer toprak. Zemin, çevredeki tepeler ve
+ * çimin kökü aynı hesabı kullanır; aralarında dikiş ya da renk farkı görünmez. Örnekleme yeri gürültüyle bükülür ve
+ * katmanlar farklı açılarda döner: döşeme tekrarı okunmaz. `mg`: çim (+) ile toprak (−) payı, `mp`: köşe parlaklığı.
+ */
+const ZEMIN_RENGI = `vec3 zeminRengi(vec2 p,float mg,float mp,out float my){
+ vec2 q=p+(texture2D(uLeke,p*.0137+.21).rg-.5)*11.;
+ vec3 g1=texture2D(uLeke,mat2(.8,.6,-.6,.8)*q*.019).rgb,g2=texture2D(uLeke,mat2(.28,.96,-.96,.28)*q*.063+.4).rgb,il=texture2D(uLeke,p*.31+.13).rgb;
+ float tn=clamp((g1.r*.58+g1.g*.2+g2.r*.22-.5)*2.+.5,0.,1.),mn=g2.r*.5+g2.g*.25+il.b*.25;
+ vec3 c=mix(uCim*vec3(.6,.75,.86),uCim*vec3(.84,.93,.9),smoothstep(.08,.34,tn));
+ c=mix(c,uCim*vec3(1.02,1.,.94),smoothstep(.36,.58,tn));c=mix(c,uCim*vec3(1.3,1.13,.8),smoothstep(.64,.92,tn));
+ c*=.93+.14*il.r;
+ // sınır iki ölçekte kırılır; çimin içinde de otun seyreldiği toprak yamaları kalır
+ mg+=(g2.b-.5)*.46+(il.g-.5)*.5+(il.b-.5)*.26;
+ float yama=smoothstep(.6,.78,g2.g*.55+g1.b*.45);
+ my=smoothstep(.06,.24,mg)*(1.-.62*yama);
+ float serit=max(smoothstep(-.16,.1,mg)*(1.-smoothstep(.2,.42,mg)),yama*.6);
+ vec3 t=uToprak*(.8+.3*mn+.12*(il.g-.5));t=mix(t,uToprak*vec3(.72,.66,.56),serit*.55);
+ c=mix(t,mix(c,c*vec3(.96,.89,.78),serit*.6),my)*mix(mp,min(mp,1.1),my);
+ return mix(c,vec3(.8,.87,.95),clamp(uKar*mix(smoothstep(.42,.62,mn)*.8,smoothstep(.16,.4,mn)*.96,my),0.,1.));}
+// nesnelerin dibindeki temas gölgesi (temas.ts)
+vec3 dipGolgesi(vec3 c,float k){return c*mix(vec3(1.),vec3(.4,.4,.52),k);}
+`
 const RENKLE: Record<Yuzey, string> = {
-  // çim dört tonda geniş geniş dalgalanır; toprakla sınırı gürültüyle kırılır, arada otlu nemli bir şerit kalır
-  zemin: `${CIM_TONU}vec3 il=texture2D(uLeke,vMp.xz*.31+.13).rgb;
- float mn=ml.r*.5+ml.g*.25+ml.b*.25;float kr=(ml.b-.5)*.34+(il.g-.5)*.4+(il.b-.5)*.22;
- float mg=(diffuseColor.g-diffuseColor.r)/(diffuseColor.g+diffuseColor.r+.001)+kr;
- float my=smoothstep(.06,.24,mg),serit=smoothstep(-.16,.1,mg)*(1.-smoothstep(.2,.42,mg));
- float mp=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*7.,.86,1.26);
- cm*=.94+.12*il.r;
- vec3 tp=uToprak*(.8+.3*mn+.12*(il.g-.5));tp=mix(tp,uToprak*vec3(.72,.66,.56),serit*.55);
- diffuseColor.rgb=mix(tp,mix(cm,cm*vec3(.94,.88,.8),serit*.6),my)*mix(mp,min(mp,1.1),my);
- karla(uKar*mix(smoothstep(.42,.62,mn)*.8,smoothstep(.16,.4,mn)*.96,my));`,
+  zemin: `float my;diffuseColor.rgb=zeminRengi(vMp.xz,(diffuseColor.g-diffuseColor.r)/(diffuseColor.g+diffuseColor.r+.001),clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*7.,.86,1.26),my);
+ diffuseColor.rgb=dipGolgesi(diffuseColor.rgb,texture2D(uTemas,vMp.xz/48.+.5).r);`,
+  ortu: 'diffuseColor.rgb=mix(vKok,vUc,vBoy);',
   // taşlar tek renk değil: kimi sıcak, kimi yosunlu, toprağa değen yanı koyu
   tas: `float tl=texture2D(uLeke,vMp.xz*.19).r;diffuseColor.rgb*=mix(vec3(.84,.8,.74),vec3(1.1,1.06,1.),smoothstep(.25,.75,tl));
  diffuseColor.rgb=mix(diffuseColor.rgb,uCim*.9,smoothstep(.7,.9,vLk)*.1*ust);karla(uKar*.92*smoothstep(.5,.8,ust));`,
-  tepe: `float mn=vLk;${CIM_TONU}diffuseColor.rgb=mix(diffuseColor.rgb,cm*1.04,.9);karla(uKar*(.8+.14*mn));`,
+  tepe: 'float my;diffuseColor.rgb=dipGolgesi(zeminRengi(vMp.xz,.6,1.,my),texture2D(uTemas,vMp.xz/48.+.5).r);',
   cim: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.6+1.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))+.35*mn),.6);karla(uKar*.55);`,
   yaprak: `float mn=vLk;float ml=dot(diffuseColor.rgb,vec3(.3,.59,.11));
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(uYap1,uYap2,smoothstep(.45,.6,mn))*clamp(.86+ml*1.6,.86,1.25),uPay);karla(uKar*(.2+.6*ust));`,
@@ -95,14 +107,14 @@ const SIS = `#ifdef USE_FOG
 #endif`
 /** Mevsim rengi ve kar; yaprak ve gövdelerde ayrıca araya girme seyreltmesi. */
 function mevsimle(s: Golgelendirici, y: Yuzey) {
-  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE, uBulutG: BULUT_GOLGESI, uGunesY: GUNES.yon, uGunesR: GUNES.renk })
+  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE, uBulutG: BULUT_GOLGESI, uTemas: ZEMIN_TEMAS, uGunesY: GUNES.yon, uGunesR: GUNES.renk })
   s.vertexShader = 'varying vec3 vMp;varying float vLk;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
  {vec4 mw=vec4(transformed,1.);
  #ifdef USE_INSTANCING
  mw=instanceMatrix*mw;
  #endif
  vMp=(modelMatrix*mw).xyz;vLk=.5+.28*sin(vMp.x*.9+1.7*sin(vMp.z*.5))+.22*sin(vMp.z*1.3+vMp.y*.8+vMp.x*.4);}`)
-  const bulutG = y === 'zemin' || y === 'tepe' || y === 'cim' ? 'diffuseColor.rgb*=1.-uBulutG.z*smoothstep(.46,.76,texture2D(uLeke,vMp.xz*.011+uBulutG.xy).r);' : ''
+  const bulutG = y === 'zemin' || y === 'tepe' || y === 'cim' || y === 'ortu' ? 'diffuseColor.rgb*=1.-uBulutG.z*smoothstep(.46,.76,texture2D(uLeke,vMp.xz*.011+uBulutG.xy).r);' : ''
   const seyrel = y === 'yaprak' || y === 'sabit' || y === 'govde' ? `
  if(uArada.z<-1.){vec3 q=-vViewPosition;float k=dot(q,uArada)/dot(uArada,uArada);
  float iz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -269,6 +281,40 @@ export function dersCicegi(mat: THREE.Material): THREE.Material {
   const k = mat.clone(), once = mat.onBeforeCompile, anahtar = mat.customProgramCacheKey
   k.userData = { ok: 1 }
   k.onBeforeCompile = (s, r) => {
+/** Kısa çim örtüsü (Cimen.tsx): her tutamın yeri, boyu ve rengi köşe gölgelendiricide zeminden okunur. */
+export function ortuMalzemesi(merkez: { value: THREE.Vector2 }, yaricap: number): THREE.Material {
+  const m = new THREE.MeshLambertMaterial({ name: 'cim_ortusu', side: THREE.DoubleSide })
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uZ: ZAMAN, uEs: RUZGAR, uOy: MEVSIM.oyuncu, uYer: ZEMIN_YER, uMerkez: merkez, uR: { value: yaricap }, uUcR: UC })
+    s.vertexShader = `attribute vec4 yer;uniform vec2 uMerkez;uniform float uR,uZ,uEs,uKar;uniform vec3 uOy,uCim,uToprak,uUcR;uniform sampler2D uYer,uTemas,uLeke;varying vec3 vKok,vUc;varying float vBoy;
+${ZEMIN_RENGI}` + s.vertexShader.replace('#include <beginnormal_vertex>', `
+ vec2 kp=yer.xy+uR*2.*floor((uMerkez-yer.xy)/(uR*2.)+.5),ku=kp/48.+.5;
+ vec4 yr=texture2D(uYer,ku),te=texture2D(uTemas,ku);float kmy;vec3 kr=zeminRengi(kp,yr.g,yr.b,kmy);
+ // uzakta tutamlar teker teker kısalıp kaybolur, kalanın ucu zeminin rengine yaklaşır
+ float kd=length(kp-uMerkez)/uR,uzak=smoothstep(1.,.45,kd),var=smoothstep(yer.z,yer.z+.22,uzak*1.22);
+ // çitin, taşın ve gövdenin dibinde toprakta bile küçük ot kümeleri biter
+ float dip=smoothstep(.1,.35,te.r)*smoothstep(.98,.6,te.r),ot=max(smoothstep(.3,.75,kmy),dip*step(.45,yer.w)*.85);
+ float kb=(.058+.062*yer.w)*(.75+.5*texture2D(uLeke,kp*.09).r)*(1.+.75*dip*yer.w)*(1.-.55*uKar)*smoothstep(yer.w*.9,yer.w*.9+.12,ot)*var*step(.5,te.g)*step(abs(ku.x-.5),.49)*step(abs(ku.y-.5),.49);
+ float ka=yer.w*43.,kc=cos(ka),ks=sin(ka);vBoy=position.y;
+ vKok=dipGolgesi(kr,te.r);vUc=mix(vKok,vKok*uUcR+vec3(.012,.014,0.),.35+.65*uzak);
+ // normal zeminin eğimidir: çim zeminle aynı ışığı alır, koyu görünmez
+ float e=.2/48.;vec3 objectNormal=normalize(vec3(texture2D(uYer,ku-vec2(e,0.)).r-texture2D(uYer,ku+vec2(e,0.)).r,.4,texture2D(uYer,ku-vec2(0.,e)).r-texture2D(uYer,ku+vec2(0.,e)).r));`)
+      .replace('#include <begin_vertex>', `
+ vec3 transformed=vec3(kc*position.x-ks*position.z,0.,ks*position.x+kc*position.z)*(kb>.004?1.+.9*(1.-uzak):0.);
+ float dl=sin(uZ*1.1-kp.x*.35+kp.y*.2)*.5+.5,ww=(sin(uZ*2.1+kp.x*.9+kp.y*.7)*.1+dl*dl*.28)*uEs;
+ vec2 kac=kp-uOy.xz;float mk=length(kac),ez=smoothstep(.6,.15,mk)*step(abs(yr.r-uOy.y),1.);
+ transformed.xz+=(vec2(ww,ww*.45)+kac/max(mk,.05)*ez*.9)*kb*position.y*position.y;
+ transformed+=vec3(kp.x,yr.r-.012+position.y*kb*(1.-.55*ez),kp.y);`)
+    // arka yüz ışığı ters almasın
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal);')
+  }
+  m.customProgramCacheKey = () => 'ortu'
+  mevsimEkle(m, 'ortu')
+  return m
+}
+/** Çim ucunun köke göre açıklığı: güneşin renginden gelir. */
+const UC = { value: new THREE.Vector3(1.5, 1.42, 1.15) }
+
     once.call(mat, s, r)
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 tx=texture2D(map,vMapUv);diffuseColor.rgb=vec3(clamp(.5+dot(tx.rgb,vec3(.3,.59,.11))*.9,.5,1.15));diffuseColor.a*=tx.a;\n#endif')
   }

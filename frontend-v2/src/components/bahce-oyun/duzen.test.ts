@@ -23,6 +23,7 @@ describe('bahçenin yerleşimi', () => {
   })
   test('çakıl çizilmez, bitkiler her açılışta aynı yerdedir', () => {
     expect(bitkiYeri(har, 'Pebble_Round_1', 3, 1, 1)).toBeNull()
-    for (let i = 0; i < 50; i++) expect(bitkiYeri(har, 'Grass_Common_Tall', i, i / 5, 3)).toEqual(bitkiYeri(har, 'Grass_Common_Tall', i, i / 5, 3))
+    expect(bitkiYeri(har, 'Grass_Common_Tall', 3, 1, 1)).toBeNull()
+    for (let i = 0; i < 50; i++) expect(bitkiYeri(har, 'Clover_1', i, i / 5, 3)).toEqual(bitkiYeri(har, 'Clover_1', i, i / 5, 3))
   })
 })

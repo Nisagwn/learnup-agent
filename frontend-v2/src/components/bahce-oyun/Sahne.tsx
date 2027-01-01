@@ -17,6 +17,7 @@ import Dikim from './Dikim'
 import { golge, golgeTazele, lambertle, lekeYap } from './hafif'
 import Isik, { ISIK } from './Isik'
 import { adimSesi, sesSu, sevincSesi, suAkisi, efekt } from './sesler'
+import Cimen from './Cimen'
 import Citler from './Citler'
 import Cukurlar from './Cukurlar'
 import Adaciklar from './Adaciklar'
@@ -206,6 +207,7 @@ function modelDuzelt(kok: THREE.Object3D, har: Harita) {
   const tepeler = ['TepeYakin', 'TepeUzak'].map((ad) => kok.getObjectByName(ad) as THREE.Mesh | undefined).filter((o) => o?.isMesh) as THREE.Mesh[]
   const yuzey = yuzeyKur([{ ag: zemin }, ...tepeler.map((ag) => ({ ag, atla: ag.name === 'TepeYakin' ? (x: number, z: number) => golde(x, z) < 1.03 : undefined }))])
   kok.userData.yuzey = yuzey
+  kok.userData.zemin = { ag: new THREE.Mesh(g.clone()), yuzey }
   kok.userData.orman = parcalariDiz(kok, har, yuzey)
   kok.updateMatrixWorld(true)
 }
@@ -283,11 +285,11 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
     const ormanAgaci: OrmanAgaci[] = [...(bahce.scene.userData.orman as OrmanAgaci[] ?? [])]
     let o = 0
     for (const t of ornekler.turler) {
-      const kalip = kaliplar[t.ad]
+      const kalip = /^Grass/.test(t.ad) ? null : kaliplar[t.ad]
       const ofs = o
       o += t.adet * 12
       if (!kalip) continue
-      const ot = /^(Grass|Clover|Petal|Plant|Flower)/.test(t.ad), cim = /^Grass/.test(t.ad), cam = /^Pine/.test(t.ad)
+      const ot = /^(Clover|Petal|Plant|Flower)/.test(t.ad), cam = /^Pine/.test(t.ad)
       // liste dosyada karışık sırada: ilk n örnek her yerde eşit seyrelme demek
       const adet = Math.round(t.adet * (ot ? ayar.kalite.cim : cam ? ayar.kalite.cam : 1))
       // yakın: tam model · uzak: sade · seyrek: az ama geniş yapraklı (ornek-kit.glb, __uzak ve __seyrek)
@@ -302,7 +304,7 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
         if (cam && ayakYuzeyi(yuzey, x, z, 3) === null) continue // arazi burada bitiyor
         if (ot && golde(x, z) < 1.15) continue // suyun içinde ot bitmez
         let k: string
-        if (!cam) { const h = cim ? ayar.kalite.cimHucre : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
+        if (!cam) k = Math.floor(x / 16) + ',' + Math.floor(z / 16)
         else {
           // orman: yakın çamlar kare kare, uzak halkalar dilim dilim (az çizim çağrısı)
           const r = Math.hypot(x, z)
@@ -391,6 +393,7 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
     <>
       <primitive object={bahce.scene} />
       <primitive object={orneklerGrubu} />
+      <Cimen har={har} kalite={ayar.kalite} zemin={bahce.scene.userData.zemin} golde={golde} />
     </>
   )
 }

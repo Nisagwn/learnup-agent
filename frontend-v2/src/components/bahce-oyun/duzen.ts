@@ -9,7 +9,7 @@ import { oturt, type Yuzey } from './yuzey'
  * Rastgelelik sabittir; bahçe her açılışta aynı görünür.
  */
 
-/** Öğrenci bahçeye kulübeye ve kuyuya bakarak girer; dik ekrana ikisi sığmaz, kulübe ortalanır. */
+/** Öğrenci yolun üstünde, kulübeye bakarak girer: çitler arkasında kalır, yol ayağından kapıya uzanır. Dik ekranda kulübe ortalanır. */
 const DIK = typeof innerWidth === 'number' && innerWidth < innerHeight
 export const GIRIS = { x: 0.75, z: 13.5, yaw: Math.PI * (DIK ? 0.87 : -0.94) }
 
@@ -183,27 +183,17 @@ export interface Yerlesim { x: number; z: number; olcek: number; agac?: number }
 const CICEKLIK: Nokta[] = [[-0.75, 17.6], [-4.9, 17.4], [1.5, 18.2], [4.3, 18], [4.6, 15.9], [-4.6, 15.9], [2, 13.2], [-2, 12.4], [0.9, 8.5], [-3.2, 7.4], [5.3, 5.2], [-5.9, 2.4], [7.6, 3.6], [-8, 9.2], [10.5, 9.6], [-5.8, -5.4], [2.4, -4.6], [5.6, -6.5], [14.6, -3.6], [-13.6, -4.4], [-9.8, -13.2], [6, -15.4], [15.4, 7.8], [-15, 8.6]]
 
 /**
- * Örnek bir bitkinin yeni yeri; null ise hiç çizilmez. Çim öbek öbek toplanır, arada sakin boşluk kalır;
- * seyrelen yerlerdeki tutamların bir kısmı adacık kenarlarına geçer ve yolun sınırını örter.
+ * Örnek bir bitkinin yeni yeri; null ise hiç çizilmez.
  */
 export function bitkiYeri(har: Harita, ad: string, i: number, x: number, z: number): Yerlesim | null {
-  if (/^Pebble/.test(ad)) return null
+  // çimin yerini kısa çim örtüsü aldı (Cimen.tsx)
+  if (/^(Pebble|Grass)/.test(ad)) return null
   if (/^Petal/.test(ad)) return rast(i, 1) < 0.35 ? { x, z, olcek: 1 } : null
   if (/^Pine/.test(ad)) {
     const r = Math.hypot(x, z), k = dalga(x, z, 13, 9)
     // yakın ormana geniş yapraklılar karışır, çamlar kümeler halinde büyür ve küçülür
     if (r < 58 && rast(i, 2) < 0.08 + 0.34 * yumusak(0.5, 0.75, dalga(x, z, 11, 4))) return { x, z, olcek: 0.62 + 0.55 * rast(i, 3), agac: rast(i, 4) < 0.5 ? 0 : 1 }
     return { x, z, olcek: 0.6 + 0.75 * k + 0.25 * rast(i, 5) }
-  }
-  if (/^Grass/.test(ad)) {
-    const k = dalga(x, z, 2.6, 1) * 0.72 + dalga(x, z, 0.9, 2) * 0.28, dolu = yumusak(0.34, 0.58, k)
-    if (rast(i, 1) < 0.3 + 0.7 * dolu) return { x, z, olcek: 0.85 + 0.6 * dolu }
-    if (rast(i, 2) > 0.55) return null
-    let en = { d: 1.7, x, z }
-    for (const a of har.adacik) { const c = cizgiye(x, z, a.sinir, true); if (c.d < en.d) en = c }
-    if (en.d >= 1.7) return null
-    const kay = (rast(i, 3) - 0.35) * 0.42, d = en.d || 1
-    return { x: en.x + ((x - en.x) / d) * kay, z: en.z + ((z - en.z) / d) * kay, olcek: 0.75 + 0.45 * rast(i, 4) }
   }
   // çiçek ve yonca: en yakın çiçekliğe toplanır
   let en = 1e9, c: Nokta = [x, z]
