@@ -11,6 +11,8 @@ import { ZEMIN_TEMAS, ZEMIN_YER } from './temas'
 export const ZAMAN = { value: 0 }
 /** Yaprakların kendinden aydınlığı; günün saatine göre Isik.tsx değiştirir. */
 export const KALDIR = { value: 0.42 }
+/** Yaprağın arkasından süzülen güneş (Isik.tsx yazar): ışığa karşı bakınca yapraklar sıcak parlar. */
+export const GECIR = { value: new THREE.Color('#ffe2ac') }
 /** Rüzgâr şiddeti (hareket azaltmada 0). */
 export const RUZGAR = { value: 1 }
 /** Mevsimin renkleri (MevsimSahnesi.tsx yazar) ve çimi eğen oyuncu. */
@@ -147,7 +149,8 @@ function yaprakGolge(s: Golgelendirici, orman = false) {
   s.uniforms.uKaldir = KALDIR
   s.uniforms.uRz = ZAMAN
   s.uniforms.uRuzgar = RUZGAR
-  s.fragmentShader = 'uniform float uKaldir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uKaldir;\n#include <opaque_fragment>')
+  s.uniforms.uGecir = GECIR
+  s.fragmentShader = 'uniform float uKaldir;uniform vec3 uGecir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(uKaldir+uGecir*pow(max(dot(normalize(vMp-cameraPosition),uGunesY),0.),2.)*vec3(1.,.95,.6));\n#include <opaque_fragment>')
   s.vertexShader = 'uniform float uRz,uRuzgar;\n' + s.vertexShader.replace(
     '#include <begin_vertex>',
     `#include <begin_vertex>

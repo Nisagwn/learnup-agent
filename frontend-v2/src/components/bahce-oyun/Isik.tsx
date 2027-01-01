@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useBahce } from './durum'
-import { GUNES, KALDIR, KENAR, PARLAYAN, ZAMAN } from './malzeme'
+import { GECIR, GUNES, KALDIR, KENAR, PARLAYAN, ZAMAN } from './malzeme'
 import type { KademeAyari } from './kademe'
 import { golgeTazele } from './hafif'
 import { mevsimBul, type Mevsim } from './mevsim'
@@ -23,11 +23,14 @@ interface Hal {
 }
 const renk = (h: string) => new THREE.Color(h)
 /*
- * Üç ana ışık elle ayarlanır. Güneş başlangıç kamerasının yan arkasındadır: karakterin sırtı ve
- * tabelalar aydınlık kalır, gölgeler kadrajın içine doğru uzanır. Şafak ve ikindi bunlardan türer.
+ * Dört ana ışık elle ayarlanır. Güneş başlangıç kamerasının yan arkasındadır: karakterin sırtı ve
+ * tabelalar aydınlık kalır, gölgeler kadrajın içine doğru uzanır. Şafak bunlardan türer.
+ * Gündüzün asıl ışığı ALTIN saattir: güneş alçak ve sıcak, gölge uzun ve mor-mavi. Gök, sis ve ortam ışığı aynı
+ * satırdan okunur; biri değişirse ötekiler de birlikte değişmelidir.
  */
 const GUNDUZ: Hal = { ufuk: '#d3e2db', zenit: '#74b2c6', gunes: '#fff0d4', guc: 3.4, yon: [0.66, 0.56, -0.5], gokIsik: '#d9e8ee', yerIsik: '#b3ad86', ortam: 2.05, sis: 0.0125, kaldir: 0.36, gece: 0 }
-const GUNBATIMI: Hal = { ufuk: '#fbd3a4', zenit: '#8a97cc', gunes: '#ffd3a6', guc: 4, yon: [0.84, 0.4, -0.36], gokIsik: '#d3c6ea', yerIsik: '#b08f80', ortam: 2, sis: 0.014, kaldir: 0.32, gece: 0.35 }
+const ALTIN: Hal = { ufuk: '#f1dcbd', zenit: '#8db2d6', gunes: '#ffd8a6', guc: 5.6, yon: [0.8, 0.5, -0.36], gokIsik: '#cdc8f6', yerIsik: '#c0aa8c', ortam: 2.45, sis: 0.0155, kaldir: 0.44, gece: 0 }
+const GUNBATIMI: Hal = { ufuk: '#f8c795', zenit: '#8792cb', gunes: '#ffb87a', guc: 5, yon: [0.84, 0.4, -0.36], gokIsik: '#c9bdf0', yerIsik: '#b08f80', ortam: 2.2, sis: 0.0175, kaldir: 0.4, gece: 0.35 }
 const GECE: Hal = { ufuk: '#4b6f9c', zenit: '#1b3263', gunes: '#c9dbff', guc: 1.35, yon: [0.6, 0.6, -0.53], gokIsik: '#93b4ea', yerIsik: '#5a7282', ortam: 1.6, sis: 0.0125, kaldir: 0.14, gece: 1 }
 
 function arasi(a: Hal, b: Hal, k: number, yon: Hal['yon']): Hal {
@@ -38,9 +41,9 @@ function arasi(a: Hal, b: Hal, k: number, yon: Hal['yon']): Hal {
   }
 }
 const HAL: Record<Saat, Hal> = {
-  safak: arasi(GUNDUZ, GUNBATIMI, 0.5, [-0.78, 0.38, -0.5]),
+  safak: arasi(ALTIN, GUNBATIMI, 0.35, [-0.78, 0.4, -0.48]),
   ogle: GUNDUZ,
-  ikindi: arasi(GUNDUZ, GUNBATIMI, 0.35, [0.78, 0.45, -0.43]),
+  ikindi: ALTIN,
   aksam: GUNBATIMI,
   gece: GECE,
 }
@@ -193,6 +196,7 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
     I.bulut.value += ((yagmur ? 1 : 0) - I.bulut.value) * k
     I.gokte.copy(I.yon).setY(I.yon.y - 0.32 * I.gece.value).normalize()
     KALDIR.value += (hedef.kaldir - KALDIR.value) * k
+    GECIR.value.copy(I.gunes).multiplyScalar(I.guc * 0.2 * (1 - 0.8 * I.gece.value))
     GUNES.yon.value.copy(I.gokte)
     GUNES.renk.value.copy(I.ufuk).lerp(I.gunes, 0.5 * (1 - I.bulut.value)).convertLinearToSRGB() // sis, renk ekrana çevrildikten sonra karışır
     // karakterin kenarı gündüz güneşin, gece gökyüzünün rengiyle ayrılır

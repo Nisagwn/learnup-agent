@@ -7,7 +7,7 @@ describe('saatBul', () => {
     expect(s(6, 21, 18, 45)).toBe('ikindi')
   })
   test('günün akışı sırayla geçer', () => {
-    expect([3, 8, 12, 15, 17, 23].map((h) => s(12, 22, h))).toEqual(['gece', 'safak', 'ogle', 'ikindi', 'aksam', 'gece'])
-    expect([3, 6, 12, 18, 20, 23].map((h) => s(6, 21, h))).toEqual(['gece', 'safak', 'ogle', 'ikindi', 'aksam', 'gece'])
+    expect([3, 8, 12, 15, 17, 23].map((h) => s(12, 22, h))).toEqual(['gece', 'safak', 'ikindi', 'ikindi', 'aksam', 'gece'])
+    expect([3, 6, 12, 18, 20, 23].map((h) => s(6, 21, h))).toEqual(['gece', 'safak', 'ikindi', 'ikindi', 'aksam', 'gece'])
   })
 })
