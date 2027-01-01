@@ -80,7 +80,8 @@ void main(){
   float beyaz=mix(smoothstep(.2,.235,hat)*.75*step(vB.x,.5),smoothstep(.05,.14,hat)*(.9-.35*yakin),smoothstep(.1,.6,kar));
   c=mix(c,mix(vec3(.86,.91,.98),r,.25)*(1.-.68*n)*(1.+.08*vB.z),beyaz);
   // uzaklık ve vadi sisi
-  float sis=mix(.34,.12,yakin)+.35*b;
+  // dağlar ormandan uzaktır: önlerindeki sisli tepeden daha koyu duramaz
+  float sis=mix(.5,.58,yakin)+.3*b;
   sis=max(sis,smoothstep(.05,-.04,vY)*.85);
   gl_FragColor=vec4(mix(c,u,clamp(sis,0.,1.)),1.);
   #include <colorspace_fragment>
