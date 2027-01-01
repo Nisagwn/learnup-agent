@@ -15,7 +15,7 @@ import { iyelik } from '../components/bahce-oyun/iyelik'
 import { PaylasimPenceresi } from '../components/bahce-oyun/Paylasim'
 import { KADEME, otomatikKademe, yavasladi } from '../components/bahce-oyun/kademe'
 import { AyarPenceresi, FotoModu, IlkTur } from '../components/bahce-oyun/Ekler'
-import { coinSesi, efekt, sesBaslat, sesBitir, sesDuraklat, sevincSesi, suSesi } from '../components/bahce-oyun/sesler'
+import { efekt, sesBaslat, sesBitir, sesDuraklat, sevincSesi, suSesi } from '../components/bahce-oyun/sesler'
 import { dondur, gozDegis, kamera, onizleme, oyuncuKonum, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
 import { AnKarti, Bakiye, BuyumeDali, EkimHaberi, KunyePenceresi, MiniHarita, SurprizHaberi, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
 import { SURPRIZ_METIN, type SurprizTuru } from '../components/bahce-oyun/surpriz'
@@ -399,7 +399,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       if (!sp.alinabilir || mesgul.current) return
       const al = (r: { itemId: string | null; coin: number; coins: number; yeniSayi: number }) => {
         etkilesimRef.current?.()
-        if (r.coin) { coinSesi(); coinUcur(coinRef.current?.parentElement, 'kazan') } else efekt('kese')
+        if (r.coin) coinUcur(coinRef.current?.parentElement, 'kazan', r.coin); else efekt('kese')
         sevincSesi()
         useBahce.setState((st) => ({ coin: r.coins, surpriz: { ...sp, alinabilir: false }, secim: null, envanter: r.itemId ? { ...st.envanter, [r.itemId]: r.yeniSayi } : st.envanter }))
         toast(r.coin ? `Tilki sana ${r.coin} coin bıraktı.` : `${urunAdi(r.itemId!)} çantana girdi.`)
@@ -418,7 +418,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       suAlIstegi()
         .then((r) => {
           useBahce.setState({ coin: r.coins, kova: true, sahne: { tur: 'cek', t: 0 } })
-          coinSesi(); suSesi(1.2)
+          suSesi(1.2)
           toast(`Kovan doldu (−${SU_FIYAT} coin). Mavi "Susadı" etiketli ağaca götür.`)
           const c = coinRef.current?.parentElement
           coinUcur(c, 'harca')
@@ -433,7 +433,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       if (r === 'yetersiz') toast(`Su ${SU_FIYAT} coin, sende ${d.coin} coin var. Soru çözerek coin kazanabilirsin.`)
       else if (r === 'dolu') toast('Kovan zaten dolu. Susamış ağaca götür.')
       else {
-        coinSesi(); suSesi(1.2)
+        suSesi(1.2)
         toast(`Kovan doldu (−${SU_FIYAT} coin). Mavi "Susadı" etiketli ağaca götür.`)
         const c = coinRef.current?.parentElement
         coinUcur(c, 'harca')

@@ -45,7 +45,9 @@
 .bo-bakiye img { width: 40px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(20, 12, 4, 0.45)); }
 .bo-bakiye .sayi { font-size: 30px; }
 .bo-bakiye .azal .sayi { animation: bo-azal 0.5s ease; }
-.bo-ucan-sikke { position: absolute; left: 0; top: 0; z-index: 7; width: 30px; height: 31px; object-fit: contain; pointer-events: none; }
+.bo-ucan-sikke { position: absolute; left: 0; top: 0; z-index: 7; width: 30px; height: 31px; perspective: 120px; pointer-events: none; }
+.bo-ucan-sikke img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(20, 12, 4, 0.4)); }
+.bo-coin-arti { position: absolute; z-index: 7; color: #ffe08a; font: 800 24px/1 var(--tabela); text-shadow: var(--kontur); pointer-events: none; }
 @keyframes bo-azal { 35% { transform: scale(1.18) rotate(-3deg); color: #ffb08a; } }
 .bo-giris-ipucu { position: absolute; left: 50%; bottom: 28px; z-index: 5; margin: 0; transform: translateX(-50%); color: var(--krem); font: 800 16px/1 var(--tabela); text-shadow: var(--kontur); pointer-events: none; }
 .bo-haber { position: absolute; left: 150px; top: calc(var(--ust, 0px) + 112px); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; }

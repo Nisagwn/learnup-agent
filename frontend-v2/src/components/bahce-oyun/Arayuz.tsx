@@ -160,8 +160,26 @@ export function SurprizHaberi() {
 }
 
 /* ---------------- bakiye ve kova ---------------- */
+/** Bakiye eski sayıdan yenisine sayarak geçer; artarken uçan sikkelerin varmasını bekler. */
+function useSayan(deger: number, bahce: string) {
+  const [gorunen, setGorunen] = useState(deger), simdi = useRef(deger), oncekiBahce = useRef(bahce)
+  useEffect(() => {
+    const bas = simdi.current, fark = deger - bas
+    const yaz = (n: number) => { simdi.current = n; setGorunen(n) }
+    const yeniBahce = oncekiBahce.current !== bahce
+    oncekiBahce.current = bahce
+    // ilk yükleme ve hareket azaltma: saymadan yazılır
+    if (!fark || yeniBahce || matchMedia('(prefers-reduced-motion: reduce)').matches) { yaz(deger); return }
+    const t0 = performance.now() + (fark > 0 ? 850 : 0), sure = 500
+    let raf = 0
+    const adim = (t: number) => { const o = Math.max(0, Math.min(1, (t - t0) / sure)); yaz(Math.round(bas + fark * o)); if (o < 1) raf = requestAnimationFrame(adim) }
+    raf = requestAnimationFrame(adim)
+    return () => cancelAnimationFrame(raf)
+  }, [deger, bahce])
+  return gorunen
+}
 export function Bakiye({ coinRef }: { coinRef: React.RefObject<HTMLSpanElement | null> }) {
-  const coin = useBahce((s) => s.coin)
+  const coin = useSayan(useBahce((s) => s.coin), useBahce((s) => s.mod))
   const kova = useBahce((s) => s.kova)
   // kova yalnız işe yarayacağı zaman görünür
   const susuz = useBahce((s) => s.mod === 'ornek' || s.dikili.some((d) => d.agac?.evre === 'susuz'))
