@@ -39,7 +39,7 @@ function kaliplariKur(kit: THREE.Object3D, anizotropi: number): Record<string, K
       m.receiveShadow = true
       let mat = (m.material as THREE.Material).clone()
       mat.userData = {}
-      mat = malzemeDuzelt(mat, { anizotropi, alfaKapsama: true })
+      mat = malzemeDuzelt(mat, { anizotropi, alfaKapsama: true, sabitRenk: true })
       if (ton && /Leaves|Mushroom/i.test(mat.name)) yaprakTonla(mat as THREE.MeshStandardMaterial, ton, parla ?? 0)
       m.material = mat
     })

@@ -362,6 +362,8 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 
 /* görüntü kademesi: tahtaya kazınmış seçenekler */
 .bo-kademe { display: grid; grid-template-columns: 1.25fr 1fr 1.1fr 1.05fr; }
+.bo-kademe.bo-mevsim { grid-template-columns: 1fr 1.05fr 0.65fr 1.25fr 0.65fr; }
+.bo-kademe.bo-mevsim button { font-size: 14px; }
 .bo-kademe button { min-height: 46px; padding: 0 4px; border: 0; border-bottom: 5px solid rgba(75, 45, 20, 0.34); background: none; color: #5a351d; font: 800 15px/1 var(--tabela); cursor: pointer; }
 .bo-kademe button[aria-checked='true'] { border-bottom-color: #2f6b38; color: var(--murekkep); }
 .bo-ayar .not { margin: 8px 0 0; font-size: 14px; color: #4a2f1a; }

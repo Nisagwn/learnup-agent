@@ -7,6 +7,7 @@ import { seciliKademe, type Kademe } from './kademe'
 import type { Cukur } from './cukur'
 import type { Surpriz } from './surpriz'
 import { hesapAyarla, karakterEsitle, karakterOku, karakterYaz } from './karakter'
+import { kayitliMevsim, mevsimBul, mevsimKaydet, type Mevsim } from './mevsim'
 import { kayitliSaat, saatBul, saatKaydet, type Saat } from './saat'
 
 /*
@@ -86,6 +87,9 @@ interface Durum {
   /** Elle seçilen saat; null ise bahçe gerçek saati izler. */
   saat: Saat | null
   simdikiSaat: Saat
+  /** Elle seçilen mevsim; null ise takvimi izler. */
+  mevsim: Mevsim | null
+  simdikiMevsim: Mevsim
   fotoAcik: boolean
   /** Elle seçilen görüntü kademesi; null: otomatik. */
   kademe: Kademe | null
@@ -126,6 +130,7 @@ interface Durum {
   bosalt: () => void
   sahneIlerle: (dt: number) => void
   saatSec: (s: Saat | null) => void
+  mevsimSec: (m: Mevsim | null) => void
   turGec: (t: 1 | 2 | 3 | null) => void
   anlariBaslat: (anlar: An[]) => void
   anOynat: () => void
@@ -144,6 +149,8 @@ export const useBahce = create<Durum>((set, get) => ({
   surum: 0,
   saat: kayitliSaat(),
   simdikiSaat: saatBul(new Date()),
+  mevsim: kayitliMevsim(),
+  simdikiMevsim: mevsimBul(new Date()),
   fotoAcik: false,
   kademe: seciliKademe(),
   tur: null,
@@ -274,6 +281,7 @@ export const useBahce = create<Durum>((set, get) => ({
     }, har)
     set({ mod: 'ziyaret', sahip: d.ad, acikUniteler: [] })
   },
+  mevsimSec: (mevsim) => { mevsimKaydet(mevsim); set({ mevsim }) },
   saatSec: (saat) => { saatKaydet(saat); set({ saat }) },
   turGec: (tur) => {
     if (tur === null) { try { localStorage.setItem(TUR_KAYIT, '1') } catch { /* gizli sekme */ } }

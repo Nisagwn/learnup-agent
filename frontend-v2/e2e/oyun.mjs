@@ -72,7 +72,7 @@ try {
     const c = await tarayici.newContext({ viewport: { width: 460, height: 500 } })
     await c.addInitScript((k) => {
       if (localStorage.getItem('kuruldu')) return
-      for (const [a, v] of Object.entries({ kuruldu: '1', bahcem_karakter: 'ranger', bahce_turu: '1', bahce_saat: 'ogle', 'learnup.ses': 'kapali', bahce_kademe: k })) localStorage.setItem(a, v)
+      for (const [a, v] of Object.entries({ kuruldu: '1', bahcem_karakter: 'ranger', bahce_turu: '1', bahce_saat: 'ogle', bahce_mevsim: 'yaz', 'learnup.ses': 'kapali', bahce_kademe: k })) localStorage.setItem(a, v)
     }, kademe)
     const s = await c.newPage()
     s.setDefaultTimeout(90_000)
@@ -184,6 +184,11 @@ try {
   adim('günün sürprizi alındı')
 
   await bas(s, '[title="Bahçe ayarları"]')
+  await bas(s, '.bo-mevsim button', 'Kış')
+  await bekle(s, () => durum.getState().mevsim === 'kis' && localStorage.getItem('bahce_mevsim') === 'kis')
+  await bas(s, '.bo-mevsim button', 'Takvim')
+  await bekle(s, () => durum.getState().mevsim === null && localStorage.getItem('bahce_mevsim') === null)
+  adim('mevsim seçildi, sonra takvime dönüldü')
   await bas(s, '.bo-kademe button', 'Dengeli')
   await goruntu(s, 'ayar')
   await bekle(s, () => !!document.querySelector('.bo-yukle'))

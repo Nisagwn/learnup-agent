@@ -9,6 +9,7 @@ import { kisiGorseli, DOKU, gorsel } from './gorsel'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import { iyelik } from './iyelik'
 import { KADEME_AD, KADEMELER, kademeSec } from './kademe'
+import { MEVSIM_AD, MEVSIMLER } from './mevsim'
 import { SAAT_AD, SAATLER } from './saat'
 import { efekt, sesAcKapa, sesAyari, sesAyarla, type SesAyari } from './sesler'
 import type { Harita } from './veri'
@@ -29,6 +30,19 @@ function SaatSecici() {
         </button>
       ))}
       <button type="button" className="simdi" aria-pressed={saat === null} onClick={() => sec(null)}>{saat === null ? 'Gerçek saatle ilerliyor' : 'Gerçek saate dön'}</button>
+    </div>
+  )
+}
+
+/* ---------------- mevsim seçici ---------------- */
+function MevsimSecici() {
+  const mevsim = useBahce((s) => s.mevsim)
+  const sec = useBahce((s) => s.mevsimSec)
+  return (
+    <div className="bo-kademe bo-mevsim" role="radiogroup" aria-label="Bahçenin mevsimi">
+      {([null, ...MEVSIMLER] as const).map((m) => (
+        <button key={m ?? 'takvim'} type="button" role="radio" aria-checked={mevsim === m} onClick={() => { efekt('tahta'); sec(m) }}>{m ? MEVSIM_AD[m] : 'Takvim'}</button>
+      ))}
     </div>
   )
 }
@@ -65,6 +79,8 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
           </div>
           <h3>Bahçenin saati</h3>
           <SaatSecici />
+          <h3>Bahçenin mevsimi</h3>
+          <MevsimSecici />
           <h3>Görüntü</h3>
           <div className="bo-kademe" role="radiogroup" aria-label="Görüntü kademesi">
             {([null, ...KADEMELER] as const).map((k) => (

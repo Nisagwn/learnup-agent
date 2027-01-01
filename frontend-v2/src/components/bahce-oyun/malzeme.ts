@@ -12,6 +12,94 @@ export const ZAMAN = { value: 0 }
 export const KALDIR = { value: 0.42 }
 /** Rüzgâr şiddeti (hareket azaltmada 0). */
 export const RUZGAR = { value: 1 }
+/** Mevsimin renkleri (MevsimSahnesi.tsx yazar) ve çimi eğen oyuncu. */
+export const MEVSIM = {
+  cim: { value: new THREE.Color('#6ba33f') }, toprak: { value: new THREE.Color('#a07a50') },
+  yaprak1: { value: new THREE.Color('#6fae4c') }, yaprak2: { value: new THREE.Color('#86b94e') },
+  pay: { value: 0 }, kar: { value: 0 }, cicek: { value: 1 }, oyuncu: { value: new THREE.Vector3(0, -99, 0) },
+}
+/** Oyuncunun kameraya göre yeri; kamerayla arasına giren yaprak ve gövdeler seyrelir (0: kapalı). */
+export const ARADA = { value: new THREE.Vector3() }
+
+type Golgelendirici = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }
+type Yuzey = 'zemin' | 'tepe' | 'cim' | 'yaprak' | 'sabit' | 'cicek' | 'govde' | 'esya'
+/** Zeminin leke dokusu: R büyük, G orta, B ince dalga. Hazır doku okumak her pikselde hesaplamaktan çok daha ucuz. */
+const LEKE = (() => {
+  const N = 128, d = new Uint8Array(N * N * 4)
+  let t = 7
+  const rast = () => (t = (t * 16807) % 2147483647) / 2147483647
+  for (const [k, h] of [[0, 8], [1, 16], [2, 32]] as const) {
+    const ag = Array.from({ length: h * h }, rast), al = (x: number, y: number) => ag[(y % h) * h + (x % h)]
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = (x / N) * h, v = (y / N) * h, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j
+      const f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b)
+      d[(y * N + x) * 4 + k] = 255 * ((al(i, j) * (1 - f) + al(i + 1, j) * f) * (1 - g) + (al(i, j + 1) * (1 - f) + al(i + 1, j + 1) * f) * g)
+    }
+  }
+  const x = new THREE.DataTexture(d, N, N)
+  x.wrapS = x.wrapT = THREE.RepeatWrapping
+  x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true
+  x.needsUpdate = true
+  return { value: x }
+})()
+/** Malzemenin adından mevsimde nasıl davranacağı. `sabit`: öğrencinin seçtiği tür rengi ve çamlar, yalnız karlanır. */
+function yuzeyBul(ad: string, boyali: boolean): Yuzey {
+  if (ad === 'zemin_mat') return 'zemin'
+  if (/^tepe_/.test(ad)) return 'tepe'
+  if (/^Grass/.test(ad)) return 'cim'
+  if (/^(Flowers|nilufer|Mushroom)/.test(ad)) return 'cicek'
+  if (/^Bark/.test(ad)) return 'govde'
+  if (/^Leaves/.test(ad)) return boyali || /Pine/.test(ad) ? 'sabit' : 'yaprak'
+  return 'esya'
+}
+const RENKLE: Record<Yuzey, string> = {
+  // köşe renklerinin basamaklı sınırı gürültüyle kırılır; çayır ve toprak iki tonda dalgalanır
+  zemin: `vec3 ml=texture2D(uLeke,vMp.xz*.07).rgb;float mn=ml.r*.5+ml.g*.25+ml.b*.25;
+ float mg=(diffuseColor.g-diffuseColor.r)/(diffuseColor.g+diffuseColor.r+.001);float my=smoothstep(-.04,.12,mg+(mn-.5)*.3);
+ float mp=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*7.,.82,1.12);
+ diffuseColor.rgb=mix(uToprak*(.78+.42*mn),mix(uCim*vec3(.74,.8,.8),uCim*vec3(1.18,1.12,.95),smoothstep(.25,.75,mn)),my)*mp;
+ karla(uKar*mix(smoothstep(.42,.62,mn)*.8,smoothstep(.16,.4,mn)*.96,my));`,
+  tepe: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.72+.4*mn),.55);karla(uKar*(.8+.14*mn));`,
+  cim: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.6+1.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))+.35*mn),.6);karla(uKar*.55);`,
+  yaprak: `float mn=vLk;float ml=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(uYap1,uYap2,smoothstep(.45,.6,mn))*clamp(.74+ml*1.8,.74,1.25),uPay);karla(uKar*(.2+.6*ust));`,
+  sabit: 'karla(uKar*.62*smoothstep(.1,.9,ust));',
+  cicek: 'karla(uKar*.25*ust);',
+  govde: 'karla(uKar*.85*smoothstep(.55,.85,ust));',
+  esya: 'karla(uKar*.92*smoothstep(.5,.8,ust));',
+}
+/** Mevsim rengi ve kar; yaprak ve gövdelerde ayrıca araya girme seyreltmesi. */
+function mevsimle(s: Golgelendirici, y: Yuzey) {
+  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE })
+  s.vertexShader = 'varying vec3 vMp;varying float vLk;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+ {vec4 mw=vec4(transformed,1.);
+ #ifdef USE_INSTANCING
+ mw=instanceMatrix*mw;
+ #endif
+ vMp=(modelMatrix*mw).xyz;vLk=.5+.28*sin(vMp.x*.9+1.7*sin(vMp.z*.5))+.22*sin(vMp.z*1.3+vMp.y*.8+vMp.x*.4);}`)
+  const seyrel = y === 'yaprak' || y === 'sabit' || y === 'govde' ? `
+ if(uArada.z<-1.){vec3 q=-vViewPosition;float k=dot(q,uArada)/dot(uArada,uArada);
+ float iz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ if(k<.88&&iz<smoothstep(1.15,.75,length(q-uArada*max(k,0.)))*.85)discard;}` : ''
+  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada;uniform float uPay,uKar;uniform sampler2D uLeke;varying vec3 vMp;varying float vLk;
+` + s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>${seyrel}
+ {
+ #ifdef FLAT_SHADED
+ float ust=1.;
+ #else
+ float ust=clamp(dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz),0.,1.);
+ #endif
+ #define karla(k) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.95),clamp(k,0.,1.))
+ ${RENKLE[y]}
+ }`)
+}
+/** Var olan gölgelendirici değişikliğinin üstüne mevsimi ekler. */
+function mevsimEkle(m: THREE.Material, y: Yuzey) {
+  const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey
+  m.onBeforeCompile = (s, r) => { once.call(m, s, r); mevsimle(s, y) }
+  m.customProgramCacheKey = () => 'mevsim-' + y + anahtar.call(m)
+}
+
 /** Fener ve pencere camları: gece daha parlak. */
 export const PARLAYAN: THREE.MeshStandardMaterial[] = []
 
@@ -61,7 +149,7 @@ function tonla(m: Std, hex: string, parlama: number) {
   m.customProgramCacheKey = () => 'ton' + hex
 }
 
-export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; alfaKapsama: boolean }): THREE.Material {
+export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; alfaKapsama: boolean; sabitRenk?: boolean }): THREE.Material {
   const m = mat as Std
   if (!m || m.userData.ok) return m
   m.userData.ok = 1
@@ -73,7 +161,8 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
   m.emissiveIntensity = 1
   if (RENK[ad]) { m.color.set(RENK[ad]); m.roughness = 0.85; m.metalness = 0 }
   if (PARLA[ad]) { m.color.set(PARLA[ad]); m.emissive = new THREE.Color(PARLA[ad]); m.emissiveIntensity = 1.4; PARLAYAN.push(m) }
-  for (const [k, hex, p] of TON) if (ad.includes(k)) tonla(m, hex, p)
+  let boyali = !!opt.sabitRenk // dikili ağaç: susadığı rengi sonbaharla karışmasın
+  for (const [k, hex, p] of TON) if (ad.includes(k)) { tonla(m, hex, p); boyali = true }
   if (zemin) { m.color.set('#ffffff'); m.roughness = 1; m.metalness = 0; m.map = null }
   if (ad === 'gol_su') { m.color.set('#2f7486'); m.roughness = 0.08; m.metalness = 0.15; m.transparent = true; m.opacity = 0.88 }
   if (m.map) { m.map.anisotropy = opt.anizotropi; m.map.needsUpdate = true }
@@ -88,15 +177,15 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
     }
     m.customProgramCacheKey = () => 'yaprak' + anahtar.call(m)
   }
+  if (!/^(gol_su|kuyu_su|dag|fener_isik|pencere_isik|geyik|kilit)/.test(ad)) mevsimEkle(m, yuzeyBul(ad, boyali))
   if (m.metalness > 0.5 && !ad.includes('kilit') && !ad.includes('geyik')) m.metalness = 0.1
   if (m.roughness < 0.3 && ad !== 'gol_su' && !ad.includes('kilit') && !ad.includes('geyik')) m.roughness = 0.7
   m.needsUpdate = true
   return m
 }
 
-const SALLANAN = new Map<THREE.Material, THREE.Material>()
+const SALLANAN = new Map<string, THREE.Material>()
 
-/** Çim örnekleri için rüzgâr salınımlı kopya (yalnız InstancedMesh'te etkili). */
 /** Yakın tepenin eteği gölün üstüne biniyor: suyun elipsi içinde kalan parçası çizilmez. */
 export function golUstunuAc(m: THREE.Material, gol: { x: number; z: number; a: number; b: number }) {
   const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey
@@ -109,22 +198,36 @@ export function golUstunuAc(m: THREE.Material, gol: { x: number; z: number; a: n
   m.needsUpdate = true
 }
 
-export function salla(mat: THREE.Material): THREE.Material {
-  const var_ = SALLANAN.get(mat)
+/**
+ * Çim örnekleri için rüzgâr salınımlı kopya (yalnız InstancedMesh'te etkili). Oyuncunun bastığı yerde yana yatar.
+ * `mevsimlik`: kışın karın altında kısalır; yabani çiçekler mevsime göre açar ya da kaybolur.
+ */
+export function salla(mat: THREE.Material, mevsimlik = false): THREE.Material {
+  const no = mat.uuid + mevsimlik, var_ = SALLANAN.get(no)
+  const boy = !mevsimlik ? '' : /^Flowers/.test(mat.name) ? 'transformed*=uCicek;' : 'transformed.y*=1.-.45*uKarV;'
   if (var_) return var_
   const k = mat.clone()
   k.userData.ok = 1
   const eski = mat.onBeforeCompile, anahtar = mat.customProgramCacheKey
   k.onBeforeCompile = (s, r) => {
     eski?.call(mat, s, r)
-    s.uniforms.uZ = ZAMAN
-    s.vertexShader = 'uniform float uZ;\n' + s.vertexShader.replace(
+    Object.assign(s.uniforms, { uZ: ZAMAN, uEs: RUZGAR, uOy: MEVSIM.oyuncu, uCicek: MEVSIM.cicek, uKarV: MEVSIM.kar })
+    s.vertexShader = 'uniform float uZ,uEs,uCicek,uKarV;uniform vec3 uOy;\n' + s.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec4 ip=instanceMatrix*vec4(0.,0.,0.,1.);float h=max(position.y,0.);float w=sin(uZ*1.6+ip.x*.4+ip.z*.3)*.12*h;transformed.x+=w;transformed.z+=w*.5;\n#endif',
+      `#include <begin_vertex>
+#ifdef USE_INSTANCING
+ ${boy}
+ vec4 ip=instanceMatrix*vec4(0.,0.,0.,1.);mat3 oim=mat3(instanceMatrix);float h=max(transformed.y,0.),os=1./max(length(oim[0]),1e-6);
+ // esinti bahçeyi boydan boya dalga dalga geçer
+ float dl=sin(uZ*1.1-ip.x*.35+ip.z*.2)*.5+.5;float w=(sin(uZ*2.1+ip.x*.9+ip.z*.7)*.07+dl*dl*.2)*uEs;
+ vec2 kac=ip.xz-uOy.xz;float mk=length(kac),ez=smoothstep(.85,.2,mk)*step(abs(ip.y-uOy.y),1.);
+ vec3 it=vec3(w,0.,w*.45)+vec3(kac.x,0.,kac.y)/max(mk,.05)*ez*.85;
+ transformed+=(it*oim)*os*h;transformed.y*=1.-.5*ez;
+#endif`,
     )
   }
-  k.customProgramCacheKey = () => 'salla' + anahtar.call(mat)
-  SALLANAN.set(mat, k)
+  k.customProgramCacheKey = () => 'salla' + boy + anahtar.call(mat)
+  SALLANAN.set(no, k)
   return k
 }
 
@@ -137,6 +240,7 @@ export function yaprakTonla(m: THREE.MeshStandardMaterial, hex: string, parlama:
     m.onBeforeCompile = (s, r) => {
       ton.call(m, s, r)
       yaprakGolge(s)
+      mevsimle(s, 'sabit')
     }
     m.customProgramCacheKey = () => 'yaprak' + anahtar.call(m) + hex
   }

@@ -5,6 +5,7 @@ import { useBahce } from './durum'
 import { KALDIR, PARLAYAN, ZAMAN } from './malzeme'
 import type { KademeAyari } from './kademe'
 import { golgeTazele } from './hafif'
+import { mevsimBul, type Mevsim } from './mevsim'
 import { saatBul, type Saat } from './saat'
 import { sesGece } from './sesler'
 import { yukseklik, type Harita } from './veri'
@@ -29,6 +30,13 @@ const HAL: Record<Saat, Hal> = {
 }
 
 const renk = (h: string) => new THREE.Color(h)
+/** Mevsimin ışığı: kış soluk ve puslu, sonbahar sıcak, ilkbahar berrak. */
+function mevsimli(h: Hal, m: Mevsim): Hal {
+  const karis = (a: string, b: string, k: number) => '#' + renk(a).lerp(renk(b), k).getHexString()
+  if (m === 'kis') return { ...h, ufuk: karis(h.ufuk, h.gece > 0.7 ? '#5d7ba0' : '#e8eff7', h.gece > 0.2 ? 0.3 : 0.55), zenit: karis(h.zenit, '#a9c3de', h.gece > 0.2 ? 0.1 : 0.4), yerIsik: karis(h.yerIsik, '#b9c9dc', 0.55), guc: h.guc * 0.88, sis: h.sis * 1.2 }
+  if (m === 'sonbahar') return { ...h, gunes: karis(h.gunes, '#ffc98a', h.gece > 0.7 ? 0 : 0.35), ufuk: karis(h.ufuk, '#f6dcb8', h.gece > 0.7 ? 0 : 0.35), sis: h.sis * 1.15 }
+  return h
+}
 /** Yağmurlu gün: aynı saat, bulutun altında. Güneş kısılır, gök griye çalar, uzak pusa karışır. */
 function bulutlu(h: Hal): Hal {
   const karis = (a: string, b: string, k: number) => '#' + renk(a).lerp(renk(b), k).getHexString()
@@ -102,7 +110,7 @@ v=mix(.7,smoothstep(.1,.9,sin(t*1.3+f*9.)*.5+.5),k);vec4 m=modelViewMatrix*vec4(
   useEffect(() => () => { geo.dispose(); mat.dispose() }, [geo, mat])
   const ref = useRef<THREE.Points>(null)
   useFrame(({ gl }) => {
-    if (ref.current) ref.current.visible = ISIK.gece.value > 0.05
+    if (ref.current) { const d = useBahce.getState(); ref.current.visible = ISIK.gece.value > 0.05 && (d.mevsim ?? d.simdikiMevsim) !== 'kis' }
     mat.uniforms.dpr.value = gl.getPixelRatio() * (gl.domElement.clientHeight / 700)
   })
   return <points ref={ref} geometry={geo} material={mat} frustumCulled={false} />
@@ -112,16 +120,17 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
   const { scene } = useThree()
   const secili = useBahce((s) => s.saat)
   const simdi = useBahce((s) => s.simdikiSaat)
+  const mevsim = useBahce((s) => s.mevsim ?? s.simdikiMevsim)
   const ort = useRef<THREE.HemisphereLight>(null)
   const fener = useRef<(THREE.PointLight | null)[]>([])
   const yagmur = useBahce((s) => s.surpriz?.tur === 'yagmur')
-  const hedef = useMemo(() => { const h = HAL[secili ?? simdi]; return yagmur ? bulutlu(h) : h }, [secili, simdi, yagmur])
+  const hedef = useMemo(() => { const h = mevsimli(HAL[secili ?? simdi], mevsim); return yagmur ? bulutlu(h) : h }, [secili, simdi, yagmur, mevsim])
   const h = useMemo(() => ({ ufuk: renk(hedef.ufuk), zenit: renk(hedef.zenit), gunes: renk(hedef.gunes), gok: renk(hedef.gokIsik), yer: renk(hedef.yerIsik), yon: new THREE.Vector3(...hedef.yon).normalize() }), [hedef])
   const ilk = useRef(true)
 
   // gerçek saat ilerledikçe bahçe de ilerler
   useEffect(() => {
-    const bak = () => { const s = saatBul(new Date()); if (useBahce.getState().simdikiSaat !== s) useBahce.setState({ simdikiSaat: s }) }
+    const bak = () => { const s = saatBul(new Date()); if (useBahce.getState().simdikiSaat !== s) useBahce.setState({ simdikiSaat: s }); const m = mevsimBul(new Date()); if (useBahce.getState().simdikiMevsim !== m) useBahce.setState({ simdikiMevsim: m }) }
     const id = window.setInterval(bak, 30_000)
     return () => clearInterval(id)
   }, [])

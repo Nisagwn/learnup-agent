@@ -21,8 +21,10 @@ import { cukurlar, uniteKimligi } from './cukur'
 import DipBitkileri from './DipBitkileri'
 import SurprizSahnesi from './SurprizSahnesi'
 import { surprizKonum } from './surpriz'
-import Parcacik from './Parcacik'
-import { malzemeDuzelt, golUstunuAc, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
+import Parcacik, { patlat } from './Parcacik'
+import Kuslar from './Kuslar'
+import MevsimSahnesi from './MevsimSahnesi'
+import { ARADA, malzemeDuzelt, golUstunuAc, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
@@ -250,7 +252,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
           if (cam && !sabit && sv === 'seyrek') continue
           for (const pc of parcalar) {
             let mat = malzemeDuzelt(pc.m, opt)
-            if (ot && !ayar.azHareket) mat = salla(mat)
+            if (ot && !ayar.azHareket) mat = salla(mat, true)
             const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
             liste.forEach((b, i) => {
               const d = t.don, y = t.yer
@@ -638,8 +640,12 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
 
 const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
-function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
-  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0 })
+/** Oyuna ilk girişte kamera yukarıdan süzülerek iner; oturumda bir kez. */
+let girisOynadi = false
+
+function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean; har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
+  const giris = useRef(!girisOynadi && !hareketAz ? kamera.zoomH : null)
+  const ic = useRef({ zoom: giris.current === null ? kamera.zoomH : 0.5, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0, hiz: 0 })
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const golgeSayac = useRef(0)
@@ -674,7 +680,9 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
       kamera.oncekiZoom = null
     }
     const s = ic.current
-    s.zoom += (kamera.zoomH - s.zoom) * Math.min(1, dt * 5)
+    // öğrenci yakınlaştırır ya da yürürse süzülme beklemeden biter
+    if (giris.current !== null && (giris.current !== kamera.zoomH || hiz > 0.5 || secimAcik || s.zoom - kamera.zoomH < 0.03)) { giris.current = null; girisOynadi = true }
+    s.zoom += (kamera.zoomH - s.zoom) * Math.min(1, dt * (giris.current === null ? 5 : 1.25))
     const yz = Math.max(0, s.zoom), gz = Math.max(0, -s.zoom)
     // göz hizasında dokunarak yürürken kamera karakterin arkasına döner. Tuşta ve çubukta dönmez:
     // yön kameraya göre olduğundan kamera döndükçe yol daireye kayardı
@@ -695,10 +703,12 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     s.odakK += ((od ? 1 : 0) - s.odakK) * Math.min(1, dt * 2.6)
     if (s.odakK > 0.001) ayak.lerp(s.odak, s.odakK)
     const ss = gz * gz * (3 - 2 * gz)
-    const mes = (9 + yz * 42) * (1 - ss) + 0.05 * ss
-    const duz = (0.86 + yz * 0.44) * (1 - ss) + 0.1 * ss, pit = duz + s.egim
+    // takipte kamera alçaktır: ufuk ve gök kadraja girer, karakter alt üçte durur. Uzaklaştıkça tepeye çıkar.
+    const mes = (9.6 + yz * 41.4) * (1 - ss) + 0.05 * ss
+    const tepe = Math.min(1, yz * 2.2)
+    const duz = (0.45 + tepe * 0.41 + yz * 0.44) * (1 - ss) + 0.1 * ss, pit = duz + s.egim
     const mrk = yz * yz
-    _hedef.set(ayak.x * (1 - mrk), ayak.y + 0.8 * (1 - yz) + 0.42 * ss, ayak.z * (1 - mrk) + yz * 3.5)
+    _hedef.set(ayak.x * (1 - mrk), ayak.y + (1.5 - 0.7 * tepe) * (1 - yz) * (1 - ss) + 1.22 * ss, ayak.z * (1 - mrk) + yz * 3.5)
     // arkada yapı varsa (kulübenin kapısı) kamera yakına girmek yerine çatının üstünden bakar
     if (ss < 0.5) {
       const ax = Math.sin(s.yaw) * Math.cos(duz) * mes, az = Math.cos(s.yaw) * Math.cos(duz) * mes
@@ -716,13 +726,19 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     s.pos.lerp(_bak.set(cx, cy, cz), Math.min(1, dt * (oran < 1 ? 14 : 6 + ss * 10)))
     cam.position.copy(s.pos)
     cam.lookAt(_bak.set(s.pos.x + fx, s.pos.y + fy, s.pos.z + fz))
-    cam.fov = yz > 0 ? 42 - yz * 6 : 42 + ss * 20
+    // koşarken görüş hafifçe açılır
+    s.hiz += ((hareketAz ? 0 : Math.min(1, Math.max(0, hiz - 3.4) / 2.4)) - s.hiz) * Math.min(1, dt * 3)
+    cam.fov = (yz > 0 ? 45 - yz * 9 : 45 + ss * 17) + s.hiz * 5
     // karakter seçerken alt panel yüzü kapatmasın: görüntü yukarı kayar
     s.kayma += ((secimAcik ? 0.2 : 0) - s.kayma) * Math.min(1, dt * 5)
     if (s.kayma > 0.002) cam.setViewOffset(size.width, size.height, 0, size.height * s.kayma, size.width, size.height)
     else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
     if (model) model.visible = mes > 1.1
+    // kamerayla karakterin arasına giren dallar seyrelir
+    cam.updateMatrixWorld()
+    if (mes > 2 && yz < 0.3 && !od) ARADA.value.set(g.position.x, g.position.y, g.position.z).applyMatrix4(cam.matrixWorldInverse)
+    else ARADA.value.set(0, 0, 0)
     // güneş gölgesi kamerayı izler
     const l = isik.current
     if (l) {
@@ -839,7 +855,11 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
       const kos = yol / Math.max(dt, 1e-3) > 4.4
       if (adim.current > (kos ? 1.15 : 0.72)) {
         adim.current = 0
-        adimSesi(har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21, kos)
+        const cim = har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21
+        adimSesi(cim, kos)
+        // koşarken ayağın altından toz, çimde ot, kışın kar kalkar
+        const { mevsim, simdikiMevsim } = useBahce.getState()
+        if (kos) patlat({ x: g.position.x, y: g.position.y - AYAK + 0.06, z: g.position.z, adet: 4, yaricap: 0.14, guc: 0.45, renkler: (mevsim ?? simdikiMevsim) === 'kis' ? ['#ffffff', '#dfe9f4'] : cim ? ['#8fbf5a', '#6f9a45'] : ['#c9a77c', '#b08d62'] })
       }
     }
     if (sayac.current++ % 6) return
@@ -888,7 +908,6 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
   const { gl, scene, camera } = useThree()
-  useEffect(() => { RUZGAR.value = ayar.azHareket ? 0 : 1 }, [ayar.azHareket])
   // fotoğraf: sahneyi yüksek çözünürlükte bir kez çizip hemen kopyalar
   useEffect(() => {
     foto.cek = () => {
@@ -915,7 +934,9 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
   return (
     <>
       <Isik har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
-      <KameraTakip har={har} oyuncuRef={oyuncuRef} kalite={ayar.kalite} />
+      <KameraTakip har={har} oyuncuRef={oyuncuRef} kalite={ayar.kalite} hareketAz={ayar.azHareket} />
+      <MevsimSahnesi har={har} azHareket={ayar.azHareket} adet={ayar.kalite.ucusan} />
+      {!ayar.azHareket && <Kuslar har={har} />}
       <Bahce ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
