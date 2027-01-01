@@ -530,31 +530,23 @@ const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s
 /* ---------------- sulama efekti ---------------- */
 const KURU = new THREE.Color('#b8955a'), TAZE = new THREE.Color('#6fae4c'), KTOP = new THREE.Color('#6e5036'), TTOP = new THREE.Color('#4e3624')
 
+/** Kovadan ağacın dibine süzülen suyun havada kaldığı süre (sn) ve ağırlığı. */
+const SU_UCUS = 0.55, SU_AGIRLIK = 9.8
+const SU_RENK = ['#9fdcf2', '#c9effa', '#7cc8e8'], SEVINC_RENK = ['#ffe08a', '#fff3c4', '#c8f09a']
+const _kova = new THREE.Vector3()
+
 function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React.RefObject<THREE.Group | null>; azHareket: boolean }) {
-  const { damla, yaprak, islak, grup } = useMemo(() => {
-    const grup = new THREE.Group()
-    const dg = new THREE.SphereGeometry(0.035, 6, 4)
-    const dm = new THREE.MeshBasicMaterial({ color: '#8fd0ea', transparent: true, opacity: 0.9, depthWrite: false })
-    const damla = Array.from({ length: 46 }, () => { const m = new THREE.Mesh(dg, dm); m.visible = false; grup.add(m); return { m, t: 2, v: new THREE.Vector3(), gec: 0 } })
-    const yg = new THREE.PlaneGeometry(0.12, 0.08)
-    const yaprak = Array.from({ length: 34 }, (_, i) => {
-      const m = new THREE.Mesh(yg, new THREE.MeshBasicMaterial({ color: i % 3 ? '#7cc35a' : '#b5e08c', side: THREE.DoubleSide, transparent: true, depthWrite: false }))
-      m.visible = false
-      grup.add(m)
-      return { m, t: 2, v: new THREE.Vector3(), r: new THREE.Vector3() }
-    })
-    const islak = lekeYap(0.95)
-    islak.visible = false
-    ;(islak.material as THREE.MeshBasicMaterial).color.set('#2a180c')
-    grup.add(islak)
-    return { damla, yaprak, islak, grup }
+  const islak = useMemo(() => {
+    const m = lekeYap(0.95)
+    m.visible = false
+    ;(m.material as THREE.MeshBasicMaterial).color.set('#2a180c')
+    return m
   }, [])
   useEffect(() => () => suAkisi(null), [])
-  const atildi = useRef(false)
-  const onceki = useRef<number>(-1)
+  const hal = useRef({ canlandi: false, suyor: false, damla: 0 })
 
   useFrame((_, dtHam) => {
-    const dt = Math.min(0.05, dtHam)
+    const dt = Math.min(0.05, dtHam), h = hal.current
     useBahce.getState().sahneIlerle(dt)
     const { sahne, sulama } = useBahce.getState()
     const kova = kovaRef.current
@@ -566,50 +558,33 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
     suAkisi(akiyor ? sulama?.dolum ?? 1 : null)
     const im = islak.material as THREE.MeshBasicMaterial
     if (!S) {
-      if (onceki.current >= 0) for (const p of [...damla, ...yaprak]) p.m.visible = false
-      onceki.current = -1
+      h.suyor = false
       im.opacity = Math.max(0, im.opacity - dt * 0.5)
       islak.visible = im.opacity > 0.01 && islak.visible
       return
     }
+    if (!h.suyor) Object.assign(h, { suyor: true, canlandi: false, damla: 0 })
     const a = S.agac, dolum = S.asama === 'yeser' ? 1 : sulama?.dolum ?? 0
-    if (onceki.current < 0) {
-      atildi.current = false
-      damla.forEach((d) => { d.t = -Math.random() * 0.7; d.m.visible = false })
-    }
-    onceki.current = S.t
     const yerY = yukseklik(har.yukseklik, a.p[0], a.p[1])
-    const hedef = new THREE.Vector3(a.p[0], yerY + 0.15, a.p[1])
     // toprak ıslandıkça koyulaşır
     islak.visible = true
     islak.position.set(a.p[0], yerY + 0.03, a.p[1])
     islak.scale.setScalar(0.45 + 0.55 * dolum)
     im.opacity = Math.min(0.95, 0.35 + dolum)
+    // su: kovanın ağzından dibe kavis çizer, değdiği yerde küçük bir taç sıçratır
     if (akiyor && !azHareket) {
-      for (const d of damla) {
-        if (d.t <= 0) {
-          d.t += dt
-          if (d.t > 0) {
-            if (kova?.visible) { kova.getWorldPosition(d.m.position); d.m.position.y += 0.15 } else d.m.position.copy(hedef).setY(yerY + 1)
-            d.v.subVectors(hedef, d.m.position).multiplyScalar(1 / 0.7)
-            d.v.y += 0.7 * 9.8 * 0.5
-            d.v.x += (Math.random() - 0.5) * 0.6
-            d.v.z += (Math.random() - 0.5) * 0.6
-            d.m.visible = true
-            d.gec = 0
-          }
-          continue
-        }
-        if (!d.m.visible) continue
-        d.gec += dt
-        d.v.y -= 9.8 * dt
-        d.m.position.addScaledVector(d.v, dt)
-        if (d.gec > 0.75 || d.m.position.y < yerY) { d.m.visible = false; d.t = -Math.random() * 0.35 }
+      h.damla -= dt
+      while (h.damla <= 0) {
+        h.damla += 0.045
+        if (kova?.visible) { kova.getWorldPosition(_kova); _kova.y += 0.12 } else _kova.set(a.p[0], yerY + 1, a.p[1])
+        const aci = Math.random() * Math.PI * 2, r = 0.1 + Math.random() * 0.24, tx = a.p[0] + Math.cos(aci) * r, tz = a.p[1] + Math.sin(aci) * r
+        savur({ tur: 'damla', x: _kova.x, y: _kova.y, z: _kova.z, adet: 2, yaricap: 0.035, renkler: SU_RENK, boy: 0.085, omur: SU_UCUS, agirlik: SU_AGIRLIK, yayil: 0.04, hiz: [(tx - _kova.x) / SU_UCUS, (yerY + 0.05 - _kova.y) / SU_UCUS + 0.5 * SU_AGIRLIK * SU_UCUS, (tz - _kova.z) / SU_UCUS] })
+        savur({ tur: 'damla', x: tx, y: yerY + 0.05, z: tz, adet: 2, yaricap: 0.05, renkler: SU_RENK, boy: 0.05, omur: 0.32, agirlik: 7, disari: 0.75, yukari: 1.5, gec: SU_UCUS * 0.9 })
       }
-    } else damla.forEach((d) => { d.m.visible = false })
+    }
     if (suYuzey) { suYuzey.visible = dolum < 1; suYuzey.position.y = 0.15 - 0.12 * dolum; suYuzey.scale.setScalar(1 - 0.18 * dolum) }
     // dökerken yapraklar kıpırdanır gibi hafifçe canlanır, doyunca asıl rengine döner
-    const k = S.asama === 'yeser' ? Math.min(1, S.t / 2.3) : 0, e = 0.35 * dolum + 0.65 * k * k * (3 - 2 * k)
+    const k = S.asama === 'yeser' ? Math.min(1, S.t / 1.7) : 0, e = 0.35 * dolum + 0.65 * k * k * (3 - 2 * k)
     if (a.obj === 'SusamisAgac') {
       for (const m of kuruAgac.yaprak) m.color.copy(KURU).lerp(TAZE, e)
       kuruAgac.zemin?.color.copy(KTOP).lerp(TTOP, e)
@@ -619,29 +594,19 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
       for (const y of solgunYapraklar.get(a) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, e)
       for (const b of S.digerleri) for (const y of solgunYapraklar.get(b) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, k)
     }
-    if (S.asama === 'yeser' && !atildi.current) {
-      atildi.current = true
+    if (S.asama === 'yeser' && !h.canlandi) {
+      h.canlandi = true
       sevincSesi()
-      if (!azHareket) for (const y of yaprak) {
-        y.t = 0
-        y.m.visible = true
-        y.m.position.set(a.p[0] + (Math.random() - 0.5) * 1.6, yerY + 2 + Math.random() * 2.2, a.p[1] + (Math.random() - 0.5) * 1.6)
-        y.v.set((Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 1.2)
-        y.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
+      // can dipten tepeye yürür: yerde su halkası, gövdeyi saran ışık, tepeden taze yaprak
+      for (const [n, b] of [a, ...S.digerleri.slice(0, 5)].entries()) {
+        const [x, z] = b.p, y = yukseklik(har.yukseklik, x, z), gec = n * 0.18
+        dalgaAc({ x, z, yaricap: n ? 1.7 : 2.6, renk: '#8fdcf5', sure: 1.3, gec })
+        savur({ tur: 'sarmal', x, y: y + 0.1, z, adet: n ? 10 : 26, yaricap: 0.8, yukari: 2.9, renkler: SEVINC_RENK, boy: 0.2, omur: 1.5, gec, yayil: 0.7 })
       }
-    }
-    for (const y of yaprak) {
-      if (y.t > 1.6 || !y.m.visible) continue
-      y.t += dt
-      y.v.y -= 1.2 * dt
-      y.m.position.addScaledVector(y.v, dt)
-      y.m.rotation.x += y.r.x * dt
-      y.m.rotation.y += y.r.y * dt
-      ;(y.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - y.t / 1.6)
-      if (y.t > 1.6) y.m.visible = false
+      patlat({ x: a.p[0], y: yerY + 2.3, z: a.p[1], adet: 26, yaricap: 0.8, guc: 1, renkler: ['#7cc35a', '#b5e08c', '#9ad46f'] })
     }
   })
-  return <primitive object={grup} />
+  return <primitive object={islak} />
 }
 
 /* ---------------- etiketler ---------------- */
