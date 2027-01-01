@@ -120,9 +120,11 @@ function mevsimle(s: Golgelendirici, y: Yuzey) {
   const seyrel = y === 'yaprak' || y === 'sabit' || y === 'govde' ? `
  if(uArada.z<-1.){vec3 q=-vViewPosition;float k=dot(q,uArada)/dot(uArada,uArada);
  float iz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- if(k<.88&&iz<smoothstep(1.15,.75,length(q-uArada*max(k,0.)))*.85)discard;}` : ''
-  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada,uBulutG,uGunesY,uGunesR;uniform float uPay,uKar;uniform sampler2D uLeke;varying vec3 vMp;varying float vLk;
-` + s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>${seyrel}
+ // karakterin önünü kapatan dal kenardan ortaya doğru erir; kameranın burnundaki dal tümüyle kalkar
+ float ac=max(smoothstep(1.9,.85,length(q-uArada*max(k,0.)))*smoothstep(.97,.82,k)*.94,smoothstep(3.4,2.,length(q))*1.01);
+ if(iz<ac)discard;}` : ''
+  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada,uBulutG,uGunesY,uGunesR;uniform float uPay,uKar;uniform sampler2D uLeke,uTemas;varying vec3 vMp;varying float vLk;${y === 'ortu' ? 'varying vec3 vKok,vUc;varying float vBoy;' : ''}
+${y === 'zemin' || y === 'tepe' ? ZEMIN_RENGI : ''}` + s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>${seyrel}
  {
  #ifdef FLAT_SHADED
  float ust=1.;
