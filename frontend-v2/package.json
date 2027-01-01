@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p .",
     "test": "bun test src",
-    "test:oyun": "bun e2e/oyun.mjs"
+    "test:oyun": "bun e2e/oyun.mjs",
+    "test:zemin": "bun e2e/zemin.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",
