@@ -96,7 +96,7 @@ void main(){
   }), [])
   useFrame(({ camera }) => ref.current?.position.copy(camera.position))
   return (
-    <mesh ref={ref} renderOrder={-1} frustumCulled={false} material={malzeme}>
+    <mesh ref={ref} renderOrder={50} frustumCulled={false} material={malzeme}>
       <sphereGeometry args={[900, 32, 16]} />
     </mesh>
   )

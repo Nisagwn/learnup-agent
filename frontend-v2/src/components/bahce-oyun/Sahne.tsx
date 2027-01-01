@@ -311,6 +311,8 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
           for (const pc of parcalar) {
             let mat = malzemeDuzelt(pc.m, opt)
             if (ot && !ayar.azHareket) mat = salla(mat, true)
+            // çam dalı iki yüzlü çizilince orman iki kat boyanır; tek yüzle fark seçilmiyor
+            if (cam && mat.side !== THREE.FrontSide) { mat.side = THREE.FrontSide; mat.shadowSide = THREE.DoubleSide; mat.needsUpdate = true }
             const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
             liste.forEach(({ b, x, z, o: olcek }, i) => {
               const d = t.don * olcek, ex = f[b + 3] * t.yer, ez = f[b + 11] * t.yer
@@ -900,7 +902,8 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
       shadow-bias={-0.0006}
       shadow-normalBias={0.04}
       shadow-radius={kalite.golgeYumusak}
-      shadow-blurSamples={kalite.golge > 1024 ? 16 : 8}
+      // yarıçapın iki katı örnek yeter; fazlası aynı pikseli yeniden okur
+      shadow-blurSamples={Math.max(8, kalite.golgeYumusak * 2)}
       shadow-intensity={0.72}
       shadow-camera-near={1}
       shadow-camera-far={120}
