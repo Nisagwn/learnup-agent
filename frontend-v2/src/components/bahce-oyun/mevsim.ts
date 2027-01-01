@@ -22,8 +22,8 @@ export interface MevsimAyari {
 }
 
 export const MEVSIM_AYAR: Record<Mevsim, MevsimAyari> = {
-  ilkbahar: { cim: '#9ac45a', toprak: '#bd9468', yaprak: ['#93b556', '#f2a0bd'], yaprakPay: 0.45, kar: 0, cicek: 1.3, ruzgar: 0.9, ucusan: { renk: ['#f9cfe0', '#fff3f7'], boy: 0.07, hiz: 0.55, pay: 0.45, yuvarlak: false } },
-  yaz: { cim: '#93b556', toprak: '#c79f70', yaprak: ['#6f9a4c', '#93b556'], yaprakPay: 0.55, kar: 0, cicek: 1, ruzgar: 0.7, ucusan: { renk: ['#fff2b8', '#ffffff'], boy: 0.028, hiz: 0.06, pay: 0.3, yuvarlak: true } },
+  ilkbahar: { cim: '#9cb45c', toprak: '#bd9468', yaprak: ['#93b556', '#f2a0bd'], yaprakPay: 0.45, kar: 0, cicek: 1.3, ruzgar: 0.9, ucusan: { renk: ['#f9cfe0', '#fff3f7'], boy: 0.07, hiz: 0.55, pay: 0.45, yuvarlak: false } },
+  yaz: { cim: '#97a957', toprak: '#bf9d76', yaprak: ['#6f9a4c', '#93b556'], yaprakPay: 0.55, kar: 0, cicek: 1, ruzgar: 0.7, ucusan: { renk: ['#fff2b8', '#ffffff'], boy: 0.028, hiz: 0.06, pay: 0.3, yuvarlak: true } },
   sonbahar: { cim: '#b9a856', toprak: '#b98d5f', yaprak: ['#d8702a', '#e6b53c'], yaprakPay: 0.85, kar: 0, cicek: 0.55, ruzgar: 1.3, ucusan: { renk: ['#d8702a', '#e6b53c'], boy: 0.1, hiz: 0.8, pay: 0.4, yuvarlak: false } },
   kis: { cim: '#9aa878', toprak: '#a08a74', yaprak: ['#a98a5e', '#8f9a6a'], yaprakPay: 0.5, kar: 1, cicek: 0, ruzgar: 0.8, ucusan: { renk: ['#ffffff', '#e9f1fb'], boy: 0.05, hiz: 0.9, pay: 1, yuvarlak: true } },
 }
