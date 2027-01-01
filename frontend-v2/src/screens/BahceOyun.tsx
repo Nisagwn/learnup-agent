@@ -10,6 +10,7 @@ import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet,
 import { dikIstegi, eskiBahceyiTasi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, ziyaretDurumu, sulaIstegi, suAlIstegi, surprizAlIstegi, turDegistirIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
 import { ekranKarti, webglVarMi } from '../lib/webgl'
 import { bahceOzetiYenile } from '../lib/bahceOzet'
+import { coinUcur } from '../components/bahce-oyun/coinUcus'
 import { iyelik } from '../components/bahce-oyun/iyelik'
 import { PaylasimPenceresi } from '../components/bahce-oyun/Paylasim'
 import { KADEME, otomatikKademe, yavasladi } from '../components/bahce-oyun/kademe'
@@ -395,7 +396,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       if (!sp.alinabilir || mesgul.current) return
       const al = (r: { itemId: string | null; coin: number; coins: number; yeniSayi: number }) => {
         etkilesimRef.current?.()
-        if (r.coin) coinSesi(); else efekt('kese')
+        if (r.coin) { coinSesi(); coinUcur(coinRef.current?.parentElement, 'kazan') } else efekt('kese')
         sevincSesi()
         useBahce.setState((st) => ({ coin: r.coins, surpriz: { ...sp, alinabilir: false }, secim: null, envanter: r.itemId ? { ...st.envanter, [r.itemId]: r.yeniSayi } : st.envanter }))
         toast(r.coin ? `Tilki sana ${r.coin} coin bıraktı.` : `${urunAdi(r.itemId!)} çantana girdi.`)
@@ -417,6 +418,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
           coinSesi(); suSesi(1.2)
           toast(`Kovan doldu (−${SU_FIYAT} coin). Mavi "Susadı" etiketli ağaca götür.`)
           const c = coinRef.current?.parentElement
+          coinUcur(c, 'harca')
           if (c) { c.classList.remove('azal'); void c.offsetWidth; c.classList.add('azal') }
         })
         .catch((e) => toast(hataMetni(e)))
@@ -431,7 +433,8 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
         coinSesi(); suSesi(1.2)
         toast(`Kovan doldu (−${SU_FIYAT} coin). Mavi "Susadı" etiketli ağaca götür.`)
         const c = coinRef.current?.parentElement
-        if (c) { c.classList.remove('azal'); void c.offsetWidth; c.classList.add('azal') }
+        coinUcur(c, 'harca')
+          if (c) { c.classList.remove('azal'); void c.offsetWidth; c.classList.add('azal') }
       }
       return
     }

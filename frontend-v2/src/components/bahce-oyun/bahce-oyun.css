@@ -45,6 +45,7 @@
 .bo-bakiye img { width: 40px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(20, 12, 4, 0.45)); }
 .bo-bakiye .sayi { font-size: 30px; }
 .bo-bakiye .azal .sayi { animation: bo-azal 0.5s ease; }
+.bo-ucan-sikke { position: absolute; left: 0; top: 0; z-index: 7; width: 30px; height: 31px; object-fit: contain; pointer-events: none; }
 @keyframes bo-azal { 35% { transform: scale(1.18) rotate(-3deg); color: #ffb08a; } }
 .bo-haber { position: absolute; left: 150px; top: calc(var(--ust, 0px) + 112px); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; }
 .bo-susuz, .bo-haber-satir {
@@ -385,6 +386,8 @@ body:has(.bo-kap) [data-sonner-toaster] [data-sonner-toast][data-styled='true'] 
   font: 800 16px/1.3 var(--tabela); clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 11px);
 }
 body:has(.bo-kap) [data-sonner-toaster] { filter: drop-shadow(0 7px 9px rgba(20, 12, 4, 0.45)); }
+/* telefonda göstergeleri ve sağdaki düğmeleri örtmesin */
+@media (max-width: 700px) { body:has(.bo-kap) [data-sonner-toaster][data-y-position='top'] { top: calc(env(safe-area-inset-top, 0px) + 172px); } }
 
 /* ---------- arkadaşın bahçesi ---------- */
 .bo-ziyaret { position: absolute; left: 158px; top: calc(var(--ust, 0px) + 16px); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 250px); }

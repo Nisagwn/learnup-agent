@@ -19,6 +19,6 @@ createRoot(document.getElementById('kok')!).render(
         <Route path="bahce-oyun" element={<BahceOyun />} />
       </Routes>
     </MemoryRouter>
-    <Toaster />
+    <Toaster position="top-center" />
   </ThemeProvider>,
 )
