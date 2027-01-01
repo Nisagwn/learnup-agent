@@ -222,6 +222,16 @@ export function suSesi(sure: number) {
   s.connect(f).connect(g).connect(m.efekt); s.start(t); s.stop(t + sure + 0.1)
 }
 
+/** Balığın suya girip çıkışı: kısa bir şıpırtı; `guc` uzaklıkla azalır. */
+export function sipirtiSesi(guc: number) {
+  if (!m || guc < 0.03 || !sesAcikMi() || m.c.state !== 'running') return
+  const c = m.c, t = c.currentTime, f = c.createBiquadFilter(), g = c.createGain(), s = c.createBufferSource()
+  s.buffer = gurultu(c, 0.5)
+  f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(1900, t); f.frequency.exponentialRampToValueAtTime(520, t + 0.28)
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9 * guc, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34)
+  s.connect(f).connect(g).connect(m.doga); s.start(t); s.stop(t + 0.4)
+}
+
 let akis: { g: GainNode; f: BiquadFilterNode; s: AudioBufferSourceNode; c: AudioContext } | null = null
 /** Kovadan dökülen su: akarken sürer, toprak doydukça incelir. `dolum` null: kesilir. */
 export function suAkisi(dolum: number | null) {
