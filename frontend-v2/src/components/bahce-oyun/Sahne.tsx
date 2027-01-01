@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, yerindeMi, type Secim } from './durum'
 import { NAV_H } from '../../lib/layout'
-import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
+import { foto, kamera, kameraIzni, oyuncuKonum, yuruyus } from './kamera'
 import { kameraAyari, sar } from './yon'
 import Yuruyus from './Yuruyus'
 import { GIRIS_SURESI, IVME, KOSMA, TOPLANMA, YURUME, yumusakGecis } from './hareket'
@@ -869,7 +869,8 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     // takipte kamera alçaktır: ufuk ve gök kadraja girer, karakter alt üçte durur. Uzaklaştıkça tepeye çıkar.
     const mes = (9.6 + yz * 41.4) * (1 - ss) + 0.05 * ss
     const tepe = Math.min(1, yz * 2.2)
-    const duz = (0.45 + tepe * 0.41 + yz * 0.44) * (1 - ss) + 0.1 * ss, pit = duz + s.egim
+    const duz = (0.45 + tepe * 0.41 + yz * 0.44) * (1 - ss) + 0.1 * ss
+    let pit = duz + s.egim, uzun = mes
     const mrk = yz * yz
     _hedef.set(ayak.x * (1 - mrk), ayak.y + (1.5 - 0.7 * tepe) * (1 - yz) * (1 - ss) + 1.22 * ss, ayak.z * (1 - mrk) + yz * 3.5)
     // arkada yapı varsa (kulübenin kapısı) kamera yakına girmek yerine çatının üstünden bakar
@@ -880,8 +881,14 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     } else s.egim = 0
     const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
     if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
-    let cx = _hedef.x - fx * mes, cz = _hedef.z - fz * mes
-    let cy = Math.max(_hedef.y - fy * mes, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
+    // kamera çitin ve ormanın içine girmez: kıyıya gelince geri gitmek yerine yükselip yukarıdan bakar
+    if (ss < 0.5) {
+      const izin = kameraIzni(_hedef.x, _hedef.z, Math.sin(s.yaw), Math.cos(s.yaw), Math.cos(pit) * mes)
+      pit = Math.max(pit, Math.min(1.12, Math.acos(Math.min(1, izin / mes))))
+      uzun = Math.min(mes, Math.max(4, izin / Math.cos(pit)))
+    }
+    let cx = _hedef.x - fx * uzun, cz = _hedef.z - fz * uzun
+    let cy = Math.max(_hedef.y - fy * uzun, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
     // yapı arada kalırsa kamera öne çekilir (içeri girmeye karşı hızlı, geri açılırken yumuşak)
     const oran = ss > 0.5 ? 1 : kameraEngeli(yapilar, _hedef, cx, cy, cz)
     if (oran < 1) { cx = _hedef.x + (cx - _hedef.x) * oran; cy = _hedef.y + (cy - _hedef.y) * oran; cz = _hedef.z + (cz - _hedef.z) * oran }

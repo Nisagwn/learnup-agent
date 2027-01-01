@@ -17,6 +17,23 @@ export const kamera = {
   odak: null as { x: number; z: number } | null,
 }
 
+/** Bahçenin kıyısı: çevre çalılarının iç yüzü; kulübenin, kuyunun ve gölün olduğu yanda çayırın ucu. */
+export function bahceKiyisi(x: number, z: number): number {
+  const t = Math.max(0, Math.min(1, (0.98 - Math.abs(Math.atan2(x, z))) / 0.36))
+  return 16.6 + 4 * t * t * (3 - 2 * t)
+}
+/** Oyuncudan (x, z) kamera yönüne (dx, dz) doğru, bahçeden çıkmadan gidilebilen yatay mesafe; en çok `en`. */
+export function kameraIzni(x: number, z: number, dx: number, dz: number, en: number): number {
+  const ADIM = 0.25, icte = (d: number) => { const a = x + dx * d, b = z + dz * d; return Math.hypot(a, b) <= bahceKiyisi(a, b) }
+  // oyuncu çalıların dışına çıktıysa kamera onun yakınında, üstünde kalır
+  let d = 0
+  while (d < en && icte(Math.min(en, d + ADIM))) d += ADIM
+  if (d >= en) return en
+  let a = d, b = d + ADIM
+  for (let i = 0; i < 6; i++) { const o = (a + b) / 2; if (icte(o)) a = o; else b = o }
+  return a
+}
+
 export function zoomDegis(d: number) {
   kamera.zoomH = Math.max(-1, Math.min(1, kamera.zoomH + d))
 }
