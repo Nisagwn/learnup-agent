@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { icinde, yukseklik, type Harita } from './veri'
+import { oturt, type Yuzey } from './yuzey'
 
 /*
  * BAHÇENİN YERLEŞİMİ — Blender sahnesinin üstüne işlenen zemin ve kompozisyon.
@@ -114,8 +115,8 @@ export function zeminiIsle(g: THREE.BufferGeometry, har: Harita) {
   g.computeVertexNormals()
 }
 
-/** Bahçenin dışındaki geniş yapraklı ağaç; `tur`: 0 söğüt, 1 dev ağaç modeli. */
-export interface OrmanAgaci { x: number; y: number; z: number; o: number; yon: number; tur: number }
+/** Bahçenin dışındaki geniş yapraklı ağaç; `tur`: 0 söğüt, 1 dev ağaç modeli. Yüksekliği çizilirken yüzeyden okunur. */
+export interface OrmanAgaci { x: number; z: number; o: number; yon: number; tur: number }
 
 /** Kulübenin ve gölün arkasını dolduran ağaçlar: [x, z, ölçek, tür]. Öndekiler küçük, arkadakiler büyük. */
 const ARKA: [number, number, number, number][] = [[-8.2, 24.4, 0.5, 1], [-5.6, 26.4, 0.82, 0], [-0.9, 24.4, 0.36, 1], [5.4, 25, 0.42, 0], [7.8, 24, 0.66, 1], [10.2, 26.4, 0.92, 0], [13, 22.2, 0.55, 1], [-12.2, 23.4, 0.9, 0], [-3.4, 34, 0.8, 1]]
@@ -125,23 +126,17 @@ const ARKA: [number, number, number, number][] = [[-8.2, 24.4, 0.5, 1], [-5.6, 2
  * Sahnedeki ayrı parçalar (birleştirmeden önce): hepsi yükseltiye oturur; yol taşları kulübeye kıvrılan
  * yola dizilir, kenar taşlarının boyu ve gömülüşü değişir, aralarında çimin taştığı boşluklar kalır.
  */
-export function parcalariDiz(kok: THREE.Object3D, har: Harita): OrmanAgaci[] {
-  const orman: OrmanAgaci[] = []
+export function parcalariDiz(kok: THREE.Object3D, har: Harita, yuzey: Yuzey): OrmanAgaci[] {
+  const orman: OrmanAgaci[] = ARKA.map(([x, z, o, tur]) => ({ x, z, o, yon: x * 2.3, tur }))
   const v = new THREE.Vector3(), atilan: THREE.Object3D[] = []
   const yol = YOLLAR.flatMap(({ n, en }) => n.filter((_, i) => i % 3 === 1).map((p, i) => ({ p, en, i })))
   let tas = 0, kenar = 0
-  const yuzey = kok.children.filter((o) => /^(Zemin|Tepe)/.test(o.name)), isin = new THREE.Raycaster()
-  for (const [x, z, o, tur] of ARKA) {
-    isin.set(v.set(x, 40, z), new THREE.Vector3(0, -1, 0))
-    const d = isin.intersectObjects(yuzey, true)[0]
-    if (d) orman.push({ x, y: d.point.y - 0.08, z, o, yon: x * 2.3, tur })
-  }
   for (const o of [...kok.children]) {
     if (/^(Zemin|Tepe|Daglar|GL_)/.test(o.name)) continue
     o.getWorldPosition(v)
     if (/^Pine_/.test(o.name) && rast(Math.round(v.x * 7 + v.z * 13), 2) < 0.45) {
       // çitin hemen dışındaki çamların bir kısmı geniş yapraklı olur (gövde engeli aynı yerde kalır)
-      orman.push({ x: v.x, y: v.y, z: v.z, o: 0.6 + 0.35 * rast(Math.round(v.x * 5), 3), yon: v.x * 3, tur: rast(Math.round(v.z * 5), 4) < 0.5 ? 0 : 1 })
+      orman.push({ x: v.x, z: v.z, o: 0.6 + 0.35 * rast(Math.round(v.x * 5), 3), yon: v.x * 3, tur: rast(Math.round(v.z * 5), 4) < 0.5 ? 0 : 1 })
       atilan.push(o)
       continue
     }
@@ -169,6 +164,8 @@ export function parcalariDiz(kok: THREE.Object3D, har: Harita): OrmanAgaci[] {
       o.position.y -= 0.02 + 0.07 * rast(i, 5)
     }
     o.position.y += kabarti(har, v.x, v.z)
+    // eğimdeki çamın aşağı bakan kökü de toprağa değer
+    if (/^Pine_/.test(o.name)) oturt(o, yuzey)
   }
   for (const o of atilan) o.removeFromParent()
   return orman

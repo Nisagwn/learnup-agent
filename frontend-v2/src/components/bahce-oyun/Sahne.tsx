@@ -37,6 +37,7 @@ import OnPlan from './OnPlan'
 import { ARADA, malzemeDuzelt, golUstunuAc, kenarIsigi, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { kapiYonu } from './adacik'
 import { bitkiYeri, GIRIS, kabarti, parcalariDiz, zeminiIsle, type OrmanAgaci } from './duzen'
+import { ayakYuzeyi, dipBul, GOMME, yuzeyKur, type Dip, type Yuzey } from './yuzey'
 import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
@@ -182,12 +183,11 @@ const golde = (x: number, z: number) => Math.hypot((x - GOL.x) / GOL.a, (z - GOL
 
 /** Modeldeki iki kusur: gölün ön kıyısında zemin suyun üstüne çıkıyor; yuvarlak camın ön yüzü çerçevesiyle aynı düzlemde. */
 function modelDuzelt(kok: THREE.Object3D, har: Harita) {
-  const orman = parcalariDiz(kok, har)
   kok.updateMatrixWorld(true)
   const cam = kok.getObjectByName('K_pencere')
   if (cam) { cam.position.z += 0.012; cam.updateMatrixWorld(true) }
   const zemin = kok.getObjectByName('Zemin') as THREE.Mesh | undefined
-  if (!zemin?.isMesh) return orman
+  if (!zemin?.isMesh) return
   const g = floataAc(zemin.geometry), v = new THREE.Vector3()
   g.applyMatrix4(zemin.matrixWorld)
   const poz = g.attributes.position as THREE.BufferAttribute
@@ -202,7 +202,12 @@ function modelDuzelt(kok: THREE.Object3D, har: Harita) {
   zemin.geometry = g
   zemin.position.set(0, 0, 0); zemin.quaternion.identity(); zemin.scale.setScalar(1)
   zemin.updateMatrixWorld(true)
-  return orman
+  // ağaç ve taşlar ekranda görünen araziye oturur: önce zemin son halini alır, sonra parçalar dizilir
+  const tepeler = ['TepeYakin', 'TepeUzak'].map((ad) => kok.getObjectByName(ad) as THREE.Mesh | undefined).filter((o) => o?.isMesh) as THREE.Mesh[]
+  const yuzey = yuzeyKur([{ ag: zemin }, ...tepeler.map((ag) => ({ ag, atla: ag.name === 'TepeYakin' ? (x: number, z: number) => golde(x, z) < 1.03 : undefined }))])
+  kok.userData.yuzey = yuzey
+  kok.userData.orman = parcalariDiz(kok, har, yuzey)
+  kok.updateMatrixWorld(true)
 }
 
 function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar: SahneAyar }) {
@@ -231,7 +236,7 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
     })
     if (!bahce.scene.userData.hazir) {
     bahce.scene.updateMatrixWorld(true)
-    bahce.scene.userData.orman = modelDuzelt(bahce.scene, har)
+    modelDuzelt(bahce.scene, har)
     ISIK.fenerler = ['KD_fener', 'KM_fener', 'K_pencere'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
     const agiz = bahce.scene.getObjectByName('KD_baca_ust')
     if (agiz) { const k = new THREE.Box3().setFromObject(agiz), p = k.getCenter(new THREE.Vector3()); Object.assign(baca, { x: p.x, y: k.max.y + 0.04, z: p.z, var: true }) }
@@ -274,6 +279,7 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
       })
       return l
     }
+    const yuzey = bahce.scene.userData.yuzey as Yuzey
     const ormanAgaci: OrmanAgaci[] = [...(bahce.scene.userData.orman as OrmanAgaci[] ?? [])]
     let o = 0
     for (const t of ornekler.turler) {
@@ -292,7 +298,8 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
         const b = ofs + i * 12, yr = bitkiYeri(har, t.ad, i, f[b + 3] * t.yer, f[b + 11] * t.yer)
         if (!yr) continue
         const { x, z } = yr
-        if (yr.agac !== undefined) { ormanAgaci.push({ x, y: f[b + 7] * t.yer, z, o: yr.olcek, yon: i * 2.4, tur: yr.agac }); continue }
+        if (yr.agac !== undefined) { ormanAgaci.push({ x, z, o: yr.olcek, yon: i * 2.4, tur: yr.agac }); continue }
+        if (cam && ayakYuzeyi(yuzey, x, z, 3) === null) continue // arazi burada bitiyor
         if (ot && golde(x, z) < 1.15) continue // suyun içinde ot bitmez
         let k: string
         if (!cam) { const h = cim ? ayar.kalite.cimHucre : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
@@ -308,6 +315,7 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
         for (const [sv, parcalar] of Object.entries(seviye)) {
           if (sabit && sv !== sabit) continue
           if (cam && !sabit && sv === 'seyrek') continue
+          const dip: Dip | null = cam ? dipBul(parcalar) : null
           for (const pc of parcalar) {
             let mat = malzemeDuzelt(pc.m, opt)
             if (ot && !ayar.azHareket) mat = salla(mat, true)
@@ -316,8 +324,8 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
             const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
             liste.forEach(({ b, x, z, o: olcek }, i) => {
               const d = t.don * olcek, ex = f[b + 3] * t.yer, ez = f[b + 11] * t.yer
-              // taşınan bitki eski yerindeki zemine göre payını korur
-              const y = f[b + 7] * t.yer + (x === ex && z === ez ? kabarti(har, x, z) : yukseklik(har.yukseklik, x, z) - yukseklik({ ...har.yukseklik, h: har.yukseklik.ham ?? har.yukseklik.h }, ex, ez))
+              // çam dibiyle çizilen yüzeye oturur; taşınan bitki eski yerindeki zemine göre payını korur
+              const dik = f[b + 5] * d, y = dip ? (ayakYuzeyi(yuzey, x, z, dip.r * dik) ?? yuzey(x, z)!) - (dip.y + GOMME) * dik : f[b + 7] * t.yer + (x === ex && z === ez ? kabarti(har, x, z) : yukseklik(har.yukseklik, x, z) - yukseklik({ ...har.yukseklik, h: har.yukseklik.ham ?? har.yukseklik.h }, ex, ez))
               m4.set(f[b] * d, f[b + 1] * d, f[b + 2] * d, x, f[b + 4] * d, f[b + 5] * d, f[b + 6] * d, y, f[b + 8] * d, f[b + 9] * d, f[b + 10] * d, z, 0, 0, 0, 1)
               m4.multiply(pc.lm)
               im.setMatrixAt(i, m4)
@@ -345,13 +353,14 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
       if (!kalip) return
       const dilim: Record<number, OrmanAgaci[]> = {}
       for (const a of ormanAgaci) if (a.tur === tur) (dilim[Math.floor((Math.atan2(a.z, a.x) / Math.PI + 1) * 1.999)] ??= []).push(a)
-      for (const pc of parcalariAl(kalip)) {
+      const parcalar = parcalariAl(kalip), dip = dipBul(parcalar)
+      for (const pc of parcalar) {
         const mat = pc.m.clone()
         mat.userData = {}
         malzemeDuzelt(mat, opt)
         for (const liste of Object.values(dilim)) {
           const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
-          liste.forEach((a, i) => im.setMatrixAt(i, m4.compose(yer.set(a.x, a.y, a.z), q.setFromAxisAngle(Y, a.yon), boy.setScalar(a.o)).multiply(pc.lm)))
+          liste.forEach((a, i) => im.setMatrixAt(i, m4.compose(yer.set(a.x, (ayakYuzeyi(yuzey, a.x, a.z, dip.r * a.o) ?? yuzey(a.x, a.z) ?? 0) - (dip.y + GOMME) * a.o, a.z), q.setFromAxisAngle(Y, a.yon), boy.setScalar(a.o)).multiply(pc.lm)))
           im.computeBoundingSphere()
           im.castShadow = im.receiveShadow = false
           golgesiz(im)
