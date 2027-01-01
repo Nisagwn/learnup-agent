@@ -696,7 +696,8 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
   useEffect(() => () => { kamera.odak = null }, [])
   useFrame(({ size }, dt) => {
     const d = useBahce.getState(), an = d.anlar[0]
-    if (!an || d.secimAcik) {
+    // giriş süzülmesi bitmeden an başlamaz
+    if (!an || d.secimAcik || kamera.giris) {
       if (!an && once.current) { kamera.odak = null; kamera.zoomH = once.current.zoom; once.current = null }
       t.current = 0
       return
@@ -753,12 +754,23 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
 
 const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
-/** Oyuna ilk girişte kamera yukarıdan süzülerek iner; oturumda bir kez. */
+/** Oyuna ilk girişte kamera yukarıdan, hafifçe dönerek süzülür; oturumda bir kez. */
 let girisOynadi = false
+const GIRIS_ZOOM = 0.55, GIRIS_ACI = 0.85
+/** Kare hızından bağımsız yaklaşma payı: kare atlansa da kamera aynı yolu aynı sürede alır. */
+const yaklas = (dt: number, hiz: number) => 1 - Math.exp(-hiz * dt)
 
 function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean; har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
-  const giris = useRef(!girisOynadi && !hareketAz ? kamera.zoomH : null)
-  const ic = useRef({ zoom: giris.current === null ? kamera.zoomH : 0.5, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0, hiz: 0 })
+  const giris = useRef(!girisOynadi && !hareketAz ? { zoom: kamera.zoomH, t: 0 } : null)
+  const ic = useRef({ zoom: giris.current ? GIRIS_ZOOM : kamera.zoomH, yaw: kamera.yawH + (giris.current ? GIRIS_ACI : 0), pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0, hiz: 0 })
+  // giriş herhangi bir dokunuş, tuş ya da tekerlekle geçilir
+  useEffect(() => {
+    if (!giris.current) return
+    kamera.giris = true
+    const gec = () => { kamera.giris = false }
+    for (const o of ['pointerdown', 'keydown', 'wheel'] as const) window.addEventListener(o, gec, { passive: true })
+    return () => { kamera.giris = false; for (const o of ['pointerdown', 'keydown', 'wheel'] as const) window.removeEventListener(o, gec) }
+  }, [])
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const golgeSayac = useRef(0)
@@ -793,9 +805,15 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
       kamera.oncekiZoom = null
     }
     const s = ic.current
-    // öğrenci yakınlaştırır ya da yürürse süzülme beklemeden biter
-    if (giris.current !== null && (giris.current !== kamera.zoomH || hiz > 0.5 || secimAcik || s.zoom - kamera.zoomH < 0.03)) { giris.current = null; girisOynadi = true }
-    s.zoom += (kamera.zoomH - s.zoom) * Math.min(1, dt * (giris.current === null ? 5 : 1.25))
+    const gr = giris.current
+    if (gr) {
+      gr.t += dt
+      const o = yumusakGecis(gr.t / GIRIS_SURESI)
+      s.zoom = GIRIS_ZOOM + (kamera.zoomH - GIRIS_ZOOM) * o
+      s.yaw = kamera.yawH + GIRIS_ACI * (1 - o)
+      // öğrenci dokunur, yakınlaştırır ya da yürürse süzülme beklemeden biter; kalan yol hızlıca kapanır
+      if (gr.t >= GIRIS_SURESI || !kamera.giris || gr.zoom !== kamera.zoomH || oyuncuKonum.hiz > 0.5 || secimAcik) { giris.current = null; kamera.giris = false; girisOynadi = true }
+    } else s.zoom += (kamera.zoomH - s.zoom) * yaklas(dt, kamera.odak ? 3 : 5.5)
     const yz = Math.max(0, s.zoom), gz = Math.max(0, -s.zoom)
     // kamera karakteri izliyorsa, göz hizasında dokunarak yürürken arkasına döner (tuş ve çubukta: yon.ts)
     if (kameraAyari.izler && gz > 0.55 && hiz > 0.3 && !secimAcik && yuruyus.suruyor) {
@@ -803,7 +821,7 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
       f = Math.atan2(Math.sin(f), Math.cos(f))
       kamera.yawH += f * Math.min(1, dt * 3 * gz)
     }
-    { let f = kamera.yawH - s.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); s.yaw += f * Math.min(1, dt * 6) }
+    { let f = kamera.yawH - s.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (!giris.current) s.yaw += f * yaklas(dt, 6.5) }
     const ayak = _ayak.set(g.position.x, g.position.y - AYAK, g.position.z)
     // an oynarken izlenen nokta oyuncudan odağa (ve anlar arasında odaktan odağa) yumuşak kayar
     const od = kamera.odak
@@ -835,7 +853,8 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     const oran = ss > 0.5 ? 1 : kameraEngeli(yapilar, _hedef, cx, cy, cz)
     if (oran < 1) { cx = _hedef.x + (cx - _hedef.x) * oran; cy = _hedef.y + (cy - _hedef.y) * oran; cz = _hedef.z + (cz - _hedef.z) * oran }
     if (!s.pos) s.pos = new THREE.Vector3(cx, cy, cz)
-    s.pos.lerp(_bak.set(cx, cy, cz), Math.min(1, dt * (oran < 1 ? 14 : 6 + ss * 10)))
+    // girişte yol zaten yumuşaktır, kamera ona gecikmeden uyar
+    s.pos.lerp(_bak.set(cx, cy, cz), gr ? 1 : yaklas(dt, oran < 1 ? 14 : 7.5 + ss * 10))
     cam.position.copy(s.pos)
     cam.lookAt(_bak.set(s.pos.x + fx, s.pos.y + fy, s.pos.z + fz))
     // koşarken görüş hafifçe açılır

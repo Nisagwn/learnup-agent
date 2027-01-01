@@ -1,4 +1,4 @@
-import { Component, useCallback, useState, type ReactNode } from 'react'
+import { Component, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { KeyboardControls, PerformanceMonitor, Stats, useProgress } from '@react-three/drei'
 import * as THREE from 'three'
@@ -7,6 +7,7 @@ import Sahne, { type Ornekler, type SahneAyar } from './Sahne'
 import type { Harita } from './veri'
 import { gorsel, gorselleriHazirla } from './gorsel'
 import { useBahce } from './durum'
+import { kamera } from './kamera'
 
 /* Bahçe oyununun tuvali — lazy yüklenir; three + bvhecctrl bu chunk'ta kalır. */
 
@@ -36,6 +37,16 @@ function Yukleme({ hazir }: { hazir: boolean }) {
       </div>
     </div>
   )
+}
+
+/** Giriş süzülmesi sürerken nasıl geçileceğini söyler. */
+function GirisIpucu({ dokunmatik }: { dokunmatik: boolean }) {
+  const [acik, setAcik] = useState(() => kamera.giris)
+  useEffect(() => {
+    const n = window.setInterval(() => setAcik(kamera.giris), 150)
+    return () => clearInterval(n)
+  }, [])
+  return acik ? <p className="bo-giris-ipucu">{dokunmatik ? 'Geçmek için dokun' : 'Geçmek için tıkla'}</p> : null
 }
 
 /** Sahne çökerse (glTF hatası vb.) oyun kutusu içinde kalan hata ekranı. */
@@ -117,6 +128,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
           </div>
         </div>
       )}
+      {hazir && <GirisIpucu dokunmatik={ayar.dokunmatik} />}
       {ayar.dokunmatik && hazir && !kumandaGizli && (
         <>
           {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın, kartın üstünde dursun */}
