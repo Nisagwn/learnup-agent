@@ -80,7 +80,8 @@ Hedef: sıcak, stilize, ışığı ve kompozisyonu düşünülmüş bir bahçe. 
 
 - **A1 Işık ve renk** ✅: güneş başlangıç kamerasının yan arkasında; gündüz, gün batımı ve gece elle ayarlı, şafak ve ikindi bunlardan türer. Parlama bütün ekrana değil, yalnız fener, pencere ve sihirli öğelere hale olarak uygulanır
 - **A2 Zemin ve kompozisyon** ✅: öğrenci kulübeye, kuyuya ve göle bakarak girer. Adacıklar hafifçe kabarır, yol kulübeye kıvrılır, çim dört tonda dalgalanır ve öbeklenir, dağınık çakıllar kalktı, ormana geniş yapraklı ağaçlar karıştı, köşelerde bulanık ön plan yaprağı var. Hepsi `duzen.ts` içinde, Blender sahnesinin üstüne işlenir. Ders adacıklarının yeri ve sınırı değişmedi (öğrencilerin ağaçları o konumlarda kayıtlı)
-- A3 Ders adacıkları ve fidanlıklar · A4 Hareket ve oyun hissi · A5 Gösterge sadeleştirme
+- **A3 Ders adacıkları ve fidanlıklar** ✅: her dersin kendi çiti, çiçek rengi ve küçük süsleri var; adı kapıdaki tabelada yazar. Çukurların yerini ahşap çerçeveli fidanlıklar aldı, yaklaşınca parlar. Kilitli adacıkların içi görünür; kapı açılırken çit toprağa iner. Süsler sınırın hemen dışında durur, adacıkların yeri ve dikim alanı değişmedi (`adacik.ts`, `adacik.test.ts`)
+- A4 Hareket ve oyun hissi · A5 Gösterge sadeleştirme
 
 **Palet:** güneşli çim `#93B556`, gölgedeki çim `#5B8247`, yol toprağı `#C79F70`, nemli toprak `#7B583B`, sıcak gri taş `#B7AA99`, ahşap `#AB774C`, kiremit `#C9683F`, güneş kremi `#FFE2AC`, ufuk pusu `#D3E2DB`, su ve gök `#74B2C6`. Ders renkleri ve öğrencinin seçtiği türlerin rengi paletin dışındadır.
 
