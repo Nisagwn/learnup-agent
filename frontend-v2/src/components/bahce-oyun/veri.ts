@@ -51,7 +51,8 @@ export interface Adacik {
 }
 
 export interface Harita {
-  yukseklik: { x0: number; z0: number; adim: number; n: number; h: number[][] }
+  /** `ham`: yükseltiler işlenmeden önceki yükseklik (duzen.ts). */
+  yukseklik: { x0: number; z0: number; adim: number; n: number; h: number[][]; ham?: number[][] }
   engel: {
     daire: { p: [number, number]; r: number; ad: string }[]
     cokgen: { ad: string; n: [number, number][] }[]
