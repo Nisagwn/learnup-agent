@@ -4,11 +4,13 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { StaticCollider } from 'bvhecctrl'
 import { evreHesapla, useBahce } from './durum'
+import { BUYUME_SURESI, buyumeEgrisi, TOPLANMA } from './hareket'
 import { kamera, onizleme, oyuncuKonum, yuruyus } from './kamera'
 import { golgeTazele, lambertle } from './hafif'
 import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
 import { patlat } from './Parcacik'
-import { efekt } from './sesler'
+import { buyumeSesi, dikimSesi, efekt } from './sesler'
+import { dalgaAc, savur } from './tanecik'
 import { useAdaKit } from './Adaciklar'
 import { cukurlar, yatakYonu } from './cukur'
 import { cerceveKur, FIDANLIK, toprakKur } from './fidanlik'
@@ -25,6 +27,7 @@ import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, varlik, yukseklik, type Dikili,
 
 const AGAC_R = 0.35, SUS_R = 0.25
 const FILIZ_BOY = 0.35
+const AZ_HAREKET = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface Kalip { nesne: THREE.Object3D; boy: number }
 
@@ -116,7 +119,7 @@ function DikiliNesne({ har, d, kaliplar }: { har: Harita; d: Dikili; kaliplar: R
   )
   const boy = boyHesapla(d, agac ? (eski !== undefined ? evreHesapla(eski) : agac.evre) : undefined, eski ?? agac?.ustalik ?? 0)
   const grup = useRef<THREE.Group>(null)
-  const buyume = useRef({ t: 0, bas: 0, sure: 0.6, boy: 0 })
+  const buyume = useRef({ t: 9, bas: 0, topla: 0, boy: 0, patladi: true })
   const y = yukseklik(har.yukseklik, d.x, d.z)
   // ilk çizimde "pıt" diye çıkar; sonradan büyürse eski boyundan yenisine, hafif taşarak uzar
   useLayoutEffect(() => {
@@ -124,21 +127,33 @@ function DikiliNesne({ har, d, kaliplar }: { har: Harita; d: Dikili; kaliplar: R
     if (!g || Math.abs(b.boy - boy) < 0.01) return
     const buyudu = b.boy > 0 && boy > b.boy
     b.bas = b.boy / boy
-    b.sure = b.boy > 0 ? 1.5 : 0.6
-    b.t = 0
+    b.topla = buyudu && !AZ_HAREKET ? TOPLANMA : 0
+    b.t = AZ_HAREKET ? 9 : 0
     b.boy = boy
-    g.scale.setScalar(Math.max(0.001, b.bas))
-    if (buyudu) {
-      patlat({ x: d.x, y: y + Math.max(0.4, boy * 0.45), z: d.z, adet: 40, yaricap: 0.3 + boy * 0.28, guc: 1.5, renkler: ['#7cc35a', '#b5e08c', '#f3d270'] })
-    }
+    b.patladi = !buyudu
+    g.scale.setScalar(AZ_HAREKET ? 1 : Math.max(0.001, b.bas))
+    if (!buyudu) return
+    buyumeSesi(boy > 2.4, b.topla)
+    // toplanma: dipten tepeye sarılan ışık
+    savur({ tur: 'sarmal', x: d.x, y: y + 0.05, z: d.z, adet: 60, yaricap: 0.7 + boy * 0.2, yukari: Math.max(1.3, boy * 0.95), renkler: ['#ffd65e', '#fff3c4', '#d8f59a'], boy: 0.4, omur: 1.5, yayil: 0.95 })
   }, [boy, d.x, d.z, y])
   useFrame((_, dt) => {
     const g = grup.current, b = buyume.current
-    if (!g || b.t >= 1) return
+    if (!g || b.t > b.topla + BUYUME_SURESI) return
     golgeTazele(0.4)
-    b.t = Math.min(1, b.t + Math.min(0.05, dt) / b.sure)
-    const p = b.t - 1, k = 1 + 2.2 * p * p * p + 1.2 * p * p
-    g.scale.setScalar(Math.max(0.001, b.bas + (1 - b.bas) * k))
+    b.t += Math.min(0.05, dt)
+    const bitti = b.t > b.topla + BUYUME_SURESI, e = buyumeEgrisi(b.t, b.topla), k = bitti ? 1 : Math.max(0.001, b.bas + (1 - b.bas) * e.boy), ez = bitti ? 0 : e.ez
+    // uzarken incelir, toplanırken basılır; kalkarken yarım dönüş yapıp oturur
+    g.scale.set(k * (1 + ez), k * (1 - ez), k * (1 + ez))
+    g.rotation.set(0, d.yon - (bitti ? 0 : (1 - e.boy) * 0.45 * (b.topla ? 1 : 0)), Math.sin(b.t * 46) * 0.028 * e.titre)
+    if (!b.patladi && b.t > b.topla + 0.12) {
+      b.patladi = true
+      const r = 0.3 + boy * 0.26, tac = y + Math.max(0.5, boy * 0.68), ton = d.tur === 'agac' ? TUR_AYAR[d.itemId.replace(/_seed$/, '')]?.ton : undefined
+      dalgaAc({ x: d.x, z: d.z, yaricap: 1.8 + boy * 0.75, renk: '#ffe7a0', sure: 1.25 })
+      savur({ tur: 'toz', x: d.x, y: y + 0.1, z: d.z, adet: 14, yaricap: 0.3, renkler: ['#e2c8a0', '#d3b484'], boy: 0.55, omur: 1, disari: 2.1, yukari: 0.5 })
+      savur({ tur: 'isilti', x: d.x, y: tac, z: d.z, adet: 70, yaricap: r, renkler: ['#ffd65e', '#fff6d2', '#ffc53d', '#d8f59a'], boy: 0.46, omur: 2.1, disari: 2.4, yukari: 2.6, agirlik: 1.5 })
+      patlat({ x: d.x, y: tac, z: d.z, adet: 60, yaricap: r, guc: 1.9, renkler: [ton ?? '#7cc35a', '#b5e08c', '#f3d270'] })
+    }
   })
   if (!nesne) return null
   const r = d.tur === 'agac' ? AGAC_R : SUS_R
@@ -268,8 +283,7 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
 }
 
 /* ---------------- dikim adımları ---------------- */
-const AZ_HAREKET = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-const TOPRAK_RENK = ['#6e5036', '#4e3624', '#8a6747']
+const TOPRAK_RENK = ['#6e5036', '#4e3624', '#8a6747'], TOZ_RENK = ['#b99468', '#a07a52']
 
 /** Kazılan çukur, düşen tohum ve örtülen toprak. Adımları durum.ts ilerletir, burası gösterir. */
 function DikimAdimlari({ har }: { har: Harita }) {
@@ -322,7 +336,16 @@ function DikimAdimlari({ har }: { har: Harita }) {
     if (ilk) {
       son.current = { adim: s.adim, savur: 0 }
       golgeTazele(0.5)
-      if (s.adim === 'ort') efekt('koy') // tohum dibe değdi
+      if (s.adim === 'ort') { // tohum dibe değdi
+        efekt('koy')
+        savur({ tur: 'toz', x: s.x, y: y + 0.1, z: s.z, adet: 7, yaricap: 0.08, renkler: TOZ_RENK, boy: 0.24, omur: 0.55, disari: 0.55, yukari: 0.5 })
+      }
+      if (s.adim === 'bitti') { // toprak örtüldü, filiz az sonra çıkar
+        dikimSesi()
+        dalgaAc({ x: s.x, z: s.z, yaricap: 1.5, renk: '#d8f59a', sure: 1, gec: 0.2 })
+        savur({ tur: 'toz', x: s.x, y: y + 0.15, z: s.z, adet: 10, yaricap: 0.25, renkler: TOZ_RENK, boy: 0.34, omur: 0.7, disari: 0.9, yukari: 0.6 })
+        savur({ tur: 'sarmal', x: s.x, y: y + 0.1, z: s.z, adet: 30, yaricap: 0.7, yukari: 1.5, renkler: ['#ffd65e', '#d8f59a', '#fff3c4'], boy: 0.27, omur: 1.3, gec: 0.2, yayil: 0.4 })
+      }
     }
     grup.visible = true
     grup.position.set(s.x, y, s.z)
@@ -341,6 +364,7 @@ function DikimAdimlari({ har }: { har: Harita }) {
         son.current.savur = 0.32
         efekt('toprak')
         patlat({ x: s.x, y: y + 0.12, z: s.z, adet: 8, yaricap: 0.22, guc: s.adim === 'kaz' ? 1.25 : 0.6, renkler: TOPRAK_RENK })
+        savur({ tur: 'toz', x: s.x, y: y + 0.12, z: s.z, adet: 4, yaricap: 0.2, renkler: TOZ_RENK, boy: 0.3, omur: 0.65, disari: 0.5, yukari: 0.45 })
       }
     }
   })

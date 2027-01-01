@@ -268,6 +268,20 @@ function tel(midi: number, t: number, guc: number, hedef: AudioNode) {
 }
 /** Coin: iki parlak nota. */
 export function coinSesi() { if (m && sesAcikMi()) { const t = m.c.currentTime; tel(88, t, 0.22, m.efekt); tel(93, t + 0.07, 0.24, m.efekt) } }
+/** Uçan sikke yerine vardı: her biri bir öncekinden tiz. */
+export function sikkeSesi(no: number) { if (m && sesAcikMi()) { const t = m.c.currentTime; tel(86 + no * 2, t, 0.15, m.efekt); tel(93 + no * 2, t + 0.04, 0.11, m.efekt) } }
+/** Toprak örtüldü, filiz çıkıyor. */
+export function dikimSesi() { if (m && sesAcikMi()) { const t = m.c.currentTime + 0.18; [71, 74, 79].forEach((n, i) => tel(n, t + i * 0.09, 0.24, m!.efekt)) } }
+/** Büyüme anı: toplanırken tırmanan hafif notalar, patlayınca dolgun akor. `topla` toplanma süresidir (sn). */
+export function buyumeSesi(ulu: boolean, topla: number) {
+  if (!m || !sesAcikMi()) return
+  const t = m.c.currentTime
+  if (topla) [67, 69, 71, 74, 76, 79, 81, 83].forEach((n, i) => tel(n, t + (i / 8) * topla, 0.07 + i * 0.014, m!.efekt))
+  parcaCal('toprak', 0.9, 0.72, topla)
+  parcaCal('kanat', 0.28, 0.8, topla)
+  ;(ulu ? [55, 62, 67, 71, 74, 79, 83, 86, 91] : [62, 67, 71, 74, 79, 83]).forEach((n, i) => tel(n, t + topla + 0.05 + i * 0.045, 0.27, m!.efekt))
+  if (ulu) [79, 83, 86, 91].forEach((n, i) => tel(n, t + topla + 0.95 + i * 0.16, 0.13, m!.efekt))
+}
 /** Ağaç büyüdü, kilit açıldı: yükselen beş nota. */
 export function sevincSesi() { if (m && sesAcikMi()) { const t = m.c.currentTime; [67, 71, 74, 79, 83].forEach((n, i) => tel(n, t + i * 0.11, 0.3, m!.efekt)) } }
 

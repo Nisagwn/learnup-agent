@@ -706,11 +706,13 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
     if (!azHareket) {
       once.current ??= { zoom: Math.max(-0.3, kamera.zoomH) }
       kamera.odak = { x: an.x, z: an.z }
-      kamera.zoomH = an.tur === 'kilit' ? (size.width < size.height ? 0.3 : 0.12) : -0.3
+      // büyürken önce sokulur, patlayınca geri çekilir: ağacın tamamı kadraja girer
+      const sokul = an.tur === 'evre' && (d.anAsama === 'git' ? t.current > 0.9 : t.current < TOPLANMA)
+      kamera.zoomH = an.tur === 'kilit' ? (size.width < size.height ? 0.3 : 0.12) : sokul ? -0.4 : an.tur === 'evre' ? -0.2 : -0.3
     }
     t.current += Math.min(0.05, dt)
-    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat(); if (an.tur === 'kilit') efekt('kilit'); sevincSesi() }
-    else if (d.anAsama === 'oynat' && t.current > (an.tur === 'kilit' ? 3.4 : 2.8)) { t.current = 0; d.anBitir() }
+    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat(); if (an.tur === 'kilit') efekt('kilit'); if (an.tur !== 'evre') sevincSesi() }
+    else if (d.anAsama === 'oynat' && t.current > (an.tur === 'kilit' ? 3.4 : an.tur === 'evre' ? 4.2 : 2.8)) { t.current = 0; d.anBitir() }
   })
   return null
 }
