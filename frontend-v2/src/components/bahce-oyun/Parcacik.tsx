@@ -79,7 +79,7 @@ export default function Parcacik({ har, azHareket }: { har: Harita; azHareket: b
 
     // susamış ağaçlardan dökülen yapraklar
     const st = useBahce.getState()
-    const sulanan = st.sahne?.tur === 'sula' && st.sahne.t > 1.8 ? st.sahne.agac : null
+    const sulanan = st.sahne?.tur === 'sula' && st.sahne.asama === 'yeser' ? st.sahne.agac : null
     const susuz = azHareket ? [] : har.agac
       .filter((a) => a.evre === 'susuz' && a !== sulanan)
       .sort((a, b) => Math.hypot(a.p[0] - oyuncuKonum.x, a.p[1] - oyuncuKonum.z) - Math.hypot(b.p[0] - oyuncuKonum.x, b.p[1] - oyuncuKonum.z))

@@ -99,6 +99,16 @@ button.bo-haber-satir:hover:not(:disabled) { color: #fff; }
 .bo-kart p i, .bo-yerlestir p i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50% 0 50% 50%; }
 .bo-kart .sira, .bo-yerlestir .sira { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .bo-kart .sira .bo-tahta:first-child, .bo-yerlestir .sira .bo-tahta:last-child { flex: 1; }
+.bo-tahta.tut { position: relative; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.bo-tahta.tut .dolum { position: absolute; inset: -2px; z-index: -1; border-radius: 4px; background: rgba(52, 132, 170, 0.62); transform-origin: left; pointer-events: none; }
+.bo-dikim .bo-tahta.tut .dolum { background: rgba(110, 72, 38, 0.5); }
+.bo-dikim { width: min(390px, calc(100% - 24px)); min-height: 0; padding-top: 12px; padding-bottom: 12px; }
+.bo-dikim .sira { flex-wrap: nowrap; }
+.bo-tahta.tut.basili { transform: translateY(3px); filter: none; }
+.bo-adimlar { display: flex; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.bo-adimlar li { flex: 1; height: 6px; border-radius: 3px; background: rgba(60, 36, 18, 0.24); }
+.bo-adimlar .gecti { background: #3f8a3a; }
+.bo-adimlar .simdi { background: #f4b23e; box-shadow: 0 0 0 1.5px #5a351d; }
 .bo-an { z-index: 7; }
 .bo-an > div { flex: 1; min-width: 0; }
 

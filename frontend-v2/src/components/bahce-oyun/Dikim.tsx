@@ -4,10 +4,11 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { StaticCollider } from 'bvhecctrl'
 import { evreHesapla, useBahce } from './durum'
-import { kamera, onizleme, oyuncuKonum } from './kamera'
+import { kamera, onizleme, oyuncuKonum, yuruyus } from './kamera'
 import { golgeTazele, lambertle } from './hafif'
 import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
 import { patlat } from './Parcacik'
+import { efekt } from './sesler'
 import { dikilenleriIsle, izgaraAl, tabanSerbest, zemineIsin } from './yol'
 import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, varlik, yukseklik, type Dikili, type Evre, type Harita } from './veri'
 
@@ -266,6 +267,83 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
   return hayalet ? <primitive object={hayalet} /> : null
 }
 
+/* ---------------- dikim adımları ---------------- */
+const AZ_HAREKET = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const TOPRAK_RENK = ['#6e5036', '#4e3624', '#8a6747']
+
+/** Kazılan çukur, düşen tohum ve örtülen toprak. Adımları durum.ts ilerletir, burası gösterir. */
+function DikimAdimlari({ har }: { har: Harita }) {
+  const { grup, cukur, tohum, tumsek } = useMemo(() => {
+    const mat = (color: string) => new THREE.MeshLambertMaterial({ color })
+    const halka = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.13, 7, 20).rotateX(Math.PI / 2).scale(1, 0.72, 1), mat('#6e5036'))
+    const dip = new THREE.Mesh(new THREE.CircleGeometry(0.36, 18).rotateX(-Math.PI / 2).translate(0, 0.025, 0), mat('#33220f'))
+    const cukur = new THREE.Group()
+    cukur.add(halka, dip)
+    const tohum = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8).scale(0.75, 1.15, 0.75), mat('#d9a441'))
+    const tumsek = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#5a3d27'))
+    const grup = new THREE.Group()
+    grup.add(cukur, tohum, tumsek)
+    grup.visible = false
+    return { grup, cukur, tohum, tumsek }
+  }, [])
+  useEffect(() => () => grup.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } }), [grup])
+  const son = useRef({ adim: '', savur: 0 })
+  // dikerken kamera yana geçip yaklaşır: karakterin sırtı kazılan yeri kapatmasın
+  const onceki = useRef<{ zoom: number; odak: { x: number; z: number } } | null>(null)
+  const kameraBirak = () => {
+    const o = onceki.current
+    if (!o) return
+    onceki.current = null
+    if (kamera.odak === o.odak) kamera.odak = null
+    kamera.zoomH = o.zoom
+  }
+  useEffect(() => kameraBirak, [])
+  useFrame((_, dtHam) => {
+    const d = useBahce.getState(), s = d.sahne?.tur === 'dik' ? d.sahne : null
+    if (!s) { grup.visible = false; son.current.adim = ''; kameraBirak(); return }
+    const y = yukseklik(har.yukseklik, s.x, s.z)
+    if (s.adim === 'git') {
+      // yerine vardı ya da yol tıkandı: iş başlar
+      const uzak = Math.hypot(oyuncuKonum.x - s.x, oyuncuKonum.z - s.z)
+      if (uzak < 1.35 || (s.t > 0.6 && !yuruyus.suruyor) || s.t > 9) { yuruyus.dur = true; d.dikimVardi() }
+      return
+    }
+    const ilk = son.current.adim !== s.adim
+    if (!onceki.current && !AZ_HAREKET) {
+      const a = Math.atan2(oyuncuKonum.x - s.x, oyuncuKonum.z - s.z), f = Math.atan2(Math.sin(kamera.yawH - a), Math.cos(kamera.yawH - a))
+      onceki.current = { zoom: kamera.zoomH, odak: { x: (s.x * 2 + oyuncuKonum.x) / 3, z: (s.z * 2 + oyuncuKonum.z) / 3 } }
+      kamera.odak = onceki.current.odak
+      kamera.yawH = a + (f < 0 ? -1.25 : 1.25)
+      kamera.zoomH = -0.44
+    }
+    if (ilk) {
+      son.current = { adim: s.adim, savur: 0 }
+      golgeTazele(0.5)
+      if (s.adim === 'ort') efekt('koy') // tohum dibe değdi
+    }
+    grup.visible = true
+    grup.position.set(s.x, y, s.z)
+    cukur.visible = !s.hazir
+    cukur.scale.setScalar(s.adim === 'kaz' ? Math.max(0.001, s.dolum) : 1)
+    tohum.visible = (s.adim === 'tohum' && s.dolum > 0) || s.adim === 'ort'
+    tohum.position.y = s.adim === 'tohum' ? 0.09 + 1.05 * (1 - s.dolum * s.dolum) : 0.09
+    tohum.rotation.z = s.adim === 'tohum' ? s.dolum * 5 : 0.9
+    const ort = s.adim === 'ort' ? s.dolum : s.adim === 'bitti' ? 1 : 0
+    tumsek.visible = ort > 0
+    tumsek.scale.set(0.55 + 0.45 * ort, 0.36 * ort + 0.001, 0.55 + 0.45 * ort)
+    // toprak savrulur: kazarken ve örterken, yalnız basılı tutuldukça
+    if (d.tutus && (s.adim === 'kaz' || s.adim === 'ort')) {
+      son.current.savur -= Math.min(0.05, dtHam)
+      if (son.current.savur <= 0) {
+        son.current.savur = 0.32
+        efekt('toprak')
+        patlat({ x: s.x, y: y + 0.12, z: s.z, adet: 8, yaricap: 0.22, guc: s.adim === 'kaz' ? 1.25 : 0.6, renkler: TOPRAK_RENK })
+      }
+    }
+  })
+  return <primitive object={grup} />
+}
+
 /* ---------------- dikim katmanı ---------------- */
 export default function Dikim({ har }: { har: Harita }) {
   const { gl } = useThree()
@@ -284,6 +362,7 @@ export default function Dikim({ har }: { har: Harita }) {
     <>
       {dikili.filter((d) => d.id !== yerlestirme?.tasiId).map((d) => <DikiliNesne key={d.id + ':' + d.x + ':' + d.z} har={har} d={d} kaliplar={kaliplar} />)}
       <Onizleme har={har} kaliplar={kaliplar} />
+      <DikimAdimlari har={har} />
     </>
   )
 }

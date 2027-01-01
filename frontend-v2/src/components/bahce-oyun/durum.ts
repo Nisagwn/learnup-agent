@@ -27,8 +27,33 @@ export type Secim =
 
 export type Sahne =
   | { tur: 'cek'; t: number }
-  | { tur: 'sula'; t: number; agac: Agac; digerleri: Agac[] }
+  /** 'dok': su basılı tutuldukça akar · 'bekle': ağaç doydu, sunucu onayı bekleniyor · 'yeser': yapraklar canlanıyor. */
+  | { tur: 'sula'; t: number; asama: 'dok' | 'bekle' | 'yeser'; agac: Agac; digerleri: Agac[] }
+  | DikimSahne
   | null
+
+/** Dikim adımları: yerine yürü → kaz → tohumu bırak → toprağı ört → bitti (ağaç dikilir). */
+export interface DikimSahne {
+  tur: 'dik'
+  t: number
+  adim: 'git' | 'kaz' | 'tohum' | 'ort' | 'bitti'
+  y: Yerlestirme
+  x: number
+  z: number
+  yon: number
+  /** Yer önceden kazılmış çukursa kazma adımı atlanır. */
+  hazir: boolean
+  dolum: number
+}
+
+/** Basılı tutulan iş: 'oto' ekran okuyucu ve düğme üstünde Enter içindir, kendiliğinden tamamlanır. */
+export type Tutus = { oto: boolean; birakildi: boolean; t: number } | null
+/** Bir ağacı doyurmak ve bir kazma/örtme adımı için gereken süre (sn). */
+export const SULAMA_SURESI = 2.2, TOPRAK_SURESI = 0.9
+/** Kısa dokunuş da bir miktar iş yapar: uzun basamayan, art arda dokunarak bitirir. */
+const EN_AZ_TUTUS = 0.3
+/** Karakter bir işle meşgul, yerinden kıpırdamaz (dikeceği yere yürürken değil). */
+export const yerindeMi = (s: Sahne) => s !== null && !(s.tur === 'dik' && s.adim === 'git')
 
 /** Yerleştirme modu: ne konuyor, nereye (tohumsa hangi ünite ve ders), taşınıyorsa hangi nesne. */
 export interface Yerlestirme {
@@ -65,6 +90,9 @@ interface Durum {
   secimAcik: boolean
   secim: Secim
   sahne: Sahne
+  tutus: Tutus
+  /** Yarım bırakılan sulama: aynı ağaca dönünce kaldığı yerden sürer. */
+  sulama: { agac: Agac; dolum: number } | null
   /** Kulübeden alınanlar (örnek bakiye ile; dikme ve yerleştirme sonraki adım). */
   envanter: Record<string, number>
   /** 'gercek': learnup-brain'den yüklendi · 'ornek': sunucu yoksa prototip verisi · 'ziyaret': arkadaşın bahçesi, salt okunur. */
@@ -117,11 +145,20 @@ interface Durum {
   satinAl: (itemId: string, fiyat: number) => 'tamam' | 'yetersiz'
   /** Bir kova, adacığındaki bütün susamış ağaçlara yeter. */
   sulamaBasla: (a: Agac, digerleri?: Agac[]) => void
+  suDok: (a: Agac, oto: boolean) => void
+  /** Sunucu sulamayı reddetti: su kovada kalır, ağaç susamış haline döner. */
+  sulamaGeriAl: () => void
+  dikimBasla: (x: number, z: number, yon: number, hazir: boolean) => void
+  /** Yürüme bitti, karakter dikeceği yerin başında. */
+  dikimVardi: () => void
+  dikimIptal: () => void
+  tutBasla: (oto: boolean) => void
+  tutBirak: () => void
   turDegistir: (id: string, itemId: string, kalan: number) => void
   yerlestirmeBaslat: (y: Yerlestirme) => void
   yerlestirmeIptal: () => void
   setUygun: (tamam: boolean, neden: string) => void
-  yerlestir: (x: number, z: number, yon: number, agac?: Agac) => Dikili | null
+  yerlestir: (x: number, z: number, yon: number, agac?: Agac, yer?: Yerlestirme) => Dikili | null
   kaldir: (id: string) => void
   /** Sunucudan gelen bahçeyi yükler; haritadaki örnek ağaçları ve kilitleri gerçek duruma çevirir. */
   gercekYukle: (d: OyunDurumu, har: Harita) => void
@@ -146,6 +183,8 @@ export const useBahce = create<Durum>((set, get) => ({
   secimAcik: karakterOku() === null,
   secim: null,
   sahne: null,
+  tutus: null,
+  sulama: null,
   surum: 0,
   saat: kayitliSaat(),
   simdikiSaat: saatBul(new Date()),
@@ -206,8 +245,8 @@ export const useBahce = create<Durum>((set, get) => ({
     const u = get().uygun
     if (u.tamam !== tamam || u.neden !== neden) set({ uygun: { tamam, neden } })
   },
-  yerlestir: (x, z, yon, agac) => {
-    const { yerlestirme: y, dikili, envanter, dikilenUniteler } = get()
+  yerlestir: (x, z, yon, agac, yer) => {
+    const y = yer ?? get().yerlestirme, { dikili, envanter, dikilenUniteler } = get()
     if (!y) return null
     if (y.tasiId) {
       const yeni = dikili.map((d) => (d.id === y.tasiId ? { ...d, x, z, yon } : d))
@@ -267,7 +306,7 @@ export const useBahce = create<Durum>((set, get) => ({
     })
   },
   bosalt: () => set({
-    mod: 'ornek', sahip: null, coin: 340, kova: false, secim: null, sahne: null, envanter: {}, dikili: [], dikilenUniteler: [],
+    mod: 'ornek', sahip: null, coin: 340, kova: false, secim: null, sahne: null, tutus: null, sulama: null, envanter: {}, dikili: [], dikilenUniteler: [],
     yerlestirme: null, anlar: [], eskiUstalik: {}, eskiCicek: {}, surpriz: null, hedef: null, dersler: {}, fotoAcik: false,
     acikUniteler: ACIK_UNITELER.map((u) => ({ ...u, subject: u.ders, sinav: 'TYT' as const })),
   }),
@@ -311,18 +350,48 @@ export const useBahce = create<Durum>((set, get) => ({
     get().anlar.forEach(anGoruldu)
     set({ anlar: [], anAsama: 'git', eskiUstalik: {}, eskiCicek: {} })
   },
-  sulamaBasla: (agac, digerleri = []) => set({ sahne: { tur: 'sula', t: 0, agac, digerleri }, secim: null }),
+  sulamaBasla: (agac, digerleri = []) => set({ sahne: { tur: 'sula', t: 0, asama: 'yeser', agac, digerleri }, tutus: null, sulama: null, secim: null }),
+  suDok: (agac, oto) => set((d) => d.sahne ? {} : {
+    sahne: { tur: 'sula', t: 0, asama: 'dok', agac, digerleri: [] },
+    tutus: { oto, birakildi: false, t: 0 },
+    sulama: d.sulama?.agac === agac ? d.sulama : { agac, dolum: 0 },
+  }),
+  sulamaGeriAl: () => set((d) => ({ sahne: null, tutus: null, sulama: null, surum: d.surum + 1 })),
+  dikimBasla: (x, z, yon, hazir) => set((d) => (d.yerlestirme ? { sahne: { tur: 'dik', t: 0, adim: 'git', y: d.yerlestirme, x, z, yon, hazir, dolum: 0 }, yerlestirme: null, tutus: null } : {})),
+  dikimVardi: () => set((d) => (d.sahne?.tur === 'dik' && d.sahne.adim === 'git' ? { sahne: { ...d.sahne, t: 0, adim: d.sahne.hazir ? 'tohum' : 'kaz' } } : {})),
+  dikimIptal: () => set((d) => (d.sahne?.tur === 'dik' && d.sahne.adim !== 'bitti' ? { sahne: null, tutus: null } : {})),
+  tutBasla: (oto) => set((d) => (d.sahne?.tur === 'dik' && ['kaz', 'tohum', 'ort'].includes(d.sahne.adim) && !(d.tutus && !d.tutus.birakildi) ? { tutus: { oto, birakildi: false, t: 0 } } : {})),
+  tutBirak: () => set((d) => (d.tutus && !d.tutus.oto && !d.tutus.birakildi ? { tutus: { ...d.tutus, birakildi: true } } : {})),
   turDegistir: (id, itemId, kalan) => set((d) => ({
     dikili: d.dikili.map((x) => (x.id === id ? { ...x, itemId } : x)),
     envanter: { ...d.envanter, [itemId]: kalan },
     surum: d.surum + 1,
   })),
   sahneIlerle: (dt) => {
-    const s = get().sahne
+    const { sahne: s, tutus, sulama } = get()
     if (!s) return
     const t = s.t + dt
+    // basılı tutuluyor mu; kısa dokunuş en az bir miktar sayılır
+    const tut = tutus && !(tutus.birakildi && tutus.t >= EN_AZ_TUTUS) ? { ...tutus, t: tutus.t + dt } : null
+    if (s.tur === 'dik') {
+      if (!tut) { set({ sahne: { ...s, t }, tutus: null }); return }
+      // tohum tek dokunuşla düşer, düşüşü kısa sürer
+      const dolum = s.dolum + dt / (s.adim === 'tohum' ? 0.55 : TOPRAK_SURESI)
+      if (s.adim === 'tohum') tut.birakildi = false
+      if (dolum < 1) { set({ sahne: { ...s, t, dolum }, tutus: tut }); return }
+      const sonraki = { kaz: 'tohum', tohum: 'ort', ort: 'bitti', git: 'git', bitti: 'bitti' } as const
+      set({ sahne: { ...s, t: 0, dolum: 0, adim: sonraki[s.adim] }, tutus: null })
+      return
+    }
+    if (s.tur === 'sula' && s.asama === 'dok') {
+      if (!tut) { set({ sahne: null, tutus: null }); return }
+      const dolum = Math.min(1, (sulama?.dolum ?? 0) + dt / SULAMA_SURESI)
+      set({ sahne: { ...s, t, asama: dolum >= 1 ? 'bekle' : 'dok' }, sulama: { agac: s.agac, dolum }, tutus: dolum >= 1 ? null : tut })
+      return
+    }
+    if (s.tur === 'sula' && s.asama === 'bekle') { set({ sahne: { ...s, t } }); return }
     if (s.tur === 'cek') { set({ sahne: t > 1.2 ? null : { ...s, t } }); return }
-    if (t > 4.6) {
+    if (t > 2.8) {
       // örnek sahnedeki susamış ağaç zaten ulu; dikili ağacın evresi ustalığından gelir (tohum susamaz)
       for (const a of [s.agac, ...s.digerleri]) a.evre = a.obj === 'SusamisAgac' ? 'ulu' : evreHesapla(a.ustalik) === 'tohum' ? 'fidan' : evreHesapla(a.ustalik)
       set((d) => ({ sahne: null, kova: false, surum: d.surum + 1 }))

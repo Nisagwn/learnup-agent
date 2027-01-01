@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useKeyboardControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { useJoystickStore, type BVHEcctrlApi } from 'bvhecctrl'
-import { useBahce } from './durum'
+import { useBahce, yerindeMi } from './durum'
 import { kamera, yuruyus } from './kamera'
 import { hedefCoz, izgaraAl, yolBul, zemineIsin } from './yol'
 import { yukseklik, type Harita } from './veri'
@@ -112,12 +112,13 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     const mat = isaret.material as THREE.MeshBasicMaterial
     if (yuruyus.istek) { const i = yuruyus.istek; yuruyus.istek = null; baslat(i.x, i.z, !!i.hamHedef) }
     const d = durum.current
+    if (yuruyus.dur) { yuruyus.dur = false; durdur() }
     const api = oyuncuRef.current, g = api?.group
     if (!d.aktif || !api || !g) { mat.opacity = Math.max(0, mat.opacity - dt * 2); return }
     // başka girdi gelirse iptal
     const k = tuslar()
     const st = useBahce.getState()
-    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || st.sahne || st.secimAcik || st.yerlestirme || st.anlar.length) { durdur(); return }
+    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || yerindeMi(st.sahne) || st.secimAcik || st.yerlestirme || st.anlar.length) { durdur(); return }
     mat.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160)
     let w = d.yol[d.k]
     let dx = w[0] - g.position.x, dz = w[1] - g.position.z, mes = Math.hypot(dx, dz)

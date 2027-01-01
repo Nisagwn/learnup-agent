@@ -222,6 +222,26 @@ export function suSesi(sure: number) {
   s.connect(f).connect(g).connect(m.efekt); s.start(t); s.stop(t + sure + 0.1)
 }
 
+let akis: { g: GainNode; f: BiquadFilterNode; s: AudioBufferSourceNode; c: AudioContext } | null = null
+/** Kovadan dökülen su: akarken sürer, toprak doydukça incelir. `dolum` null: kesilir. */
+export function suAkisi(dolum: number | null) {
+  if (akis && (dolum === null || akis.c !== m?.c)) {
+    const a = akis
+    akis = null
+    if (a.c.state !== 'closed') { a.g.gain.setTargetAtTime(0, a.c.currentTime, 0.06); a.s.stop(a.c.currentTime + 0.4) }
+  }
+  if (dolum === null || !m || !sesAcikMi()) return
+  if (!akis) {
+    const c = m.c, f = c.createBiquadFilter(), g = c.createGain(), s = c.createBufferSource()
+    s.buffer = gurultu(c, 2); s.loop = true
+    f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = 900 + 1200 * dolum
+    g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, 0.08)
+    s.connect(f).connect(g).connect(m.efekt); s.start()
+    akis = { g, f, s, c }
+  }
+  akis.f.frequency.setTargetAtTime(900 + 1200 * dolum, m.c.currentTime, 0.1)
+}
+
 /* ---------------- kalimba ---------------- */
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 function tel(midi: number, t: number, guc: number, hedef: AudioNode) {

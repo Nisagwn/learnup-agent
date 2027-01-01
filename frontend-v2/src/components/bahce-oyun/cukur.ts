@@ -17,7 +17,8 @@ export function cukurYerleri(har: Harita, uniteler: AcikUnite[], dikili: Dikili[
     for (let i = 0; i < 90; i++) {
       const a = i * 2.39996, r = 0.62 * Math.sqrt(i), x = ada.merkez[0] + Math.cos(a) * r, z = ada.merkez[1] + Math.sin(a) * r
       if (![[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].every(([dx, dz]) => icinde(x + dx, z + dz, ada.sinir)) || !serbest(x, z)) continue
-      if (dikili.some((d) => Math.hypot(d.x - x, d.z - z) < 1.7) || l.some((c) => Math.hypot(c.x - x, c.z - z) < 1.9)) continue
+      // örnek bahçede haritanın kendi ağaçları da var (dikili listesinde değiller)
+      if (dikili.some((d) => Math.hypot(d.x - x, d.z - z) < 1.7) || har.agac?.some((b) => Math.hypot(b.p[0] - x, b.p[1] - z) < 1.7) || l.some((c) => Math.hypot(c.x - x, c.z - z) < 1.9)) continue
       l.push({ unite, x, z })
       break
     }

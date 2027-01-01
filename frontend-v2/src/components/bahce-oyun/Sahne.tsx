@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 'bvhecctrl'
-import { useBahce, type Secim } from './durum'
+import { useBahce, yerindeMi, type Secim } from './durum'
 import { NAV_H } from '../../lib/layout'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import Yuruyus from './Yuruyus'
@@ -14,7 +14,7 @@ import type { KademeAyari } from './kademe'
 import Dikim from './Dikim'
 import { golge, golgeTazele, lambertle, lekeYap } from './hafif'
 import Isik, { ISIK } from './Isik'
-import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
+import { adimSesi, sesSu, sevincSesi, suAkisi, efekt } from './sesler'
 import Citler from './Citler'
 import Cukurlar from './Cukurlar'
 import { cukurlar, uniteKimligi } from './cukur'
@@ -401,6 +401,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
     }
   }, [akt, etkilesimRef])
 
+  const doker = useRef(false)
   const agirlik = useRef({ bekle: 1, yuru: 0, kos: 0, zipla: 0 })
   useFrame((_, dt) => {
     const hedef = { bekle: 0, yuru: 0, kos: 0, zipla: 0 }
@@ -408,6 +409,13 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
     else if (durum === 'RUN') hedef.kos = 1
     else if (durum.startsWith('JUMP')) hedef.zipla = 1
     else hedef.bekle = 1
+    // su dökerken kolu uzanmış halde durur, bırakınca iner
+    const s = useBahce.getState().sahne, dok = s?.tur === 'sula' && s.asama !== 'yeser', e = akt.etkilesim
+    if (e && dok !== doker.current) {
+      doker.current = dok
+      if (dok) { e.reset(); e.setEffectiveWeight(1); e.fadeIn(0.15).play() } else { e.paused = false; e.fadeOut(0.35) }
+    }
+    if (e && dok && e.time > e.getClip().duration * 0.45) e.paused = true
     const k = Math.min(1, dt * 8)
     for (const ad of ['bekle', 'yuru', 'kos', 'zipla'] as const) {
       agirlik.current[ad] += (hedef[ad] - agirlik.current[ad]) * k
@@ -444,7 +452,7 @@ const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s
 const KURU = new THREE.Color('#b8955a'), TAZE = new THREE.Color('#6fae4c'), KTOP = new THREE.Color('#6e5036'), TTOP = new THREE.Color('#4e3624')
 
 function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React.RefObject<THREE.Group | null>; azHareket: boolean }) {
-  const { damla, yaprak, grup } = useMemo(() => {
+  const { damla, yaprak, islak, grup } = useMemo(() => {
     const grup = new THREE.Group()
     const dg = new THREE.SphereGeometry(0.035, 6, 4)
     const dm = new THREE.MeshBasicMaterial({ color: '#8fd0ea', transparent: true, opacity: 0.9, depthWrite: false })
@@ -456,28 +464,49 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
       grup.add(m)
       return { m, t: 2, v: new THREE.Vector3(), r: new THREE.Vector3() }
     })
-    return { damla, yaprak, grup }
+    const islak = lekeYap(0.95)
+    islak.visible = false
+    ;(islak.material as THREE.MeshBasicMaterial).color.set('#2a180c')
+    grup.add(islak)
+    return { damla, yaprak, islak, grup }
   }, [])
+  useEffect(() => () => suAkisi(null), [])
   const atildi = useRef(false)
   const onceki = useRef<number>(-1)
 
   useFrame((_, dtHam) => {
     const dt = Math.min(0.05, dtHam)
-    const { sahne, sahneIlerle } = useBahce.getState()
+    useBahce.getState().sahneIlerle(dt)
+    const { sahne, sulama } = useBahce.getState()
     const kova = kovaRef.current
     const suYuzey = kova?.getObjectByName('su')
-    if (!sahne) { onceki.current = -1; return }
-    sahneIlerle(dt)
-    if (sahne.tur !== 'sula') return
-    const S = sahne, a = S.agac
+    const S = sahne?.tur === 'sula' ? sahne : null
+    const akiyor = S !== null && S.asama !== 'yeser' && S.t > 0.25
+    // kova dökerken eğilir, bırakınca doğrulur
+    if (kova) kova.rotation.z += ((S && S.asama !== 'yeser' ? -0.9 : 0) - kova.rotation.z) * Math.min(1, dt * 9)
+    suAkisi(akiyor ? sulama?.dolum ?? 1 : null)
+    const im = islak.material as THREE.MeshBasicMaterial
+    if (!S) {
+      if (onceki.current >= 0) for (const p of [...damla, ...yaprak]) p.m.visible = false
+      onceki.current = -1
+      im.opacity = Math.max(0, im.opacity - dt * 0.5)
+      islak.visible = im.opacity > 0.01 && islak.visible
+      return
+    }
+    const a = S.agac, dolum = S.asama === 'yeser' ? 1 : sulama?.dolum ?? 0
     if (onceki.current < 0) {
       atildi.current = false
-      damla.forEach((d) => { d.t = -Math.random() * 1.1; d.m.visible = false })
+      damla.forEach((d) => { d.t = -Math.random() * 0.7; d.m.visible = false })
     }
     onceki.current = S.t
     const yerY = yukseklik(har.yukseklik, a.p[0], a.p[1])
     const hedef = new THREE.Vector3(a.p[0], yerY + 0.15, a.p[1])
-    if (S.t > 0.4 && S.t < 2.4 && !azHareket) {
+    // toprak ıslandıkça koyulaşır
+    islak.visible = true
+    islak.position.set(a.p[0], yerY + 0.03, a.p[1])
+    islak.scale.setScalar(0.45 + 0.55 * dolum)
+    im.opacity = Math.min(0.95, 0.35 + dolum)
+    if (akiyor && !azHareket) {
       for (const d of damla) {
         if (d.t <= 0) {
           d.t += dt
@@ -499,9 +528,9 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
         if (d.gec > 0.75 || d.m.position.y < yerY) { d.m.visible = false; d.t = -Math.random() * 0.35 }
       }
     } else damla.forEach((d) => { d.m.visible = false })
-    if (kova?.visible) kova.rotation.z = S.t < 2.4 ? -Math.min(1, S.t / 0.4) * 0.9 : -Math.max(0, 0.9 - (S.t - 2.4) * 2)
-    if (S.t > 1.6 && suYuzey) suYuzey.visible = false
-    const k = Math.min(1, Math.max(0, (S.t - 1.8) / 2.5)), e = k * k * (3 - 2 * k)
+    if (suYuzey) { suYuzey.visible = dolum < 1; suYuzey.position.y = 0.15 - 0.12 * dolum; suYuzey.scale.setScalar(1 - 0.18 * dolum) }
+    // dökerken yapraklar kıpırdanır gibi hafifçe canlanır, doyunca asıl rengine döner
+    const k = S.asama === 'yeser' ? Math.min(1, S.t / 2.3) : 0, e = 0.35 * dolum + 0.65 * k * k * (3 - 2 * k)
     if (a.obj === 'SusamisAgac') {
       for (const m of kuruAgac.yaprak) m.color.copy(KURU).lerp(TAZE, e)
       kuruAgac.zemin?.color.copy(KTOP).lerp(TTOP, e)
@@ -509,10 +538,12 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
     } else {
       // dikili ağaç: yapraklar solgundan türün kendi rengine döner
       for (const y of solgunYapraklar.get(a) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, e)
+      for (const b of S.digerleri) for (const y of solgunYapraklar.get(b) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, k)
     }
-    if (S.t > 2.2 && !atildi.current && !azHareket) {
+    if (S.asama === 'yeser' && !atildi.current) {
       atildi.current = true
-      for (const y of yaprak) {
+      sevincSesi()
+      if (!azHareket) for (const y of yaprak) {
         y.t = 0
         y.m.visible = true
         y.m.position.set(a.p[0] + (Math.random() - 0.5) * 1.6, yerY + 2 + Math.random() * 2.2, a.p[1] + (Math.random() - 0.5) * 1.6)
@@ -666,7 +697,7 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     const g = api?.group, model = api?.model
     if (!g) return
     const cam = camera as THREE.PerspectiveCamera
-    const { secimAcik } = useBahce.getState()
+    const { secimAcik, sahne } = useBahce.getState()
     const yon = model ? _e.setFromQuaternion(model.quaternion, 'YXZ').y : Math.PI
     const hiz = Math.hypot(g.userData.vx ?? 0, g.userData.vz ?? 0)
     // karakter seçimi: kamera önden bakar
@@ -730,7 +761,7 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     s.hiz += ((hareketAz ? 0 : Math.min(1, Math.max(0, hiz - 3.4) / 2.4)) - s.hiz) * Math.min(1, dt * 3)
     cam.fov = (yz > 0 ? 45 - yz * 9 : 45 + ss * 17) + s.hiz * 5
     // karakter seçerken alt panel yüzü kapatmasın: görüntü yukarı kayar
-    s.kayma += ((secimAcik ? 0.2 : 0) - s.kayma) * Math.min(1, dt * 5)
+    s.kayma += ((secimAcik ? 0.2 : sahne?.tur === 'dik' ? 0.14 : 0) - s.kayma) * Math.min(1, dt * 5)
     if (s.kayma > 0.002) cam.setViewOffset(size.width, size.height, 0, size.height * s.kayma, size.width, size.height)
     else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
@@ -789,7 +820,7 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
 }) {
   const karakter = useBahce((s) => s.karakter)
   const kova = useBahce((s) => s.kova)
-  const sahneVar = useBahce((s) => s.sahne !== null)
+  const sahneVar = useBahce((s) => yerindeMi(s.sahne))
   const anVar = useBahce((s) => s.anlar.length > 0)
   const secimAcik = useBahce((s) => s.secimAcik)
   const kovaNesne = useMemo(() => { const k = kovaYap(); if (!golgeCanli) k.traverse((o) => { o.castShadow = false }); return k }, [golgeCanli])
@@ -805,20 +836,22 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
     if (!k) return
     k.visible = kova
     const su = k.getObjectByName('su')
-    if (su) su.visible = kova
+    if (su) { su.visible = kova; su.position.y = 0.15; su.scale.setScalar(1) }
   }, [kova])
 
   // sahne başlayınca karakter kuyuya / ağaca döner ve etkileşir
-  const sahneTuru = useBahce((s) => (s.sahne ? s.sahne.tur + (s.sahne.tur === 'sula' ? s.sahne.agac.obj : '') : ''))
+  const sahneTuru = useBahce((s) => (!s.sahne ? '' : s.sahne.tur + (s.sahne.tur === 'sula' ? s.sahne.agac.obj : s.sahne.tur === 'dik' ? s.sahne.adim + (s.tutus ? '+' : '') : '')))
   useEffect(() => {
     const sahne = useBahce.getState().sahne
     if (!sahne) return
     const api = oyuncuRef.current
     const g = api?.group, model = api?.model
     if (!g || !model) return
-    const hedef = sahne.tur === 'sula' ? sahne.agac.p : har.yer.find((y) => y.id === 'kuyu')?.p
+    if (!yerindeMi(sahne)) return
+    const hedef = sahne.tur === 'sula' ? sahne.agac.p : sahne.tur === 'dik' ? [sahne.x, sahne.z] : har.yer.find((y) => y.id === 'kuyu')?.p
     if (hedef) model.rotation.set(0, Math.atan2(hedef[0] - g.position.x, hedef[1] - g.position.z), 0)
-    etkilesimRef.current?.()
+    // su dökme duruşunu karakter modeli kendi tutar
+    if (sahne.tur === 'cek' || (sahne.tur === 'dik' && useBahce.getState().tutus)) etkilesimRef.current?.()
     // yalnız sahne türü değişince
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sahneTuru])
@@ -865,6 +898,8 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
     if (sayac.current++ % 6) return
     if (gol) sesSu(Math.hypot(g.position.x - gol.p[0], g.position.z - gol.p[1]))
     const d = useBahce.getState()
+    // su dökerken kart ve düğmesi yerinde kalır, bırakılınca da
+    if (d.sahne?.tur === 'sula' && d.sahne.asama !== 'yeser') return
     const s = d.secimAcik || d.sahne || d.yerlestirme || d.anlar.length || d.fotoAcik ? null : yakinBul(har, g.position.x, g.position.z)
     const k = secimAnahtari(s)
     if (k !== sonAnahtar.current) { sonAnahtar.current = k; d.setSecim(s) }

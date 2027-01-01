@@ -1,11 +1,11 @@
 import { NAV_H } from '../lib/layout'
 import { TANISMA_YOLU } from '../lib/yon'
-import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { Camera, DoorOpen, Eye, RotateCcw, RotateCw, SlidersHorizontal, UsersRound } from 'lucide-react'
 import type { BVHEcctrlApi } from 'bvhecctrl'
-import { useBahce, type AcikUnite } from '../components/bahce-oyun/durum'
+import { useBahce, type AcikUnite, type DikimSahne, type Yerlestirme } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
 import { dikIstegi, eskiBahceyiTasi, hataMetni, kaldirIstegi, kullaniciKimligi, oyunDurumu, ziyaretDurumu, sulaIstegi, suAlIstegi, surprizAlIstegi, turDegistirIstegi, tasiIstegi, yerlestirIstegi } from '../components/bahce-oyun/sunucu'
 import { ekranKarti, webglVarMi } from '../lib/webgl'
@@ -15,7 +15,7 @@ import { PaylasimPenceresi } from '../components/bahce-oyun/Paylasim'
 import { KADEME, otomatikKademe, yavasladi } from '../components/bahce-oyun/kademe'
 import { AyarPenceresi, FotoModu, IlkTur } from '../components/bahce-oyun/Ekler'
 import { coinSesi, efekt, sesBaslat, sesBitir, sesDuraklat, sevincSesi, suSesi } from '../components/bahce-oyun/sesler'
-import { dondur, gozDegis, kamera, onizleme, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
+import { dondur, gozDegis, kamera, onizleme, oyuncuKonum, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
 import { AnKarti, Bakiye, BuyumeDali, EkimHaberi, KunyePenceresi, MiniHarita, SurprizHaberi, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
 import { SURPRIZ_METIN, type SurprizTuru } from '../components/bahce-oyun/surpriz'
 import { cukurlar, uniteKimligi } from '../components/bahce-oyun/cukur'
@@ -40,6 +40,59 @@ const dokunmatik = typeof matchMedia !== 'undefined' && matchMedia('(pointer: co
 const CIHAZ = { dokunmatik, cekirdek: navigator.hardwareConcurrency, bellek: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, get kart() { return ekranKarti() } }
 const azHareket = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/**
+ * Basılı tutulan düğme: dolan kısmı işin ne kadarının bittiğini gösterir.
+ * Ekran okuyucuda ve klavye odağında tek basış yeter (click, detail 0), iş kendiliğinden tamamlanır.
+ */
+function TutDugmesi({ onTut, kapali, children }: { onTut: (oto: boolean) => void; kapali?: boolean; children: ReactNode }) {
+  const dolum = useBahce((s) => Math.round(100 * (s.sahne?.tur === 'dik' ? s.sahne.dolum : s.sulama && (s.secim?.tur !== 'agac' || s.secim.v === s.sulama.agac) ? s.sulama.dolum : 0)))
+  const basili = useBahce((s) => s.tutus !== null)
+  return (
+    <button
+      type="button" className={'bo-tahta tut' + (basili ? ' basili' : '')} disabled={kapali}
+      onPointerDown={(e) => { if (e.button === 0) onTut(false) }}
+      onMouseDown={(e) => e.preventDefault()} // odak düğmede kalırsa Boşluk basılı tutmayı bozar
+      onClick={(e) => { if (e.detail === 0) onTut(true) }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <i className="dolum" style={{ transform: `scaleX(${dolum / 100})` }} aria-hidden />
+      {children}{!dokunmatik && <kbd>Boşluk</kbd>}
+    </button>
+  )
+}
+
+const DIKIM_ADIM = {
+  git: { ad: 'Yerine yürüyor', alt: 'Dikeceğin yere gidiyorsun.' },
+  kaz: { ad: 'Basılı tut, kaz', alt: 'Tohuma yer aç.' },
+  tohum: { ad: 'Tohumu bırak', alt: 'Çukur hazır. Tohumu içine bırak.' },
+  ort: { ad: 'Basılı tut, ört', alt: 'Üstünü toprakla ört.' },
+  bitti: { ad: 'Dikiliyor', alt: 'Tamam.' },
+} as const
+
+function DikimKarti({ onTut }: { onTut: (oto: boolean) => void }) {
+  const adim = useBahce((s) => (s.sahne?.tur === 'dik' ? s.sahne.adim : null))
+  const unite = useBahce((s) => (s.sahne?.tur === 'dik' ? s.sahne.y.unite : undefined))
+  const hazir = useBahce((s) => s.sahne?.tur === 'dik' && s.sahne.hazir)
+  const iptal = useBahce((s) => s.dikimIptal)
+  if (!adim) return null
+  const adimlar = (['kaz', 'tohum', 'ort'] as const).filter((a) => a !== 'kaz' || !hazir)
+  const sira = adim === 'bitti' ? adimlar.length : adimlar.findIndex((a) => a === adim)
+  const m = DIKIM_ADIM[adim]
+  return (
+    <div className="bo-kart acik bo-dikim" role="region" aria-label="Dikim">
+      <div className="ic">
+        <h3>{unite}</h3>
+        <p aria-live="polite">{m.alt}</p>
+        <ol className="bo-adimlar" aria-hidden>{adimlar.map((a, i) => <li key={a} className={i < sira ? 'gecti' : i === sira ? 'simdi' : ''} />)}</ol>
+        <div className="sira">
+          <TutDugmesi onTut={onTut} kapali={adim === 'git' || adim === 'bitti'}>{m.ad}</TutDugmesi>
+          <button type="button" className="bo-tahta ham" disabled={adim === 'bitti'} onClick={iptal}>Vazgeç</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Örnek bahçede `?anlar` ile kilit açılma ve evre geçişi anlarını gösterir (tanıtım ve deneme için). */
 function ornekAnlar(har: Harita) {
   const ada = har.adacik.find((a) => a.kilitli)
@@ -53,7 +106,7 @@ function ornekAnlar(har: Harita) {
   useBahce.getState().anlariBaslat([{ tur: 'kilit', adaId: ada.id, ad: ada.ad, x, z }, evre(0.45, 0.84)])
 }
 
-function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () => void; onKaldir: () => void }) {
+function Kart({ onEylem, onTut, onTasi, onKaldir }: { onEylem: () => void; onTut: (oto: boolean) => void; onTasi: () => void; onKaldir: () => void }) {
   const secim = useBahce((s) => s.secim)
   const kova = useBahce((s) => s.kova)
   const surum = useBahce((s) => s.surum)
@@ -75,7 +128,7 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
     alt = `${a.ders}, ${EVRE_AD[a.evre].toLocaleLowerCase('tr')}`
     portre = a.evre === 'tohum' ? gorsel('filiz') : turGorseli(agacTuru(a, dikili))
     bar = a.ustalik
-    dugme = a.evre === 'susuz' ? (kova ? 'Ağacı sula' : 'Kuyuya git') : 'Künyeyi aç'
+    dugme = a.evre === 'susuz' ? (kova ? 'Basılı tut, sula' : 'Kuyuya git') : 'Künyeyi aç'
     if (a.obj.startsWith('dikili-')) ikincil = [{ ad: 'Taşı', eylem: onTasi }]
     if (a.otlar?.length) alt += `. Dibinde ${a.otlar.length} yabani ot var.`
   } else if (secim.tur === 'cukur') {
@@ -140,7 +193,7 @@ function Kart({ onEylem, onTasi, onKaldir }: { onEylem: () => void; onTasi: () =
         {bar !== null && <BuyumeDali ustalik={bar} />}
         {(dugme || ikincil.length > 0) && (
           <div className="sira">
-            {dugme && <button type="button" className="bo-tahta" onClick={onEylem}>{dugme}{!dokunmatik && <kbd>Boşluk</kbd>}</button>}
+            {dugme && secim.tur === 'agac' && secim.v.evre === 'susuz' && kova ? <TutDugmesi onTut={onTut}>{dugme}</TutDugmesi> : dugme && <button type="button" className="bo-tahta" onClick={onEylem}>{dugme}{!dokunmatik && <kbd>Boşluk</kbd>}</button>}
             {ikincil.map((d) => <button key={d.ad} type="button" className={'bo-tahta' + (dugme || secim.tur !== 'ada' ? ' ham' : '')} onClick={d.eylem}>{d.ad}</button>)}
           </div>
         )}
@@ -227,6 +280,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
   const secimAcik = useBahce((s) => s.secimAcik)
   const secimiAc = useBahce((s) => s.secimiAc)
   const yerlestirmeVar = useBahce((s) => s.yerlestirme !== null)
+  const dikimVar = useBahce((s) => s.sahne?.tur === 'dik')
   const mod = useBahce((s) => s.mod)
   const anVar = useBahce((s) => s.anlar.length > 0)
   const mesgul = useRef(false)
@@ -387,20 +441,31 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
         if (k) { toast('Kovan boş. Seni kuyuya götürüyorum.'); yuruyus.git(k.p[0], k.p[1]) }
         return
       }
-      const basla = (r?: { sulananlar?: string[] }) => {
-        const digerleri = d.dikili.flatMap((x) => (x.agac && x.agac !== s.v && r?.sulananlar?.includes(x.id) ? [x.agac] : []))
-        useBahce.getState().sulamaBasla(s.v, digerleri)
-        window.setTimeout(() => suSesi(2), 400)
-        window.setTimeout(() => toast(digerleri.length ? `${s.v.ders} adacığındaki ${digerleri.length + 1} ağaç yeniden yeşerdi.` : `${s.v.unite} yeniden yeşerdi.`), 4700)
-        if (d.mod === 'gercek') bahceOzetiYenile() // menüdeki "ağaç susadı" sayısı
-      }
-      if (d.mod !== 'gercek') { basla(); return }
-      const dk = d.dikili.find((x) => x.agac === s.v)
-      if (!dk || mesgul.current) return
-      mesgul.current = true
-      sulaIstegi(dk.id).then(basla).catch((e) => toast(hataMetni(e))).finally(() => { mesgul.current = false })
+      d.suDok(s.v, false)
     }
   }, [yerlestirBaslat])
+
+  /** Basılı tutma başladı: yanındaki susamış ağaca su ya da sıradaki dikim adımı. */
+  const tut = useCallback((oto: boolean) => {
+    const d = useBahce.getState(), s = d.secim
+    if (d.sahne) { d.tutBasla(oto); return }
+    if (s?.tur === 'agac' && s.v.evre === 'susuz' && d.kova && !d.secimAcik && !d.anlar.length && d.mod !== 'ziyaret') d.suDok(s.v, oto)
+  }, [])
+
+  // ağaç doydu: kova ancak şimdi harcanır. Yarıda bırakılan sulama sunucuya hiç gitmez.
+  const sulamayiBitir = useCallback((agac: Agac) => {
+    const d = useBahce.getState()
+    const basla = (r?: { sulananlar?: string[] }) => {
+      const digerleri = d.dikili.flatMap((x) => (x.agac && x.agac !== agac && r?.sulananlar?.includes(x.id) ? [x.agac] : []))
+      useBahce.getState().sulamaBasla(agac, digerleri)
+      window.setTimeout(() => toast(digerleri.length ? `${agac.ders} adacığındaki ${digerleri.length + 1} ağaç yeniden yeşerdi.` : `${agac.unite} yeniden yeşerdi.`), 2400)
+      if (d.mod === 'gercek') bahceOzetiYenile() // menüdeki "ağaç susadı" sayısı
+    }
+    if (d.mod !== 'gercek') { basla(); return }
+    const dk = d.dikili.find((x) => x.agac === agac)
+    if (!dk) { d.sulamaGeriAl(); return }
+    sulaIstegi(dk.id).then(basla).catch((e) => { useBahce.getState().sulamaGeriAl(); toast(hataMetni(e)) })
+  }, [])
 
   const tasi = useCallback(() => {
     const d = useBahce.getState(), s = d.secim
@@ -427,20 +492,19 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       .finally(() => { mesgul.current = false })
   }, [])
 
-  const onayla = useCallback(() => {
-    const d = useBahce.getState(), y = d.yerlestirme
-    if (!y || !d.uygun.tamam) return
+  const yerineKoy = useCallback((y: Yerlestirme, x: number, z: number, yon: number) => {
+    const d = useBahce.getState()
     const acik = d.acikUniteler.find((u) => u.unite === y.unite && u.ders === y.ders && u.sinav === y.sinav)
     const agac = y.tur === 'agac' && !y.tasiId && y.ders && y.unite
-      ? { obj: 'dikili-' + Date.now().toString(36), ders: y.ders, unite: y.unite, evre: 'tohum' as Evre, ustalik: d.mod === 'gercek' ? 0 : 0.25, p: [onizleme.x, onizleme.z] as [number, number], subject: y.subject, sinav: y.sinav, otlar: acik?.otlar, cicek: acik?.cicek }
+      ? { obj: 'dikili-' + Date.now().toString(36), ders: y.ders, unite: y.unite, evre: 'tohum' as Evre, ustalik: d.mod === 'gercek' ? 0 : 0.25, p: [x, z] as [number, number], subject: y.subject, sinav: y.sinav, otlar: acik?.otlar, cicek: acik?.cicek }
       : undefined
     const har = veriRef.current?.har
     const once = { dikili: d.dikili, envanter: d.envanter, acikUniteler: d.acikUniteler, dikilenUniteler: d.dikilenUniteler }
     const eskiKonum = y.tasiId ? d.dikili.find((x) => x.id === y.tasiId) : undefined
     const eskiP = eskiKonum ? { x: eskiKonum.x, z: eskiKonum.z, yon: eskiKonum.yon } : null
-    const sonuc = d.yerlestir(onizleme.x, onizleme.z, onizleme.yon, agac)
+    const sonuc = d.yerlestir(x, z, yon, agac, y)
     if (!sonuc) return
-    efekt(y.tur === 'agac' ? 'toprak' : 'koy')
+    efekt(y.tur === 'agac' && y.tasiId ? 'toprak' : 'koy')
     const basari = () => {
       if (y.tasiId) toast('Taşındı.')
       else if (agac) toast(`${agac.unite} tohumu ${agac.ders} adacığına dikildi. Bu ünitede öğrendikçe büyüyecek.`)
@@ -476,6 +540,50 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
     if (d.mod !== 'gercek') basari()
   }, [])
 
+  const onayla = useCallback(() => {
+    const d = useBahce.getState(), y = d.yerlestirme, { x, z, yon } = onizleme
+    if (!y || !d.uygun.tamam) return
+    if (y.tur !== 'agac' || y.tasiId) { yerineKoy(y, x, z, yon); return }
+    // yeni ağaç: karakter yerine gider, öğrenci adım adım diker
+    const hazir = cukurlar.liste.some((c) => c.unite.unite === y.unite && c.unite.ders === y.ders && c.unite.sinav === y.sinav && Math.hypot(c.x - x, c.z - z) < 0.45)
+    const uzak = Math.hypot(oyuncuKonum.x - x, oyuncuKonum.z - z) || 1
+    d.dikimBasla(x, z, yon, hazir)
+    if (uzak > 1.35) yuruyus.git(x + ((oyuncuKonum.x - x) / uzak) * 0.95, z + ((oyuncuKonum.z - z) / uzak) * 0.95, true)
+    kamera.zoomH = -0.3
+  }, [yerineKoy])
+
+  // basılı tutulan iş bitince: su dolduysa sulama, toprak örtüldüyse dikim kesinleşir
+  useEffect(() => useBahce.subscribe((a, b) => {
+    const s = a.sahne
+    if (s === b.sahne || !s) return
+    if (s.tur === 'sula' && s.asama === 'bekle' && !(b.sahne?.tur === 'sula' && b.sahne.asama === 'bekle')) sulamayiBitir(s.agac)
+    if (s.tur === 'dik' && s.adim === 'bitti' && !(b.sahne?.tur === 'dik' && b.sahne.adim === 'bitti')) {
+      const dik: DikimSahne = s
+      // kare bitsin, örtülen toprak görülsün; sonra ağaç çıkar
+      window.setTimeout(() => {
+        if (useBahce.getState().sahne?.tur !== 'dik') return
+        useBahce.setState({ sahne: null })
+        yerineKoy(dik.y, dik.x, dik.z, dik.yon)
+      }, 250)
+    }
+  }), [sulamayiBitir, yerineKoy])
+
+  // bırakma her yerden duyulur: parmak düğmenin dışına kaysa da, pencere odağını yitirse de su kesilir
+  useEffect(() => {
+    const birak = () => useBahce.getState().tutBirak()
+    const tus = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter') birak() }
+    window.addEventListener('pointerup', birak)
+    window.addEventListener('pointercancel', birak)
+    window.addEventListener('blur', birak)
+    window.addEventListener('keyup', tus)
+    return () => {
+      window.removeEventListener('pointerup', birak)
+      window.removeEventListener('pointercancel', birak)
+      window.removeEventListener('blur', birak)
+      window.removeEventListener('keyup', tus)
+    }
+  }, [])
+
   // yerleştirme tuşları: R döndür, Enter onayla, Esc vazgeç
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -496,14 +604,22 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       if (useBahce.getState().yerlestirme && (e.code === 'Space' || e.code === 'Enter')) return
       const hedef = e.target as HTMLElement | null
       if (hedef && /INPUT|TEXTAREA|SELECT/.test(hedef.tagName)) return
-      if (e.code === 'Space' || e.code === 'Enter') { if (hedef?.tagName !== 'BUTTON') { eylem(); e.preventDefault() } }
+      const sahne = useBahce.getState().sahne
+      if (e.code === 'Escape' && sahne?.tur === 'dik') { useBahce.getState().dikimIptal(); e.preventDefault() }
+      if (e.code === 'Space' || e.code === 'Enter') {
+        if (hedef?.tagName !== 'BUTTON') {
+          // basılı tutunca gelen tekrarlar yeni bir eylem değildir
+          if (!e.repeat) { if (sahne?.tur === 'dik') tut(false); else eylem() }
+          e.preventDefault()
+        }
+      }
       if (e.code === 'KeyQ') dondur(-1)
       if (e.code === 'KeyE') dondur(1)
       if (e.code === 'KeyV') gozDegis()
     }
     window.addEventListener('keydown', tus)
     return () => window.removeEventListener('keydown', tus)
-  }, [eylem])
+  }, [eylem, tut])
 
   if (!webgl) {
     return <div className="acik-zemin grid min-h-[50vh] place-items-center p-6 text-center" style={{ color: 'var(--metin2)' }}>Bahçe oyunu için tarayıcının WebGL desteği gerekiyor.</div>
@@ -550,7 +666,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
 
       {veri && <MiniHarita har={veri.har} />}
       {veri && !fotoAcik && !mesgulMu && mod !== 'ziyaret' && <IlkTur har={veri.har} dokunmatik={dokunmatik} />}
-      {fotoAcik ? <FotoModu /> : secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : !kunye && <Kart onEylem={eylem} onTasi={tasi} onKaldir={kaldir} />}
+      {fotoAcik ? <FotoModu /> : secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : dikimVar ? <DikimKarti onTut={tut} /> : !kunye && <Kart onEylem={eylem} onTut={tut} onTasi={tasi} onKaldir={kaldir} />}
       <PaylasimPenceresi acik={paylasAcik} onKapat={() => setPaylasAcik(false)} />
       <AyarPenceresi acik={ayarAcik} onKapat={() => setAyarAcik(false)} onKarakter={secimiAc} />
       <KunyePenceresi agac={kunye} onKapat={() => setKunye(null)} onTurDegistir={turDegistir} />

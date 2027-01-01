@@ -31,6 +31,8 @@ export const yuruyus = {
   istek: null as { x: number; z: number; hamHedef?: boolean } | null,
   /** Karakter dokunulan yere kendisi yürüyor. */
   suruyor: false,
+  /** true yazılırsa yürüyüş kesilir (Yuruyus okuyup siler). */
+  dur: false,
   git(x: number, z: number, hamHedef = false) { this.istek = { x, z, hamHedef } },
 }
 

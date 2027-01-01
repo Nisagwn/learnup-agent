@@ -130,7 +130,18 @@ try {
   adim('kuyudan su alındı')
 
   await git(s, 9.4, 4.2)
-  await bas(s, '.bo-kart button', 'Ağacı sula')
+  // yarıda bırakılan sulama kovayı harcamaz, kaldığı yerden sürer
+  await bekle(s, () => !!document.querySelector('.bo-kart .tut'))
+  await s.keyboard.down('Space')
+  await bekle(s, () => durum.getState().sulama?.dolum > 0.3)
+  await s.keyboard.up('Space')
+  await bekle(s, () => !durum.getState().sahne)
+  const yarim = await s.evaluate(() => durum.getState().sulama.dolum)
+  assert.ok(yarim > 0.3 && yarim < 1, `yarım sulama: ${yarim}`)
+  assert.ok(await s.evaluate(() => durum.getState().kova && durum.getState().dikili[0].agac.evre === 'susuz'))
+  assert.equal(istekler.filter(([u]) => u.endsWith('/sula')).length, 0)
+  adim('sulama yarıda bırakıldı, su kovada kaldı')
+  await bas(s, '.bo-kart button', 'sula')
   await bekle(s, () => !durum.getState().sahne && durum.getState().dikili[0].agac.evre === 'fidan')
   await bekle(s, () => !document.querySelector('.bo-susuz'))
   adim('susamış ağaç sulandı ve yeşerdi')
@@ -162,10 +173,18 @@ try {
     await s.evaluate(() => { kamera.onizleme.x = 4.6; kamera.onizleme.z = 11.2 })
     await bekle(s, () => durum.getState().uygun?.tamam)
     await bas(s, '.bo-yerlestir button', 'Dik')
+    const once = istekler.length
+    await bas(s, '.bo-dikim button', 'kaz')
+    await bas(s, '.bo-dikim button', 'Tohumu bırak')
+    await bekle(s, () => durum.getState().sahne?.adim === 'ort')
+    assert.equal(istekler.length, once) // toprak örtülmeden tohum harcanmaz
+    await bas(s, '.bo-dikim button', 'ört')
+    await bekle(s, () => !durum.getState().sahne)
   }
   await bas(s, '.ku-tezgah .islem button', 'Dik')
   assert.equal(await s.evaluate(() => durum.getState().yerlestirme?.unite), 'Paragraf') // tek ünite varsa yeniden sorulmaz
   await dik()
+  assert.equal(istekler.filter(([u]) => u.endsWith('/dik')).length, 1)
   await bekle(s, () => !durum.getState().yerlestirme && durum.getState().dikili.length === 1 && durum.getState().envanter.sogut_seed === 1)
   adim('sunucu reddedince dikim geri alındı, tohum çantaya döndü')
 
