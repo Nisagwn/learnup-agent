@@ -149,9 +149,9 @@ export const PARLAYAN: THREE.MeshStandardMaterial[] = []
 /** Yaprakların aydınlığı + bütün ağaçlarda ortak rüzgâr (dünya konumuna göre, dalga bahçeyi boydan boya geçer). `orman`: örneklenmiş ağaçlar da salınır. */
 function yaprakGolge(s: Golgelendirici, orman = false) {
   s.uniforms.uKaldir = KALDIR
+  s.uniforms.uGecir = GECIR
   s.uniforms.uRz = ZAMAN
   s.uniforms.uRuzgar = RUZGAR
-  s.uniforms.uGecir = GECIR
   s.fragmentShader = 'uniform float uKaldir;uniform vec3 uGecir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(uKaldir+uGecir*pow(max(dot(normalize(vMp-cameraPosition),uGunesY),0.),2.)*vec3(1.,.95,.6));\n#include <opaque_fragment>')
   s.vertexShader = 'uniform float uRz,uRuzgar;\n' + s.vertexShader.replace(
     '#include <begin_vertex>',
@@ -281,11 +281,6 @@ export function salla(mat: THREE.Material, mevsimlik = false): THREE.Material {
   return k
 }
 
-/** Ders çiçekleri: taç yaprakların açık–koyu farkı kalır, rengini örnek rengi (dersin çiçek rengi) verir. */
-export function dersCicegi(mat: THREE.Material): THREE.Material {
-  const k = mat.clone(), once = mat.onBeforeCompile, anahtar = mat.customProgramCacheKey
-  k.userData = { ok: 1 }
-  k.onBeforeCompile = (s, r) => {
 /** Kısa çim örtüsü (Cimen.tsx): her tutamın yeri, boyu ve rengi köşe gölgelendiricide zeminden okunur. */
 export function ortuMalzemesi(merkez: { value: THREE.Vector2 }, yaricap: number): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ name: 'cim_ortusu', side: THREE.DoubleSide })
@@ -320,6 +315,11 @@ ${ZEMIN_RENGI}` + s.vertexShader.replace('#include <beginnormal_vertex>', `
 /** Çim ucunun köke göre açıklığı: güneşin renginden gelir. */
 const UC = { value: new THREE.Vector3(1.5, 1.42, 1.15) }
 
+/** Ders çiçekleri: taç yaprakların açık–koyu farkı kalır, rengini örnek rengi (dersin çiçek rengi) verir. */
+export function dersCicegi(mat: THREE.Material): THREE.Material {
+  const k = mat.clone(), once = mat.onBeforeCompile, anahtar = mat.customProgramCacheKey
+  k.userData = { ok: 1 }
+  k.onBeforeCompile = (s, r) => {
     once.call(mat, s, r)
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 tx=texture2D(map,vMapUv);diffuseColor.rgb=vec3(clamp(.5+dot(tx.rgb,vec3(.3,.59,.11))*.9,.5,1.15));diffuseColor.a*=tx.a;\n#endif')
   }

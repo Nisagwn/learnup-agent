@@ -430,11 +430,11 @@ function kovaYap() {
 }
 
 /* ---------------- karakter modeli ---------------- */
+const KOYLU_OLCEK = 1.42
+const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
 function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
   azHareket: boolean
   golgeCanli: boolean
-const KOYLU_OLCEK = 1.42
-const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
   id: KarakterId
   kovaRef: React.RefObject<THREE.Group | null>
   etkilesimRef: React.RefObject<(() => void) | null>
@@ -480,9 +480,6 @@ const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
   useEffect(() => {
     const kova = kovaRef.current
     if (!kova) return
-    let el: THREE.Object3D | null = null
-    sahne.traverse((o) => { if (!el && /^handslot\.?r$/.test(o.name)) el = o })
-    if (!el) return
     if (kap) {
       // bu karakterlerin kendi sulama kabı var: kova görünmez, yalnız suyun çıktığı ağzı gösterir
       const P = (kap.geometry as THREE.BufferGeometry).attributes.position
@@ -493,6 +490,9 @@ const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
       kova.position.fromBufferAttribute(P, u)
       return () => { kap.remove(kova) }
     }
+    let el: THREE.Object3D | null = null
+    sahne.traverse((o) => { if (!el && /^handslot\.?r$/.test(o.name)) el = o })
+    if (!el) return
     const kemik = el as THREE.Object3D
     kemik.add(kova)
     sahne.updateMatrixWorld(true)
@@ -543,14 +543,14 @@ const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
       akt[ad]?.setEffectiveWeight(agirlik.current[ad] * (akt.dok?.isRunning() || akt.dok?.paused ? 1 - akt.dok.getEffectiveWeight() : 1))
     }
     mixer.update(d60)
-    // kalkarken öne, dururken geriye, dönerken içe yatar
-    const y = 1 - Math.exp(-d60 * 9), donus = sar(oyuncuKonum.yon - B.yon) / Math.max(d60, 1e-3), ivme = (h - B.hiz) / Math.max(d60, 1e-3)
-    B.hiz = h; B.yon = oyuncuKonum.yon
     if (kap) {
       kap.visible = !!kovaRef.current?.visible
       // taşırken dik durur, ağzı öne bakar; dökerken eğimi hareketin kendisi verir
       if (kap.visible && !dok) kap.quaternion.copy(kap.parent!.getWorldQuaternion(_el).invert()).multiply(sahne.getWorldQuaternion(_govde))
     }
+    // kalkarken öne, dururken geriye, dönerken içe yatar
+    const y = 1 - Math.exp(-d60 * 9), donus = sar(oyuncuKonum.yon - B.yon) / Math.max(d60, 1e-3), ivme = (h - B.hiz) / Math.max(d60, 1e-3)
+    B.hiz = h; B.yon = oyuncuKonum.yon
     B.egim += ((azHareket ? 0 : THREE.MathUtils.clamp(ivme * 0.014, -0.13, 0.13) + 0.05 * hedef.kos) - B.egim) * y
     B.yatis += ((azHareket ? 0 : THREE.MathUtils.clamp(donus * h * 0.006, -0.15, 0.15)) - B.yatis) * y
     sahne.rotation.set(B.egim, 0, -B.yatis)
@@ -881,20 +881,18 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
       const kapali = kameraEngeli(yapilar, _hedef, _hedef.x + ax, _hedef.y + Math.sin(duz) * mes, _hedef.z + az) < 0.9
       s.egim += ((kapali ? Math.max(0, 1.24 - duz) : 0) - s.egim) * Math.min(1, dt * 3.5)
     } else s.egim = 0
-    const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
-    if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
     // kamera çitin ve ormanın içine girmez: kıyıya gelince geri gitmek yerine yükselip yukarıdan bakar
     if (ss < 0.5) {
       const izin = kameraIzni(_hedef.x, _hedef.z, Math.sin(s.yaw), Math.cos(s.yaw), Math.cos(pit) * mes)
       pit = Math.max(pit, Math.min(1.12, Math.acos(Math.min(1, izin / mes))))
+      uzun = Math.min(mes, Math.max(4, izin / Math.cos(pit)))
+    }
     const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
     // başlangıç karesi: karakter altta, yol ve kulübe üstünde durur; ilk adımda bakış olağan yerine iner
     if (Math.hypot(g.position.x - GIRIS.x, g.position.z - GIRIS.z) > 0.5) s.basladi = true
     s.kadraj += ((s.basladi || od || secimAcik ? 0 : 1) - s.kadraj) * yaklas(dt, 1.8)
     const bp = pit - GIRIS_KADRAJ * s.kadraj * (1 - ss) * (1 - yz)
     if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
-      uzun = Math.min(mes, Math.max(4, izin / Math.cos(pit)))
-    }
     let cx = _hedef.x - fx * uzun, cz = _hedef.z - fz * uzun
     let cy = Math.max(_hedef.y - fy * uzun, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
     // yapı arada kalırsa kamera öne çekilir (içeri girmeye karşı hızlı, geri açılırken yumuşak)
@@ -904,7 +902,7 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     // girişte yol zaten yumuşaktır, kamera ona gecikmeden uyar
     s.pos.lerp(_bak.set(cx, cy, cz), gr ? 1 : yaklas(dt, oran < 1 ? 14 : 7.5 + ss * 10))
     cam.position.copy(s.pos)
-    cam.lookAt(_bak.set(s.pos.x + fx, s.pos.y + fy, s.pos.z + fz))
+    cam.lookAt(_bak.set(s.pos.x - Math.sin(s.yaw) * Math.cos(bp), s.pos.y - Math.sin(bp), s.pos.z - Math.cos(s.yaw) * Math.cos(bp)))
     // koşarken görüş hafifçe açılır
     s.hiz += ((hareketAz ? 0 : Math.min(1, Math.max(0, hiz - 3.4) / 2.4)) - s.hiz) * Math.min(1, dt * 3)
     cam.fov = (yz > 0 ? 45 - yz * 9 : 45 + ss * 17) + s.hiz * 5
