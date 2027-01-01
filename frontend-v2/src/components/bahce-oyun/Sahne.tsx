@@ -28,6 +28,7 @@ import MevsimSahnesi from './MevsimSahnesi'
 import GolCanlilari from './GolCanlilari'
 import AgacEtkileri from './AgacEtkileri'
 import Ufuk from './Ufuk'
+import OnPlan from './OnPlan'
 import { ARADA, malzemeDuzelt, golUstunuAc, kenarIsigi, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { bitkiYeri, GIRIS, kabarti, parcalariDiz, zeminiIsle, type OrmanAgaci } from './duzen'
 import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
@@ -1015,6 +1016,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Ufuk har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <GolCanlilari har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <AgacEtkileri har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      {ayar.kalite.fener && <OnPlan />}
       <Bahce har={har} ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />

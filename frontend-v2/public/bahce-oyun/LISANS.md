@@ -4,6 +4,7 @@
 - `bahce.glb`, `ornek-kit.glb`: LearnUp bahçe sahnesi (Blender, `learnup-render/deneme_bahce.blend`); bitki ve doğa modelleri Quaternius Stylized Nature MegaKit — CC0 1.0
 - `harita.json`, `ornekler.*`: sahneden üretilen yükseklik, engel ve örnek (instance) verisi
 - `agac-kit.glb`: dikilebilir ağaç türleri, filiz ve mantarlar — Quaternius Stylized Nature MegaKit (ücretsiz sürüm), CC0 1.0 (https://quaternius.com)
+- `on-yaprak.webp`: ekranın köşelerindeki bulanık yaprak; `agac-kit.glb` içindeki ağacın tacından render edildi, CC0 1.0
 - `tilki.glb` ("Fox"): model PixelMannen — CC0 1.0; iskelet ve hareketler tomkranis — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); glTF dönüşümü @AsoboStudio ve @scurest — CC BY 4.0. Kaynak: Khronos glTF Sample Assets. Oyunda ölçeklendi. Atıf oyunda "Bahçe ayarları" penceresinde de görünür.
 
 ## ses/
