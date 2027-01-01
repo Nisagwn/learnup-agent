@@ -75,6 +75,15 @@ tekrar vaktinde susayan ağaçla doğal bir geri dönüş döngüsüne çevrilir
 4. Sorun çıkarsa `off`: eski sayfa anında döner. Çantaya geçmiş bitkiler çantada kalır
 5. Oyun oturunca eski `Bahce.tsx` ve `Bahce3D.tsx` kaldırılır
 
+### Faz 7 — Görsel yenileme (2027-01-01'de başladı; her aşama ayrı onaylanır)
+Hedef: sıcak, stilize, ışığı ve kompozisyonu düşünülmüş bir bahçe. Oyun kuralları ve veri akışı değişmez.
+
+- **A1 Işık ve renk** ✅: güneş başlangıç kamerasının yan arkasında; gündüz, gün batımı ve gece elle ayarlı, şafak ve ikindi bunlardan türer. Parlama bütün ekrana değil, yalnız fener, pencere ve sihirli öğelere hale olarak uygulanır
+- A2 Zemin ve kompozisyon: ders adacıklarının yeri ve sınırı sabit kalır (öğrencilerin ağaçları o konumlarda kayıtlı)
+- A3 Ders adacıkları ve fidanlıklar · A4 Hareket ve oyun hissi · A5 Gösterge sadeleştirme
+
+**Palet:** güneşli çim `#93B556`, gölgedeki çim `#5B8247`, yol toprağı `#C79F70`, nemli toprak `#7B583B`, sıcak gri taş `#B7AA99`, ahşap `#AB774C`, kiremit `#C9683F`, güneş kremi `#FFE2AC`, ufuk pusu `#D3E2DB`, su ve gök `#74B2C6`. Ders renkleri ve öğrencinin seçtiği türlerin rengi paletin dışındadır.
+
 ## Performans bütçesi (hedef)
 
 | Ölçü | Telefon | Masaüstü |

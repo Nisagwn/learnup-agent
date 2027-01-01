@@ -66,7 +66,7 @@ export const ISIK = {
   gokIsik: renk(o.gokIsik), yerIsik: renk(o.yerIsik), ortam: o.ortam, sis: o.sis, gece: { value: 0 },
   /** 0 açık · 1 yağmur bulutu (güneş, ay ve yıldızlar örtülür). */
   bulut: { value: 0 },
-  /** Fenerlerin dünya konumu (Bahce bileşeni sahneden okur). */
+  /** İki fenerin ve kulübe penceresinin dünya konumu (Bahce bileşeni sahneden okur). */
   fenerler: [] as THREE.Vector3[],
 }
 
@@ -133,6 +133,35 @@ v=mix(.7,smoothstep(.1,.9,sin(t*1.3+f*9.)*.5+.5),k);vec4 m=modelViewMatrix*vec4(
   return <points ref={ref} geometry={geo} material={mat} frustumCulled={false} />
 }
 
+/** Fener ve kulübe penceresinin halesi: bütün ekrana parlama uygulamak yerine yalnız bu üç noktada, tek çizim çağrısı. */
+function Haleler() {
+  const nokta = useMemo(() => {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3))
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { n: ISIK.gece, px: { value: 600 } },
+      // kameraya doğru biraz öne alınır: fenerin camı haleyi kesmesin
+      vertexShader: 'uniform float px;void main(){vec4 m=viewMatrix*vec4(position,1.);m.xyz*=1.-.35/max(1.,-m.z);gl_Position=projectionMatrix*m;gl_PointSize=min(360.,px*2.6/max(1.,-m.z));}',
+      fragmentShader: 'uniform float n;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=.55*pow(1.-r,3.)+.35*smoothstep(.3,.0,r);gl_FragColor=vec4(vec3(1.,.72,.34)*a*n,1.);}',
+    })
+    const p = new THREE.Points(geo, mat)
+    p.frustumCulled = false; p.raycast = () => {}
+    return p
+  }, [])
+  useEffect(() => () => { nokta.geometry.dispose(); (nokta.material as THREE.Material).dispose() }, [nokta])
+  useFrame(({ gl, camera }) => {
+    nokta.visible = ISIK.gece.value > 0.05 && ISIK.fenerler.length > 0
+    if (!nokta.visible) return
+    const k = nokta.geometry.attributes.position as THREE.BufferAttribute
+    ISIK.fenerler.forEach((f, i) => { if (i < 3) k.setXYZ(i, f.x, f.y, f.z) })
+    k.needsUpdate = true
+    nokta.geometry.setDrawRange(0, ISIK.fenerler.length)
+    ;(nokta.material as THREE.ShaderMaterial).uniforms.px.value = gl.domElement.height / (2 * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360))
+  })
+  return <primitive object={nokta} />
+}
+
 export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareket: boolean; kalite: KademeAyari }) {
   const { scene } = useThree()
   const secili = useBahce((s) => s.saat)
@@ -183,6 +212,7 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
       <hemisphereLight ref={ort} args={[o.gokIsik, o.yerIsik, o.ortam]} />
       {/* sayısı sabit kalır: ışık ekleyip çıkarmak bütün gölgelendiricileri yeniden derletir */}
       {kalite.fener && [0, 1].map((i) => <pointLight key={i} ref={(l) => { fener.current[i] = l }} color="#ffb45e" intensity={0} distance={9} decay={1.6} />)}
+      <Haleler />
       <Atesbocekleri har={har} azHareket={azHareket} ADET={kalite.atesbocegi} />
     </>
   )
