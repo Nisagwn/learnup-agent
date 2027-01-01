@@ -77,7 +77,7 @@ Ne olduğunu sunucu, öğrenci ve güne göre belirler; sayfa yenilemek değişt
 
 - Tohumu açılmış, ağacı dikilmemiş her ünite adacığında **ahşap çerçeveli bir fidanlık** olarak durur. Yanına gidince "Buraya dik" ya da "Kulübeye git" çıkar; ünite kulübede yeniden sorulmaz.
 - Hiç doğrusu olmayan öğrenci kulübeye değil, soru çözmeye yönlendirilir.
-- Kilitli adacıkta "Bu dersten soru çöz", künyede "Bu üniteye çalış" düğmesi vardır. Soru yine bahçenin dışında çözülür.
+- Kilitli adacıkta "Soru çöz", künyede "Bu üniteye çalış" düğmesi vardır. Soru yine bahçenin dışında çözülür.
 - Kova yalnız susamış ağaç varken ya da doluyken görünür.
 
 ### Siteyle uyum
