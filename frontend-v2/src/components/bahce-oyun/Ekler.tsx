@@ -96,7 +96,7 @@ export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () =>
             ))}
           </div>
           <p className="not">{kademe ? 'Oyun takılırsa Hafif’i seç.' : 'Cihazının gücüne göre ayarlanır.'}</p>
-          <p className="bo-kaynak">Karakterler: KayKit Adventurers, Kay Lousberg (CC0). Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
+          <p className="bo-kaynak">Karakterler: Cozy Chibi, CozyChibi 3D Studio; KayKit Adventurers, Kay Lousberg (CC0). Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

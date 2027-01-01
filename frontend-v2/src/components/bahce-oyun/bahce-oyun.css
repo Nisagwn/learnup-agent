@@ -149,7 +149,7 @@ button.bo-haber-satir:hover:not(:disabled)::before { background: #6b4326; }
 }
 .bo-secim .not { margin: 6px 0 2px; color: var(--krem); font: 800 16px/1.2 var(--tabela); text-shadow: var(--kontur); }
 .bo-kisiler { display: flex; justify-content: center; gap: clamp(0px, 1vw, 8px); margin: 26px 0 8px; }
-.bo-kisiler button { width: clamp(60px, 17vw, 84px); height: clamp(60px, 17vw, 84px); transition: transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.bo-kisiler button { flex: none; width: clamp(44px, 13vw, 72px); height: clamp(44px, 13vw, 72px); transition: transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .bo-kisiler button img { position: absolute; left: 14%; bottom: 15%; width: 72%; height: 98%; object-fit: cover; object-position: top; border-radius: 0 0 40px 40px; filter: saturate(0.55) brightness(0.86); }
 .bo-kisiler button[aria-checked='true'] { transform: translateY(-14px) scale(1.14); z-index: 1; }
 .bo-kisiler button[aria-checked='true'] img { filter: none; }

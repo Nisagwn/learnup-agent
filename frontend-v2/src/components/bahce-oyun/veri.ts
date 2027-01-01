@@ -79,6 +79,8 @@ export const EVRE_AD: Record<Evre, string> = {
 }
 
 export const KARAKTERLER = [
+  { id: 'farmer', ad: 'Çiftçi', not: 'Hasır şapkalı, eli toprağa alışık' },
+  { id: 'sailor', ad: 'Denizci', not: 'Çizgili kazaklı, rüzgârı seven' },
   { id: 'ranger', ad: 'Korucu', not: 'Atkılı, yol bilen bir gezgin' },
   { id: 'rogue', ad: 'Gezgin', not: 'Pelerinli, sessiz adımlı' },
   { id: 'mage', ad: 'Büyücü', not: 'Sivri şapkalı bilge' },
@@ -86,6 +88,12 @@ export const KARAKTERLER = [
   { id: 'barbarian', ad: 'Barbar', not: 'Ayı başlıklı, güçlü' },
 ] as const
 export type KarakterId = (typeof KARAKTERLER)[number]['id']
+/** Henüz seçim yapmamış öğrencinin gördüğü karakter. */
+export const VARSAYILAN_KARAKTER: KarakterId = 'farmer'
+
+/** Karakterin modeli ve hareketleri. Çiftçi ile Denizci'nin iskeleti ayrıdır, sulama kabı elinde gelir. */
+export const karakterDosyalari = (id: KarakterId) =>
+  [`karakter-${id}.glb`, ...(id === 'farmer' || id === 'sailor' ? ['anim-koylu.glb'] : ['anim-genel.glb', 'anim-hareket.glb'])].map(varlik)
 
 /** Prototip fiyatı — gerçek fiyat ve kilit otoritesi sunucuda kalır (BAHCE-KURALLARI). */
 export const SU_FIYAT = 10

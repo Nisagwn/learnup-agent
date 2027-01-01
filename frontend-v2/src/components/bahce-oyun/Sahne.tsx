@@ -38,7 +38,7 @@ import { ARADA, malzemeDuzelt, golUstunuAc, kenarIsigi, salla, SOLGUN, solgunYap
 import { kapiYonu } from './adacik'
 import { bitkiYeri, GIRIS, kabarti, parcalariDiz, zeminiIsle, type OrmanAgaci } from './duzen'
 import { ayakYuzeyi, dipBul, GOMME, yuzeyKur, type Dip, type Yuzey } from './yuzey'
-import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
+import { carpismaGeometrisi, DERS_RENK, icinde, karakterDosyalari, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
  * BAHÇE OYUNU SAHNESİ (R3F).
@@ -430,16 +430,16 @@ function kovaYap() {
 function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
   azHareket: boolean
   golgeCanli: boolean
+const KOYLU_OLCEK = 1.42
+const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
   id: KarakterId
   kovaRef: React.RefObject<THREE.Group | null>
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
-  const kaynak = useGLTF(varlik(`karakter-${id}.glb`))
-  const genel = useGLTF(varlik('anim-genel.glb'))
-  const hareket = useGLTF(varlik('anim-hareket.glb'))
+  const [kaynak, ...hareketler] = useGLTF(karakterDosyalari(id))
   const durum = useAnimationStore((s) => s.animationStatus)
 
-  const { sahne, mixer, akt, bas } = useMemo(() => {
+  const { sahne, mixer, akt, kap, bas } = useMemo(() => {
     const sahne = iskeletKopyala(kaynak.scene) as THREE.Group
     sahne.traverse((n) => {
       const m = n as THREE.Mesh
@@ -451,12 +451,16 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
       const mats = Array.isArray(m.material) ? m.material : [m.material]
       mats.forEach((x) => { const s = x as THREE.MeshStandardMaterial; s.roughness = 0.85; s.metalness = 0; kenarIsigi(s) })
     })
-    const kutu = new THREE.Box3().setFromObject(sahne)
-    sahne.scale.setScalar(1.5 / (kutu.max.y - kutu.min.y))
+    const kap = sahne.getObjectByName('SulamaKabi') as THREE.Mesh | undefined
+    if (kap) sahne.scale.setScalar(KOYLU_OLCEK)
+    else {
+      const kutu = new THREE.Box3().setFromObject(sahne)
+      sahne.scale.setScalar(1.5 / (kutu.max.y - kutu.min.y))
+    }
     const mixer = new THREE.AnimationMixer(sahne)
-    const klipler = [...genel.animations, ...hareket.animations]
+    const klipler = hareketler.flatMap((h) => h.animations)
     const akt: Record<string, THREE.AnimationAction> = {}
-    for (const [ad, kn] of [['bekle', 'Idle_A'], ['yuru', 'Walking_A'], ['kos', 'Running_A'], ['zipla', 'Jump_Idle'], ['etkilesim', 'Interact']] as const) {
+    for (const [ad, kn] of [['bekle', 'Idle_A'], ['yuru', 'Walking_A'], ['kos', 'Running_A'], ['zipla', 'Jump_Idle'], ['etkilesim', 'Interact'], ['dok', 'Water']] as const) {
       const c = klipler.find((k) => k.name === kn)
       if (!c) continue
       const a = mixer.clipAction(c)
@@ -464,9 +468,10 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
       a.setEffectiveWeight(ad === 'bekle' ? 1 : 0)
       akt[ad] = a
     }
-    if (akt.etkilesim) { akt.etkilesim.setLoop(THREE.LoopOnce, 1); akt.etkilesim.stop() }
-    return { sahne, mixer, akt, bas: sahne.getObjectByName('head') }
-  }, [kaynak, genel, hareket, golgeCanli])
+    for (const a of [akt.etkilesim, akt.dok]) if (a) { a.setLoop(THREE.LoopOnce, 1); a.stop() }
+    return { sahne, mixer, akt, kap, bas: sahne.getObjectByName('head') }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hareket dosyaları kaynakla birlikte değişir
+  }, [kaynak, golgeCanli])
 
   // kova sağ ele
   useEffect(() => {
@@ -475,6 +480,16 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
     let el: THREE.Object3D | null = null
     sahne.traverse((o) => { if (!el && /^handslot\.?r$/.test(o.name)) el = o })
     if (!el) return
+    if (kap) {
+      // bu karakterlerin kendi sulama kabı var: kova görünmez, yalnız suyun çıktığı ağzı gösterir
+      const P = (kap.geometry as THREE.BufferGeometry).attributes.position
+      let u = 0
+      for (let i = 1; i < P.count; i++) if (P.getZ(i) > P.getZ(u)) u = i
+      kap.add(kova)
+      kova.scale.setScalar(1e-4)
+      kova.position.fromBufferAttribute(P, u)
+      return () => { kap.remove(kova) }
+    }
     const kemik = el as THREE.Object3D
     kemik.add(kova)
     sahne.updateMatrixWorld(true)
@@ -483,7 +498,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
     kova.scale.setScalar(1 / ws.x)
     kova.position.set(0, -0.19 / ws.x, 0)
     return () => { kemik.remove(kova) }
-  }, [sahne, kovaRef])
+  }, [sahne, kap, kovaRef])
 
   useEffect(() => {
     etkilesimRef.current = () => {
@@ -512,7 +527,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
     akt.yuru?.setEffectiveTimeScale(THREE.MathUtils.clamp(h / YURUME, 0.6, 1.3))
     akt.kos?.setEffectiveTimeScale(THREE.MathUtils.clamp(h / KOSMA, 0.8, 1.05))
     // su dökerken kolu uzanmış halde durur, bırakınca iner
-    const s = useBahce.getState().sahne, dok = s?.tur === 'sula' && s.asama !== 'yeser', e = akt.etkilesim
+    const s = useBahce.getState().sahne, dok = s?.tur === 'sula' && s.asama !== 'yeser', e = akt.dok ?? akt.etkilesim
     if (e && dok !== doker.current) {
       doker.current = dok
       if (dok) { e.reset(); e.setEffectiveWeight(1); e.fadeIn(0.15).play() } else { e.paused = false; e.fadeOut(0.35) }
@@ -521,12 +536,18 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
     const k = 1 - Math.exp(-dt * 11)
     for (const ad of ['bekle', 'yuru', 'kos', 'zipla'] as const) {
       agirlik.current[ad] += (hedef[ad] - agirlik.current[ad]) * k
-      akt[ad]?.setEffectiveWeight(agirlik.current[ad])
+      // sulama kabını iki eliyle eğerken duruş ona bırakılır
+      akt[ad]?.setEffectiveWeight(agirlik.current[ad] * (akt.dok?.isRunning() || akt.dok?.paused ? 1 - akt.dok.getEffectiveWeight() : 1))
     }
     mixer.update(d60)
     // kalkarken öne, dururken geriye, dönerken içe yatar
     const y = 1 - Math.exp(-d60 * 9), donus = sar(oyuncuKonum.yon - B.yon) / Math.max(d60, 1e-3), ivme = (h - B.hiz) / Math.max(d60, 1e-3)
     B.hiz = h; B.yon = oyuncuKonum.yon
+    if (kap) {
+      kap.visible = !!kovaRef.current?.visible
+      // taşırken dik durur, ağzı öne bakar; dökerken eğimi hareketin kendisi verir
+      if (kap.visible && !dok) kap.quaternion.copy(kap.parent!.getWorldQuaternion(_el).invert()).multiply(sahne.getWorldQuaternion(_govde))
+    }
     B.egim += ((azHareket ? 0 : THREE.MathUtils.clamp(ivme * 0.014, -0.13, 0.13) + 0.05 * hedef.kos) - B.egim) * y
     B.yatis += ((azHareket ? 0 : THREE.MathUtils.clamp(donus * h * 0.006, -0.15, 0.15)) - B.yatis) * y
     sahne.rotation.set(B.egim, 0, -B.yatis)
@@ -618,7 +639,7 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
       h.damla -= dt
       while (h.damla <= 0) {
         h.damla += 0.045
-        if (kova?.visible) { kova.getWorldPosition(_kova); _kova.y += 0.12 } else _kova.set(a.p[0], yerY + 1, a.p[1])
+        if (kova?.visible) { kova.getWorldPosition(_kova); if (kova.scale.x > 0.01) _kova.y += 0.12 } else _kova.set(a.p[0], yerY + 1, a.p[1])
         const aci = Math.random() * Math.PI * 2, r = 0.1 + Math.random() * 0.24, tx = a.p[0] + Math.cos(aci) * r, tz = a.p[1] + Math.sin(aci) * r
         savur({ tur: 'damla', x: _kova.x, y: _kova.y, z: _kova.z, adet: 2, yaricap: 0.035, renkler: SU_RENK, boy: 0.085, omur: SU_UCUS, agirlik: SU_AGIRLIK, yayil: 0.04, hiz: [(tx - _kova.x) / SU_UCUS, (yerY + 0.05 - _kova.y) / SU_UCUS + 0.5 * SU_AGIRLIK * SU_UCUS, (tz - _kova.z) / SU_UCUS] })
         savur({ tur: 'damla', x: tx, y: yerY + 0.05, z: tz, adet: 2, yaricap: 0.05, renkler: SU_RENK, boy: 0.05, omur: 0.32, agirlik: 7, disari: 0.75, yukari: 1.5, gec: SU_UCUS * 0.9 })
@@ -1116,5 +1137,4 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
 
 useGLTF.preload(varlik('bahce.glb'))
 useGLTF.preload(varlik('ornek-kit.glb'))
-useGLTF.preload(varlik('anim-genel.glb'))
-useGLTF.preload(varlik('anim-hareket.glb'))
+useGLTF.preload(karakterDosyalari(useBahce.getState().karakter))

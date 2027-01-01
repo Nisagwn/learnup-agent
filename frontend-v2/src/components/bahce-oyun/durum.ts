@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Agac, Adacik, Dikili, Harita, KarakterId, Ot, Yer } from './veri'
-import { ACIK_UNITELER, citCizgisi, SU_FIYAT } from './veri'
+import { ACIK_UNITELER, citCizgisi, SU_FIYAT, VARSAYILAN_KARAKTER } from './veri'
 import type { OyunDurumu, ZiyaretDurumu } from './sunucu'
 import { anGoruldu, type An } from './anlar'
 import { seciliKademe, type Kademe } from './kademe'
@@ -178,7 +178,7 @@ interface Durum {
 export const useBahce = create<Durum>((set, get) => ({
   coin: 340,
   kova: false,
-  karakter: karakterOku() ?? 'ranger',
+  karakter: karakterOku() ?? VARSAYILAN_KARAKTER,
   kayitli: karakterOku(),
   secimAcik: karakterOku() === null,
   secim: null,
@@ -220,11 +220,11 @@ export const useBahce = create<Durum>((set, get) => ({
     hesapAyarla(kimlik)
     const k = karakterOku()
     // girişte seçim ekranı profil gelene kadar bekler: karakter hesapta kayıtlı olabilir
-    set({ kayitli: k, karakter: k ?? 'ranger', secimAcik: !kimlik && !k })
+    set({ kayitli: k, karakter: k ?? VARSAYILAN_KARAKTER, secimAcik: !kimlik && !k })
   },
   profilGeldi: (profil) => {
     const k = karakterEsitle(profil)
-    set((s) => (s.secimAcik ? { kayitli: k } : { kayitli: k, karakter: k ?? 'ranger', secimAcik: !k }))
+    set((s) => (s.secimAcik ? { kayitli: k } : { kayitli: k, karakter: k ?? VARSAYILAN_KARAKTER, secimAcik: !k }))
   },
   suAl: () => {
     const { kova, coin } = get()
