@@ -789,13 +789,15 @@ const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THRE
 
 /** Oyuna ilk girişte kamera yukarıdan, hafifçe dönerek süzülür; oturumda bir kez. */
 let girisOynadi = false
+/** Girişte bakışın yukarı kalktığı açı: karakterin ayakları ekranın alt yüzde onuna iner. */
+const GIRIS_KADRAJ = 0.18
 const GIRIS_ZOOM = 0.55, GIRIS_ACI = 0.85
 /** Kare hızından bağımsız yaklaşma payı: kare atlansa da kamera aynı yolu aynı sürede alır. */
 const yaklas = (dt: number, hiz: number) => 1 - Math.exp(-hiz * dt)
 
 function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean; har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
   const giris = useRef(!girisOynadi && !hareketAz ? { zoom: kamera.zoomH, t: 0 } : null)
-  const ic = useRef({ zoom: giris.current ? GIRIS_ZOOM : kamera.zoomH, yaw: kamera.yawH + (giris.current ? GIRIS_ACI : 0), pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0, hiz: 0 })
+  const ic = useRef({ zoom: giris.current ? GIRIS_ZOOM : kamera.zoomH, yaw: kamera.yawH + (giris.current ? GIRIS_ACI : 0), pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0, hiz: 0, kadraj: 1, basladi: false })
   // giriş herhangi bir dokunuş, tuş ya da tekerlekle geçilir
   useEffect(() => {
     if (!giris.current) return
@@ -885,6 +887,12 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     if (ss < 0.5) {
       const izin = kameraIzni(_hedef.x, _hedef.z, Math.sin(s.yaw), Math.cos(s.yaw), Math.cos(pit) * mes)
       pit = Math.max(pit, Math.min(1.12, Math.acos(Math.min(1, izin / mes))))
+    const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
+    // başlangıç karesi: karakter altta, yol ve kulübe üstünde durur; ilk adımda bakış olağan yerine iner
+    if (Math.hypot(g.position.x - GIRIS.x, g.position.z - GIRIS.z) > 0.5) s.basladi = true
+    s.kadraj += ((s.basladi || od || secimAcik ? 0 : 1) - s.kadraj) * yaklas(dt, 1.8)
+    const bp = pit - GIRIS_KADRAJ * s.kadraj * (1 - ss) * (1 - yz)
+    if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
       uzun = Math.min(mes, Math.max(4, izin / Math.cos(pit)))
     }
     let cx = _hedef.x - fx * uzun, cz = _hedef.z - fz * uzun

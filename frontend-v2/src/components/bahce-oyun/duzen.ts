@@ -11,7 +11,7 @@ import { oturt, type Yuzey } from './yuzey'
 
 /** Öğrenci yolun üstünde, kulübeye bakarak girer: çitler arkasında kalır, yol ayağından kapıya uzanır. Dik ekranda kulübe ortalanır. */
 const DIK = typeof innerWidth === 'number' && innerWidth < innerHeight
-export const GIRIS = { x: 0.75, z: 13.5, yaw: Math.PI * (DIK ? 0.87 : -0.94) }
+export const GIRIS = { x: 0.15, z: 14.35, yaw: Math.PI * (DIK ? 0.82 : 0.9) }
 
 type Nokta = readonly [number, number]
 /** Meydandan kulübe kapısına ve kuyuya kıvrılan iki yol. Uçları kapının ve bileziğin önünde biter. */
