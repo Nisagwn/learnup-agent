@@ -88,6 +88,8 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   const [baglamKayip, setBaglamKayip] = useState(false)
   const hazirOl = useCallback(() => { setHazir(true); gorselleriHazirla() }, [])
   const kumandaGizli = useBahce((s) => s.secimAcik || s.fotoAcik)
+  // kumanda başparmağın yanında durur; yalnız alttaki büyük kartlar açıkken onların üstüne çıkar
+  const buyukKart = useBahce((s) => s.yerlestirme !== null || s.sahne?.tur === 'dik' || s.anlar.length > 0 || s.tur === 1 || s.tur === 2)
   const yeniden = () => { setBaglamKayip(false); setHazir(false); setDerlendi(false); setAnahtar((k) => k + 1) }
 
   return (
@@ -131,10 +133,10 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
       {hazir && <GirisIpucu dokunmatik={ayar.dokunmatik} />}
       {ayar.dokunmatik && hazir && !kumandaGizli && (
         <>
-          {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın, kartın üstünde dursun */}
+          {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın */}
           <Joystick
             joystickMaxRadius={45}
-            joystickWrapperStyle={{ position: 'absolute', left: 4, bottom: 186, width: 140, height: 140, zIndex: 6 }}
+            joystickWrapperStyle={{ position: 'absolute', left: 4, bottom: buyukKart ? 186 : 84, width: 140, height: 140, zIndex: 6 }}
             joystickBaseStyle={{ width: 90, height: 90, background: 'rgba(43,26,14,0.28)', border: '4px solid rgba(255,241,210,0.75)' }}
             joystickKnobStyle={{ background: kutuk, boxShadow: 'none', border: 0 }}
           />
@@ -142,7 +144,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
             id="run"
             label="Koş"
             buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Bricolage', sans-serif" }}
-            buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: 200, zIndex: 6 }}
+            buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: buyukKart ? 200 : 98, zIndex: 6 }}
           />
         </>
       )}
