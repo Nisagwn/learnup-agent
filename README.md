@@ -64,20 +64,26 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 
 ![Soru üretim ve doğrulama hattı](docs/gorseller/07-soru-uretim-dogrulama.png)
 
-**RAG ve maliyet kontrolü.** pgvector ile bağlam getirme; hata durumunda sıradaki modele geçen model zinciri; zorluğa göre model seçimi (kolay/orta sorular ücretsiz modellere, zor sorular daha güçlü modele) ve günlük maliyet tavanı.
+**RAG ve maliyet kontrolü.** pgvector ile bağlam getirme; hata durumunda sıradaki modele geçen model zinciri; soru üretiminde önce ücretsiz modeller denenir, paralı model yalnız onlar yetmediğinde devreye girer. Soruyu yazan modelle denetleyen model ayrıdır.
 
 **Veri hatları.** 14 ders ve 907 MEB kazanımlık müfredat aktarımı; 2.210 ham kayıttan tekilleştirilmiş 1.730 çıkmış soru ve 1.695 sorunun zorluk etiketlemesi (kolay / orta / zor). Çıkmış sorular arayüzde yayımlanmaz, yalnız RAG bağlamı olarak kullanılır.
 
 **Üç rol, üç panel.**
-- Öğrenci: günlük plan, uyarlanabilir soru çözme, rota, konu haritası, yapay zeka rehberi, 3B bahçe, ödevler.
+- Öğrenci: Bugün (günlük hedef ve sıradaki iş), Konular, Plan, Koç (yapay zeka sohbeti), Bahçem, Analizler, ödevler ve profil.
 - Öğretmen: sınıf panosu, kazanım ısı haritası, öğrenci detay görünümü, ödev atölyesi, öğrenci karşılaştırma.
 - Yönetici: kullanıcı ve sınıf yönetimi, soru havuzu, özgünlük denetimi, değiştirilemez denetim kaydı.
 
-**Ölçeklenebilir altyapı.** Durumsuz iki API düğümü, nginx yük dengeleme, Redis Streams kuyruğu ve iki worker; toplam 7 servis Docker Compose ile ayağa kalkar.
+**3B bahçe oyunu.** Öğrenci seçtiği karakterle bahçesinde gezer. Doğru cevaplar coin kazandırır; coinle tohum, süs ve su alınır. Ağaçlar yalnız o ünitenin konuları öğrenildikçe büyür, tekrar vakti gelince susar. Bahçe bağlantıyla paylaşılabilir. Oyun `BAHCE_OYUNU=on` ile açılır; kuralları [`docs/design/BAHCE-KURALLARI.md`](docs/design/BAHCE-KURALLARI.md) dosyasındadır.
+
+**Plan ve soru ekranı.** Öğrenci hazır bir plan seçer ya da konularını ve süresini kendisi belirler; sunucu konuları günlere dağıtır. Soru ve ödev ekranlarında sorunun üstüne çizim yapmaya yarayan kalemlik vardır (kalem, fosforlu, silgi, geri al).
+
+**Tanıtım ve gizlilik.** Giriş yapmadan açılan tanıtım sayfasında örnek soru çözülebilir. Gizlilik sayfası hangi bilginin nerede tutulduğunu ve hesabın nasıl silineceğini anlatır.
+
+**Ölçeklenebilir altyapı.** Durumsuz iki API düğümü, nginx yük dengeleme, Redis Streams kuyruğu ve iki worker; yerelde toplam 7 servis Docker Compose ile ayağa kalkar. Canlı kurulum tek worker ile başlar, gerekirse `--scale worker=2` ile çoğaltılır.
 
 **Güvenlik.** JWT/JWKS doğrulama, Supabase RLS, rol ve öğretmen kapsam kontrolü, Redis destekli oturum iptali, Helmet ve CORS kısıtları, üç kademeli hız sınırı (nginx IP limiti, Express'te dakikalık sınırlar, sohbet ve üretim için günlük tavanlar). Rol alanı üzerinden yetki yükseltme açığı bulunup kapatıldı.
 
-**Kalite.** GitHub Actions CI hattı (tip denetimi, lint, test, build) ve CI'da koşan 430'dan fazla test. CI ayrıca canlı ortam kurulumunu gerçekten ayağa kaldırıp dener. 84 bulguluk mantık hatası denetimi dört fazda kapatıldı. k6 ile katmanlı yük testi yapıldı (sağlık ucunda 600 istek/sn'de p95 5,8 ms, 0 hata).
+**Kalite.** GitHub Actions CI hattı (tip denetimi, lint, test, build, bahçe oyunu için gerçek Chrome'da uçtan uca test) ve CI'da koşan 430'dan fazla test. CI ayrıca canlı ortam kurulumunu gerçekten ayağa kaldırıp dener. 84 bulguluk mantık hatası denetimi dört fazda kapatıldı. k6 ile katmanlı yük testi yapıldı (sağlık ucunda 600 istek/sn'de p95 5,8 ms, 0 hata).
 
 ## Ekranlar
 
@@ -87,10 +93,10 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 
 ## Teknoloji Yığını
 
-- Frontend: React 19, Vite 8, TypeScript, Tailwind CSS 4, Radix UI, Framer Motion, React Three Fiber, Recharts
+- Frontend: React 19, Vite 8, TypeScript, Tailwind CSS 4, Radix UI, Framer Motion, Three.js / React Three Fiber, Zustand, Recharts
 - Backend: Bun, Express, Zod, Supabase JS, OpenRouter, Redis (ioredis), jose, Pino
 - Veri: Supabase Postgres, Supabase Auth, RLS, pgvector / embeddings
-- Dağıtım ve kalite: Docker Compose (nginx, Bun, Redis), GitHub Actions, k6
+- Dağıtım ve kalite: Docker Compose (nginx, Caddy, Bun, Redis), GitHub Actions, Playwright, k6
 
 ## Proje Yapısı
 
