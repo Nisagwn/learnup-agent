@@ -178,7 +178,7 @@ try {
   assert.ok(await s.evaluate(() => durum.getState().kova && durum.getState().dikili[0].agac.evre === 'susuz'))
   assert.equal(istekler.filter(([u]) => u.endsWith('/sula')).length, 0)
   adim('sulama yarıda bırakıldı, su kovada kaldı')
-  await bas(s, '.bo-kart button', 'sula')
+  await bas(s, '.bo-kart button', 'Sula')
   await bekle(s, () => !durum.getState().sahne && durum.getState().dikili[0].agac.evre === 'fidan')
   await bekle(s, () => !document.querySelector('.bo-susuz'))
   adim('susamış ağaç sulandı ve yeşerdi')

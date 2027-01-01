@@ -193,7 +193,7 @@ export function Bakiye({ coinRef }: { coinRef: React.RefObject<HTMLSpanElement |
 
 /* ---------------- büyüme dalı ---------------- */
 /** Ustalık bir dal üstünde: %25'te fidan, %80'de ulu ağaç tomurcuğu. */
-export function BuyumeDali({ ustalik, yazisiz }: { ustalik: number; yazisiz?: boolean }) {
+function BuyumeDali({ ustalik }: { ustalik: number }) {
   const y = Math.round(ustalik * 100), W = 300, dal = 'M4 26C50 18 80 31 128 24S220 15 296 20'
   const yaprak = [16, 40, 54, 68, 92]
   const konum = (t: number): [number, number] => [4 + (292 * t) / 100, 24 - 3.5 * Math.sin(t / 15) - t / 40]
@@ -205,13 +205,12 @@ export function BuyumeDali({ ustalik, yazisiz }: { ustalik: number; yazisiz?: bo
         {yaprak.map((t, i) => { const [x, yy] = konum(t); return <path key={t} transform={`translate(${x} ${yy}) rotate(${i % 2 ? 40 : -52})`} d="M0 0C4-8 13-9 18 0 13 6 5 6 0 0Z" fill={t <= y ? '#3f8a3a' : 'none'} stroke={t <= y ? 'none' : 'rgba(60,36,18,.32)'} strokeWidth="1.5" /> })}
         {[25, 80].map((t) => { const [x, yy] = konum(t); return <circle key={t} cx={x} cy={yy} r="8" fill={t <= y ? '#F4B23E' : '#d8b283'} stroke="#5a351d" strokeWidth="2.5" /> })}
       </svg>
-      {!yazisiz && <div className="yazi" aria-hidden><span style={{ left: '25%' }}>Fidan</span><span style={{ left: '80%' }}>Ulu ağaç</span></div>}
     </div>
   )
 }
 
 /* ---------------- künye ---------------- */
-export function KunyePenceresi({ agac, onKapat, onTurDegistir }: { agac: Agac | null; onKapat: () => void; onTurDegistir: (nesneId: string, itemId: string) => void }) {
+export function KunyePenceresi({ agac, onKapat, onTasi, onTurDegistir }: { agac: Agac | null; onKapat: () => void; onTasi: (a: Agac) => void; onTurDegistir: (nesneId: string, itemId: string) => void }) {
   const dikili = useBahce((s) => s.dikili)
   const envanter = useBahce((s) => s.envanter)
   const gercek = useBahce((s) => s.mod === 'gercek')
@@ -243,7 +242,7 @@ export function KunyePenceresi({ agac, onKapat, onTurDegistir }: { agac: Agac | 
                   </li>
                 ))}
               </ol>
-              <BuyumeDali ustalik={agac.ustalik} yazisiz />
+              <BuyumeDali ustalik={agac.ustalik} />
               <p className="durum">
                 <b>Ustalık %{Math.round(agac.ustalik * 100)}</b>
                 <span>{agac.evre === 'susuz'
@@ -251,6 +250,7 @@ export function KunyePenceresi({ agac, onKapat, onTurDegistir }: { agac: Agac | 
                   : sira === 0 ? '%25 olunca fidan olacak.' : sira === 1 ? '%80 olunca ulu ağaç olacak.' : 'Tam boyuna ulaştı.'}</span>
               </p>
               {gercek && agac.sinav && <button type="button" className="bo-tahta calis" onClick={calis}>{agac.evre === 'susuz' ? 'Bu üniteyi tekrar et' : 'Bu üniteye çalış'}</button>}
+              {nesne && <button type="button" className="bo-tahta ham calis" onClick={() => onTasi(agac)}>Ağacı taşı</button>}
               {!!agac.otlar?.length && (
                 <section className="dip">
                   <h3>Dibindeki yabani otlar</h3>
