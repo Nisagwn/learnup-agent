@@ -23,6 +23,7 @@ import { cukurlar, uniteKimligi } from '../components/bahce-oyun/cukur'
 import { Kulube } from '../components/bahce-oyun/Kulube'
 import { agacTuru, DOKU, gorsel, kisiGorseli, turGorseli, urunAdi, urunGorsel } from '../components/bahce-oyun/gorsel'
 import { yukseltileriIsle } from '../components/bahce-oyun/duzen'
+import { adalariKur } from '../components/bahce-oyun/adacik'
 import { DERS_RENK, EVRE_AD, KARAKTERLER, SU_FIYAT, varlik, YER_METIN, type Agac, type Evre, type Harita } from '../components/bahce-oyun/veri'
 import type { Ornekler } from '../components/bahce-oyun/Sahne'
 import '../components/bahce-oyun/bahce-oyun.css'
@@ -351,6 +352,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
         if (q.has('anlar')) ornekAnlar(har)
         if (sp && sp in SURPRIZ_METIN) useBahce.setState({ surpriz: { tur: sp as SurprizTuru, sayi: 3, alinabilir: !['yagmur', 'kelebek'].includes(sp) } })
       }
+      adalariKur(har, useBahce.getState().dikili.filter((d) => d.tur === 'sus'))
       setVeri({ har, ornekler: { turler: meta.turler, veri: bin } })
     })
       .catch((e: Error) => {

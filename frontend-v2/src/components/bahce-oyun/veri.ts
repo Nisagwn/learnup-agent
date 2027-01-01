@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { AdaDuzeni } from './adacik'
 
 /*
  * BAHÇE OYUNU — veri tipleri, sabitler ve çarpışma geometrisi.
@@ -64,6 +65,8 @@ export interface Harita {
   baslangic: [number, number]
   sinir_r: number
   gol_su_y: number
+  /** Adacıkların süs ve çit yerleri (adacik.ts). */
+  ada?: AdaDuzeni[]
 }
 
 export const DERS_RENK: Record<string, string> = {
