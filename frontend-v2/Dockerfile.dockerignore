@@ -1,0 +1,11 @@
+# Bağlam depo kökü: yalnız gerekenler gönderilir.
+*
+!frontend-v2
+!deploy/nginx
+frontend-v2/node_modules
+frontend-v2/dist
+frontend-v2/e2e
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store

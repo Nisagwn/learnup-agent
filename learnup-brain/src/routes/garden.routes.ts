@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
-import { getCatalogItem, kindForItem, katalogListesi } from '../lib/market-catalog.js'
+import { kesin } from '../lib/pg.js'
+import { getCatalogItem, katalogListesi } from '../lib/market-catalog.js'
 import { bahceOyunuRouter } from './bahce-oyunu.routes.js'
 
 /** Bahçe — satın al / dik / taşı / sök. (Edge: purchase-garden-item, plant-seed, move-plant, remove-plant) */
@@ -9,15 +10,21 @@ export const gardenRouter = Router()
 // Bahçe oyunu (0039) — /garden/oyun/* aynı kimlik ve hız sınırı katmanından geçer.
 gardenRouter.use('/oyun', bahceOyunuRouter)
 
+/** Sayı değilse null: `Number("abc")` NaN olarak veritabanına kadar gidiyordu. */
+const konum = (v: unknown): number | null => {
+  const n = v == null ? NaN : Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
 /** GET /api/v1/garden — v2'nin bahçe okuma kapısı: coin + envanter + bitkiler + OTORİTER katalog.
  *  (Eski frontend tabloları RLS ile doğrudan okuyordu; v2 tek uçtan besleniyor.) */
 gardenRouter.get('/', async (req, res, next) => {
   try {
     const userId = req.userId!
     const [prof, inv, plants] = await Promise.all([
-      supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle(),
-      supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0),
-      supabase.from('garden').select('id, item_id, x, y, scale').eq('user_id', userId),
+      kesin(supabase.from('profiles').select('gamification, unlocked_badges').eq('id', userId).maybeSingle()),
+      kesin(supabase.from('inventory').select('item_id, kind, count').eq('user_id', userId).gt('count', 0)),
+      kesin(supabase.from('garden').select('id, item_id, x, y, scale').eq('user_id', userId)),
     ])
     const g = (prof.data?.gamification ?? {}) as { coins?: number }
     res.json({
@@ -48,11 +55,11 @@ gardenRouter.post('/purchase', async (req, res, next) => {
       return
     }
     // Rozet kilidi (fiyat/kind sunucudan — istemci yalnız itemId söyler)
-    const { data: profile } = await supabase
+    const { data: profile } = await kesin(supabase
       .from('profiles')
       .select('unlocked_badges')
       .eq('id', userId)
-      .single()
+      .single())
     if (item.unlockBadge) {
       const owned = Object.keys((profile as any)?.unlocked_badges || {})
       if (!owned.includes(item.unlockBadge)) {
@@ -102,8 +109,8 @@ gardenRouter.post('/plant', async (req, res, next) => {
     const { data, error } = await supabase.rpc('tohum_ek', {
       p_user_id: userId,
       p_item_id: String(itemId),
-      p_x: x != null ? Number(x) : null,
-      p_y: y != null ? Number(y) : null,
+      p_x: konum(x),
+      p_y: konum(y),
     })
     if (error) {
       if (error.message.includes('tohum_yok')) {
@@ -129,9 +136,9 @@ gardenRouter.post('/move', async (req, res, next) => {
       return
     }
     const patch: any = {}
-    if (x != null) patch.x = Number(x)
-    if (y != null) patch.y = Number(y)
-    if (typeof scale === 'number') patch.scale = scale
+    if (konum(x) !== null) patch.x = konum(x)
+    if (konum(y) !== null) patch.y = konum(y)
+    if (typeof scale === 'number' && Number.isFinite(scale)) patch.scale = Math.min(3, Math.max(0.3, scale))
     if (Object.keys(patch).length === 0) {
       res.status(400).json({ error: 'Güncellenecek alan yok.' })
       return

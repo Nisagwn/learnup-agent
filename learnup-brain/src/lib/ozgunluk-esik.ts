@@ -1,4 +1,5 @@
 import { supabase } from '../clients/supabase.js'
+import { kesin } from './pg.js'
 import { logger } from '../utils/logger.js'
 import { esikleriAyarla, esikKaynagiDB, OZGUNLUK_TABAN } from '../utils/benzerlik.js'
 
@@ -69,8 +70,8 @@ export async function esikYaz(
   esik: number,
   adminId: string,
 ): Promise<number | null> {
-  const { data: mevcut } = await supabase
-    .from('ozgunluk_esikleri').select('esik').eq('subject', subject).maybeSingle()
+  const { data: mevcut } = await kesin(supabase
+    .from('ozgunluk_esikleri').select('esik').eq('subject', subject).maybeSingle())
   const onceki = mevcut ? Number((mevcut as { esik: number | string }).esik) : null
 
   const { error } = await supabase

@@ -51,3 +51,15 @@ export async function sayimAl(q: Sayilabilir): Promise<number> {
   if (error) throw new Error(`sayimAl: ${error.message}`)
   return count ?? 0
 }
+
+/**
+ * Sorguyu çalıştırır; hata dönerse FIRLATIR.
+ *
+ * supabase-js hatayı fırlatmaz, `{ data: null, error }` döner. `const { data } = await …` yazan kod
+ * veritabanı arızasını "kayıt yok" sanıyordu: ödev gönderiminde bu, öğrenciye kalıcı 0 puan demekti.
+ */
+export async function kesin<T extends { error: unknown }>(q: PromiseLike<T>): Promise<T> {
+  const sonuc = await q
+  if (sonuc.error) throw sonuc.error
+  return sonuc
+}

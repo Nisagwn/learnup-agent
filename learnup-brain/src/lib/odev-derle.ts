@@ -1,6 +1,6 @@
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
-import { fetchAll } from './pg.js'
+import { fetchAll, kesin } from './pg.js'
 import { HttpHatasi } from './hata.js'
 
 /**
@@ -129,11 +129,11 @@ async function ogrenciyeGidenler(studentId: string): Promise<Set<string>> {
    * `teacher_ids` DE OKUNUR: sahiplik tanımı sinif_mevcudu (0016:90) ve
    * assertTeacherOwnsStudent (yetki.ts:192) ile aynı çizgide kalsın.
    */
-  const { data: prof } = await supabase
+  const { data: prof } = await kesin(supabase
     .from('profiles')
     .select('teacher_id, teacher_ids')
     .eq('id', studentId)
-    .maybeSingle()
+    .maybeSingle())
   const ogretmenler = [
     ...new Set(
       [
@@ -299,10 +299,10 @@ async function secilenleriGetir(ids: string[]): Promise<HavuzSatiri[]> {
   // "5 seçtim, 3 geldi" muamması bırakır → çıkmış id yakalanırsa AÇIK Türkçe hata.
   // (Sayım sorgusu içerik döndürmez; hata da döndürmezse en kötü sonuç sessiz ELEME olur —
   // çıkmış soru hiçbir koşulda ödeve giremez, çünkü aşağıda yalnız yks_ai_questions okunur.)
-  const { count: cikmisAdedi } = await supabase
+  const { count: cikmisAdedi } = await kesin(supabase
     .from('yks_questions')
     .select('id', { count: 'exact', head: true })
-    .in('id', ids)
+    .in('id', ids))
   if ((cikmisAdedi ?? 0) > 0) {
     throw new HttpHatasi(
       400,
@@ -312,9 +312,9 @@ async function secilenleriGetir(ids: string[]): Promise<HavuzSatiri[]> {
   }
 
   // Elle seçim de kapılardan geçer: öğretmenin id'siyle istediği soru karantinadaysa sete girmez.
-  const { data } = await supabase
+  const { data } = await kesin(supabase
     .from('yks_ai_questions').select(SUTUNLAR).in('id', ids)
-    .eq('verified', true).eq('karantina', false)
+    .eq('verified', true).eq('karantina', false))
   const out: HavuzSatiri[] = ((data ?? []) as Array<Record<string, unknown>>).map(
     (r) => ({ ...r, kaynak: 'ai' }) as unknown as HavuzSatiri,
   )

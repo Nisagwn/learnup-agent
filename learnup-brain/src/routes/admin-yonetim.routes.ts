@@ -3,6 +3,7 @@ import { Router } from 'express'
 // validateParams(IdParam): geçersiz uuid Postgres'te 22P02 üretip 500'e dönüşüyordu (400 olmalı).
 import { validateParams, IdParam } from '../middleware/validate.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { redisTry } from '../clients/redis.js'
 import { env } from '../config/env.js'
 import { TASKS_STREAM, type AgentTask } from '../agents/bus.js'
@@ -66,7 +67,7 @@ function sinifKoduUret(): string {
 async function benzersizSinifKodu(): Promise<string> {
   for (let i = 0; i < 6; i++) {
     const kod = sinifKoduUret()
-    const { data } = await supabase.from('profiles').select('id').eq('class_code', kod).maybeSingle()
+    const { data } = await kesin(supabase.from('profiles').select('id').eq('class_code', kod).maybeSingle())
     if (!data) return kod
   }
   throw new HttpHatasi(500, 'kod_uretilemedi', 'Benzersiz sınıf kodu üretilemedi.')
@@ -104,11 +105,11 @@ async function profilOku(id: string): Promise<Record<string, unknown>> {
  */
 async function sonYoneticiMi(id: string, mevcutRol: string): Promise<boolean> {
   if (mevcutRol !== 'admin') return false
-  const { count } = await supabase
+  const { count } = await kesin(supabase
     .from('profiles')
     .select('id', { count: 'exact', head: true })
     .eq('role', 'admin')
-    .eq('askiya_alindi', false)
+    .eq('askiya_alindi', false))
   return (count ?? 0) <= 1
 }
 
@@ -120,7 +121,7 @@ async function sonYoneticiMi(id: string, mevcutRol: string): Promise<boolean> {
  * olmayan yöneticinin de menüde görünmesi — zararsız.
  */
 async function yoneticiListesi(): Promise<Array<{ id: string; ad: string | null }>> {
-  const { data } = await supabase.from('profiles').select('id, name').eq('role', 'admin').order('name')
+  const { data } = await kesin(supabase.from('profiles').select('id, name').eq('role', 'admin').order('name'))
   return ((data ?? []) as Array<{ id: string; name: string | null }>).map((y) => ({ id: y.id, ad: y.name }))
 }
 
@@ -129,7 +130,7 @@ async function denetimZenginlestir(ham: Array<Record<string, unknown>>): Promise
   const idler = [...new Set(ham.flatMap((r) => [r.admin_id, r.hedef_id]).filter(Boolean).map(String))]
   const adlar = new Map<string, string | null>()
   if (idler.length) {
-    const { data } = await supabase.from('profiles').select('id, name').in('id', idler)
+    const { data } = await kesin(supabase.from('profiles').select('id, name').in('id', idler))
     for (const p of (data ?? []) as Array<{ id: string; name: string | null }>) adlar.set(p.id, p.name)
   }
   return ham.map((r) => ({
@@ -161,21 +162,21 @@ yonetimRouter.get('/kullanici/:id', validateParams(IdParam), async (req, res, ne
 
     const [ogretmenSat, mevcut, logSayim, log7, sonLog, kazanimSayim, denetimHam, askiVeren] = await Promise.all([
       p.teacher_id
-        ? supabase.from('profiles').select('id, name, class_code, school').eq('id', String(p.teacher_id)).maybeSingle()
+        ? kesin(supabase.from('profiles').select('id, name, class_code, school').eq('id', String(p.teacher_id)).maybeSingle())
         : Promise.resolve({ data: null }),
       rol === 'teacher'
-        ? supabase.from('profiles').select('id, name').eq('role', 'student').eq('teacher_id', id).order('name')
+        ? kesin(supabase.from('profiles').select('id, name').eq('role', 'student').eq('teacher_id', id).order('name'))
         : Promise.resolve({ data: null }),
-      supabase.from('user_logs').select('id', { count: 'exact', head: true }).eq('student_id', id),
-      supabase.from('user_logs').select('id', { count: 'exact', head: true }).eq('student_id', id).gte('created_at', hafta),
-      supabase.from('user_logs').select('created_at').eq('student_id', id)
-        .order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('user_mastery').select('kazanim_id', { count: 'exact', head: true }).eq('user_id', id),
-      supabase.from('yonetim_denetim').select('id, admin_id, eylem, hedef_id, hedef_tur, detay, created_at')
-        .eq('hedef_id', id).order('created_at', { ascending: false }).limit(20),
+      kesin(supabase.from('user_logs').select('id', { count: 'exact', head: true }).eq('student_id', id)),
+      kesin(supabase.from('user_logs').select('id', { count: 'exact', head: true }).eq('student_id', id).gte('created_at', hafta)),
+      kesin(supabase.from('user_logs').select('created_at').eq('student_id', id)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle()),
+      kesin(supabase.from('user_mastery').select('kazanim_id', { count: 'exact', head: true }).eq('user_id', id)),
+      kesin(supabase.from('yonetim_denetim').select('id, admin_id, eylem, hedef_id, hedef_tur, detay, created_at')
+        .eq('hedef_id', id).order('created_at', { ascending: false }).limit(20)),
       // Askıyı KİM verdi: "hesabım neden kapalı" sorusunun muhatabı belli olsun.
       p.aski_veren
-        ? supabase.from('profiles').select('id, name').eq('id', String(p.aski_veren)).maybeSingle()
+        ? kesin(supabase.from('profiles').select('id, name').eq('id', String(p.aski_veren)).maybeSingle())
         : Promise.resolve({ data: null }),
     ])
 
@@ -385,8 +386,8 @@ yonetimRouter.post('/kullanici/:id/sinif', validateParams(IdParam), async (req, 
     }
 
     if (yeniOgretmenId) {
-      const { data: ogr } = await supabase
-        .from('profiles').select('id, role, is_approved').eq('id', yeniOgretmenId).maybeSingle()
+      const { data: ogr } = await kesin(supabase
+        .from('profiles').select('id, role, is_approved').eq('id', yeniOgretmenId).maybeSingle())
       if (!ogr || ogr.role !== 'teacher') throw bulunamadi('ogretmen_bulunamadi', 'Hedef öğretmen bulunamadı.')
       // Onaysız öğretmene atama, öğrenciyi HİÇBİR panelde görünmeyen bir sınıfa
       // koyar: o öğretmen /teacher/* uçlarından 403 alıyor.
@@ -442,7 +443,7 @@ yonetimRouter.post('/kullanici', async (req, res, next) => {
     }
 
     // Aynı e-posta zaten varsa davet göndermek "yeni hesap açtım" yanılsaması üretir.
-    const { data: mevcut } = await supabase.from('profiles').select('id').ilike('email', email).maybeSingle()
+    const { data: mevcut } = await kesin(supabase.from('profiles').select('id').ilike('email', email).maybeSingle())
     if (mevcut) throw gecersizIstek('eposta_kayitli', 'Bu e-posta zaten kayıtlı.')
 
     // handle_new_user() metadata'dan profil satırını kurar. Rol İDDİASI oradan GEÇMEZ

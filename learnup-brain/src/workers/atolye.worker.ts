@@ -1,6 +1,7 @@
 import { env } from '../config/env.js'
 import { redis, redisBlocking, redisReady } from '../clients/redis.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import {
   ensureConsumerGroup,
   readTasks,
@@ -48,35 +49,40 @@ async function janitor(): Promise<void> {
   const runningIso = new Date(Date.now() - RUNNING_BAYAT_MS).toISOString()
   const pendingIso = new Date(Date.now() - PENDING_BAYAT_MS).toISOString()
 
-  const { data: stale } = await supabase
+  const { data: stale } = await kesin(supabase
     .from('agent_tasks')
     .select('id, user_id, kind, payload, attempts')
     .eq('status', 'RUNNING')
     .lt('locked_at', runningIso)
-    .limit(50)
+    .limit(50))
 
-  const { data: orphans } = await supabase
+  const { data: orphans } = await kesin(supabase
     .from('agent_tasks')
     .select('id, user_id, kind, payload, attempts')
     .eq('status', 'PENDING')
     .lt('created_at', pendingIso)
-    .limit(50)
+    .limit(50))
 
   for (const row of [...(stale ?? []), ...(orphans ?? [])]) {
-    if ((row.attempts ?? 0) >= 3) {
-      await supabase.from('agent_tasks')
-        .update({ status: 'FAILED', error: 'bekçi: 3 deneme aşıldı' }).eq('id', row.id)
-      logger.warn({ taskId: row.id, kind: row.kind }, 'bekçi: görev FAILED (3 deneme)')
-      continue
-    }
-    await supabase.from('agent_tasks')
-      .update({ status: 'PENDING', locked_by: null, locked_at: null }).eq('id', row.id)
-    if (redis) {
-      const task: AgentTask = {
-        id: row.id, userId: row.user_id, kind: row.kind, payload: row.payload ?? {},
+    // Tek satırın arızası kalan görevlerin kurtarılmasını engellemesin.
+    try {
+      if ((row.attempts ?? 0) >= 3) {
+        await kesin(supabase.from('agent_tasks')
+          .update({ status: 'FAILED', error: 'bekçi: 3 deneme aşıldı' }).eq('id', row.id))
+        logger.warn({ taskId: row.id, kind: row.kind }, 'bekçi: görev FAILED (3 deneme)')
+        continue
       }
-      await redis.call('XADD', TASKS_STREAM, 'MAXLEN', '~', 10_000, '*', 'task', JSON.stringify(task))
-      logger.info({ taskId: row.id, kind: row.kind }, 'bekçi: görev yeniden kuyruğa alındı')
+      await kesin(supabase.from('agent_tasks')
+        .update({ status: 'PENDING', locked_by: null, locked_at: null }).eq('id', row.id))
+      if (redis) {
+        const task: AgentTask = {
+          id: row.id, userId: row.user_id, kind: row.kind, payload: row.payload ?? {},
+        }
+        await redis.call('XADD', TASKS_STREAM, 'MAXLEN', '~', 10_000, '*', 'task', JSON.stringify(task))
+        logger.info({ taskId: row.id, kind: row.kind }, 'bekçi: görev yeniden kuyruğa alındı')
+      }
+    } catch (err) {
+      logger.warn({ err, taskId: row.id }, 'bekçi: görev kurtarılamadı, sonraki turda denenecek')
     }
   }
 }

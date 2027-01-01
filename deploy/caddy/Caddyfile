@@ -1,0 +1,7 @@
+# HTTPS: sertifikayı kendisi alır ve yeniler. Ziyaretçinin gönderdiği X-Forwarded-For'a güvenmez, kendisi yazar.
+{$ALAN_ADI} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:80 {
+		flush_interval -1 # Koç sohbeti parça parça akar, biriktirme
+	}
+}

@@ -4,7 +4,7 @@ import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
 import { effectiveMastery } from './mastery.js'
 import { todayISO, gunBaslangiciISO } from './gamification.js'
-import { fetchAll } from './pg.js'
+import { fetchAll, kesin } from './pg.js'
 import { poolTopics } from '../routes/aiquestions.routes.js'
 
 /**
@@ -166,14 +166,14 @@ export async function buildPlan(userId: string, sinavTarihi?: string): Promise<P
       .eq('user_id', userId)
       .gte('attempts', 1)
       .limit(300),
-    supabase.from('osym_blueprint').select('exam_type, subject, question_count'),
-    supabase.from('student_memory').select('semantic').eq('user_id', userId).maybeSingle(),
+    kesin(supabase.from('osym_blueprint').select('exam_type, subject, question_count')),
+    kesin(supabase.from('student_memory').select('semantic').eq('user_id', userId).maybeSingle()),
     countSrsDue(userId),
     readLoadCap(userId),
     poolTopics(),
-    supabase.from('ders_kapsam').select('subject, tyt, ayt_alanlar'),
-    supabase.from('roadmaps').select('steps').eq('user_id', userId).maybeSingle(),
-    supabase.from('profiles').select('alan').eq('id', userId).maybeSingle(),
+    kesin(supabase.from('ders_kapsam').select('subject, tyt, ayt_alanlar')),
+    kesin(supabase.from('roadmaps').select('steps').eq('user_id', userId).maybeSingle()),
+    kesin(supabase.from('profiles').select('alan').eq('id', userId).maybeSingle()),
   ])
 
   // ⚠️ ustalık okumasının HATASI YUTULMAZ. Promise.all yalnız `{ data }` destructure ediyordu:
@@ -252,12 +252,12 @@ async function countSrsDue(userId: string): Promise<{ count: number; subjects: S
   // sonrası `data.length` sayılıyordu: sayı 100'de DOYUYOR ve plan bunu gerçek sanıyordu
   // (`d < srsDue.count / 5 + 1` ve `Math.min(10, srsDue.count)` bu doymuş sayıyla çalışır).
   // Ders kümesi için satırlar hâlâ gerekli, o yüzden limit kalıyor — yalnız SAYI ayrıldı.
-  const { data, count } = await supabase
+  const { data, count } = await kesin(supabase
     .from('srs_cards')
     .select('subject', { count: 'exact' })
     .eq('user_id', userId)
     .lte('next_review_at', new Date().toISOString())
-    .limit(100)
+    .limit(100))
   const subjects = new Set((data ?? []).map((r) => String(r.subject ?? '').toLowerCase()).filter(Boolean))
   return { count: count ?? (data ?? []).length, subjects }
 }

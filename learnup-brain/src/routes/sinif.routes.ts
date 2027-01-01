@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { kimlikAl, kimligiUnut, sinifiUnut } from '../lib/yetki.js'
 import { HttpHatasi, bulunamadi, gecersizIstek } from '../lib/hata.js'
 
@@ -26,11 +27,11 @@ sinifRouter.get('/', async (req, res, next) => {
       res.json({ kayitli: false, ogretmen: null })
       return
     }
-    const { data } = await supabase
+    const { data } = await kesin(supabase
       .from('profiles')
       .select('id, name, school, class_code')
       .eq('id', kimlik.teacherId)
-      .maybeSingle()
+      .maybeSingle())
     res.json({
       kayitli: true,
       ogretmen: data

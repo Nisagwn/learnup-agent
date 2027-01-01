@@ -1,4 +1,5 @@
 import { supabase } from '../clients/supabase.js'
+import { kesin } from './pg.js'
 import { redisTry } from '../clients/redis.js'
 
 const KONU_ESIK = 0.45
@@ -74,12 +75,12 @@ export async function resolveKazanimByTopic(
   const top = (data ?? [])[0] as { kazanim_code: string | null; similarity: number } | undefined
   if (!top?.kazanim_code || top.similarity < KONU_ESIK) return null
 
-  const { data: node } = await supabase
+  const { data: node } = await kesin(supabase
     .from('curriculum_nodes')
     .select('id, code, title, path, subject, grade')
     .eq('subject', subject)
     .eq('code', top.kazanim_code)
-    .maybeSingle()
+    .maybeSingle())
   if (!node) return null
 
   const result = { node: node as KazanimNode, similarity: top.similarity }
@@ -116,17 +117,4 @@ export async function getWeakPaths(userId: string, limit = 4): Promise<WeakPath[
     path: r.path,
     wrongRate: r.wrong_rate,
   }))
-}
-
-export type BlueprintRow = { subject: string; questionCount: number }
-
-/** ÖSYM deneme ders dağılımı (Makro test). */
-export async function osymBlueprint(examType: 'TYT' | 'AYT'): Promise<BlueprintRow[]> {
-  const { data, error } = await supabase
-    .from('osym_blueprint')
-    .select('subject, question_count')
-    .eq('exam_type', examType)
-  if (error) throw error
-  const rows = (data ?? []) as Array<{ subject: string; question_count: number }>
-  return rows.map((r) => ({ subject: r.subject, questionCount: r.question_count }))
 }

@@ -1,0 +1,114 @@
+# LearnUp — CANLI ORTAM. Boş bir sunucuda da çalışır: site imajın içinde derlenir, HTTPS otomatik.
+#
+#   1) Alan adının A kaydını sunucuya yönlendir, 80 ve 443 portlarını aç.
+#   2) cp .env.example .env                               → ALAN_ADI, VITE_* doldur
+#      cp learnup-brain/.env.example learnup-brain/.env   → gizli anahtarları doldur
+#   3) docker compose -f docker-compose.prod.yml up -d --build
+#
+# İstek yolu: internet → caddy (HTTPS) → web (nginx: site + yük paylaşımı) → brain · brain2
+# Dışarıya yalnız caddy açıktır; API, Redis ve nginx iç ağdadır.
+
+x-kayit: &kayit
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }   # sınırsız kayıt diski doldurur
+
+x-beyin: &beyin
+  image: learnup-brain
+  env_file: [./learnup-brain/.env]
+  environment: &beyin-env
+    NODE_ENV: production
+    PORT: "8080"
+    # CORS'un izin verdiği tek adres ve e-postalardaki bağlantıların kökü.
+    APP_URL: https://${ALAN_ADI:?kök .env içinde ALAN_ADI tanımlı değil}
+    REDIS_URL: redis://redis:6379/1
+    # Ayrı db: önbellek temizlense de kapatılan oturumlar geri dönmesin.
+    SESSION_REDIS_URL: redis://redis:6379/2
+  depends_on:
+    redis: { condition: service_healthy }
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  mem_limit: 768m
+  logging: *kayit
+
+x-api: &api
+  <<: *beyin
+  command: ["bun", "src/server.ts"]
+  stop_grace_period: 30s
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+    interval: 15s
+    timeout: 3s
+    retries: 3
+    start_period: 15s
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      ALAN_ADI: ${ALAN_ADI:?kök .env içinde ALAN_ADI tanımlı değil}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-veri:/data          # sertifikalar: silinirse yeniden alınır, sınırı aşabilirsin
+      - caddy-ayar:/config
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *kayit
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend-v2/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    image: learnup-web
+    volumes:
+      # Gerçek ziyaretçi adresi caddy'den okunur. Yalnız burada: caddy'siz kurulumda herkes adres uydurabilirdi.
+      - ./deploy/nginx/gercek-ip.conf:/etc/nginx/conf.d/00-gercek-ip.conf:ro
+    depends_on:
+      brain: { condition: service_healthy }
+      brain2: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *kayit
+
+  brain:
+    <<: *api
+    build: ./learnup-brain
+
+  brain2:
+    <<: *api
+    build: ./learnup-brain
+
+  # Arka plan işleri. İkinciye ihtiyaç olursa: docker compose … up -d --scale worker=2
+  worker:
+    <<: *beyin
+    build: ./learnup-brain
+    command: ["bun", "src/workers/atolye.worker.ts"]
+    stop_grace_period: 190s       # süren üretim bitsin, yoksa aynı iş ikinci kez ödenir
+
+  redis:
+    image: redis:8.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis-veri:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    mem_limit: 384m
+    logging: *kayit
+
+volumes:
+  caddy-veri:
+  caddy-ayar:
+  redis-veri:

@@ -1,22 +1,24 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
+import { HttpHatasi } from '../lib/hata.js'
 import { validateBody, validateParams, IdParam } from '../middleware/validate.js'
 
 const SubmitSchema = z.object({
-  assignmentId: z.string().uuid(),
+  assignmentId: z.guid(),
   answers: z.array(z.object({
-    questionId: z.string().uuid(),
+    questionId: z.guid(),
     selectedIndex: z.number().int().min(0),
-  })).default([]),
+  })).max(200).default([]),
 })
 
 const TargetedSubmitSchema = z.object({
-  targetedAssignmentId: z.string().uuid(),
+  targetedAssignmentId: z.guid(),
   answers: z.array(z.object({
-    questionId: z.string().uuid(),
+    questionId: z.guid(),
     selectedIndex: z.number().int().min(0),
-  })).default([]),
+  })).max(200).default([]),
 })
 
 /** Ödevler — otoriter (backend) puanlama. record-answer ÇAĞRILMAZ (çift sayım yok).
@@ -47,8 +49,11 @@ function scoreAnswers(
 
 async function loadQuestionsById(questionIds: string[]): Promise<Map<string, any>> {
   if (questionIds.length === 0) return new Map()
-  const { data } = await supabase.from('questions').select('id, options, correct_answer').in('id', questionIds)
-  return new Map((data || []).map((r: any) => [String(r.id), r]))
+  const { data } = await kesin(supabase.from('questions').select('id, options, correct_answer').in('id', questionIds))
+  const byId = new Map<string, any>((data || []).map((r: any) => [String(r.id), r]))
+  // Tek gönderim hakkı var: hiçbir soru okunamadıysa 0 puan yazıp hakkı yakmaktansa dur.
+  if (!byId.size) throw new HttpHatasi(503, 'sorular_okunamadi', 'Ödevin soruları şu an okunamadı. Cevapların gönderilmedi, biraz sonra yeniden dene.')
+  return byId
 }
 
 /** Soru satırını İSTEMCİYE GÜVENLİ hâle soy: correct_answer/explanation ASLA gitmez
@@ -69,18 +74,18 @@ function sorulariSoy(rows: any[]): any[] {
 assignmentsRouter.get('/', async (req, res, next) => {
   try {
     const userId = req.userId!
-    const { data: profil } = await supabase
-      .from('profiles').select('teacher_id').eq('id', userId).single()
+    const { data: profil } = await kesin(supabase
+      .from('profiles').select('teacher_id').eq('id', userId).single())
     const teacherId = (profil as any)?.teacher_id ?? null
 
     const [sinif, hedefli, gonderim] = await Promise.all([
       teacherId
-        ? supabase.from('assignments').select('*').eq('teacher_id', teacherId)
-            .order('created_at', { ascending: false }).limit(50)
+        ? kesin(supabase.from('assignments').select('*').eq('teacher_id', teacherId)
+            .order('created_at', { ascending: false }).limit(50))
         : Promise.resolve({ data: [] as any[], error: null }),
-      supabase.from('targeted_assignments').select('*').eq('student_id', userId)
-        .order('created_at', { ascending: false }).limit(50),
-      supabase.from('assignment_submissions').select('*').eq('student_id', userId).limit(200),
+      kesin(supabase.from('targeted_assignments').select('*').eq('student_id', userId)
+        .order('created_at', { ascending: false }).limit(50)),
+      kesin(supabase.from('assignment_submissions').select('*').eq('student_id', userId).limit(200)),
     ])
 
     const subBy = new Map((gonderim.data ?? []).map((s: any) => [String(s.assignment_id), s]))
@@ -143,21 +148,21 @@ assignmentsRouter.get('/:id/questions', validateParams(IdParam), async (req, res
   try {
     const userId = req.userId!
     const { id } = ((req as unknown) as { validatedParams: z.infer<typeof IdParam> }).validatedParams
-    const { data: assignment } = await supabase
-      .from('assignments').select('id, teacher_id, question_ids, title').eq('id', id).maybeSingle()
+    const { data: assignment } = await kesin(supabase
+      .from('assignments').select('id, teacher_id, question_ids, title').eq('id', id).maybeSingle())
     if (!assignment) {
       res.status(404).json({ error: 'Ödev bulunamadı.' })
       return
     }
-    const { data: profil } = await supabase.from('profiles').select('teacher_id').eq('id', userId).single()
+    const { data: profil } = await kesin(supabase.from('profiles').select('teacher_id').eq('id', userId).single())
     if (!(profil as any)?.teacher_id || (profil as any).teacher_id !== (assignment as any).teacher_id) {
-      res.status(403).json({ error: 'Bu ödev size atanmamış.' })
+      res.status(403).json({ error: 'Bu ödev sana atanmamış.' })
       return
     }
     const ids = Array.isArray((assignment as any).question_ids)
       ? (assignment as any).question_ids.map((x: any) => String(x)) : []
     const { data: sorular } = ids.length
-      ? await supabase.from('questions').select('*').in('id', ids)
+      ? await kesin(supabase.from('questions').select('*').in('id', ids))
       : { data: [] as any[] }
     // Ödevdeki sıra korunur
     const byId = new Map(((sorular as any[]) ?? []).map((q: any) => [String(q.id), q]))
@@ -173,9 +178,9 @@ assignmentsRouter.get('/targeted/:id/questions', validateParams(IdParam), async 
   try {
     const userId = req.userId!
     const { id } = ((req as unknown) as { validatedParams: z.infer<typeof IdParam> }).validatedParams
-    const { data: ta } = await supabase
+    const { data: ta } = await kesin(supabase
       .from('targeted_assignments').select('id, student_id, question_ids, title')
-      .eq('id', id).eq('student_id', userId).maybeSingle()
+      .eq('id', id).eq('student_id', userId).maybeSingle())
     if (!ta) {
       res.status(404).json({ error: 'Hedefli set bulunamadı.' })
       return
@@ -183,7 +188,7 @@ assignmentsRouter.get('/targeted/:id/questions', validateParams(IdParam), async 
     const ids = Array.isArray((ta as any).question_ids)
       ? (ta as any).question_ids.map((x: any) => String(x)) : []
     const { data: sorular } = ids.length
-      ? await supabase.from('questions').select('*').in('id', ids)
+      ? await kesin(supabase.from('questions').select('*').in('id', ids))
       : { data: [] as any[] }
     const byId = new Map(((sorular as any[]) ?? []).map((q: any) => [String(q.id), q]))
     const sirali = ids.map((id: string) => byId.get(id)).filter(Boolean)
@@ -200,12 +205,12 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
     const { assignmentId, answers } =
       ((req as unknown) as { validatedBody: z.infer<typeof SubmitSchema> }).validatedBody
 
-    const { data: assignment, error: aErr } = await supabase
+    const { data: assignment } = await kesin(supabase
       .from('assignments')
       .select('*')
       .eq('id', assignmentId)
-      .single()
-    if (aErr || !assignment) {
+      .maybeSingle())
+    if (!assignment) {
       res.status(404).json({ error: 'Ödev bulunamadı.' })
       return
     }
@@ -214,13 +219,13 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
     // Bağ, öğrencinin KENDİ öğretmeni üzerinden kurulur: ödevi ancak o öğretmenin öğrencisi
     // gönderebilir. Bu kontrol olmadan herhangi bir kullanıcı, hiç atanmadığı bir ödeve
     // gönderim yapabiliyordu.
-    const { data: profil } = await supabase
+    const { data: profil } = await kesin(supabase
       .from('profiles')
       .select('teacher_id')
       .eq('id', userId)
-      .single()
+      .single())
     if (!profil?.teacher_id || profil.teacher_id !== assignment.teacher_id) {
-      res.status(403).json({ error: 'Bu ödev size atanmamış.' })
+      res.status(403).json({ error: 'Bu ödev sana atanmamış.' })
       return
     }
 
@@ -242,13 +247,13 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
     // gönderim ikisi de `oncekiler=0` okur. Gerçek garanti 0036'daki
     // `unique(assignment_id, student_id)` kısıtıdır; buradaki kontrol yalnız kullanıcıya
     // düzgün mesaj vermek için. Kısıt ihlali aşağıda 23505 → 409 olarak yakalanır.
-    const { count: oncekiler } = await supabase
+    const { count: oncekiler } = await kesin(supabase
       .from('assignment_submissions')
       .select('*', { count: 'exact', head: true })
       .eq('assignment_id', assignmentId)
-      .eq('student_id', userId)
+      .eq('student_id', userId))
     if ((oncekiler ?? 0) > 0) {
-      res.status(409).json({ error: 'Bu ödevi zaten gönderdiniz.' })
+      res.status(409).json({ error: 'Bu ödevi zaten gönderdin.' })
       return
     }
 
@@ -281,7 +286,7 @@ assignmentsRouter.post('/submit', validateBody(SubmitSchema), async (req, res, n
     if (iErr) {
       // 23505 = unique_violation → yarışı kaybeden ikinci gönderim (0036 kısıtı).
       if (iErr.code === '23505') {
-        res.status(409).json({ error: 'Bu ödevi zaten gönderdiniz.' })
+        res.status(409).json({ error: 'Bu ödevi zaten gönderdin.' })
         return
       }
       throw iErr   // iErr.message dışarı verilmez (şema keşfi)
@@ -310,13 +315,13 @@ assignmentsRouter.post('/targeted/submit', validateBody(TargetedSubmitSchema), a
     // SAHİPLİK: set BANA mı atanmış? (student_id, targeted_assignments'ta NOT NULL)
     // Bu filtre olmadan herhangi bir öğrenci, herhangi bir kurbanın setini sıfırlayıp
     // "completed" işaretleyebiliyordu — cevaplarını da ezerek.
-    const { data: ta, error: tErr } = await supabase
+    const { data: ta } = await kesin(supabase
       .from('targeted_assignments')
       .select('*')
       .eq('id', targetedAssignmentId)
       .eq('student_id', userId)
-      .single()
-    if (tErr || !ta) {
+      .maybeSingle())
+    if (!ta) {
       res.status(404).json({ error: 'Hedefli set bulunamadı.' })
       return
     }
@@ -327,7 +332,7 @@ assignmentsRouter.post('/targeted/submit', validateBody(TargetedSubmitSchema), a
     // gözleyerek doğru cevapları birer birer türetebiliyordu. `status:'completed'` ve
     // `completed_at` da her turda yeniden yazılıyordu.
     if (ta.status === 'completed') {
-      res.status(409).json({ error: 'Bu seti zaten gönderdiniz.' })
+      res.status(409).json({ error: 'Bu seti zaten gönderdin.' })
       return
     }
 
@@ -354,7 +359,7 @@ assignmentsRouter.post('/targeted/submit', validateBody(TargetedSubmitSchema), a
       .select('id')
     if (uErr) throw uErr   // uErr.message dışarı verilmez (şema keşfi)
     if (!guncellenen?.length) {
-      res.status(409).json({ error: 'Bu seti zaten gönderdiniz.' })
+      res.status(409).json({ error: 'Bu seti zaten gönderdin.' })
       return
     }
 

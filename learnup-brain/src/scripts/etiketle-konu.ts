@@ -302,7 +302,7 @@ function konuCozucuKur(dersKonulari: Konu[]): (ham: string, sinav?: string | nul
   const tam = new Map<string, number>()
   const sadeAd = new Map<string, number>()
   for (const k of dersKonulari) tam.set(`${k.ad} ${k.sinav}`, Number(k.id))
-  for (const k of [...dersKonulari].sort((a, b) => (a.sinav === 'TYT' ? -1 : 1))) {
+  for (const k of [...dersKonulari].sort((a) => (a.sinav === 'TYT' ? -1 : 1))) {
     if (!sadeAd.has(k.ad)) sadeAd.set(k.ad, Number(k.id))
   }
   return (ham, sinav) => {

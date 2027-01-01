@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from './pg.js'
 import { redis } from '../clients/redis.js'
 import { TEMP } from './models.js'
 import { routedChat, jsonCoz, type LlmPriority } from './model-router.js'
@@ -778,12 +779,12 @@ export async function generateVerifiedSet(
     // evrenle devam: özgünlük kapısı o turda ölçemez ama üretim DURMAZ (kapı > üretim değil).
     (async (): Promise<Array<{ question_text: string; kazanim_id: number | null }>> => {
       try {
-        const { data } = await supabase
+        const { data } = await kesin(supabase
           .from('yks_ai_questions')
           .select('question_text, kazanim_id')
           .eq('verified', true)
           .eq('subject', spec.subject)
-          .limit(2000)
+          .limit(2000))
         return (data ?? []) as Array<{ question_text: string; kazanim_id: number | null }>
       } catch {
         return []
@@ -812,20 +813,22 @@ export async function generateVerifiedSet(
   const havuzKokleri = spec.konuId
     ? await (async (): Promise<string[]> => {
         try {
-          const { data } = await supabase
+          const { data } = await kesin(supabase
             .from('yks_ai_questions')
             .select('question_text')
             .eq('konu_id', spec.konuId)
             .eq('verified', true)
-            .limit(5)
+            .limit(5))
           return ((data ?? []) as Array<{ question_text: string }>).map((r) => r.question_text)
         } catch {
           return [] // 0033 basılmamışsa kolon yok → caydırıcı düşer, üretim DURMAZ
         }
       })()
     : await (async (): Promise<string[]> => {
-        const { data: kNode } = await supabase
-          .from('curriculum_nodes').select('id').eq('code', spec.kazanim).maybeSingle()
+        // Hata olursa yalnız tekrar caydırıcısı düşer, üretim DURMAZ.
+        const kNode = await kesin(supabase
+          .from('curriculum_nodes').select('id').eq('code', spec.kazanim).maybeSingle())
+          .then((r) => r.data, () => null)
         return kNode?.id
           ? havuz.filter((h) => h.kazanim_id === kNode.id).map((h) => h.question_text).slice(0, 5)
           : []

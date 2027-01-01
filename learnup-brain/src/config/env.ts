@@ -71,6 +71,12 @@ const envSchema = z.object({
    */
   BAHCE_OYUNU: z.enum(['on', 'off']).default('off'),
 
+  /** Hesap başına günlük tavanlar (middleware/rateLimit.ts, agents/tools.ts). */
+  GUNLUK_SOHBET: z.coerce.number().int().positive().default(300),
+  GUNLUK_PLAN: z.coerce.number().int().positive().default(40),
+  /** Koç'un sohbet içinde soru ürettirme hakkı: havuzda soru yoksa paralı üretim başlar. */
+  GUNLUK_URETIM: z.coerce.number().int().min(0).default(10),
+
   // Attribution / istemci URL'i (OpenRouter HTTP-Referer)
   APP_URL: z.string().url().default('https://learnup.app'),
 })

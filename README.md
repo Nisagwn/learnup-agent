@@ -14,19 +14,20 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 - [Proje Yapısı](#proje-yapısı)
 - [Ön Koşullar](#ön-koşullar)
 - [Ortam Değişkenleri](#ortam-değişkenleri)
-- [Docker Compose ile Çalıştırma](#docker-compose-ile-çalıştırma)
+- [Veritabanını Kurma](#veritabanını-kurma)
 - [Yerel Geliştirme](#yerel-geliştirme)
-- [Üretim ve Build](#üretim-ve-build)
-- [Supabase ve Migrationlar](#supabase-ve-migrationlar)
-- [Yardımcı Komutlar](#yardımcı-komutlar)
+- [Canlıya Alma](#canlıya-alma)
+- [Bakım](#bakım)
+- [Testler](#testler)
 - [Sorun Giderme](#sorun-giderme)
 
 ## Genel Bakış
 
 - `frontend-v2/` — React 19 + Vite 8 SPA. Build sonucu `nginx` tarafından sunulur.
 - `learnup-brain/` — Bun tabanlı API sunucusu ve arka plan worker'ı.
-- `supabase/` — Supabase projesine ait yapılandırma ve migration dosyaları.
-- `docker-compose.yml` — Tüm servisleri (frontend, nginx, iki API düğümü, iki worker, Redis) tek komutla ayağa kaldırmak için yapılandırma.
+- `supabase/` — Veritabanının ilk şeması ve erişim kuralları.
+- `docker-compose.yml` — Yerel çalıştırma. `docker-compose.prod.yml` — canlı ortam (otomatik HTTPS).
+- `deploy/` — nginx ve Caddy ayarları.
 
 ## Sistem Mimarisi
 
@@ -44,7 +45,7 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 
 ### Backend katmanları (`learnup-brain/src`)
 
-- `routes/` — API uçları; hem `/api` hem kanonik `/api/v1` yolları desteklenir.
+- `routes/` — API uçları, tamamı `/api/v1` altında.
 - `middleware/` — `requireAuth` → `oturumKapisi` → `requireAktifHesap` → rol/kapsam kontrolü → hız sınırı zinciri.
 - `agents/` — ajan modülleri ve Redis bus katmanı.
 - `workers/` — arka plan worker süreci.
@@ -74,9 +75,9 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 
 **Ölçeklenebilir altyapı.** Durumsuz iki API düğümü, nginx yük dengeleme, Redis Streams kuyruğu ve iki worker; toplam 7 servis Docker Compose ile ayağa kalkar.
 
-**Güvenlik.** JWT/JWKS doğrulama, Supabase RLS, rol ve öğretmen kapsam kontrolü, Redis destekli oturum iptali, Helmet ve CORS kısıtları, üç kademeli hız sınırı (nginx IP limiti + Express'te standart, sohbet ve LLM profilleri). Rol alanı üzerinden yetki yükseltme açığı bulunup kapatıldı.
+**Güvenlik.** JWT/JWKS doğrulama, Supabase RLS, rol ve öğretmen kapsam kontrolü, Redis destekli oturum iptali, Helmet ve CORS kısıtları, üç kademeli hız sınırı (nginx IP limiti, Express'te dakikalık sınırlar, sohbet ve üretim için günlük tavanlar). Rol alanı üzerinden yetki yükseltme açığı bulunup kapatıldı.
 
-**Kalite.** GitHub Actions CI hattı (tip denetimi, lint, test, build) ve CI'da koşan 166 test. 84 bulguluk mantık hatası denetimi dört fazda kapatıldı. k6 ile katmanlı yük testi yapıldı (sağlık ucunda 600 istek/sn'de p95 5,8 ms, 0 hata).
+**Kalite.** GitHub Actions CI hattı (tip denetimi, lint, test, build) ve CI'da koşan 430'dan fazla test. CI ayrıca canlı ortam kurulumunu gerçekten ayağa kaldırıp dener. 84 bulguluk mantık hatası denetimi dört fazda kapatıldı. k6 ile katmanlı yük testi yapıldı (sağlık ucunda 600 istek/sn'de p95 5,8 ms, 0 hata).
 
 ## Ekranlar
 
@@ -96,136 +97,123 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 - `frontend-v2/` — Tarayıcı tarafı uygulama
 - `learnup-brain/` — API, worker ve server-side kod
 - `learnup-brain/migrations/` — Supabase migration SQL dosyaları
-- `supabase/` — Supabase proje yapılandırmaları ve destek dosyaları
-- `docker-compose.yml` — Kök dizinde, tam stack geliştirme için
+- `supabase/migrations/` — İlk şema (beyin migration'larından önce uygulanır)
+- `deploy/` — nginx ve Caddy ayarları
 
 ## Ön Koşullar
 
 - Docker Desktop veya Docker Engine
-- Bun (yerel geliştirme için önerilir)
+- Bun 1.4.5 veya üstü (1.3'te kapatılan sohbet sunucuya bildirilmiyor, model yazmaya devam ediyor)
 - Git
 - Supabase projesi ve uygun API anahtarları
 
 ## Ortam Değişkenleri
 
-### Kök düzey `.env`
+Üç dosya var; her biri yanındaki `.env.example` kopyalanarak oluşturulur ve hiçbiri commit edilmez. Açıklamaların tamamı örnek dosyaların içindedir.
 
-Kök `.env` dosyası, frontend build sırasında derleme zamanında kullanılacak `VITE_*` değişkenlerini içerir. Bu değerler tarayıcı bundle'ına gömülür.
+| Dosya | Ne zaman okunur | İçinde |
+| --- | --- | --- |
+| `.env` | Docker Compose | `ALAN_ADI`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| `learnup-brain/.env` | API ve worker çalışırken | gizli anahtarlar ve ayarlar |
+| `frontend-v2/.env` | `bun run dev` / `bun run build` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_EDGE_FUNCTIONS_BASE_URL` (opsiyonel)
+`VITE_*` değerleri tarayıcıya iner; oraya yalnız herkese açık anahtar koy. `service_role` anahtarı yalnız `learnup-brain/.env` içinde durur.
 
-### `learnup-brain/.env`
+`learnup-brain/.env` değişkenleri:
 
-Backend ve worker için sunucu tarafı ortam değişkenleri burada yer alır. Bu dosyada gizli anahtarlar bulunur.
+| Değişken | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | evet | Veritabanı. Eksikse sunucu açılışta durur. |
+| `OPENROUTER_API_KEY` | evet | Dil modeli ve embedding |
+| `APP_URL` | canlıda | Sitenin adresi. CORS ve şifre e-postası buna bağlı; üretim dosyası `ALAN_ADI`'ndan yazar. |
+| `REDIS_URL`, `SESSION_REDIS_URL` | canlıda | Kuyruk ve hız sınırı / oturum defteri (ayrı db). Compose kendisi verir. |
+| `BAHCE_OYUNU` | hayır | `on`: 3B bahçe oyunu açık |
+| `NIGHTLY_FORGE` | hayır | `on`: gece soru üretimi. Paralı modeli tavansız kullanır, varsayılan kapalı. |
+| `GUNLUK_SOHBET`, `GUNLUK_PLAN`, `GUNLUK_URETIM` | hayır | Hesap başına günlük tavanlar (300 / 40 / 10) |
+| `GROQ_API_KEY`, `GOOGLE_API_KEY`, `LLM_CHAIN_*` | hayır | Ek ücretsiz modeller ve model sırası |
 
-- `PORT`
-- `NODE_ENV`
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `OPENROUTER_API_KEY`
-- `REDIS_URL`
-- `APP_URL`
+## Veritabanını Kurma
 
-`service_role` anahtarı ve diğer gizli değerler yalnızca sunucu tarafında kullanılmalıdır.
+Yeni bir Supabase projesinde SQL Editor'de, numara sırasıyla:
 
-### `frontend-v2/.env`
+1. `supabase/migrations/` (0001 → 0003)
+2. `learnup-brain/migrations/` (0001 → 0048)
 
-Bu dosya, frontend geliştirme sırasında Vite tarafından yüklenen `VITE_` değişkenlerini içerir. `frontend-v2` dizininde yer alan `.env.example` ve `.env` dosyaları yerel geliştirme için kullanılır.
-
-## Docker Compose ile Çalıştırma
-
-Kök dizindeki `docker-compose.yml`, frontend, brain, worker ve Redis servislerini tek seferde başlatmak için hazırdır.
-
-```powershell
-docker compose up --build
-```
-
-Çalıştıktan sonra erişim:
-
-- Frontend: http://localhost:3000
-- Brain API: http://localhost:8080
+Mevcut projede yalnız henüz uygulanmamış dosyalar çalıştırılır. Müfredat ve bilgi tabanı `learnup-brain/src/scripts/ingest-*.ts` ile yüklenir.
 
 ## Yerel Geliştirme
 
-### Frontend
+Üç ayrı terminalde. Redis isteğe bağlıdır; yoksa arka plan işleri API'nin içinde çalışır ve `dev:worker` gerekmez.
 
 ```powershell
-cd frontend-v2
-bun install
-bun run dev
+cd learnup-brain;  bun install;  bun run dev          # API, :8080
+cd learnup-brain;  bun run dev:worker                 # arka plan işleri (Redis ister)
+cd frontend-v2;    bun install;  bun run dev          # site, http://localhost:5174
 ```
 
-Bu, Vite geliştirme sunucusunu başlatır ve tarayıcıda canlı yenileme sağlar.
-
-### Brain API
+Hepsini Docker ile yerelde görmek için önce site derlenir, çünkü nginx hazır `frontend-v2/dist` klasörünü gösterir:
 
 ```powershell
-cd learnup-brain
-bun install
-bun run dev
+cd frontend-v2;  bun install;  bun run build;  cd ..
+docker compose up --build                             # http://localhost:3000
 ```
 
-### Worker
+## Canlıya Alma
+
+Gerekenler: en az 4 GB bellekli bir Linux sunucu, Docker, bir alan adı.
+
+1. Alan adının A kaydını sunucuya yönlendir; 80 ve 443 portlarını aç.
+2. Depoyu sunucuya al ve ortam dosyalarını doldur:
+
+   ```bash
+   cp .env.example .env
+   cp learnup-brain/.env.example learnup-brain/.env
+   chmod 600 .env learnup-brain/.env
+   ```
+
+3. Başlat. Site imajın içinde derlenir, HTTPS sertifikası otomatik alınır:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
+
+4. Supabase panelinde:
+   - Authentication → URL Configuration: **Site URL** `https://alan-adin`, **Redirect URLs** `https://alan-adin/**`. Değişmezse onay ve şifre e-postaları `localhost`'a gider.
+   - Authentication → Emails: kendi SMTP hesabını bağla. Yerleşik gönderici saatte birkaç e-postayla sınırlı.
+   - Security Advisor'da hata kalmadığını kontrol et.
+5. OpenRouter panelinde anahtara aylık harcama sınırı koy.
+6. Kontrol:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml ps
+   docker compose -f docker-compose.prod.yml exec brain wget -qO- http://127.0.0.1:8080/health/ready
+   ```
+
+   `db` ve `redis` `ok` olmalı.
+
+Dışarıya yalnız Caddy (80, 443) açıktır; API, nginx ve Redis iç ağda kalır.
+
+## Bakım
+
+```bash
+git pull && docker compose -f docker-compose.prod.yml up -d --build   # yeni sürüm
+docker compose -f docker-compose.prod.yml logs -f brain brain2 worker # kayıtlar
+git checkout <önceki-commit> && docker compose -f docker-compose.prod.yml up -d --build   # geri dönüş
+```
+
+Yeni bir migration geldiyse önce veritabanına uygulanır, sonra sürüm başlatılır. Yedek Supabase tarafındadır; ücretsiz planda otomatik yedek yoktur, `supabase db dump` ile düzenli alınmalıdır.
+
+## Testler
 
 ```powershell
-cd learnup-brain
-bun run dev:worker
+cd learnup-brain;  bun run typecheck;  bun run lint;  bun test src
+cd frontend-v2;    bun run typecheck;  bun run lint;  bun run test;  bun run test:oyun
 ```
-
-Backend için `learnup-brain/.env` dosyasını hazırlamayı unutmayın.
-
-## Üretim ve Build
-
-### Frontend Build
-
-```powershell
-cd frontend-v2
-bun install
-bun run build
-```
-
-### Docker Compose Üretim Benzeri Çalıştırma
-
-```powershell
-docker compose up --build
-```
-
-`frontend-v2` imajı, build sonucu `dist/` klasörünü nginx üzerinde servis eder.
-
-## Supabase ve Migrationlar
-
-Supabase migration dosyaları `learnup-brain/migrations/` dizininde yer alır. Bu dizin, veritabanı şeması değişiklikleri ve yeni kolon eklemeleri için SQL dosyalarını içerir.
-
-## Yardımcı Komutlar
-
-### `docker-compose`
-
-- `docker compose up --build` — Tüm servisleri build ederek başlatır
-- `docker compose down` — Çalışan servisleri durdurur ve ağı temizler
-
-### Frontend
-
-- `bun run dev` — Vite geliştirme sunucusunu başlatır
-- `bun run build` — Üretim için frontend uygulamasını derler
-- `bun run preview` — Build edilmiş frontend uygulamasını yerel olarak sunar
-
-### Backend
-
-- `bun run dev` — API sunucusunu geliştirme modunda başlatır
-- `bun run start` — API sunucusunu üretim modunda başlatır
-- `bun run dev:worker` — Worker sürecini başlatır
 
 ## Sorun Giderme
 
-- `403` veya `401` hatası alıyorsanız, Supabase URL ve anahtarlarını kontrol edin.
-- `docker compose` çalışmıyorsa Docker Desktop/Engine kurulumunu doğrulayın ve `docker compose version` komutuyla sürümü kontrol edin.
-- `bun` ile ilgili sorun varsa yerel `bun` sürümünüzü kontrol edin veya Docker Compose üzerinden çalıştırmayı tercih edin.
-- `frontend-v2` için kullanılan `VITE_*` değişkenleri sadece derleme zamanında bundle içine yazılır; bu nedenle gizli anahtarlar asla buraya konulmamalıdır.
-
-## Notlar
-
-- `frontend-v2` build sürecinde kullanılan `VITE_*` değişkenleri, tarayıcı tarafına gömüldüğü için sadece genel, public bilgiler içermelidir.
-- `learnup-brain` backend servisi, `bun` kullanarak derleme olmadan direkt çalıştırılır.
-- `worker` servisi, aynı `learnup-brain` imajını kullanır ancak `docker-compose.yml` içinde farklı bir komutla çalıştırılır.
+- **Sunucu hemen kapanıyor, `[env] Ortam değişkeni doğrulaması başarısız` yazıyor:** `learnup-brain/.env` içinde eksik değer var; satırda adı yazar.
+- **Site açılıyor ama giriş yapılamıyor:** `VITE_*` değerleri derlemeden sonra değişmiştir. Bunlar derlenirken gömülür, siteyi yeniden derle.
+- **Tarayıcı konsolunda `Content Security Policy`:** yeni bir dış adres eklendiyse `deploy/nginx/default.conf` içindeki kurala da eklenmeli.
+- **HTTPS sertifikası alınamıyor:** A kaydı sunucuyu göstermiyor ya da 80 portu kapalıdır. `docker compose -f docker-compose.prod.yml logs caddy`.
+- **Koç "hazırlıyorum" deyip kalıyor:** worker çalışmıyordur, `ps` ile bak.

@@ -1,5 +1,7 @@
-# LearnUp — TAM STACK (repo kökü): frontend + brain (API) + worker + redis.
-# Tek komutla her şey:  docker compose up --build
+# LearnUp — YEREL çalıştırma. Sunucuda bunu değil docker-compose.prod.yml'i kullan.
+#
+# nginx hazır derlenmiş siteyi (frontend-v2/dist) gösterir, yani önce site derlenir:
+#   cd frontend-v2 && bun install && bun run build && cd .. && docker compose up --build
 #
 # Ön koşul (env dosyaları — hiçbiri commit EDİLMEZ):
 #   • learnup-brain/.env   → SUPABASE_*, OPENROUTER_API_KEY ...  (brain/worker RUNTIME)
@@ -17,21 +19,21 @@ services:
   # ── Frontend: Vite build → nginx (statik + /api proxy → brain) ──
   frontend:
     build:
-      context: ./frontend-v2
+      context: .
+      dockerfile: frontend-v2/Dockerfile
       args:
         # PUBLIC değerler kök .env'den gömülür (anon key tarayıcıya inebilir; service_role ASLA).
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
-        VITE_EDGE_FUNCTIONS_BASE_URL: ${VITE_EDGE_FUNCTIONS_BASE_URL:-}
     image: learnup-frontend
-    # Port mapping removed: nginx will serve the frontend on host port 3000
     depends_on:
       - brain
+      - brain2
     restart: unless-stopped
 
   # ── Nginx: reverse proxy + static server (serves frontend dist) ──
   nginx:
-    image: nginx:1.23-alpine
+    image: nginx:1.30-alpine
     depends_on:
       - frontend
       - brain
@@ -70,6 +72,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    stop_grace_period: 30s
     restart: unless-stopped
 
   # ── Brain2: Bun API failover node ──
@@ -89,6 +92,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    stop_grace_period: 30s
     restart: unless-stopped
 
   # ── Worker: Atölye (aynı imaj, farklı komut) ──
@@ -124,6 +128,8 @@ services:
         condition: service_healthy
       brain:
         condition: service_started
+    # Kapanışta süren üretim bitirilir (atolye.worker.ts, en çok 3 dk); docker varsayılanı 10 sn'de keser.
+    stop_grace_period: 190s
     restart: unless-stopped
 
   # ── Worker2: Atölye ikinci tüketici (yatay ölçeklendirme) ──
@@ -146,6 +152,8 @@ services:
         condition: service_healthy
       brain:
         condition: service_started
+    # Kapanışta süren üretim bitirilir (atolye.worker.ts, en çok 3 dk); docker varsayılanı 10 sn'de keser.
+    stop_grace_period: 190s
     restart: unless-stopped
 
   # ── Redis: hot-path (ajan orkestrasyonu) ──

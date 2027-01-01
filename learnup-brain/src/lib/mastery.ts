@@ -1,4 +1,5 @@
 import { supabase } from '../clients/supabase.js'
+import { kesin } from './pg.js'
 import { logger } from '../utils/logger.js'
 import { applySrsAnswer } from './gamification.js'
 
@@ -70,12 +71,12 @@ export async function updateMastery(p: {
   placement?: boolean
 }): Promise<void> {
   try {
-    const { data: row } = await supabase
+    const { data: row } = await kesin(supabase
       .from('user_mastery')
       .select('mastery, stability, attempts, correct, avg_latency_ms, srs_box, srs_due_at')
       .eq('user_id', p.userId)
       .eq('node_id', p.kazanimId)
-      .maybeSingle()
+      .maybeSingle())
 
     const prev = {
       mastery: row?.mastery ?? 0.25,

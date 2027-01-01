@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { supabase } from '../clients/supabase.js'
 import { generateVerifiedSet, type TaggedQuestion, type GenerationStrategyOptions } from './generation.js'
-import { resolveKazanim, getWeakPaths, osymBlueprint } from './curriculum.js'
-import { fetchAll } from './pg.js'
+import { resolveKazanim } from './curriculum.js'
+import { fetchAll, kesin } from './pg.js'
 import { logger } from '../utils/logger.js'
 
 /** Mode-agnostik atom: tek kazanım/segment. */
@@ -17,18 +17,13 @@ export type Segment = {
   count: number
 }
 
-/** Derlenen soru (havuzdan gelen `id` taşır; taze üretilen taşımaz). CEVABI İÇERİR: bkz. cevapsiz. */
+/** Derlenen soru (havuzdan gelen `id` taşır; taze üretilen taşımaz). CEVABI İÇERİR: öğrenciye olduğu gibi gönderilmez. */
 export type ServedQuestion = {
   id?: string
   soru: string
   siklar: Record<'A' | 'B' | 'C' | 'D' | 'E', string>
   dogru: string
   cozum: string | null
-}
-
-/** Öğrenciye giden biçim: doğru şık ve çözüm yok, onlar cevaptan sonra /answers'tan döner. */
-export function cevapsiz({ id, soru, siklar }: ServedQuestion): Omit<ServedQuestion, 'dogru' | 'cozum'> {
-  return { id, soru, siklar }
 }
 
 function poolRowToServed(row: {
@@ -137,10 +132,10 @@ export async function assembleSegment(
       // ⚠️ SERVİS EDİLEN SORU MUTLAKA id TAŞIMALI. Cevap geldiğinde sunucu doğruluğu
       // questionId ile DB'den doğruluyor (answers.ts). id'siz soru → doğrulanamaz → XP=0.
       // ignoreDuplicates satırları geri döndürmediği için id'leri hash ile ayrıca çekiyoruz.
-      const { data: ids } = await supabase
+      const { data: ids } = await kesin(supabase
         .from('yks_ai_questions')
         .select('id, content_hash')
-        .in('content_hash', rows.map((r) => r.content_hash))
+        .in('content_hash', rows.map((r) => r.content_hash)))
       for (const r of (ids ?? []) as Array<{ id: string; content_hash: string }>) {
         hashById.set(r.content_hash, r.id)
       }
@@ -222,67 +217,6 @@ export async function antrenmanSorusu(p: {
   return data as AntrenmanSorusu
 }
 
-/** Mezo — ajanın belirlediği N zayıf kazanım, sarmal (interleave). */
-export async function buildMesoTest(p: { userId: string; totalCount: number }): Promise<ServedQuestion[]> {
-  const weak = await getWeakPaths(p.userId, 4)
-  if (weak.length === 0) return []
-  const per = Math.max(1, Math.floor(p.totalCount / weak.length))
-
-  // resolveKazanim gereksiz: getWeakPaths zaten path, code, title, subject döndürür.
-  // grade bilgisi weakPaths'te yok; varsayılan 0 kabul edilir (havuz sorgusuna grade ile filtre verilmiyor).
-  const groups = await Promise.all(
-    weak.map((w) =>
-      assembleSegment(
-        {
-          subject: w.subject,
-          grade: 0,
-          kazanimId: w.kazanimId,
-          kazanimCode: w.code ?? '',
-          path: w.path,
-          topic: w.title,
-          difficulty: 'orta',
-          count: per,
-        },
-        p.userId,
-      ),
-    ),
-  )
-  return interleave(groups).slice(0, p.totalCount)
-}
-
-/** Makro — ÖSYM blueprint ders dağılımı; çoğunlukla havuzdan servis (top-up arka-plan job'ı). */
-export async function buildMacroTest(p: {
-  userId: string
-  examType: 'TYT' | 'AYT'
-}): Promise<{ questions: ServedQuestion[]; timeLimitSec: number }> {
-  const blueprint = await osymBlueprint(p.examType)
-  const groups = await Promise.all(
-    blueprint.map((b) => assembleBySubjectFromPool(b.subject, b.questionCount)),
-  )
-  const timeLimitSec = p.examType === 'TYT' ? 165 * 60 : 180 * 60
-  return { questions: groups.flat(), timeLimitSec }
-}
-
-/** Makro için: bir dersin AI havuzundaki verified sorulardan çek (kazanım-agnostik). */
-async function assembleBySubjectFromPool(subject: string, count: number): Promise<ServedQuestion[]> {
-  // Fiziksel ayrım (0013): yks_ai_questions yalnız AI içerir → çıkmış soru sızamaz.
-  // ⚠️ Burada hiç sıralama yoktu ve `.limit(count)` sabit bir ÖNEK döndürüyordu: makro deneme
-  // her koşuda birebir aynı sorularla kuruluyordu. assembleSegment'teki ile aynı çare —
-  // geniş pencere + rastgele örnekleme.
-  const PENCERE = Math.max(count * 4, 60)
-  const { data, error } = await supabase
-    .from('yks_ai_questions')
-    .select('id, question_text, options, correct_option, solution')
-    .eq('subject', subject)
-    .eq('verified', true)
-    .eq('karantina', false) // 0025
-    .order('quality', { ascending: false })
-    .limit(PENCERE)
-  if (error) throw error
-  const aday = ((data ?? []) as Parameters<typeof poolRowToServed>[0][]).map(poolRowToServed)
-  return karistir(aday).slice(0, count)
-}
-
 /** Fisher-Yates — girdi dizisini DEĞİŞTİRMEZ (çağıranlar aynı diziyi paylaşabiliyor). */
 function karistir<T>(dizi: T[]): T[] {
   const out = [...dizi]
@@ -290,18 +224,6 @@ function karistir<T>(dizi: T[]): T[] {
     const j = Math.floor(Math.random() * (i + 1))
     const a = out[i]!, b = out[j]!
     out[i] = b; out[j] = a
-  }
-  return out
-}
-
-function interleave<T>(groups: T[][]): T[] {
-  const out: T[] = []
-  const max = groups.reduce((m, g) => Math.max(m, g.length), 0)
-  for (let i = 0; i < max; i++) {
-    for (const g of groups) {
-      const item = g[i]
-      if (item !== undefined) out.push(item)
-    }
   }
   return out
 }

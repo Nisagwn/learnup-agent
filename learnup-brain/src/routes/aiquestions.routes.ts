@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { supabase } from '../clients/supabase.js'
-import { fetchAll } from '../lib/pg.js'
+import { fetchAll, kesin } from '../lib/pg.js'
 import { cozulenSorular } from '../lib/cozulenler.js'
 import { konuAdlari } from '../lib/konu-adi.js'
 // Kalite ucu eval.ts'in AYNI ölçüm fonksiyonlarını kullanır — kod kopyalanmaz,
@@ -43,7 +43,7 @@ aiQuestionsRouter.get('/', async (req, res, next) => {
     // sorular da otomatik doğru konuya geçer (denormalize etiket kayması yok).
     let konuKazanimlari: number[] | null = null
     if (konuId) {
-      const { data } = await supabase.from('kazanim_konu').select('kazanim_id').eq('konu_id', konuId)
+      const { data } = await kesin(supabase.from('kazanim_konu').select('kazanim_id').eq('konu_id', konuId))
       konuKazanimlari = (data ?? []).map((r) => Number(r.kazanim_id))
       // Eşlemesi olmayan konu: BOŞ küme dön. Filtreyi atlamak "konu seçtim, alakasız
       // soru geldi" demek olurdu — sessiz yanlış, boş listeden kötü.
@@ -79,8 +79,8 @@ aiQuestionsRouter.get('/', async (req, res, next) => {
     if (error) throw error
     let sorular = data ?? []
     if (konuCalismasi && sorular.length) {
-      const { data: cozulen } = await supabase
-        .from('srs_cards').select('question_id').eq('user_id', String(req.userId)).in('question_id', sorular.map((s) => String(s.id)))
+      const { data: cozulen } = await kesin(supabase
+        .from('srs_cards').select('question_id').eq('user_id', String(req.userId)).in('question_id', sorular.map((s) => String(s.id))))
       const gordu = new Set((cozulen ?? []).map((c) => String(c.question_id)))
       sorular = [...sorular.filter((s) => !gordu.has(String(s.id))), ...sorular.filter((s) => gordu.has(String(s.id)))].slice(0, limit)
     }
@@ -162,11 +162,11 @@ aiQuestionsRouter.get('/konular', async (req, res, next) => {
   try {
     const tumu = req.query.tumu === '1'
 
-    const { data: profil } = await supabase
+    const { data: profil } = await kesin(supabase
       .from('profiles')
       .select('alan')
       .eq('id', String(req.userId))
-      .maybeSingle()
+      .maybeSingle())
     const alan = (profil?.alan as string | null) ?? null
 
     // ── ÖĞRENCİNİN ÜNİTE İLERLEMESİ ──
@@ -205,7 +205,7 @@ aiQuestionsRouter.get('/konular', async (req, res, next) => {
     }
 
     const [{ data: kapsamlar }, havuz] = await Promise.all([
-      supabase.from('ders_kapsam').select('subject, tyt, ayt_alanlar, sira').order('sira'),
+      kesin(supabase.from('ders_kapsam').select('subject, tyt, ayt_alanlar, sira').order('sira')),
       fetchAll<{
         konu_id: number
         subject: string
@@ -336,14 +336,14 @@ aiQuestionsRouter.post('/konu-talep', async (req, res, next) => {
       return
     }
     // Var olmayan konuya talep yazmak, kapsama ekranında hayalet satır üretirdi.
-    const { data: konu } = await supabase.from('konular').select('id').eq('id', konuId).maybeSingle()
+    const { data: konu } = await kesin(supabase.from('konular').select('id').eq('id', konuId).maybeSingle())
     if (!konu) {
       res.status(404).json({ error: 'konu_bulunamadi', message: 'Konu bulunamadı.' })
       return
     }
-    await supabase
+    await kesin(supabase
       .from('konu_talep')
-      .upsert({ konu_id: konuId, user_id: String(req.userId) }, { onConflict: 'konu_id,user_id', ignoreDuplicates: true })
+      .upsert({ konu_id: konuId, user_id: String(req.userId) }, { onConflict: 'konu_id,user_id', ignoreDuplicates: true }))
     res.json({ ok: true })
   } catch (err) {
     next(err)
@@ -527,7 +527,7 @@ export async function poolTopics(): Promise<
   if (!girdiler.length) return []
   const idler = girdiler.map(([id]) => id)
   const [{ data: nodes }, adlar] = await Promise.all([
-    supabase.from('curriculum_nodes').select('id, code, title, subject').in('id', idler),
+    kesin(supabase.from('curriculum_nodes').select('id, code, title, subject').in('id', idler)),
     konuAdlari(idler),
   ])
   const nodeById = new Map((nodes ?? []).map((n) => [n.id as number, n]))

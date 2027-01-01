@@ -172,7 +172,6 @@ const RE_CODE = new RegExp(`(?:^|\\s)${PREFIX}\\.\\s?${NUMS}\\.\\s*(.*)$`)
 // ("Öğrenme-Öğretme BİY.9.1.1") → başta metin olmasına izin ver.
 // Not: kodun ARDINDAN sayfa/sütun numarası kırıntısı gelebiliyor (DKAB: "Uygulamaları DKAB.9.1.1   01")
 // → satır sonundaki küçük sayıya izin ver, yoksa o kazanımın uygulaması sessizce kaybolur.
-const RE_CODE_BARE = new RegExp(`(?:^|\\s)${PREFIX}\\.\\s?${NUMS}\\.?(?:\\s+\\d{1,3})?\\s*$`)
 const RE_SUREC = /^\s*([a-zçğıöşü])\)\s+(.*)$/
 // DÖP öğrenme çıktısı DAİMA yeterlik ekiyle biter: "…sorgulayabilme", "…çıkarım yapabilme".
 // Başlığın kapandığını buradan anlıyoruz (harfsiz süreç bileşenini ayırt etmek için — bkz. aşağıda).

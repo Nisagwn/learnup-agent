@@ -4,6 +4,7 @@ import { routedStream } from '../lib/model-router.js'
 import { composeChatContext, pushChatTurn } from '../lib/desk.js'
 import { PERSONA_CHARTER, ONBOARDING_ADDENDUM } from '../persona/kaptan.charter.js'
 import { supabase } from '../clients/supabase.js'
+import { kesin } from '../lib/pg.js'
 import { markActive } from './katip.js'
 import { chatGate } from './nabiz.js'
 import { KAPTAN_TOOLS, runKaptanTool, EYLEM_ANAHTARI, ONERI_ANAHTARI, type EylemTarifi } from './tools.js'
@@ -187,6 +188,7 @@ export async function* streamKaptan(
             yield { type: 'durum', data: 'yanit' }
           }
           text += delta.content
+          finalText = text // akış yarıda kesilirse eldeki kısım kaydedilsin (finally)
           yield { type: 'token', data: delta.content }
         }
         if (delta.tool_calls) accumulate(toolAcc, delta.tool_calls)
@@ -198,7 +200,6 @@ export async function* streamKaptan(
           ? { role: 'assistant', content: text || null, tool_calls: toolCalls }
           : { role: 'assistant', content: text },
       )
-      if (text) finalText = text
 
       if (!toolCalls.length) return // düz yanıt tamamlandı → finally persist eder
 
@@ -216,7 +217,8 @@ export async function* streamKaptan(
         try {
           out = await runKaptanTool(call.function.name, parsed, userId)
         } catch (err) {
-          out = { error: err instanceof Error ? err.message : 'araç hatası' }
+          // Ham hata modele verilmez: tablo/kolon adı taşır ve model onu öğrenciye aktarabilir.
+          out = { error: 'Bu bilgiye şu an ulaşılamadı.' }
           logger.error({ err, tool: call.function.name }, 'Kaptan aracı hata verdi')
         }
 
@@ -277,9 +279,9 @@ async function persistKullaniciMesaji(
   userMsg: string,
 ): Promise<void> {
   try {
-    await supabase
+    await kesin(supabase
       .from('chat_messages')
-      .insert([{ user_id: userId, session_id: sessionId, role: 'user', content: userMsg }])
+      .insert([{ user_id: userId, session_id: sessionId, role: 'user', content: userMsg }]))
     await pushChatTurn(userId, { role: 'user', content: userMsg })
     await markActive(userId)
     await chatGate(userId, userMsg) // Nabız duygu kapısı (async — gecikme eklemez)

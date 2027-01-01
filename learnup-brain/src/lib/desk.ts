@@ -24,11 +24,12 @@ export async function composeDesk(userId: string): Promise<string> {
   const hot = await redisTry((r) => r.get(DESK_KEY(userId)), null)
   if (hot) return hot
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('student_memory')
     .select('semantic, briefs')
     .eq('user_id', userId)
     .maybeSingle()
+  if (error) logger.warn({ err: error, userId }, 'koç masası okunamadı, canlı bağlamla devam')
 
   const briefs = (data?.briefs ?? {}) as Record<string, string>
   const semantic = (data?.semantic ?? {}) as Record<string, unknown>

@@ -1,17 +1,18 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { supabase } from '../clients/supabase.js'
 import { logger } from '../utils/logger.js'
-import { llmChat, CHAT_MODEL } from '../lib/questions-ai.js'
-import { processAnswer } from '../lib/answers.js'
+import { routedText } from '../lib/model-router.js'
 import { resolveKazanimByTopic } from '../lib/curriculum.js'
 import { antrenmanSorusu } from '../lib/test-modes.js'
 import { cozulenSorular } from '../lib/cozulenler.js'
 import { acikOdevSorulari } from '../lib/acik-odev.js'
 import { cevabiDenetle } from '../lib/cevap-anahtari.js'
+import { validateBody } from '../middleware/validate.js'
 import { ipucuLimiter } from '../middleware/rateLimit.js'
 import { MESAJ_SINIRI } from '../lib/mesaj-siniri.js'
 import { poolTopics } from './aiquestions.routes.js'
-import { fetchAll } from '../lib/pg.js'
+import { fetchAll, kesin } from '../lib/pg.js'
 import { dengeliSec } from '../lib/dengeli-sec.js'
 
 /** Adaptif pratik motoru + otoriter gamification yazımı.
@@ -70,7 +71,7 @@ practiceRouter.get('/suggest', async (req, res, next) => {
     const havuzda = new Set(topics.map((t) => t.kazanimId))
 
     // 1) Zayıf ∩ havuz
-    const { data: zayif } = await supabase.rpc('weak_kazanimlar', { p_user_id: userId, p_limit: 20 })
+    const { data: zayif } = await kesin(supabase.rpc('weak_kazanimlar', { p_user_id: userId, p_limit: 20 }))
     const eslesen = (zayif ?? []).find((z: any) => havuzda.has(Number(z.kazanim_id)))
     const t = eslesen ? topics.find((x) => x.kazanimId === Number(eslesen.kazanim_id)) : null
     if (eslesen && t) {
@@ -102,7 +103,7 @@ const TANISMA_ADET = 10
 practiceRouter.get('/tanisma', async (_req, res, next) => {
   try {
     const [{ data: tyt }, havuz] = await Promise.all([
-      supabase.from('ders_kapsam').select('subject').eq('tyt', true),
+      kesin(supabase.from('ders_kapsam').select('subject').eq('tyt', true)),
       fetchAll<{ id: string; subject: string }>(() =>
         supabase.from('yks_ai_questions').select('id, subject')
           .eq('verified', true).eq('karantina', false).in('difficulty', ['kolay', 'orta']),
@@ -168,9 +169,9 @@ practiceRouter.get('/review', async (req, res, next) => {
     // Arşiv döneminden bir çıkmışa işaret ediyorsa, eski `questions` (öğretmen) havuzu kartları
     // gibi sessizce atlanır. Tekrar seti yalnız AI havuzundan kurulur.
     // 0025: karantinadaki soru tekrar setine de girmez (kartı sessizce atlanır).
-    const { data: ai } = await supabase
+    const { data: ai } = await kesin(supabase
       .from('yks_ai_questions').select(SECIM).in('id', ids)
-      .eq('verified', true).eq('karantina', false)
+      .eq('verified', true).eq('karantina', false))
     const byId = new Map<string, unknown>()
     for (const q of ai ?? []) byId.set(String((q as { id: string }).id), q)
     // Vade sırası korunur; AI havuzunda karşılığı olmayan kartlar (öğretmen/çıkmış) atlanır
@@ -181,11 +182,22 @@ practiceRouter.get('/review', async (req, res, next) => {
   }
 })
 
+const metin = (n: number) => z.string().max(n).nullish()
+const SonrakiSchema = z.object({
+  subject: metin(80), topic: metin(200), sub_topic: metin(200), concept_tag: metin(200), conceptTag: metin(200),
+  questionId: metin(64), questionText: metin(10_000), givenAnswer: metin(4_000),
+  isCorrect: z.boolean().nullish(),
+  difficulty: z.coerce.number().int().min(1).max(3).nullish().catch(null),
+  duration: z.number().min(0).max(86_400).nullish().catch(null),
+  // Uzun bir oturum reddedilmez; en yenileri yeter, çözülmüş sorular zaten sunucudan da okunur.
+  solvedQuestionIds: z.array(z.string().max(64)).max(5_000).transform((l) => l.slice(-300)).nullish(),
+})
+
 // POST /api/practice/next — cevabı analitik kaydeder ve SIRADAKI adaptif soruyu döndürür.
-practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
+practiceRouter.post('/next', validateBody(SonrakiSchema), ipucuLimiter, async (req, res, next) => {
   try {
     const userId = req.userId!
-    const body = req.body ?? {}
+    const body = ((req as unknown) as { validatedBody: z.infer<typeof SonrakiSchema> }).validatedBody
     const {
       subject: reqSubject = null, topic: reqTopic = null, sub_topic: reqSubTopic = null,
       isCorrect = null, givenAnswer = null, duration = null, questionId = null, questionText = null,
@@ -193,22 +205,19 @@ practiceRouter.post('/next', ipucuLimiter, async (req, res, next) => {
 
     const subject = reqSubject || reqTopic || 'Matematik'
     const topic = reqTopic || subject
-    const sub_topic = reqSubTopic || body?.concept_tag || body?.conceptTag || 'Genel'
+    const sub_topic = reqSubTopic || body.concept_tag || body.conceptTag || 'Genel'
     // `Number(duration) || 15`: 0 saniye (anlık cevap) FALSY olduğu için 15'e yuvarlanıyordu —
     // hız temelli ölçümler (tuzak analizi, duration_ms) tam da en anlamlı uçta bozuluyordu.
-    const durationSayi = Number(duration)
-    const durationValue = Number.isFinite(durationSayi) && durationSayi >= 0 ? durationSayi : 15
-    const solvedFromClient: string[] = Array.isArray(body?.solvedQuestionIds)
-      ? body.solvedQuestionIds.map((x: any) => String(x))
-      : []
+    const durationValue = duration ?? 15
+    const solvedFromClient = body.solvedQuestionIds ?? []
 
     // Quiz session: son 30 soru id + mevcut zorluk
-    const { data: sessionRow } = await supabase.from('quiz_sessions').select('*').eq('user_id', userId).maybeSingle()
+    const { data: sessionRow } = await kesin(supabase.from('quiz_sessions').select('*').eq('user_id', userId).maybeSingle())
     const sessionData: any = sessionRow || { user_id: userId, current_difficulty: 2, last_30_ids: [] }
     let last30Ids: string[] = Array.isArray(sessionData.last_30_ids)
       ? sessionData.last_30_ids.map((x: any) => String(x))
       : []
-    const difficultyNum = Number(body?.difficulty) || Number(sessionData.current_difficulty) || 2
+    const difficultyNum = body.difficulty || Number(sessionData.current_difficulty) || 2
 
     /**
      * Doğruluk SUNUCUDA hesaplanır; gövdedeki `isCorrect` yalnız ipucu isteğidir. Açık ödevdeki
@@ -235,8 +244,8 @@ Soru: ${sonuc.soru.slice(0, MESAJ_SINIRI)}
 Seçtiği Yanlış Cevap: ${String(givenAnswer).slice(0, 300)}
 
 Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlamasını sağlayacak tam 2 cümlelik pedagojik bir ipucu üret.`
-        pedagogicalHint = (await llmChat([{ role: 'user', content: hintPrompt }], {
-          model: CHAT_MODEL, temperature: 0.6, max_tokens: 150,
+        pedagogicalHint = (await routedText('chat', {
+          messages: [{ role: 'user', content: hintPrompt }], temperature: 0.6, max_tokens: 150,
         })).trim()
       } catch (hintErr) {
         logger.warn({ err: hintErr }, 'Pedagojik ipucu üretilemedi')
@@ -290,8 +299,8 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
 
     // Yedek: eski `questions` havuzu, yine yalnız denetlenmiş ve çözülmemiş satırlar.
     if (!newQuestion) {
-      const { data } = await supabase.from('questions').select('*')
-        .eq('category', subject).eq('verified', true).limit(500)
+      const { data } = await kesin(supabase.from('questions').select('*')
+        .eq('category', subject).eq('verified', true).limit(500))
       const kalan = (data ?? []).filter((q: any) => !haric.has(String(q.id)))
       const yakinlik = (q: any) => (q.sub_topic === sub_topic ? 2 : q.topic === topic ? 1 : 0)
       const enYakin = Math.max(...kalan.map(yakinlik))
@@ -302,8 +311,8 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
     // Soru gerçekten bittiyse nedenini söyle: hepsi çözüldü mü, bu derste hiç soru yok mu?
     let bitis: string | null = null
     if (!newQuestion) {
-      const { count } = await supabase.from('yks_ai_questions').select('id', { count: 'exact', head: true })
-        .eq('subject', subject).eq('verified', true).eq('karantina', false)
+      const { count } = await kesin(supabase.from('yks_ai_questions').select('id', { count: 'exact', head: true })
+        .eq('subject', subject).eq('verified', true).eq('karantina', false))
       bitis = count
         ? 'Bu dersteki antrenman sorularının hepsini çözdün. Eski sorulara tekrar destesinden dönebilirsin.'
         : 'Bu ders için henüz antrenman sorusu yok.'
@@ -329,16 +338,6 @@ Lütfen öğrenciyi motive edecek ve bu hatasındaki konsept eksiğini anlaması
       pedagogicalHint,
       mastery: { topic, value: null, levelUp: false, levelName: null },
     })
-  } catch (err) {
-    next(err)
-  }
-})
-
-// POST /api/practice/record — birleşik cevap motoruna delege (lib/answers.ts).
-// Aynı hesap, artık atomik record_answer RPC + sinyal + mastery ile. Yanıt sözleşmesi birebir.
-practiceRouter.post('/record', async (req, res, next) => {
-  try {
-    res.json(await processAnswer(req.userId!, req.body ?? {}))
   } catch (err) {
     next(err)
   }
