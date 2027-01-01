@@ -10,8 +10,11 @@
 
 - `kuslar.m4a`: "Forest quiet atmosphere with some birds", felix.blume, freesound.org/s/414098, CC0.
 - `cirlak.m4a`: "Crickets (close recording)", felix.blume, freesound.org/s/476672, CC0.
+- `ruzgar.m4a`: "Ambiance_Wind_Trees_Leaves_Moderate_Loop_Stereo", Nox_Sound, freesound.org/s/546759, CC0.
+- `karatavuk.m4a`: "Blackbird singing in garden with rustling trees in background", Cinetony, freesound.org/s/565058, CC0. Yalnız ilkbaharda iner.
+- `canli.m4a`: baykuş (Breviceps, freesound.org/s/465697), kanat (TurboFool, freesound.org/s/561009), kar adımları (mshahen, freesound.org/s/559459); hepsi CC0. Betik: ses-mevsim.py.
 - `efekt.m4a`: Kenney, Impact Sounds ve Interface Sounds (kenney.nl), CC0.
-- Rüzgâr, su, coin sesi ve müzik dosya değildir; oyun içinde üretilir (`sesler.ts`).
+- Su, yağmur, coin sesi ve müzik dosya değildir; oyun içinde üretilir (`sesler.ts`).
 - Hazırlama betiği: prototipler/bahce-3d/araclar/ses.py
 
 ## arayuz/
