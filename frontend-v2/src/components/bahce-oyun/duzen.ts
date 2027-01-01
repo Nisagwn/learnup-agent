@@ -131,6 +131,11 @@ export function parcalariDiz(kok: THREE.Object3D, har: Harita, yuzey: Yuzey): Or
   const v = new THREE.Vector3(), atilan: THREE.Object3D[] = []
   const yol = YOLLAR.flatMap(({ n, en }) => n.filter((_, i) => i % 3 === 1).map((p, i) => ({ p, en, i })))
   let tas = 0, kenar = 0
+  // kazığından ayrı düşmüş künye etiketi kendi kazığına takılır
+  for (const e of kok.children) {
+    const k = /^U3_etiket/.test(e.name) ? kok.getObjectByName(e.name.replace('etiket', 'kazik')) : undefined
+    if (k && Math.hypot(k.position.x - e.position.x, k.position.z - e.position.z) > 0.5) e.position.set(k.position.x, k.position.y + 0.235, k.position.z + 0.05)
+  }
   for (const o of [...kok.children]) {
     if (/^(Zemin|Tepe|Daglar|GL_)/.test(o.name)) continue
     o.getWorldPosition(v)
@@ -164,8 +169,8 @@ export function parcalariDiz(kok: THREE.Object3D, har: Harita, yuzey: Yuzey): Or
       o.position.y -= 0.02 + 0.07 * rast(i, 5)
     }
     o.position.y += kabarti(har, v.x, v.z)
-    // eğimdeki çamın aşağı bakan kökü de toprağa değer
-    if (/^Pine_/.test(o.name)) oturt(o, yuzey)
+    // eğimdeki çam, gölün alçaltılan kıyısındaki taş ve saz, kameriye yolu
+    if (/^(Pine_|GL_tas|GL_saz|KM_patika)/.test(o.name)) oturt(o, yuzey)
   }
   for (const o of atilan) o.removeFromParent()
   return orman
