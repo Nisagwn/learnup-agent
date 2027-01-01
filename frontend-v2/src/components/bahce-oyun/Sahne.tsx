@@ -93,6 +93,21 @@ function floataAc(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return y
 }
 
+/** Dokusuz eşyalar (ahşap, kiremit, tabela, demir) tek malzemede toplanır, renk köşelere yazılır. */
+const DOKULU = /^(zemin_mat|tepe_|dag|kulube_tas|kuru_toprak|nilufer|gol_su|kuyu_su|geyik|kilit|fener_isik|pencere_isik)/
+const duzRenkMi = (m: THREE.MeshLambertMaterial) => m.isMeshLambertMaterial && !m.map && !m.vertexColors && !m.transparent && !m.alphaTest && !DOKULU.test(m.name)
+let duzRenk: THREE.MeshLambertMaterial | null = null
+function duzRenkMalzemesi() {
+  if (!duzRenk) { duzRenk = new THREE.MeshLambertMaterial({ name: 'duz_renk', side: THREE.DoubleSide }); malzemeDuzelt(duzRenk, { anizotropi: 1, alfaKapsama: false }); duzRenk.vertexColors = true }
+  return duzRenk
+}
+function renkYaz(g: THREE.BufferGeometry, c: THREE.Color) {
+  for (const ad of Object.keys(g.attributes)) if (ad !== 'position' && ad !== 'normal') g.deleteAttribute(ad)
+  const n = g.attributes.position.count, r = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) c.toArray(r, i * 3)
+  g.setAttribute('color', new THREE.BufferAttribute(r, 3))
+}
+
 /**
  * Bahçedeki ~1100 ayrı parçayı malzemesine göre birleştirir (çizim çağrısı ~1100 → ~100).
  * Hareket eden ya da durumu değişen parçalar (susamış ağaç, kilitler) ayrı kalır.
@@ -100,34 +115,48 @@ function floataAc(g: THREE.BufferGeometry): THREE.BufferGeometry {
 function statikBirlestir(kok: THREE.Object3D) {
   kok.updateMatrixWorld(true)
   const ayri = new Set<THREE.Object3D>()
-  // durumu değişebilen parçalar ayrı kalır: örnek ağaçlar ve künye kazıkları (gerçek veride gizlenir),
-  // adacık kilitleri (açılınca gizlenir)
-  kok.traverse((o) => { if (ORNEK_AGAC.test(o.name) || /^KL_|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c)) })
+  // durumu değişebilen parçalar ayrı kalır: susamış ağaç (sulanınca yeşerir) ve kilit kalıpları.
+  // Öteki örnek ağaçlar ve künyeler kendi aralarında birleşir: gerçek veride hepsi birden gizlenir.
+  const ornek = new Set<THREE.Object3D>()
+  kok.traverse((o) => {
+    if (/^(SusamisAgac|KL_)|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c))
+    else if (ORNEK_AGAC.test(o.name)) o.traverse((c) => ornek.add(c))
+  })
   // çok parçalı ağır malzemeler (taş, çalı, çiçek) 18 m'lik bölgelere bölünür: kamera arkasındakiler çizilmez
   const yuk = new Map<string, number>()
+  // Blender'ın kopyaları (Leaves.001, Leaves.006…) aynı doku ve renkteyse tek malzeme sayılır
+  const tekil = new Map<string, THREE.Material>()
+  const ortak = (x: THREE.Material) => {
+    const m = x as THREE.MeshLambertMaterial
+    const k = [m.type, m.name.replace(/\.\d+/, ''), m.map?.uuid, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.side, m.alphaTest, m.opacity, m.vertexColors, m.customProgramCacheKey()].join('|')
+    if (!tekil.has(k)) tekil.set(k, m)
+    return tekil.get(k)!
+  }
   const parcalar: THREE.Mesh[] = []
   kok.traverse((o) => {
     const m = o as THREE.Mesh
     if (!m.isMesh || ayri.has(m) || Array.isArray(m.material) || (m as THREE.SkinnedMesh).isSkinnedMesh) return
+    m.material = ortak(m.material)
     parcalar.push(m)
     yuk.set(m.material.uuid, (yuk.get(m.material.uuid) ?? 0) + (m.geometry.index?.count ?? 0) / 3)
   })
-  const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[] }>()
+  const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; ornek: boolean; geos: THREE.BufferGeometry[] }>()
   const orta = new THREE.Vector3()
   for (const m of parcalar) {
-    const mat = m.material as THREE.Material
+    const asil = m.material as THREE.MeshLambertMaterial, duz = duzRenkMi(asil), mat = duz ? duzRenkMalzemesi() : asil
     const g = floataAc(m.geometry)
+    if (duz) renkYaz(g, asil.color)
     g.applyMatrix4(m.matrixWorld)
     const imza = Object.keys(g.attributes).sort().join(',') + (g.index ? 'i' : '')
     let bolge = ''
-    if ((yuk.get(mat.uuid) ?? 0) > 9000) {
+    if (!ornek.has(m) && (yuk.get(mat.uuid) ?? 0) > 9000) {
       g.computeBoundingBox()
       g.boundingBox!.getCenter(orta)
       bolge = Math.round(orta.x / 18) + ',' + Math.round(orta.z / 18)
     }
-    const anahtar = mat.uuid + '|' + imza + '|' + m.castShadow + m.receiveShadow + '|' + bolge
+    const anahtar = mat.uuid + '|' + imza + '|' + m.castShadow + m.receiveShadow + ornek.has(m) + '|' + bolge
     let k = kova.get(anahtar)
-    if (!k) { k = { mat, cast: m.castShadow, recv: m.receiveShadow, geos: [] }; kova.set(anahtar, k) }
+    if (!k) { k = { mat, cast: m.castShadow, recv: m.receiveShadow, ornek: ornek.has(m), geos: [] }; kova.set(anahtar, k) }
     k.geos.push(g)
   }
   for (const m of parcalar) m.removeFromParent()
@@ -139,6 +168,7 @@ function statikBirlestir(kok: THREE.Object3D) {
     mesh.castShadow = k.cast
     mesh.receiveShadow = k.recv
     mesh.matrixAutoUpdate = false
+    if (k.ornek) mesh.name = 'U3_birlesik'
     kok.add(mesh)
   }
   // kalan (ayrı) nesneler de her karede matris hesaplamasın
@@ -192,7 +222,8 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
       mats.forEach((x) => malzemeDuzelt(x, opt))
       const ad = (mats[0] as THREE.MeshStandardMaterial).name || ''
       m.receiveShadow = true
-      m.castShadow = !/^(zemin_mat|tepe_|dag|gol_su)/.test(ad)
+      // minik çiçek ve düşen yaprakların gölgesi seçilmez
+      m.castShadow = !/^(zemin_mat|tepe_|dag|gol_su|Flowers|nilufer|KunyeEtiket)/.test(ad)
       if (ad === 'tepe_yakin' && !mats[0].userData.gol) { mats[0].userData.gol = 1; golUstunuAc(mats[0], GOL) }
       if (/^(tepe_|dag)/.test(ad)) m.castShadow = m.receiveShadow = false
       if ((mats[0] as THREE.MeshStandardMaterial).alphaTest > 0) m.receiveShadow = false
