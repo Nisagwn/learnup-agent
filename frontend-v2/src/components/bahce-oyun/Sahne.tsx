@@ -25,6 +25,7 @@ import Parcacik, { patlat } from './Parcacik'
 import Kuslar from './Kuslar'
 import MevsimSahnesi from './MevsimSahnesi'
 import GolCanlilari from './GolCanlilari'
+import AgacEtkileri from './AgacEtkileri'
 import { ARADA, malzemeDuzelt, golUstunuAc, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
@@ -974,6 +975,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <MevsimSahnesi har={har} azHareket={ayar.azHareket} adet={ayar.kalite.ucusan} />
       {!ayar.azHareket && <Kuslar har={har} />}
       <GolCanlilari har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      <AgacEtkileri har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <Bahce ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
