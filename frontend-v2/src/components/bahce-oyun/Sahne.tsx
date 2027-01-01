@@ -8,8 +8,9 @@ import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 
 import { useBahce, yerindeMi, type Secim } from './durum'
 import { NAV_H } from '../../lib/layout'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
-import { kameraAyari } from './yon'
+import { kameraAyari, sar } from './yon'
 import Yuruyus from './Yuruyus'
+import { GIRIS_SURESI, IVME, KOSMA, TOPLANMA, YURUME, yumusakGecis } from './hareket'
 import { Lock } from 'lucide-react'
 import type { KademeAyari } from './kademe'
 import Dikim from './Dikim'
@@ -384,7 +385,8 @@ function kovaYap() {
 }
 
 /* ---------------- karakter modeli ---------------- */
-function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
+function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
+  azHareket: boolean
   golgeCanli: boolean
   id: KarakterId
   kovaRef: React.RefObject<THREE.Group | null>
@@ -395,7 +397,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
   const hareket = useGLTF(varlik('anim-hareket.glb'))
   const durum = useAnimationStore((s) => s.animationStatus)
 
-  const { sahne, mixer, akt } = useMemo(() => {
+  const { sahne, mixer, akt, bas } = useMemo(() => {
     const sahne = iskeletKopyala(kaynak.scene) as THREE.Group
     sahne.traverse((n) => {
       const m = n as THREE.Mesh
@@ -421,7 +423,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
       akt[ad] = a
     }
     if (akt.etkilesim) { akt.etkilesim.setLoop(THREE.LoopOnce, 1); akt.etkilesim.stop() }
-    return { sahne, mixer, akt }
+    return { sahne, mixer, akt, bas: sahne.getObjectByName('head') }
   }, [kaynak, genel, hareket, golgeCanli])
 
   // kova sağ ele
@@ -454,12 +456,19 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
 
   const doker = useRef(false)
   const agirlik = useRef({ bekle: 1, yuru: 0, kos: 0, zipla: 0 })
+  const beden = useRef({ hiz: 0, yon: oyuncuKonum.yon, egim: 0, yatis: 0, bas: 0, dur: 0 })
   useFrame((_, dt) => {
     const hedef = { bekle: 0, yuru: 0, kos: 0, zipla: 0 }
-    if (durum === 'WALK') hedef.yuru = 1
-    else if (durum === 'RUN') hedef.kos = 1
-    else if (durum.startsWith('JUMP')) hedef.zipla = 1
-    else hedef.bekle = 1
+    // adımlar gerçek hızı izler: kalkarken ve dururken ayak kaymaz
+    const B = beden.current, h = oyuncuKonum.hiz, d60 = Math.min(0.05, dt)
+    if (durum.startsWith('JUMP')) hedef.zipla = 1
+    else {
+      hedef.kos = THREE.MathUtils.smoothstep(h, YURUME * 1.08, KOSMA * 0.85)
+      hedef.yuru = THREE.MathUtils.smoothstep(h, 0.15, 1.3) * (1 - hedef.kos)
+      hedef.bekle = 1 - hedef.yuru - hedef.kos
+    }
+    akt.yuru?.setEffectiveTimeScale(THREE.MathUtils.clamp(h / YURUME, 0.6, 1.3))
+    akt.kos?.setEffectiveTimeScale(THREE.MathUtils.clamp(h / KOSMA, 0.8, 1.05))
     // su dökerken kolu uzanmış halde durur, bırakınca iner
     const s = useBahce.getState().sahne, dok = s?.tur === 'sula' && s.asama !== 'yeser', e = akt.etkilesim
     if (e && dok !== doker.current) {
@@ -467,16 +476,35 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
       if (dok) { e.reset(); e.setEffectiveWeight(1); e.fadeIn(0.15).play() } else { e.paused = false; e.fadeOut(0.35) }
     }
     if (e && dok && e.time > e.getClip().duration * 0.45) e.paused = true
-    const k = Math.min(1, dt * 8)
+    const k = 1 - Math.exp(-dt * 11)
     for (const ad of ['bekle', 'yuru', 'kos', 'zipla'] as const) {
       agirlik.current[ad] += (hedef[ad] - agirlik.current[ad]) * k
       akt[ad]?.setEffectiveWeight(agirlik.current[ad])
     }
-    mixer.update(Math.min(0.05, dt))
+    mixer.update(d60)
+    // kalkarken öne, dururken geriye, dönerken içe yatar
+    const y = 1 - Math.exp(-d60 * 9), donus = sar(oyuncuKonum.yon - B.yon) / Math.max(d60, 1e-3), ivme = (h - B.hiz) / Math.max(d60, 1e-3)
+    B.hiz = h; B.yon = oyuncuKonum.yon
+    B.egim += ((azHareket ? 0 : THREE.MathUtils.clamp(ivme * 0.014, -0.13, 0.13) + 0.05 * hedef.kos) - B.egim) * y
+    B.yatis += ((azHareket ? 0 : THREE.MathUtils.clamp(donus * h * 0.006, -0.15, 0.15)) - B.yatis) * y
+    sahne.rotation.set(B.egim, 0, -B.yatis)
+    // dururken yakınındaki şeye bakar; bakacak bir şey yoksa arada çevresine göz atar
+    B.dur = h > 0.3 ? 0 : B.dur + d60
+    const st = useBahce.getState(), p = st.sahne || st.secimAcik || B.dur < 0.4 ? null : bakilacak(st.secim)
+    let aci = 0
+    if (p) { aci = sar(Math.atan2(p[0] - oyuncuKonum.x, p[1] - oyuncuKonum.z) - oyuncuKonum.yon); aci = Math.abs(aci) > 2 ? 0 : THREE.MathUtils.clamp(aci, -0.95, 0.95) }
+    else if (B.dur > 4 && !azHareket && !st.secimAcik) { const f = (B.dur - 4) % 9; aci = f < 1.9 ? 0.6 * Math.sin((f / 1.9) * Math.PI) : f > 3.4 && f < 5.2 ? -0.5 * Math.sin(((f - 3.4) / 1.8) * Math.PI) : 0 }
+    B.bas += (aci - B.bas) * (1 - Math.exp(-d60 * 5))
+    bas?.rotateY(B.bas)
   })
 
   return <primitive object={sahne} position={[0, -AYAK, 0]} />
 }
+
+/** Karakterin başını çevireceği nokta. */
+const bakilacak = (s: Secim): [number, number] | null => (!s ? null
+  : s.tur === 'agac' || s.tur === 'yer' ? s.v.p : s.tur === 'cukur' || s.tur === 'sus' ? [s.v.x, s.v.z]
+    : s.tur === 'surpriz' ? [surprizKonum.x, surprizKonum.z] : s.v.kilitli ? s.v.kapi : null)
 
 /* ---------------- yakındaki şey (kart için) ---------------- */
 function yakinBul(har: Harita, x: number, z: number): Secim {
@@ -876,8 +904,11 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
   const sahneVar = useBahce((s) => yerindeMi(s.sahne))
   const anVar = useBahce((s) => s.anlar.length > 0)
   const secimAcik = useBahce((s) => s.secimAcik)
+  // koşarken bir iş başlarsa kalan hız iş bitince geri gelmesin
+  useEffect(() => { if (sahneVar || anVar || secimAcik) oyuncuRef.current?.resetLinVel() }, [sahneVar, anVar, secimAcik, oyuncuRef])
   const kovaNesne = useMemo(() => { const k = kovaYap(); if (!golgeCanli) k.traverse((o) => { o.castShadow = false }); return k }, [golgeCanli])
-  const leke = useMemo(() => (golgeCanli ? null : lekeYap(0.52)), [golgeCanli])
+  // ayak dibindeki temas gölgesi: canlı gölge varken de ayaklar yere bassın diye durur, ama daha küçük ve açık
+  const leke = useMemo(() => { const l = lekeYap(golgeCanli ? 0.38 : 0.52); (l.material as THREE.MeshBasicMaterial).opacity = golgeCanli ? 0.6 : 1; return l }, [golgeCanli])
   const kovaRef = useRef<THREE.Group | null>(kovaNesne)
   const baslangic = useMemo(() => {
     const { x, z } = GIRIS
@@ -918,24 +949,27 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
   }, [oyuncuRef])
   useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceOyuncu = oyuncuRef }, [oyuncuRef])
   const sayac = useRef(0)
-  const adim = useRef(0)
+  const adim = useRef(0), adimNo = useRef(1)
   const gol = useMemo(() => har.yer.find((y) => y.id === 'gol'), [har])
   const sonAnahtar = useRef('')
-  const onceki = useRef(new THREE.Vector3())
+  // başlangıç yeriyle kurulur: sıfırdan başlasaydı ilk karede karakter uçuyor sayılır, giriş süzülmesi iptal olurdu
+  const onceki = useRef(new THREE.Vector3(...baslangic))
   useFrame((_, dt) => {
     ZAMAN.value += Math.min(0.05, dt)
     const g = oyuncuRef.current?.group
     if (!g) return
-    if (leke) leke.position.set(g.position.x, yukseklik(har.yukseklik, g.position.x, g.position.z) + 0.03, g.position.z)
+    leke.position.set(g.position.x, yukseklik(har.yukseklik, g.position.x, g.position.z) + 0.03, g.position.z)
     // hız (kamera için)
     g.userData.vx = (g.position.x - onceki.current.x) / Math.max(dt, 1e-3)
     g.userData.vz = (g.position.z - onceki.current.z) / Math.max(dt, 1e-3)
     onceki.current.copy(g.position)
     oyuncuKonum.x = g.position.x
     oyuncuKonum.z = g.position.z
+    oyuncuKonum.y = g.position.y - AYAK
     const md = oyuncuRef.current?.model
     if (md) oyuncuKonum.yon = _e.setFromQuaternion(md.quaternion, 'YXZ').y
-    const yol = Math.hypot(g.userData.vx, g.userData.vz) * dt
+    const yol = Math.hypot(g.userData.vx, g.userData.vz) * dt, anlik = yol < 0.6 ? yol / Math.max(dt, 1e-3) : 0
+    oyuncuKonum.hiz += (anlik - oyuncuKonum.hiz) * (1 - Math.exp(-dt * 24))
     if (yol < 0.6 && !useBahce.getState().secimAcik) {
       adim.current += yol
       const kos = yol / Math.max(dt, 1e-3) > 4.4
@@ -943,9 +977,12 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
         adim.current = 0
         const cim = har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21
         adimSesi(cim, kos)
-        // koşarken ayağın altından toz, çimde ot, kışın kar kalkar
-        const { mevsim, simdikiMevsim } = useBahce.getState()
-        if (kos) patlat({ x: g.position.x, y: g.position.y - AYAK + 0.06, z: g.position.z, adet: 4, yaricap: 0.14, guc: 0.45, renkler: (mevsim ?? simdikiMevsim) === 'kis' ? ['#ffffff', '#dfe9f4'] : cim ? ['#8fbf5a', '#6f9a45'] : ['#c9a77c', '#b08d62'] })
+        // ayağın altından toprakta toz, kışın kar kalkar; koşarken çimden birkaç ot
+        const { mevsim, simdikiMevsim } = useBahce.getState(), kar = (mevsim ?? simdikiMevsim) === 'kis'
+        adimNo.current = -adimNo.current
+        const yn = oyuncuKonum.yon, x = g.position.x - Math.cos(yn) * 0.13 * adimNo.current - Math.sin(yn) * 0.1, z = g.position.z + Math.sin(yn) * 0.13 * adimNo.current - Math.cos(yn) * 0.1, y = g.position.y - AYAK + 0.07
+        if (kar || !cim) savur({ tur: 'toz', x, y, z, adet: kos ? 4 : 2, yaricap: 0.07, renkler: kar ? ['#ffffff', '#e6eef7'] : ['#f3e2c2', '#e6cda2'], boy: kos ? 0.5 : 0.32, omur: kos ? 0.95 : 0.65, disari: kos ? 0.5 : 0.28, yukari: kos ? 0.55 : 0.26, hiz: [-Math.sin(yn) * 0.5, 0, -Math.cos(yn) * 0.5] })
+        else if (kos) patlat({ x, y, z, adet: 3, yaricap: 0.14, guc: 0.45, renkler: ['#8fbf5a', '#6f9a45'] })
       }
     }
     if (sayac.current++ % 6) return
@@ -965,19 +1002,19 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
         position={baslangic}
         colliderCapsuleArgs={[0.3, 0.7, 4, 8]}
         floatHeight={0.2}
-        maxWalkSpeed={3.2}
-        maxRunSpeed={6}
+        maxWalkSpeed={YURUME}
+        maxRunSpeed={KOSMA}
         jumpVel={4}
-        // yüz ve hız aynı anda döner: yavaş ivmede karakter döndükten sonra eski yönüne kayıyordu
-        turnSpeed={22}
-        acceleration={110}
-        deceleration={60}
+        // hızlanma ve dönüş Yuruyus.tsx'te yumuşatılır (hareket.ts); yüz o yönü gecikmeden izler
+        turnSpeed={30}
+        acceleration={IVME}
+        deceleration={24}
         delay={0.3}
         paused={sahneVar || secimAcik || anVar}
       >
-        <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} golgeCanli={golgeCanli} />
+        <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} golgeCanli={golgeCanli} azHareket={azHareket} />
       </BVHEcctrl>
-      {leke && <primitive object={leke} />}
+      <primitive object={leke} />
       <SulamaEfekti har={har} kovaRef={kovaRef} azHareket={azHareket} />
     </>
   )

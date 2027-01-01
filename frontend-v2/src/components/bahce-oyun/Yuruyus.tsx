@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useKeyboardControls } from '@react-three/drei'
 import * as THREE from 'three'
-import { useJoystickStore, type BVHEcctrlApi } from 'bvhecctrl'
+import { characterStatus, useButtonStore, useJoystickStore, type BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, yerindeMi } from './durum'
-import { kamera, yuruyus } from './kamera'
+import { hizAdimi, IVME, SURTUNME, yonYumusat } from './hareket'
+import { kamera, oyuncuKonum, yuruyus } from './kamera'
 import { hedefCoz, izgaraAl, yolBul, zemineIsin } from './yol'
 import { yukseklik, type Harita } from './veri'
-import { kameraAyari, yonAdimi, yonHali } from './yon'
+import { kameraAyari, sar, yonAdimi, yonHali } from './yon'
 
 /*
  * DOKUNUP YÜRÜME + dokunmatik kamera.
@@ -19,7 +20,7 @@ import { kameraAyari, yonAdimi, yonHali } from './yon'
  */
 
 
-const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _yukari = new THREE.Vector3(0, 1, 0)
+const _h = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _yukari = new THREE.Vector3(0, 1, 0)
 
 export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null> }) {
   const { gl, camera } = useThree()
@@ -27,6 +28,8 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
   const izgara = useMemo(() => izgaraAl(har), [har])
   const durum = useRef({ aktif: false, yol: [] as [number, number][], k: 0, sure: 0, son: 1e9, uzun: 0 })
   const elle = useRef(yonHali())
+  /** Yumuşatılmış yürüme yönü (null: duruyor) ve o anki hız sınırı. */
+  const gidis = useRef({ yon: null as number | null, sinir: 0 })
   const isaret = useMemo(() => {
     const m = new THREE.Mesh(
       new THREE.RingGeometry(0.28, 0.4, 28).rotateX(-Math.PI / 2),
@@ -41,6 +44,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     if (!d.aktif) return
     d.aktif = false
     yuruyus.suruyor = false
+    gidis.current.yon = null
     oyuncuRef.current?.setMovement({ joystick: { x: 0, y: 0 }, run: false })
   }
 
@@ -67,7 +71,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     let ciftBas = 0
     const bas = (e: PointerEvent) => {
       el.setPointerCapture(e.pointerId)
-      isr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), dag: false })
+      isr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), dag: kamera.giris }) // girişi geçen dokunuş karakteri yürütmez
       if (isr.size === 2) { const [a, b] = [...isr.values()]; ciftBas = Math.hypot(a.x - b.x, a.y - b.y) }
     }
     const hareket = (e: PointerEvent) => {
@@ -110,8 +114,17 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, camera, har, izgara])
 
-  /** Dünya yönünü kameraya göre sanal joystick'e çevirir. */
-  const yuru = (ux: number, uz: number) => {
+  /** Dünya yönünü yumuşatır, hızı sınırlar ve kameraya göre sanal joystick'e çevirir. */
+  const yuru = (istenen: number, kos: boolean, dt: number) => {
+    const g = gidis.current, v = characterStatus.linvel, hiz = Math.hypot(v.x, v.z)
+    if (g.yon === null) { g.yon = hiz > 0.5 ? Math.atan2(v.x, v.z) : oyuncuKonum.yon; g.sinir = hiz }
+    const sapma = sar(istenen - g.yon)
+    g.yon = yonYumusat(g.yon, istenen, dt)
+    g.sinir = hizAdimi(g.sinir, kos, sapma, dt)
+    // kütüphane bu kare kendi ivmesini ekleyecek; eklenmiş hali sınırı aşmasın
+    const pay = Math.max(0, g.sinir - IVME * SURTUNME * Math.min(1 / 45, dt))
+    if (hiz > pay) oyuncuRef.current?.setLinVel(_h.set((v.x / hiz) * pay, v.y, (v.z / hiz) * pay))
+    const ux = Math.sin(g.yon), uz = Math.cos(g.yon)
     camera.getWorldDirection(_f).projectOnPlane(_yukari).normalize()
     _r.crossVectors(_f, _yukari).normalize()
     return { x: ux * _r.x + uz * _r.z, y: ux * _f.x + uz * _f.z }
@@ -125,10 +138,11 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
       : c.joystickActive ? { x: c.joystickX, y: c.joystickY }
         : x || y ? { x, y } : null
     const h = elle.current
+    if (!girdi) gidis.current.yon = null
     if (!girdi && !h.yuruyor && !h.donus) return
     const s = yonAdimi(h, girdi, kamera.yawH, kameraAyari.izler && !duruyor && !st.fotoAcik && !st.yerlestirme && kamera.zoomH <= 0.5, dt)
     kamera.yawH = s.yaw
-    api.setMovement({ joystick: s.yon === null ? { x: 0, y: 0 } : yuru(Math.sin(s.yon), Math.cos(s.yon)) })
+    api.setMovement({ joystick: s.yon === null ? { x: 0, y: 0 } : yuru(s.yon, !!k.run || !!useButtonStore.getState().buttons.run, dt) })
   }
 
   useFrame((_, dtHam) => {
@@ -158,7 +172,9 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
       d.son = kalan; d.sure = 0
     }
     if (d.k === d.yol.length - 1 && mes < 0.3) { durdur(); return }
-    api.setMovement({ joystick: yuru(dx / (mes || 1), dz / (mes || 1)), run: d.uzun > 6 })
+    // uzun yolu koşar, varmadan yürüyüşe geçer: hedefini aşıp kaymaz
+    const bitis = d.yol[d.yol.length - 1], kos = d.uzun > 6 && Math.hypot(bitis[0] - g.position.x, bitis[1] - g.position.z) > 2
+    api.setMovement({ joystick: yuru(Math.atan2(dx, dz), kos, dt), run: kos })
   })
 
   return <primitive object={isaret} />

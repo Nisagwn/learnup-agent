@@ -11,6 +11,8 @@ export const kamera = {
   yawH: GIRIS.yaw,
   /** Karakter seçimi açıkken önceki zoom saklanır. */
   oncekiZoom: null as number | null,
+  /** Giriş süzülmesi sürüyor; true iken `girisGec` çağrılırsa kamera hemen yerine gider. */
+  giris: false,
   /** Doluysa kamera oyuncu yerine bu noktayı izler (anlar). */
   odak: null as { x: number; z: number } | null,
 }
@@ -42,7 +44,7 @@ export const yuruyus = {
 export const foto = { cek: null as (() => HTMLCanvasElement) | null }
 
 /** Oyuncunun son konumu ve yönü (mini harita için; sahne her karede yazar). */
-export const oyuncuKonum = { x: 0, z: 0, yon: Math.PI }
+export const oyuncuKonum = { x: 0, y: 0, z: 0, yon: Math.PI, hiz: 0 }
 
 /** Yerleştirme önizlemesinin konumu ve yönü (sahne yazar, arayüz okur / döndürür). */
 export const onizleme = {
