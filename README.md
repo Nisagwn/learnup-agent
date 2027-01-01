@@ -60,7 +60,7 @@ Proje seti; React + Vite SPA mimarisine sahip frontend bileşenini, Bun/Express 
 
 ## Neler Yapıldı
 
-**Yapay zeka soru hattı.** Pratik soruları dil modeli üretiyor; ancak her soru öğrenciye ulaşmadan önce otomatik bir kalite hattından geçiyor: Zod şema kapısı, ikinci bir "hakem" modeliyle doğrulama, kök–şık–çözüm iç tutarlılık kontrolü ve benzerlik eşiğiyle çalışan özgünlük bariyeri. Doğrulanmayan soru havuza giremez, yalnız kayda geçer.
+**Yapay zeka soru hattı.** Pratik soruları dil modeli üretiyor; ancak her soru öğrenciye ulaşmadan önce otomatik bir kalite hattından geçiyor: eksik alanlı soruların ayıklanması, benzerlik eşiğiyle çalışan özgünlük bariyeri, LaTeX ve şık dengesi kontrolü, son olarak da soruyu baştan çözüp kök–şık–çözüm tutarlılığına bakan ikinci bir "hakem" modeli. Doğrulanmayan soru havuza giremez, yalnız kayda geçer.
 
 ![Soru üretim ve doğrulama hattı](docs/gorseller/07-soru-uretim-dogrulama.png)
 
