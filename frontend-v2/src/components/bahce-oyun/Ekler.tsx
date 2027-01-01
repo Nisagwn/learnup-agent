@@ -5,7 +5,7 @@ import { Camera, Download, Share2, UserRound, Volume2, VolumeX, X } from 'lucide
 import { toast } from 'sonner'
 import { sesAcikMi } from '../../lib/ses'
 import { useBahce } from './durum'
-import { kisiGorseli, DOKU, gorsel } from './gorsel'
+import { DOKU, gorsel } from './gorsel'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import { iyelik } from './iyelik'
 import { KADEME_AD, KADEMELER, kademeSec } from './kademe'
@@ -49,10 +49,10 @@ function MevsimSecici() {
 }
 
 /* ---------------- ayar tabelası ---------------- */
-export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; onKapat: () => void; onKarakter: () => void }) {
-  const karakter = useBahce((s) => s.karakter)
+export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () => void }) {
   const kademe = useBahce((s) => s.kademe)
   const [ses, setSes] = useState(sesAcikMi)
+  useEffect(() => { if (acik) setSes(sesAcikMi()) }, [acik]) // menüden de açılıp kapanır
   const [izler, setIzler] = useState(kameraAyari.izler)
   const [a, setA] = useState<SesAyari>(sesAyari)
   const degis = (k: keyof SesAyari, v: number) => { const y = { ...a, [k]: v }; setA(y); sesAyarla(y) }
@@ -64,7 +64,6 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
           <span className="delik" aria-hidden />
           <Dialog.Close className="bo-kapat" aria-label="Kapat"><X size={22} strokeWidth={3} /></Dialog.Close>
           <Dialog.Title className="baslik">Bahçe ayarları</Dialog.Title>
-          <button type="button" className="bo-tahta ham" onClick={() => { onKapat(); onKarakter() }}><img src={kisiGorseli(karakter)} alt="" />Karakterini değiştir</button>
           <button type="button" className={'bo-tahta' + (ses ? ' ham' : '')} aria-pressed={ses} onClick={() => { const y = sesAcKapa(); setSes(y); if (y) efekt('tahta') }}>
             {ses ? <><Volume2 size={20} strokeWidth={2.8} aria-hidden />Sesi kapat</> : <><VolumeX size={20} strokeWidth={2.8} aria-hidden />Sesi aç</>}
           </button>

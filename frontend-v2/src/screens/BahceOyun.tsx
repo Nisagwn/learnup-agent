@@ -3,7 +3,7 @@ import { TANISMA_YOLU } from '../lib/yon'
 import { useMemo, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
-import { Camera, DoorOpen, Eye, RotateCcw, RotateCw, SlidersHorizontal, UsersRound } from 'lucide-react'
+import { DoorOpen } from 'lucide-react'
 import type { BVHEcctrlApi } from 'bvhecctrl'
 import { useBahce, type AcikUnite, type DikimSahne, type Yerlestirme } from '../components/bahce-oyun/durum'
 import { agacGoruldu, anlariBul, gorulenAnahtari, gorulenOku, simdikiHaliKaydet, type An } from '../components/bahce-oyun/anlar'
@@ -20,6 +20,7 @@ import { dondur, gozDegis, kamera, onizleme, oyuncuKonum, yuruyus, zoomDegis } f
 import { AnKarti, Bakiye, BuyumeDali, EkimHaberi, KunyePenceresi, MiniHarita, SurprizHaberi, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
 import { SURPRIZ_METIN, type SurprizTuru } from '../components/bahce-oyun/surpriz'
 import { cukurlar, uniteKimligi } from '../components/bahce-oyun/cukur'
+import { SagDugmeler } from '../components/bahce-oyun/Menu'
 import { Kulube } from '../components/bahce-oyun/Kulube'
 import { agacTuru, DOKU, gorsel, kisiGorseli, turGorseli, urunAdi, urunGorsel } from '../components/bahce-oyun/gorsel'
 import { yukseltileriIsle } from '../components/bahce-oyun/duzen'
@@ -279,9 +280,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
   const oyuncuRef = useRef<BVHEcctrlApi | null>(null)
   const etkilesimRef = useRef<(() => void) | null>(null)
   const coinRef = useRef<HTMLSpanElement>(null)
-  const karakter = useBahce((s) => s.karakter)
   const secimAcik = useBahce((s) => s.secimAcik)
-  const secimiAc = useBahce((s) => s.secimiAc)
   const yerlestirmeVar = useBahce((s) => s.yerlestirme !== null)
   const dikimVar = useBahce((s) => s.sahne?.tur === 'dik')
   const mod = useBahce((s) => s.mod)
@@ -646,15 +645,10 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       )}
       {veri && <div className="bo-haber"><SusuzBildirimi har={veri.har} />{mod !== 'ziyaret' && <><EkimHaberi /><SurprizHaberi /></>}</div>}
       {mod === 'ornek' && <span className="bo-ornek">Örnek bahçe</span>}
-      <div className="bo-dugmeler">
-        <button type="button" className="sol" aria-label="Kamerayı sola döndür (Q)" title="Sola döndür (Q)" onClick={() => dondur(-1)}><RotateCcw size={25} strokeWidth={3} /></button>
-        <button type="button" aria-label="Kamerayı sağa döndür (E)" title="Sağa döndür (E)" onClick={() => dondur(1)}><RotateCw size={25} strokeWidth={3} /></button>
-        <button type="button" className="genis" aria-label="Göz hizası (V)" title="Göz hizası (V)" onClick={gozDegis}><Eye size={27} strokeWidth={2.8} /></button>
-        <button type="button" aria-label="Fotoğraf çek" title="Fotoğraf çek" onClick={() => { efekt('tahta'); yuruyus.istek = null; useBahce.setState({ fotoAcik: true, secim: null }) }} disabled={!veri || mesgulMu}><Camera size={25} strokeWidth={2.8} /></button>
-        {mod === 'gercek' && <button type="button" aria-label="Bahçeni göster" title="Bahçeni göster" onClick={() => setPaylasAcik(true)}><UsersRound size={26} strokeWidth={2.8} /></button>}
-        <button type="button" aria-label="Bahçe ayarları" title="Bahçe ayarları" onClick={() => setAyarAcik(true)}><SlidersHorizontal size={25} strokeWidth={2.8} /></button>
-        <button type="button" className="kisi" aria-label="Karakter seç" title="Karakterini değiştir" onClick={secimiAc}><img src={kisiGorseli(karakter)} alt="" /></button>
-      </div>
+      <SagDugmeler
+        dokunmatik={dokunmatik} fotoKapali={!veri || mesgulMu} onAyar={() => setAyarAcik(true)} onGoster={mod === 'gercek' ? () => setPaylasAcik(true) : undefined}
+        onFoto={() => { efekt('tahta'); yuruyus.istek = null; useBahce.setState({ fotoAcik: true, secim: null }) }}
+      />
 
       {hata && (
         <div className="bo-yukle" role="alert"><div className="bo-yukle-ic">
@@ -674,7 +668,7 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       {veri && !fotoAcik && !mesgulMu && mod !== 'ziyaret' && <IlkTur har={veri.har} dokunmatik={dokunmatik} />}
       {fotoAcik ? <FotoModu /> : secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : dikimVar ? <DikimKarti onTut={tut} /> : !kunye && <Kart onEylem={eylem} onTut={tut} onTasi={tasi} onKaldir={kaldir} />}
       <PaylasimPenceresi acik={paylasAcik} onKapat={() => setPaylasAcik(false)} />
-      <AyarPenceresi acik={ayarAcik} onKapat={() => setAyarAcik(false)} onKarakter={secimiAc} />
+      <AyarPenceresi acik={ayarAcik} onKapat={() => setAyarAcik(false)} />
       <KunyePenceresi agac={kunye} onKapat={() => setKunye(null)} onTurDegistir={turDegistir} />
       {veri && <Kulube acik={kulubeAcik} onKapat={() => { setKulubeAcik(false); if (useBahce.getState().tur === 3) useBahce.getState().turGec(null) }} har={veri.har} onYerlestir={yerlestirBaslat} />}
     </div>

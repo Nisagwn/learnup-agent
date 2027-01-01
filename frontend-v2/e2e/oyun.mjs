@@ -92,6 +92,13 @@ try {
     if (d) d.click()
     return !!d
   }, [secici, metin])
+  // sağ üstteki menüden bir satır (Radix gerçek tuş ister)
+  const menu = async (s, metin) => {
+    await s.focus('[title="Menü"]')
+    await s.keyboard.press('Enter')
+    await bas(s, '.bo-menu .satir', metin)
+    await bekle(s, () => !document.querySelector('.bo-menu'))
+  }
   const bekle = (s, f, a) => s.waitForFunction(f, a)
   const git = (s, x, z) => s.evaluate(([a, b]) => bahceOyuncu.current.group.position.set(a, 0.95, b), [x, z])
   const goruntu = (s, ad) => (process.env.EKRAN ? s.screenshot({ path: `${process.env.EKRAN}/${ad}.png` }) : null)
@@ -232,7 +239,7 @@ try {
   await bekle(s, () => durum.getState().coin === 100 && !document.querySelector('.bo-haber-satir'))
   adim('günün sürprizi alındı')
 
-  await bas(s, '[title="Bahçe ayarları"]')
+  await menu(s, 'Bahçe ayarları')
   await bas(s, '.bo-mevsim button', 'Kış')
   await bekle(s, () => durum.getState().mevsim === 'kis' && localStorage.getItem('bahce_mevsim') === 'kis')
   await bas(s, '.bo-mevsim button', 'Takvim')
@@ -268,7 +275,7 @@ try {
   await y.evaluate(() => durum.getState().yerlestirmeIptal())
   adim('Bahçem oyunu açtı, eski bitkiler çantaya geçti')
 
-  await bas(y, '[title="Bahçeni göster"]')
+  await menu(y, 'Bahçeni göster')
   await bas(y, '.bo-paylas button', 'Paylaşımı aç')
   await bekle(y, () => document.querySelector('.bo-paylas .link')?.textContent.endsWith('/bahce/abcdefghjk'))
   await goruntu(y, 'paylas')
@@ -280,7 +287,13 @@ try {
   await bekle(y, () => durum.getState().mod === 'ziyaret')
   await hazir(y)
   assert.match(await y.textContent('.bo-ziyaret'), /Ayşe’nin bahçesi/)
-  assert.equal(await y.locator('.bo-bakiye, .bo-susuz, [title="Bahçeni göster"]').count(), 0)
+  assert.equal(await y.locator('.bo-bakiye, .bo-susuz').count(), 0)
+  await y.focus('[title="Menü"]')
+  await y.keyboard.press('Enter')
+  await bekle(y, () => !!document.querySelector('.bo-menu .satir'))
+  assert.ok(!/Bahçeni göster/.test(await y.textContent('.bo-menu')))
+  await y.keyboard.press('Escape')
+  await bekle(y, () => !document.querySelector('.bo-menu'))
   await git(y, 9.4, 4.4)
   await bekle(y, () => /Parıltı/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
   assert.equal(await y.locator('.bo-kart button').count(), 0)
