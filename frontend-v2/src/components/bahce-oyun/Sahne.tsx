@@ -633,7 +633,7 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
       // sol üstteki harita ve bakiyenin, sağdaki düğmelerin altına giren tabela gizlenir
       _iz.set(e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z).project(camera)
       const ex = ((_iz.x + 1) / 2) * size.width, ey = ((1 - _iz.y) / 2) * size.height
-      const ortulu = secimAcik || (ex < 330 && ey < 180 + NAV_H) || (ex > size.width - 120 && ey < 270 + NAV_H) || ey < NAV_H + 10
+      const ortulu = secimAcik || (ex < 420 && ey < 165 + NAV_H) || (ex > size.width - 120 && ey < 225 + NAV_H) || ey < NAV_H + 10
       // adı tabelada okunuyorsa ikinci kez yazılmaz
       const kx = camera.position.x - e.x, kz = camera.position.z - e.z, ku = Math.hypot(kx, kz)
       const okunur = e.yon !== null && ku < 21 && camera.position.y < 0.7 * ku + 3 && Math.abs(Math.sin(e.yon) * kx + Math.cos(e.yon) * kz) / (ku || 1) > 0.5

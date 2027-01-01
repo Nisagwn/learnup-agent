@@ -17,7 +17,7 @@ import { KADEME, otomatikKademe, yavasladi } from '../components/bahce-oyun/kade
 import { AyarPenceresi, FotoModu, IlkTur } from '../components/bahce-oyun/Ekler'
 import { efekt, sesBaslat, sesBitir, sesDuraklat, sevincSesi, suSesi } from '../components/bahce-oyun/sesler'
 import { dondur, gozDegis, kamera, onizleme, oyuncuKonum, yuruyus, zoomDegis } from '../components/bahce-oyun/kamera'
-import { AnKarti, Bakiye, BuyumeDali, EkimHaberi, KunyePenceresi, MiniHarita, SurprizHaberi, SusuzBildirimi } from '../components/bahce-oyun/Arayuz'
+import { AnKarti, Bakiye, BuyumeDali, Haberler, KunyePenceresi, MiniHarita } from '../components/bahce-oyun/Arayuz'
 import { SURPRIZ_METIN, type SurprizTuru } from '../components/bahce-oyun/surpriz'
 import { cukurlar, uniteKimligi } from '../components/bahce-oyun/cukur'
 import { SagDugmeler } from '../components/bahce-oyun/Menu'
@@ -636,14 +636,19 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
       style={{ ...DOKU, height: '100dvh', marginTop: -NAV_H, '--ust': `${NAV_H}px` } as CSSProperties}
       onWheel={(e) => zoomDegis(e.deltaY * 0.0012)}
     >
-      {mod !== 'ziyaret' && <Bakiye coinRef={coinRef} />}
-      {mod === 'ziyaret' && sahip && (
-        <div className="bo-ziyaret">
-          <div className="bo-tabela">{iyelik(sahip)} bahçesi</div>
-          {onDon && <button type="button" className="bo-tahta ham" onClick={onDon}><DoorOpen size={19} strokeWidth={2.8} aria-hidden />Kendi bahçene dön</button>}
+      <div className="bo-gosterge">
+        {veri && <MiniHarita har={veri.har} />}
+        <div className="yan">
+          {mod !== 'ziyaret' && <Bakiye coinRef={coinRef} />}
+          {mod === 'ziyaret' && sahip && (
+            <div className="bo-ziyaret">
+              <div className="bo-tabela">{iyelik(sahip)} bahçesi</div>
+              {onDon && <button type="button" className="bo-tahta ham" onClick={onDon}><DoorOpen size={19} strokeWidth={2.8} aria-hidden />Kendi bahçene dön</button>}
+            </div>
+          )}
+          {veri && <Haberler har={veri.har} />}
         </div>
-      )}
-      {veri && <div className="bo-haber"><SusuzBildirimi har={veri.har} />{mod !== 'ziyaret' && <><EkimHaberi /><SurprizHaberi /></>}</div>}
+      </div>
       {mod === 'ornek' && <span className="bo-ornek">Örnek bahçe</span>}
       <SagDugmeler
         dokunmatik={dokunmatik} fotoKapali={!veri || mesgulMu} onAyar={() => setAyarAcik(true)} onGoster={mod === 'gercek' ? () => setPaylasAcik(true) : undefined}
@@ -664,7 +669,6 @@ export function BahceOyun({ kaynak = 'deneme', kod, onDon }: { kaynak?: 'bahcem'
         </Suspense>
       )}
 
-      {veri && <MiniHarita har={veri.har} />}
       {veri && !fotoAcik && !mesgulMu && mod !== 'ziyaret' && <IlkTur har={veri.har} dokunmatik={dokunmatik} />}
       {fotoAcik ? <FotoModu /> : secimAcik ? <KarakterSecimi /> : anVar ? <AnKarti /> : yerlestirmeVar ? <YerlestirmeCubugu onOnayla={onayla} /> : dikimVar ? <DikimKarti onTut={tut} /> : !kunye && <Kart onEylem={eylem} onTut={tut} onTasi={tasi} onKaldir={kaldir} />}
       <PaylasimPenceresi acik={paylasAcik} onKapat={() => setPaylasAcik(false)} />

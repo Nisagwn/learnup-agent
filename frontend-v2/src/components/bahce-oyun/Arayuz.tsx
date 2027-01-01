@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { CloudRain, Droplet, Flower2, PawPrint, Sparkles, Sprout, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -111,52 +111,52 @@ export function AnKarti() {
   )
 }
 
-/* ---------------- susayan ağaç bildirimi ---------------- */
-/** Üst çubukta kaç ağacın susadığı; basınca kova boşsa kuyuya, doluysa en yakın susamış ağaca yürür. */
-export function SusuzBildirimi({ har }: { har: Harita }) {
-  const kova = useBahce((s) => s.kova)
-  useBahce((s) => s.surum) // sulama bitince yeniden say
-  useBahce((s) => s.dikili)
-  const mesgul = useBahce((s) => s.anlar.length > 0 || s.sahne !== null || s.yerlestirme !== null || s.secimAcik)
-  const susuz = har.agac.filter((a) => a.evre === 'susuz')
-  if (!susuz.length) return null
-  const git = () => {
-    const uzak = (p: [number, number]) => Math.hypot(p[0] - oyuncuKonum.x, p[1] - oyuncuKonum.z)
-    const hedef = kova ? [...susuz].sort((a, b) => uzak(a.p) - uzak(b.p))[0].p : har.yer.find((y) => y.id === 'kuyu')?.p
-    if (hedef) yuruyus.git(hedef[0], hedef[1])
-  }
-  return (
-    <button type="button" className="bo-susuz" onClick={git} disabled={mesgul} title={kova ? 'Susamış ağaca git' : 'Su almak için kuyuya git'}>
-      <Droplet size={17} fill="#8fd6f2" color="#d8f3ff" aria-hidden />{susuz.length === 1 ? '1 ağaç susadı' : `${susuz.length} ağaç susadı`}
-    </button>
-  )
-}
-
-/* ---------------- ağacını bekleyen üniteler ---------------- */
-export function EkimHaberi() {
-  const n = useBahce((d) => d.acikUniteler.length)
-  const goster = useBahce((d) => d.mod === 'gercek' && d.tur === null && !d.secimAcik && !d.dikili.some((x) => x.agac?.evre === 'susuz'))
-  const mesgul = useBahce((d) => d.anlar.length > 0 || d.sahne !== null || d.yerlestirme !== null || d.secimAcik)
-  if (!n || !goster) return null
-  const git = () => {
-    const uzak = (c: { x: number; z: number }) => Math.hypot(c.x - oyuncuKonum.x, c.z - oyuncuKonum.z)
-    const c = [...cukurlar.liste].sort((a, b) => uzak(a) - uzak(b))[0]
-    if (c) yuruyus.git(c.x, c.z + 1, true)
-  }
-  return <button type="button" className="bo-haber-satir" disabled={mesgul} title="Yerine git" onClick={git}><Sprout size={17} color="#bfe89a" strokeWidth={2.6} aria-hidden />{n === 1 ? '1 ünite ağacını bekliyor' : `${n} ünite ağacını bekliyor`}</button>
-}
-
-/* ---------------- günün sürprizi ---------------- */
+/* ---------------- haberler ---------------- */
 const HABER_SIMGE = { yagmur: CloudRain, kelebek: Flower2, tilki: PawPrint, tohum: Sparkles, mantar: Sparkles }
-/** Tek satır haber. Basınca oraya yürünür; alınınca kaybolur. Görev listesi değildir. */
-export function SurprizHaberi() {
-  const mesgulSecim = useBahce((d) => d.secimAcik)
+interface Haber { id: string; simge: ReactNode; metin: string; baslik?: string; git?: () => void }
+const uzaklik = (x: number, z: number) => Math.hypot(x - oyuncuKonum.x, z - oyuncuKonum.z)
+
+/**
+ * Tek satır haber: en önemlisi yazıyla, kalanı yanında yalnız simgeyle durur. Görev listesi değildir.
+ * Basınca yerine yürünür: susamış ağaç (kova boşsa kuyu), ağacını bekleyen ünite, günün sürprizi.
+ */
+export function Haberler({ har }: { har: Harita }) {
+  const kova = useBahce((d) => d.kova)
+  useBahce((d) => d.surum) // sulama bitince yeniden say
+  useBahce((d) => d.dikili)
+  const ziyaret = useBahce((d) => d.mod === 'ziyaret')
+  const bekleyen = useBahce((d) => (d.mod === 'gercek' && d.tur === null ? d.acikUniteler.length : 0))
   const s = useBahce((d) => d.surpriz)
+  const secimAcik = useBahce((d) => d.secimAcik)
   const mesgul = useBahce((d) => d.anlar.length > 0 || d.sahne !== null || d.yerlestirme !== null || d.secimAcik)
-  if (!s || mesgulSecim || (!s.alinabilir && s.tur !== 'yagmur' && s.tur !== 'kelebek')) return null
-  const Simge = HABER_SIMGE[s.tur], ic = <><Simge size={17} color="#ffe39a" strokeWidth={2.6} aria-hidden />{SURPRIZ_METIN[s.tur].haber}</>
-  if (s.tur === 'yagmur') return <p className="bo-haber-satir">{ic}</p>
-  return <button type="button" className="bo-haber-satir" disabled={mesgul} title="Yanına git" onClick={() => yuruyus.git(surprizKonum.x, surprizKonum.z, true)}>{ic}</button>
+  const susuz = har.agac.filter((a) => a.evre === 'susuz')
+  const liste: Haber[] = []
+  if (susuz.length) liste.push({
+    id: 'susuz', simge: <Droplet size={19} fill="#8fd6f2" color="#d8f3ff" aria-hidden />, metin: `${susuz.length} ağaç susadı`, baslik: kova ? 'Susamış ağaca git' : 'Su almak için kuyuya git',
+    git: () => {
+      const hedef = kova ? [...susuz].sort((a, b) => uzaklik(...a.p) - uzaklik(...b.p))[0].p : har.yer.find((y) => y.id === 'kuyu')?.p
+      if (hedef) yuruyus.git(hedef[0], hedef[1])
+    },
+  })
+  else if (bekleyen && !secimAcik) liste.push({
+    id: 'ekim', simge: <Sprout size={19} color="#bfe89a" strokeWidth={2.6} aria-hidden />, metin: `Dikilecek ${bekleyen} ünite`, baslik: 'Yerine git',
+    git: () => { const c = [...cukurlar.liste].sort((a, b) => uzaklik(a.x, a.z) - uzaklik(b.x, b.z))[0]; if (c) yuruyus.git(c.x, c.z + 1, true) },
+  })
+  if (s && !secimAcik && !ziyaret && (s.alinabilir || s.tur === 'yagmur' || s.tur === 'kelebek')) {
+    const Simge = HABER_SIMGE[s.tur]
+    liste.push({ id: 'surpriz', simge: <Simge size={19} color="#ffe39a" strokeWidth={2.6} aria-hidden />, metin: SURPRIZ_METIN[s.tur].haber, baslik: 'Yanına git', git: s.tur === 'yagmur' ? undefined : () => yuruyus.git(surprizKonum.x, surprizKonum.z, true) })
+  }
+  if (!liste.length) return null
+  return (
+    <div className="bo-haber">
+      {liste.map((h, i) => {
+        const ic = <>{h.simge}<span className={i ? 'sr-only' : undefined}>{h.metin}</span></>, sinif = h.id === 'susuz' ? 'bo-susuz' : 'bo-haber-satir'
+        return h.git
+          ? <button key={h.id} type="button" className={sinif} disabled={mesgul} title={i ? `${h.metin}. ${h.baslik}` : h.baslik} onMouseDown={(e) => e.preventDefault()} onClick={h.git}>{ic}</button>
+          : <p key={h.id} className={sinif} title={h.metin}>{ic}</p>
+      })}
+    </div>
+  )
 }
 
 /* ---------------- bakiye ve kova ---------------- */
@@ -186,7 +186,7 @@ export function Bakiye({ coinRef }: { coinRef: React.RefObject<HTMLSpanElement |
   return (
     <div className="bo-bakiye">
       <div className="satir"><img src={gorsel('sikke')} alt="" /><span ref={coinRef} className="sayi">{coin.toLocaleString('tr-TR')}</span><span className="sr-only">coin</span></div>
-      {(kova || susuz) && <div className="satir kova"><img src={gorsel(kova ? 'kova_dolu' : 'kova_bos')} alt="" /><span>{kova ? 'Kova dolu' : 'Kova boş'}</span></div>}
+      {(kova || susuz) && <img className="kova" src={gorsel(kova ? 'kova_dolu' : 'kova_bos')} alt={kova ? 'Kova dolu' : 'Kova boş'} title={kova ? 'Kova dolu' : 'Kova boş'} />}
     </div>
   )
 }

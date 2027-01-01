@@ -41,8 +41,8 @@ export function coinUcur(bakiye: HTMLElement | null | undefined, yon: 'harca' | 
   if (!miktar) return
   const y = ekle('bo-coin-arti')
   y.textContent = `+${miktar}`
-  // sayının sağında durur, altındaki kova yazısını örtmez
-  y.style.left = `${bakiye!.getBoundingClientRect().right - k.left + 12}px`; y.style.top = `${ust.y - 12}px`
+  // tahtanın sağında durur, kovayı örtmez
+  y.style.left = `${(bakiye!.closest('.bo-bakiye') ?? bakiye!).getBoundingClientRect().right - k.left + 10}px`; y.style.top = `${ust.y - 12}px`
   y.animate([
     { transform: 'translateY(12px) scale(0.6)', opacity: 0 }, { transform: 'translateY(0) scale(1.15)', opacity: 1, offset: 0.2 },
     { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.75 }, { transform: 'translateY(-14px) scale(1)', opacity: 0 },
