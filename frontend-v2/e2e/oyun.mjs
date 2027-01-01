@@ -68,7 +68,7 @@ try {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
   })
   const hatalar = []
-  const ac = async (kademe, yol = '/bahce-oyun') => {
+  const ac = async (kademe, yol = '/bahce-oyun', ornek = false) => {
     const c = await tarayici.newContext({ viewport: { width: 460, height: 500 } })
     await c.addInitScript((k) => {
       if (localStorage.getItem('kuruldu')) return
@@ -78,7 +78,7 @@ try {
     s.setDefaultTimeout(90_000)
     s.on('pageerror', (e) => hatalar.push(String(e)))
     s.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) hatalar.push(m.text()) })
-    await s.route('**/api/v1/**', api)
+    await s.route('**/api/v1/**', ornek ? (r) => r.abort() : api)
     await s.route(/accounts\.google|fonts\.g|ornek\.supabase/, (r) => r.abort())
     await s.goto(ADRES + '/e2e/oyun.html?yol=' + yol)
     if (yol !== '/bahce-oyun') return s
@@ -104,13 +104,14 @@ try {
   const goruntu = (s, ad) => (process.env.EKRAN ? s.screenshot({ path: `${process.env.EKRAN}/${ad}.png` }) : null)
 
   if (!process.env.HIZLI) for (const [kademe, b] of Object.entries(BUTCE)) {
-    const s = await ac(kademe)
+    // sunucusuz açılan örnek bahçe: dokuz ada da ağaçlı, en kalabalık hal
+    const s = await ac(kademe, '/bahce-oyun', true)
     let ucgen = 0, cagri = 0
     for (const [zoom, yaw, x, z] of [[0, 0, -0.6, 15.5], [-0.62, 5.89, -0.5, 15.5], [0.85, 0.4, 1, 3]]) {
       await git(s, x, z)
       await s.evaluate(([a, y]) => { kamera.kamera.zoomH = a; kamera.kamera.yawH = y }, [zoom, yaw])
       // kamera yerine otursun: geçişin ortasında ölçülürse sonuç makinenin hızına göre değişir
-      await s.evaluate(async () => { let son = -1; for (let n = 0; n < 40;) { await new Promise(requestAnimationFrame); const f = bahceGl.info.render.frame; if (f !== son) { son = f; n++ } } })
+      await s.evaluate(async () => { let son = -1; const t0 = performance.now(); for (let n = 0; n < 40 || performance.now() - t0 < 2500;) { await new Promise(requestAnimationFrame); const f = bahceGl.info.render.frame; if (f !== son) { son = f; n++ } } })
       // gölgeli kareyi de yakala: birkaç karenin en ağırı
       const [t, c] = await s.evaluate(async () => {
         let t = 0, c = 0, son = -1
@@ -294,8 +295,12 @@ try {
   assert.ok(!/Bahçeni göster/.test(await y.textContent('.bo-menu')))
   await y.keyboard.press('Escape')
   await bekle(y, () => !document.querySelector('.bo-menu'))
-  await git(y, 9.4, 4.4)
-  await bekle(y, () => /Parıltı/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
+  // ziyaret sahnesi kurulurken karakter başlangıca dönebilir: ağacın yanında değilse yeniden konur
+  await bekle(y, () => {
+    const p = bahceOyuncu.current?.group?.position
+    if (p && Math.hypot(p.x - 9.4, p.z - 4.4) > 1) p.set(9.4, 0.95, 4.4)
+    return /Parıltı/.test(document.querySelector('.bo-kart')?.textContent ?? '')
+  })
   assert.equal(await y.locator('.bo-kart button').count(), 0)
   const once = istekler.length
   await y.keyboard.press('Space')
