@@ -13,6 +13,7 @@ import { MEVSIM_AD, MEVSIMLER } from './mevsim'
 import { SAAT_AD, SAATLER } from './saat'
 import { efekt, sesAcKapa, sesAyari, sesAyarla, type SesAyari } from './sesler'
 import type { Harita } from './veri'
+import { kameraAyari, kameraSec } from './yon'
 
 /* Bahçe oyununun yan parçaları: ses ve saat tabelası, fotoğraf modu, ilk tur. */
 
@@ -52,6 +53,7 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
   const karakter = useBahce((s) => s.karakter)
   const kademe = useBahce((s) => s.kademe)
   const [ses, setSes] = useState(sesAcikMi)
+  const [izler, setIzler] = useState(kameraAyari.izler)
   const [a, setA] = useState<SesAyari>(sesAyari)
   const degis = (k: keyof SesAyari, v: number) => { const y = { ...a, [k]: v }; setA(y); sesAyarla(y) }
   return (
@@ -81,6 +83,13 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
           <SaatSecici />
           <h3>Bahçenin mevsimi</h3>
           <MevsimSecici />
+          <h3>Kamera</h3>
+          <div className="bo-kademe" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Kamera">
+            {[false, true].map((x) => (
+              <button key={String(x)} type="button" role="radio" aria-checked={izler === x} onClick={() => { efekt('tahta'); kameraSec(x); setIzler(x) }}>{x ? 'Karakteri izler' : 'Sabit'}</button>
+            ))}
+          </div>
+          <p className="not">{izler ? 'Karakter dönünce görüntü de döner. Başını ağrıtırsa Sabit’i seç.' : 'Görüntü kendiliğinden dönmez. Bakışını çevirmek için ekranı sürükle.'}</p>
           <h3>Görüntü</h3>
           <div className="bo-kademe" role="radiogroup" aria-label="Görüntü kademesi">
             {([null, ...KADEMELER] as const).map((k) => (

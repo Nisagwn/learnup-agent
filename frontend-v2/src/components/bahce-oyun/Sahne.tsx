@@ -8,6 +8,7 @@ import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 
 import { useBahce, yerindeMi, type Secim } from './durum'
 import { NAV_H } from '../../lib/layout'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
+import { kameraAyari } from './yon'
 import Yuruyus from './Yuruyus'
 import { Lock } from 'lucide-react'
 import type { KademeAyari } from './kademe'
@@ -718,9 +719,8 @@ function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean
     if (giris.current !== null && (giris.current !== kamera.zoomH || hiz > 0.5 || secimAcik || s.zoom - kamera.zoomH < 0.03)) { giris.current = null; girisOynadi = true }
     s.zoom += (kamera.zoomH - s.zoom) * Math.min(1, dt * (giris.current === null ? 5 : 1.25))
     const yz = Math.max(0, s.zoom), gz = Math.max(0, -s.zoom)
-    // göz hizasında dokunarak yürürken kamera karakterin arkasına döner. Tuşta ve çubukta dönmez:
-    // yön kameraya göre olduğundan kamera döndükçe yol daireye kayardı
-    if (gz > 0.55 && hiz > 0.3 && !secimAcik && yuruyus.suruyor) {
+    // kamera karakteri izliyorsa, göz hizasında dokunarak yürürken arkasına döner (tuş ve çubukta: yon.ts)
+    if (kameraAyari.izler && gz > 0.55 && hiz > 0.3 && !secimAcik && yuruyus.suruyor) {
       let f = yon + Math.PI - kamera.yawH
       f = Math.atan2(Math.sin(f), Math.cos(f))
       kamera.yawH += f * Math.min(1, dt * 3 * gz)

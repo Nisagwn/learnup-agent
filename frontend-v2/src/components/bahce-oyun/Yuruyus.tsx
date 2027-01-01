@@ -7,12 +7,14 @@ import { useBahce, yerindeMi } from './durum'
 import { kamera, yuruyus } from './kamera'
 import { hedefCoz, izgaraAl, yolBul, zemineIsin } from './yol'
 import { yukseklik, type Harita } from './veri'
+import { kameraAyari, yonAdimi, yonHali } from './yon'
 
 /*
  * DOKUNUP YÜRÜME + dokunmatik kamera.
  * · Yere / ağaca / kuyuya dokun → A* yolu → karakter yürür (bvhecctrl'e sanal joystick verilir,
  *   böylece çarpışma ve animasyon aynı yoldan gelir).
  * · Sürükle → kamerayı döndür · iki parmak → yakınlaştır.
+ * · Tuş ve çubuk: yön ekrana göre; ayarda kamera karakteri izliyorsa karaktere göre (yon.ts).
  * · Klavye ya da joystick kullanılınca otomatik yürüyüş iptal olur.
  */
 
@@ -24,6 +26,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
   const [, tuslar] = useKeyboardControls()
   const izgara = useMemo(() => izgaraAl(har), [har])
   const durum = useRef({ aktif: false, yol: [] as [number, number][], k: 0, sure: 0, son: 1e9, uzun: 0 })
+  const elle = useRef(yonHali())
   const isaret = useMemo(() => {
     const m = new THREE.Mesh(
       new THREE.RingGeometry(0.28, 0.4, 28).rotateX(-Math.PI / 2),
@@ -107,6 +110,27 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, camera, har, izgara])
 
+  /** Dünya yönünü kameraya göre sanal joystick'e çevirir. */
+  const yuru = (ux: number, uz: number) => {
+    camera.getWorldDirection(_f).projectOnPlane(_yukari).normalize()
+    _r.crossVectors(_f, _yukari).normalize()
+    return { x: ux * _r.x + uz * _r.z, y: ux * _f.x + uz * _f.z }
+  }
+
+  const elleYuru = (api: BVHEcctrlApi, dt: number) => {
+    const st = useBahce.getState(), k = tuslar(), c = useJoystickStore.getState()
+    const x = Number(!!k.rightward) - Number(!!k.leftward), y = Number(!!k.forward) - Number(!!k.backward)
+    const duruyor = st.sahne || st.secimAcik || st.anlar.length
+    const girdi = duruyor ? null
+      : c.joystickActive ? { x: c.joystickX, y: c.joystickY }
+        : x || y ? { x, y } : null
+    const h = elle.current
+    if (!girdi && !h.yuruyor && !h.donus) return
+    const s = yonAdimi(h, girdi, kamera.yawH, kameraAyari.izler && !duruyor && !st.fotoAcik && !st.yerlestirme && kamera.zoomH <= 0.5, dt)
+    kamera.yawH = s.yaw
+    api.setMovement({ joystick: s.yon === null ? { x: 0, y: 0 } : yuru(Math.sin(s.yon), Math.cos(s.yon)) })
+  }
+
   useFrame((_, dtHam) => {
     const dt = Math.min(0.05, dtHam)
     const mat = isaret.material as THREE.MeshBasicMaterial
@@ -114,11 +138,12 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
     const d = durum.current
     if (yuruyus.dur) { yuruyus.dur = false; durdur() }
     const api = oyuncuRef.current, g = api?.group
+    if (!d.aktif && api) elleYuru(api, dt)
     if (!d.aktif || !api || !g) { mat.opacity = Math.max(0, mat.opacity - dt * 2); return }
     // başka girdi gelirse iptal
     const k = tuslar()
     const st = useBahce.getState()
-    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || yerindeMi(st.sahne) || st.secimAcik || st.yerlestirme || st.anlar.length) { durdur(); return }
+    if (k.forward || k.backward || k.leftward || k.rightward || useJoystickStore.getState().joystickActive || yerindeMi(st.sahne) || st.secimAcik || st.yerlestirme || st.anlar.length) { durdur(); elleYuru(api, dt); return }
     mat.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160)
     let w = d.yol[d.k]
     let dx = w[0] - g.position.x, dz = w[1] - g.position.z, mes = Math.hypot(dx, dz)
@@ -133,11 +158,7 @@ export default function Yuruyus({ har, oyuncuRef }: { har: Harita; oyuncuRef: Re
       d.son = kalan; d.sure = 0
     }
     if (d.k === d.yol.length - 1 && mes < 0.3) { durdur(); return }
-    // dünya yönünü kameraya göre sanal joystick'e çevir
-    camera.getWorldDirection(_f).projectOnPlane(_yukari).normalize()
-    _r.crossVectors(_f, _yukari).normalize()
-    const ux = dx / (mes || 1), uz = dz / (mes || 1)
-    api.setMovement({ joystick: { x: ux * _r.x + uz * _r.z, y: ux * _f.x + uz * _f.z }, run: d.uzun > 6 })
+    api.setMovement({ joystick: yuru(dx / (mes || 1), dz / (mes || 1)), run: d.uzun > 6 })
   })
 
   return <primitive object={isaret} />
