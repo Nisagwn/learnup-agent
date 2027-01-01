@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useBahce } from './bahce-oyun/durum'
+import { VARSAYILAN_KARAKTER } from './bahce-oyun/veri'
 import { TANISMA_YOLU } from '../lib/yon'
 import '../screens/kapi.css'
 
@@ -36,7 +37,7 @@ export function Onboarding({ onKapat }: { onKapat: () => void }) {
       <Dialog.Portal>
         <Dialog.Overlay className="kp-perde" />
         <Dialog.Content className="kagit kp-tur" onPointerDownOutside={(e) => e.preventDefault()}>
-          <img src={`/dunya/koc/${kim ?? 'ranger'}-${d.durus}.webp?v=1`} alt="" />
+          <img src={`/dunya/koc/${kim ?? VARSAYILAN_KARAKTER}-${d.durus}.webp?v=1`} alt="" />
           <div aria-live="polite">
             <Dialog.Title asChild><h2 className="b2">{d.baslik}</h2></Dialog.Title>
             <Dialog.Description>{d.metin}</Dialog.Description>

@@ -97,7 +97,7 @@
 
 .tn-koc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
 .tn-koc .kisi > img { display: block; width: 100%; aspect-ratio: 1; }
-.tn-koc .kisi > div { display: flex; justify-content: center; gap: 4px; margin-top: -6px; }
+.tn-koc .kisi > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: -6px; }
 .tn-koc .kisi button { width: 54px; height: 54px; padding: 0; border: 3px solid transparent; border-radius: 50%; background: rgba(255, 246, 230, .16); overflow: hidden; }
 .tn-koc .kisi button img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
 .tn-koc .kisi [aria-pressed=true] { border-color: var(--bal); }

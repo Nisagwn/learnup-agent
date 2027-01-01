@@ -296,7 +296,7 @@ function Adalar() {
   )
 }
 
-const KISILER: [string, string][] = [['ranger', 'Korucu'], ['mage', 'Büyücü'], ['knight', 'Şövalye'], ['rogue', 'Gezgin'], ['barbarian', 'Barbar']]
+const KISILER: [string, string][] = [['farmer', 'Çiftçi'], ['sailor', 'Denizci'], ['ranger', 'Korucu'], ['mage', 'Büyücü'], ['knight', 'Şövalye'], ['rogue', 'Gezgin'], ['barbarian', 'Barbar']]
 const KONUSMA: [string, string][] = [
   ['Üslü sayılarda hep takılıyorum.', 'Yanlışlarına baktım: tabanları farklıyken üsleri topluyorsun. Önce tabanları eşitle. İstersen bununla ilgili beş soru hazırlayayım.'],
   ['Bugün ne çalışayım?', 'Dün mol kavramında iki soruda durdun, oradan başla. Sonra on dakika paragraf çöz, tekrar zamanı geldi.'],
