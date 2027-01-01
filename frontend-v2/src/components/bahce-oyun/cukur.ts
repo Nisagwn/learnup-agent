@@ -6,6 +6,8 @@ import { icinde, type Dikili, type Harita } from './veri'
  * bir çukur olarak durur. Boş çayır yerine "burası senin için ayrıldı" der; dikim buradan başlar.
  */
 export interface Cukur { unite: AcikUnite; x: number; z: number }
+/** Fidanlığın dönüşü: yerine göre sabit, hafifçe yan durur. */
+export const yatakYonu = (c: { x: number; z: number }) => 0.3 * Math.sin(c.x * 5.1 + c.z * 3.7)
 export const uniteKimligi = (u: Pick<AcikUnite, 'subject' | 'sinav' | 'unite'>) => `${u.subject}|${u.sinav}|${u.unite}`
 
 /** Adacığın ortasından dışa açılan sarmalda ilk uygun yerler; ağaçlara ve birbirine uzak. */

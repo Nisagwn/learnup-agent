@@ -75,7 +75,7 @@ Ne olduğunu sunucu, öğrenci ve güne göre belirler; sayfa yenilemek değişt
 
 ### Yön: öğrenci bir sonraki adımı hep görür
 
-- Tohumu açılmış, ağacı dikilmemiş her ünite adacığında **kazılmış bir çukur** olarak durur. Yanına gidince "Buraya dik" ya da "Kulübeye git" çıkar; ünite kulübede yeniden sorulmaz.
+- Tohumu açılmış, ağacı dikilmemiş her ünite adacığında **ahşap çerçeveli bir fidanlık** olarak durur. Yanına gidince "Buraya dik" ya da "Kulübeye git" çıkar; ünite kulübede yeniden sorulmaz.
 - Hiç doğrusu olmayan öğrenci kulübeye değil, soru çözmeye yönlendirilir.
 - Kilitli adacıkta "Bu dersten soru çöz", künyede "Bu üniteye çalış" düğmesi vardır. Soru yine bahçenin dışında çözülür.
 - Kova yalnız susamış ağaç varken ya da doluyken görünür.
@@ -112,7 +112,7 @@ Kullanıcı kararı, 2026-12-21. Önceki "meydan + serbest çayır + kendiliğin
 - **Bütün alan baştan görünür.** Genişleme yoktur. Öğrenci ilk günden bahçenin tamamını görür; büyüyen şey alan değil, içindeki ağaçlardır.
 - **Ders = adacık, ünite = ağaç.** Her ders, çayırın içinde yuvarlak hatlı, kendine ait bir tarhtır (adacık). Adacıkların arası toprak yollardır; yollar girişteki taş meydandan adacıklara dağılır. Bir ünitenin ağacı yalnızca kendi dersinin adacığına dikilir; adacığın içinde yeri öğrenci seçer. Dikerken ağacın ulu hali kadar alan ayrılır.
 - **Açık adacık:** Kenarı taşla çevrilidir; girişinde dersin renginde bir tabela kemeri durur.
-- **Kilitli adacık:** Henüz başlanmamış dersin adacığı ahşap çitle çevrilidir; kapısı kapalıdır ve üstünde asma kilit durur. Adacık, o derste ilk doğru cevap verildiğinde **bedava** açılır: çit kalkar, kapı açılır. Kilit coinle açılmaz (büyüme ve erişim coinle alınmaz). Ünite tohum hakkı bundan ayrı, ünite başına açılmaya devam eder.
+- **Kilitli adacık:** Henüz başlanmamış dersin adacığı dersin kendi çitiyle çevrilidir; kapısı kapalıdır ve üstünde asma kilit durur. Adacık, o derste ilk doğru cevap verildiğinde **bedava** açılır: çit kalkar, kapı açılır. Kilit coinle açılmaz (büyüme ve erişim coinle alınmaz). Ünite tohum hakkı bundan ayrı, ünite başına açılmaya devam eder.
 - **Giriş:** Tohum kulübesi ve kuyu bahçenin girişinde, küçük taş meydanın iki yanındadır; kulübenin kapısı bahçeye bakar. Bahçeyi dışta bir çalı çiti çevreler; çamlar dünyanın sınırıdır.
 - **Ölçek:** Ulu ağacın tacı yaklaşık 2,6 m çapındadır, boyu kulübenin yaklaşık iki katıdır. Ulu ağaçlar arasında en az ~3,2 m bırakılır.
 - **Çevre:** Çitin dışındaki orman seyrektir ve çamlar ağırlıklıdır. Ünite ağaçları yalnızca adacıkların içinde durur.

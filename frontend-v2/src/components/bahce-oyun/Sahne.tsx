@@ -1028,7 +1028,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
       <Adaciklar har={har} ayar={ayar} />
-      <Cukurlar har={har} />
+      <Cukurlar har={har} azHareket={ayar.azHareket} />
       <DipBitkileri har={har} azHareket={ayar.azHareket} />
       <SurprizSahnesi har={har} azHareket={ayar.azHareket} />
       <AnYonetici azHareket={ayar.azHareket} />

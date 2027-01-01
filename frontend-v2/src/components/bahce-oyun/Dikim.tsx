@@ -9,6 +9,9 @@ import { golgeTazele, lambertle } from './hafif'
 import { malzemeDuzelt, SOLGUN, solgunYapraklar, yaprakTonla } from './malzeme'
 import { patlat } from './Parcacik'
 import { efekt } from './sesler'
+import { useAdaKit } from './Adaciklar'
+import { cukurlar, yatakYonu } from './cukur'
+import { cerceveKur, FIDANLIK, toprakKur } from './fidanlik'
 import { dikilenleriIsle, izgaraAl, tabanSerbest, zemineIsin } from './yol'
 import { agacOlcegi, icinde, SUS_AYAR, TUR_AYAR, varlik, yukseklik, type Dikili, type Evre, type Harita } from './veri'
 
@@ -65,14 +68,11 @@ function nesneKur(kaliplar: Record<string, Kalip>, d: Pick<Dikili, 'itemId' | 't
   const tur = d.itemId.replace(/_seed$/, '')
   const olcek = d.agac ? agacOlcegi(d.agac.evre, d.agac.ustalik) : 0
   if (olcek === 0) {
-    // tohum evresi: toprak tümseği + filiz
+    // tohum evresi: ahşap çerçeveli toprak + filiz
     const g = new THREE.Group()
-    const tumsek = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5a3d27', roughness: 1 }))
-    tumsek.scale.y = 0.35
-    tumsek.receiveShadow = true
-    g.add(tumsek)
+    if (kaliplar.fidanlik) g.add(kaliplar.fidanlik.nesne.clone(true))
     const f = kaliplar.filiz
-    if (f) { const o = f.nesne.clone(true); o.scale.setScalar(FILIZ_BOY / f.boy); g.add(o) }
+    if (f) { const o = f.nesne.clone(true); o.scale.setScalar(FILIZ_BOY / f.boy); o.position.y = FIDANLIK.toprak + 0.07; g.add(o) }
     return g
   }
   const k = kaliplar['agac:' + tur]
@@ -211,7 +211,7 @@ function Onizleme({ har, kaliplar }: { har: Harita; kaliplar: Record<string, Kal
     const tasinan = y.tasiId ? useBahce.getState().dikili.find((d) => d.id === y.tasiId) : undefined
     if (tasinan) { onizleme.x = tasinan.x; onizleme.z = tasinan.z; onizleme.yon = tasinan.yon; return }
     onizleme.yon = 0
-    if (y.yer) { [onizleme.x, onizleme.z] = y.yer; return }
+    if (y.yer) { [onizleme.x, onizleme.z] = y.yer; onizleme.yon = yatakYonu(onizleme); return }
     const ileri = 1.6
     onizleme.x = oyuncuKonum.x + Math.sin(oyuncuKonum.yon) * ileri
     onizleme.z = oyuncuKonum.z + Math.cos(oyuncuKonum.yon) * ileri
@@ -301,7 +301,10 @@ function DikimAdimlari({ har }: { har: Harita }) {
   useFrame((_, dtHam) => {
     const d = useBahce.getState(), s = d.sahne?.tur === 'dik' ? d.sahne : null
     if (!s) { grup.visible = false; son.current.adim = ''; kameraBirak(); return }
-    const y = yukseklik(har.yukseklik, s.x, s.z)
+    // fidanlıkta dikiliyorsa kazılan yer kasanın kabarık toprağındadır
+    const yatak = cukurlar.liste.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < 0.3)
+    const y = yukseklik(har.yukseklik, s.x, s.z) + (yatak ? FIDANLIK.toprak : 0)
+    grup.scale.setScalar(yatak ? 0.62 : 1)
     if (s.adim === 'git') {
       // yerine vardı ya da yol tıkandı: iş başlar
       const uzak = Math.hypot(oyuncuKonum.x - s.x, oyuncuKonum.z - s.z)
@@ -348,7 +351,15 @@ function DikimAdimlari({ har }: { har: Harita }) {
 export default function Dikim({ har }: { har: Harita }) {
   const { gl } = useThree()
   const kit = useGLTF(varlik('agac-kit.glb'))
-  const kaliplar = useMemo(() => { lambertle(kit.scene); return kaliplariKur(kit.scene, Math.min(8, gl.capabilities.getMaxAnisotropy())) }, [kit, gl])
+  const adaKit = useAdaKit()
+  const kaliplar = useMemo(() => {
+    lambertle(kit.scene)
+    const k = kaliplariKur(kit.scene, Math.min(8, gl.capabilities.getMaxAnisotropy())), c = cerceveKur(adaKit), g = new THREE.Group()
+    g.add(new THREE.Mesh(c.g, c.m), new THREE.Mesh(toprakKur(), new THREE.MeshLambertMaterial({ vertexColors: true })))
+    g.traverse((o) => { o.castShadow = o.receiveShadow = true })
+    k.fidanlik = { nesne: g, boy: 1 }
+    return k
+  }, [kit, gl, adaKit])
   const dikili = useBahce((s) => s.dikili)
   const yerlestirme = useBahce((s) => s.yerlestirme)
 
