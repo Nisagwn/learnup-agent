@@ -111,6 +111,10 @@ void main(){
  }
  // gece: ay ışığı rengine kısılır, çizgiler ay parıltısı olarak kalır
  c*=mix(vec3(1.),vec3(.24,.33,.5),gece)*mix(vec3(1.),gunes,.35);
+ // güneş pırıltısı: her hücrede kendi anında çakıp sönen küçük yıldız
+ vec2 pg=P*3.4+vec2(t*.05,-t*.03),pi=floor(pg),pf=fract(pg)-.5;float pr=h2(pi+3.);pf-=vec2(h2(pi+11.),pr)*.5-.25;
+ float cak=pow(max(0.,sin(t*(.9+pr*1.1)+pr*50.)),14.),yil=smoothstep(.2,.0,length(pf))*.5+max(0.,1.-abs(pf.x*pf.y)*420.)*smoothstep(.34,.0,length(pf));
+ c+=mix(gunes,vec3(.6,.72,.95),gece)*cak*yil*(1.1-.6*gece)*(1.-kar)*(1.-yagmur);
  c+=vec3(.45,.58,.8)*cizgi*.5*gece*(1.-kar)*(1.-yagmur);
  gl_FragColor=vec4(c,a);
  #include <colorspace_fragment>

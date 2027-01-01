@@ -25,6 +25,9 @@ import SurprizSahnesi from './SurprizSahnesi'
 import { surprizKonum } from './surpriz'
 import Parcacik, { patlat } from './Parcacik'
 import Kuslar from './Kuslar'
+import GunlukKelebekler from './Kelebekler'
+import Tanecikler from './Tanecikler'
+import { baca, dalgaAc, savur } from './tanecik'
 import MevsimSahnesi from './MevsimSahnesi'
 import GolCanlilari from './GolCanlilari'
 import AgacEtkileri from './AgacEtkileri'
@@ -198,6 +201,8 @@ function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar:
     bahce.scene.updateMatrixWorld(true)
     bahce.scene.userData.orman = modelDuzelt(bahce.scene, har)
     ISIK.fenerler = ['KD_fener', 'KM_fener', 'K_pencere'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
+    const agiz = bahce.scene.getObjectByName('KD_baca_ust')
+    if (agiz) { const k = new THREE.Box3().setFromObject(agiz), p = k.getCenter(new THREE.Vector3()); Object.assign(baca, { x: p.x, y: k.max.y + 0.04, z: p.z, var: true }) }
     // kapı tabelalarının yeri birleştirmeden önce okunur (Adaciklar.tsx üstüne ders adını yazar)
     bahce.scene.userData.tabela = Object.fromEntries(har.adacik.flatMap((a) => { const t = bahce.scene.getObjectByName('KAPI_tabela_' + a.id); return t ? [[a.id, t.matrixWorld.clone()]] : [] }))
     statikBirlestir(bahce.scene)
@@ -1020,6 +1025,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <KameraTakip har={har} oyuncuRef={oyuncuRef} kalite={ayar.kalite} hareketAz={ayar.azHareket} />
       <MevsimSahnesi har={har} azHareket={ayar.azHareket} adet={ayar.kalite.ucusan} />
       {!ayar.azHareket && <Kuslar har={har} />}
+      <GunlukKelebekler har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <Ufuk har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <GolCanlilari har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <AgacEtkileri har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
@@ -1027,6 +1033,7 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
       <Bahce har={har} ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
+      <Tanecikler har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
       <Adaciklar har={har} ayar={ayar} />
       <Cukurlar har={har} azHareket={ayar.azHareket} />
       <DipBitkileri har={har} azHareket={ayar.azHareket} />

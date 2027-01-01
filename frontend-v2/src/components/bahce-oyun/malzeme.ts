@@ -130,8 +130,8 @@ function mevsimEkle(m: THREE.Material, y: Yuzey) {
 /** Fener ve pencere camları: gece daha parlak. */
 export const PARLAYAN: THREE.MeshStandardMaterial[] = []
 
-/** Yaprakların aydınlığı + bütün ağaçlarda ortak rüzgâr (dünya konumuna göre, dalga bahçeyi boydan boya geçer). */
-function yaprakGolge(s: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) {
+/** Yaprakların aydınlığı + bütün ağaçlarda ortak rüzgâr (dünya konumuna göre, dalga bahçeyi boydan boya geçer). `orman`: örneklenmiş ağaçlar da salınır. */
+function yaprakGolge(s: Golgelendirici, orman = false) {
   s.uniforms.uKaldir = KALDIR
   s.uniforms.uRz = ZAMAN
   s.uniforms.uRuzgar = RUZGAR
@@ -143,6 +143,9 @@ function yaprakGolge(s: { uniforms: Record<string, THREE.IUniform>; vertexShader
  vec4 rw=modelMatrix*vec4(transformed,1.);float ro=length(modelMatrix[0].xyz);
  float rg=sin(uRz*.9-rw.x*.22+rw.z*.14)*.6+sin(uRz*2.3+rw.x*.9+rw.y*1.7)*.4;
  transformed+=vec3(.045,.012*sin(uRz*3.1+rw.z*2.),.03)*rg*uRuzgar*smoothstep(.2,2.5,rw.y)/max(ro,.001);
+${orman ? `#else
+ vec4 rw=instanceMatrix*vec4(transformed,1.);mat3 rm=mat3(instanceMatrix);float rg=sin(uRz*.9-rw.x*.22+rw.z*.14)*.6+sin(uRz*1.9+rw.x*.7+rw.y*1.1)*.4;
+ transformed+=(vec3(.07,0.,.045)*rg*uRuzgar*smoothstep(.5,4.,rw.y))*rm/max(dot(rm[0],rm[0]),1e-6);` : ''}
 #endif`,
   )
 }
@@ -200,12 +203,12 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
     m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; m.alphaToCoverage = opt.alfaKapsama
   }
   if (m.alphaTest > 0) {
-    const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey
+    const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey, orman = /^Leaves/.test(ad)
     m.onBeforeCompile = (s, r) => {
       once.call(m, s, r)
-      yaprakGolge(s)
+      yaprakGolge(s, orman)
     }
-    m.customProgramCacheKey = () => 'yaprak' + anahtar.call(m)
+    m.customProgramCacheKey = () => 'yaprak' + orman + anahtar.call(m)
   }
   if (!/^(gol_su|kuyu_su|dag|fener_isik|pencere_isik|geyik|kilit)/.test(ad)) mevsimEkle(m, yuzeyBul(ad, boyali))
   if (m.metalness > 0.5 && !ad.includes('kilit') && !ad.includes('geyik')) m.metalness = 0.1
