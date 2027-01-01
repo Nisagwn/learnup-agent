@@ -4,6 +4,11 @@
 - `bahce.glb`, `ornek-kit.glb`: LearnUp bahçe sahnesi (Blender, `learnup-render/deneme_bahce.blend`); bitki ve doğa modelleri Quaternius Stylized Nature MegaKit — CC0 1.0
 - `harita.json`, `ornekler.*`: sahneden üretilen yükseklik, engel ve örnek (instance) verisi
 - `agac-kit.glb`: dikilebilir ağaç türleri, filiz ve mantarlar — Quaternius Stylized Nature MegaKit (ücretsiz sürüm), CC0 1.0 (https://quaternius.com)
+- `ada-kit.glb`: ders adacıklarının çit ve süsleri; hepsi CC0 1.0. Hazırlama betiği: prototipler/bahce-3d/araclar/ada-kit.mjs
+  - Quaternius, Fantasy Props MegaKit (ücretsiz sürüm), OpenGameArt: kasa, fıçı, kazan, şişe, kitap, örs, küp, kalkan ve benzeri eşyalar
+  - Quaternius, poly.pizza: çitler (U7g0Wxpt63, e02PFKKhbr, r0n40F7FKx), sütun (n8ZvVFcJhl), pusula (LlnxQPETHh)
+  - Kay Lousberg, poly.pizza: demir çit (aE3GIx8jIH), fener (ZSQ65S4lEu)
+  - CreativeTrio, poly.pizza: küre (Y4Dof9b2p5), teleskop (RjyTCQvA8b)
 - `on-yaprak.webp`: ekranın köşelerindeki bulanık yaprak; `agac-kit.glb` içindeki ağacın tacından render edildi, CC0 1.0
 - `tilki.glb` ("Fox"): model PixelMannen — CC0 1.0; iskelet ve hareketler tomkranis — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); glTF dönüşümü @AsoboStudio ve @scurest — CC BY 4.0. Kaynak: Khronos glTF Sample Assets. Oyunda ölçeklendi. Atıf oyunda "Bahçe ayarları" penceresinde de görünür.
 
