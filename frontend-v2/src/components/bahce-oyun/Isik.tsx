@@ -26,9 +26,9 @@ const renk = (h: string) => new THREE.Color(h)
  * Üç ana ışık elle ayarlanır. Güneş başlangıç kamerasının yan arkasındadır: karakterin sırtı ve
  * tabelalar aydınlık kalır, gölgeler kadrajın içine doğru uzanır. Şafak ve ikindi bunlardan türer.
  */
-const GUNDUZ: Hal = { ufuk: '#d3e2db', zenit: '#74b2c6', gunes: '#fff0d4', guc: 3.4, yon: [0.66, 0.56, 0.5], gokIsik: '#d9e8ee', yerIsik: '#b3ad86', ortam: 2.05, sis: 0.0125, kaldir: 0.36, gece: 0 }
-const GUNBATIMI: Hal = { ufuk: '#fbd3a4', zenit: '#8a97cc', gunes: '#ffd3a6', guc: 4, yon: [0.84, 0.4, 0.36], gokIsik: '#d3c6ea', yerIsik: '#b08f80', ortam: 2, sis: 0.014, kaldir: 0.32, gece: 0.35 }
-const GECE: Hal = { ufuk: '#4b6f9c', zenit: '#1b3263', gunes: '#c9dbff', guc: 1.35, yon: [0.6, 0.6, 0.53], gokIsik: '#93b4ea', yerIsik: '#5a7282', ortam: 1.6, sis: 0.0125, kaldir: 0.14, gece: 1 }
+const GUNDUZ: Hal = { ufuk: '#d3e2db', zenit: '#74b2c6', gunes: '#fff0d4', guc: 3.4, yon: [0.66, 0.56, -0.5], gokIsik: '#d9e8ee', yerIsik: '#b3ad86', ortam: 2.05, sis: 0.0125, kaldir: 0.36, gece: 0 }
+const GUNBATIMI: Hal = { ufuk: '#fbd3a4', zenit: '#8a97cc', gunes: '#ffd3a6', guc: 4, yon: [0.84, 0.4, -0.36], gokIsik: '#d3c6ea', yerIsik: '#b08f80', ortam: 2, sis: 0.014, kaldir: 0.32, gece: 0.35 }
+const GECE: Hal = { ufuk: '#4b6f9c', zenit: '#1b3263', gunes: '#c9dbff', guc: 1.35, yon: [0.6, 0.6, -0.53], gokIsik: '#93b4ea', yerIsik: '#5a7282', ortam: 1.6, sis: 0.0125, kaldir: 0.14, gece: 1 }
 
 function arasi(a: Hal, b: Hal, k: number, yon: Hal['yon']): Hal {
   const r = (x: string, y: string) => '#' + renk(x).lerp(renk(y), k).getHexString(), s = (x: number, y: number) => x + (y - x) * k
@@ -38,9 +38,9 @@ function arasi(a: Hal, b: Hal, k: number, yon: Hal['yon']): Hal {
   }
 }
 const HAL: Record<Saat, Hal> = {
-  safak: arasi(GUNDUZ, GUNBATIMI, 0.5, [-0.78, 0.38, 0.5]),
+  safak: arasi(GUNDUZ, GUNBATIMI, 0.5, [-0.78, 0.38, -0.5]),
   ogle: GUNDUZ,
-  ikindi: arasi(GUNDUZ, GUNBATIMI, 0.35, [0.78, 0.45, 0.43]),
+  ikindi: arasi(GUNDUZ, GUNBATIMI, 0.35, [0.78, 0.45, -0.43]),
   aksam: GUNBATIMI,
   gece: GECE,
 }

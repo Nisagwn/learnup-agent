@@ -4,9 +4,11 @@
  * yeniden çizim olmasın diye.
  * zoom: −1 çiftçinin gözü · 0 yüksek takip · 1 kuşbakışı
  */
+import { GIRIS } from './duzen'
+
 export const kamera = {
   zoomH: -0.3,
-  yawH: 0,
+  yawH: GIRIS.yaw,
   /** Karakter seçimi açıkken önceki zoom saklanır. */
   oncekiZoom: null as number | null,
   /** Doluysa kamera oyuncu yerine bu noktayı izler (anlar). */
