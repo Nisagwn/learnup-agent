@@ -4,7 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { kapaliCit, TEMA } from './adacik'
 import { Birlesikler, citMalzemesi, useAdaKit } from './Adaciklar'
-import { citKur, takimlariKur, type Serit } from './adaParca'
+import { citKur, takimlariKur, yerlereKur, type Serit } from './adaParca'
 import { useBahce } from './durum'
 import { golgeTazele } from './hafif'
 import { patlat } from './Parcacik'
@@ -40,17 +40,12 @@ function KilitliCitler({ har, adaciklar, kilit }: { har: Harita; adaciklar: Adac
     const g = citKur(kit, har, adaciklar.map((a) => kapaliSerit(har, a)))
     return {
       cit: g ? [{ g, m: citMalzemesi() }] : [],
-      kilitler: adaciklar.map((a) => {
-        const n = kilit.clone(true), { kapi } = kapaliCit(har, a)
-        n.position.set(kapi.x, yukseklik(har.yukseklik, kapi.x, kapi.z) + 0.36, kapi.z)
-        n.rotation.y = kapi.yon
-        return { id: a.id, n }
-      }),
+      kilitler: yerlereKur(kilit, adaciklar.map((a) => { const { kapi } = kapaliCit(har, a); return { x: kapi.x, y: yukseklik(har.yukseklik, kapi.x, kapi.z) + 0.36, z: kapi.z, yon: kapi.yon } })),
     }
   }, [kit, har, adaciklar, kilit])
   return <>
     <Birlesikler liste={cit} />
-    {kilitler.map((k) => <primitive key={k.id} object={k.n} />)}
+    <Birlesikler liste={kilitler} />
   </>
 }
 

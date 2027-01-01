@@ -55,6 +55,12 @@ export function birlestir(l: Birlesik[]): Birlesik[] {
 const Y = new THREE.Vector3(0, 1, 0)
 const yer = (x: number, y: number, z: number, yon: number, o: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(Y, yon), new THREE.Vector3(o, o, o))
 
+/** Bir modeli verilen yerlere koyup tek parça yapar (asma kilitler: ada sayısı kadar değil, tek çizim çağrısı). */
+export function yerlereKur(model: THREE.Object3D, yerler: { x: number; y: number; z: number; yon: number }[]): Birlesik[] {
+  model.updateMatrixWorld(true)
+  return birlestir(yerler.flatMap((v) => parcaAl(model, model.name, yer(v.x, v.y, v.z, v.yon, 1))))
+}
+
 /** Süs takımlarını zemine oturtur. */
 export function takimlariKur(kit: THREE.Object3D, har: Harita, takimlar: Takim[], olcek = 1): Birlesik[] {
   return birlestir(takimlar.flatMap((t) => {
