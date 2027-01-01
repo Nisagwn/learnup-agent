@@ -21,6 +21,10 @@ export const MEVSIM = {
 /** Oyuncunun kameraya göre yeri; kamerayla arasına giren yaprak ve gövdeler seyrelir (0: kapalı). */
 export const ARADA = { value: new THREE.Vector3() }
 
+/** Sisin güneşe bakan yanı ısınır (Isik.tsx yazar). */
+export const GUNES = { yon: { value: new THREE.Vector3(0, 1, 0) }, renk: { value: new THREE.Color('#ffe2ac') } }
+/** Karakteri zeminden ayıran kenar ışığının rengi (Isik.tsx yazar). */
+export const KENAR = { value: new THREE.Color('#ffe2ac') }
 /** Yerde gezen bulut gölgesi: kayma (x, y) ve koyuluk (z). Ufuk.tsx yazar. */
 export const BULUT_GOLGESI = { value: new THREE.Vector3() }
 
@@ -71,21 +75,26 @@ const RENKLE: Record<Yuzey, string> = {
   govde: 'karla(uKar*.85*smoothstep(.55,.85,ust));',
   esya: 'karla(uKar*.92*smoothstep(.5,.8,ust));',
 }
+/** Sis: uzaklaştıkça ufkun rengine döner, güneşin olduğu yanda ısınır. */
+const SIS = `#ifdef USE_FOG
+ {float sf=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 sb=normalize(vMp-cameraPosition);
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,uGunesR,pow(max(dot(sb,uGunesY),0.),3.)),sf);}
+#endif`
 /** Mevsim rengi ve kar; yaprak ve gövdelerde ayrıca araya girme seyreltmesi. */
 function mevsimle(s: Golgelendirici, y: Yuzey) {
-  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE, uBulutG: BULUT_GOLGESI })
+  Object.assign(s.uniforms, { uCim: MEVSIM.cim, uToprak: MEVSIM.toprak, uYap1: MEVSIM.yaprak1, uYap2: MEVSIM.yaprak2, uPay: MEVSIM.pay, uKar: MEVSIM.kar, uArada: ARADA, uLeke: LEKE, uBulutG: BULUT_GOLGESI, uGunesY: GUNES.yon, uGunesR: GUNES.renk })
   s.vertexShader = 'varying vec3 vMp;varying float vLk;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
  {vec4 mw=vec4(transformed,1.);
  #ifdef USE_INSTANCING
  mw=instanceMatrix*mw;
  #endif
  vMp=(modelMatrix*mw).xyz;vLk=.5+.28*sin(vMp.x*.9+1.7*sin(vMp.z*.5))+.22*sin(vMp.z*1.3+vMp.y*.8+vMp.x*.4);}`)
-  const bulutG = y === 'zemin' || y === 'tepe' || y === 'cim' ? 'diffuseColor.rgb*=1.-uBulutG.z*smoothstep(.5,.68,texture2D(uLeke,vMp.xz*.011+uBulutG.xy).r);' : ''
+  const bulutG = y === 'zemin' || y === 'tepe' || y === 'cim' ? 'diffuseColor.rgb*=1.-uBulutG.z*smoothstep(.46,.76,texture2D(uLeke,vMp.xz*.011+uBulutG.xy).r);' : ''
   const seyrel = y === 'yaprak' || y === 'sabit' || y === 'govde' ? `
  if(uArada.z<-1.){vec3 q=-vViewPosition;float k=dot(q,uArada)/dot(uArada,uArada);
  float iz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  if(k<.88&&iz<smoothstep(1.15,.75,length(q-uArada*max(k,0.)))*.85)discard;}` : ''
-  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada,uBulutG;uniform float uPay,uKar;uniform sampler2D uLeke;varying vec3 vMp;varying float vLk;
+  s.fragmentShader = `uniform vec3 uCim,uToprak,uYap1,uYap2,uArada,uBulutG,uGunesY,uGunesR;uniform float uPay,uKar;uniform sampler2D uLeke;varying vec3 vMp;varying float vLk;
 ` + s.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>${seyrel}
  {
  #ifdef FLAT_SHADED
@@ -96,7 +105,7 @@ function mevsimle(s: Golgelendirici, y: Yuzey) {
  #define karla(k) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.95),clamp(k,0.,1.))
  ${RENKLE[y]}
  ${bulutG}
- }`)
+ }`).replace('#include <fog_fragment>', SIS)
 }
 /** Var olan gölgelendirici değişikliğinin üstüne mevsimi ekler. */
 function mevsimEkle(m: THREE.Material, y: Yuzey) {
@@ -237,6 +246,21 @@ export function salla(mat: THREE.Material, mevsimlik = false): THREE.Material {
   k.customProgramCacheKey = () => 'salla' + boy + anahtar.call(mat)
   SALLANAN.set(no, k)
   return k
+}
+
+/** Karakterin silüetini zeminden ayıran ince kenar ışığı; ek ışık kaynağı ya da çizim gerektirmez. */
+export function kenarIsigi(m: THREE.Material) {
+  if (m.userData.kenar) return
+  m.userData.kenar = true
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uKenar = KENAR
+    s.fragmentShader = 'uniform vec3 uKenar;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `{vec3 kn=normalize(vNormal);float kf=1.-clamp(dot(kn,normalize(vViewPosition)),0.,1.);
+ float ku=.45+.55*clamp(dot(kn,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),0.,1.);
+ outgoingLight+=uKenar*pow(kf,2.6)*ku+diffuseColor.rgb*.07;}
+#include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'kenar'
+  m.needsUpdate = true
 }
 
 /** Yaprak/mantar dokusunu türün rengine boyar (kulübeden alınan tür farkı). */

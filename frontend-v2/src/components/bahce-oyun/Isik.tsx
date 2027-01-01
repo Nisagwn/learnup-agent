@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useBahce } from './durum'
-import { KALDIR, PARLAYAN, ZAMAN } from './malzeme'
+import { GUNES, KALDIR, KENAR, PARLAYAN, ZAMAN } from './malzeme'
 import type { KademeAyari } from './kademe'
 import { golgeTazele } from './hafif'
 import { mevsimBul, type Mevsim } from './mevsim'
@@ -21,15 +21,30 @@ interface Hal {
   kaldir: number
   gece: number
 }
+const renk = (h: string) => new THREE.Color(h)
+/*
+ * Üç ana ışık elle ayarlanır. Güneş başlangıç kamerasının yan arkasındadır: karakterin sırtı ve
+ * tabelalar aydınlık kalır, gölgeler kadrajın içine doğru uzanır. Şafak ve ikindi bunlardan türer.
+ */
+const GUNDUZ: Hal = { ufuk: '#d3e2db', zenit: '#74b2c6', gunes: '#fff0d4', guc: 3.4, yon: [0.66, 0.56, 0.5], gokIsik: '#d9e8ee', yerIsik: '#b3ad86', ortam: 2.05, sis: 0.0125, kaldir: 0.36, gece: 0 }
+const GUNBATIMI: Hal = { ufuk: '#fbd3a4', zenit: '#8a97cc', gunes: '#ffd3a6', guc: 4, yon: [0.84, 0.4, 0.36], gokIsik: '#d3c6ea', yerIsik: '#b08f80', ortam: 2, sis: 0.014, kaldir: 0.32, gece: 0.35 }
+const GECE: Hal = { ufuk: '#4b6f9c', zenit: '#1b3263', gunes: '#c9dbff', guc: 1.35, yon: [0.6, 0.6, 0.53], gokIsik: '#93b4ea', yerIsik: '#5a7282', ortam: 1.6, sis: 0.0125, kaldir: 0.14, gece: 1 }
+
+function arasi(a: Hal, b: Hal, k: number, yon: Hal['yon']): Hal {
+  const r = (x: string, y: string) => '#' + renk(x).lerp(renk(y), k).getHexString(), s = (x: number, y: number) => x + (y - x) * k
+  return {
+    ufuk: r(a.ufuk, b.ufuk), zenit: r(a.zenit, b.zenit), gunes: r(a.gunes, b.gunes), guc: s(a.guc, b.guc), yon,
+    gokIsik: r(a.gokIsik, b.gokIsik), yerIsik: r(a.yerIsik, b.yerIsik), ortam: s(a.ortam, b.ortam), sis: s(a.sis, b.sis), kaldir: s(a.kaldir, b.kaldir), gece: 0,
+  }
+}
 const HAL: Record<Saat, Hal> = {
-  safak: { ufuk: '#ffdcb6', zenit: '#8db4e6', gunes: '#ffd6a8', guc: 2.2, yon: [0.78, 0.38, -0.5], gokIsik: '#dfe0f8', yerIsik: '#a09a78', ortam: 1.5, sis: 0.015, kaldir: 0.4, gece: 0 },
-  ogle: { ufuk: '#d3e5f3', zenit: '#5d9be0', gunes: '#fff1dc', guc: 2.2, yon: [0.45, 0.62, -0.64], gokIsik: '#e4f0ff', yerIsik: '#7d9a5e', ortam: 1.55, sis: 0.011, kaldir: 0.42, gece: 0 },
-  ikindi: { ufuk: '#fde8c0', zenit: '#79ace6', gunes: '#ffdc9c', guc: 2.6, yon: [-0.62, 0.42, -0.6], gokIsik: '#e2e9fb', yerIsik: '#9a9a66', ortam: 1.4, sis: 0.012, kaldir: 0.42, gece: 0 },
-  aksam: { ufuk: '#f9b48a', zenit: '#5674b4', gunes: '#ffb27c', guc: 2, yon: [-0.8, 0.3, -0.42], gokIsik: '#b3baee', yerIsik: '#757468', ortam: 1.45, sis: 0.014, kaldir: 0.33, gece: 0.4 },
-  gece: { ufuk: '#3d6291', zenit: '#152a55', gunes: '#b9d0ff', guc: 1.75, yon: [0.42, 0.52, -0.68], gokIsik: '#8fb2f0', yerIsik: '#465c5a', ortam: 1.5, sis: 0.012, kaldir: 0.2, gece: 1 },
+  safak: arasi(GUNDUZ, GUNBATIMI, 0.5, [-0.78, 0.38, 0.5]),
+  ogle: GUNDUZ,
+  ikindi: arasi(GUNDUZ, GUNBATIMI, 0.35, [0.78, 0.45, 0.43]),
+  aksam: GUNBATIMI,
+  gece: GECE,
 }
 
-const renk = (h: string) => new THREE.Color(h)
 /** Mevsimin ışığı: kış soluk ve puslu, sonbahar sıcak, ilkbahar berrak. */
 function mevsimli(h: Hal, m: Mevsim): Hal {
   const karis = (a: string, b: string, k: number) => '#' + renk(a).lerp(renk(b), k).getHexString()
@@ -64,7 +79,9 @@ export function Gok() {
     fragmentShader: `uniform vec3 u,z,g,r;uniform float n,t,b;varying vec3 d;
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
-  vec3 D=normalize(d);float y=clamp(D.y*1.6,0.,1.);vec3 c=mix(u,z,pow(y,.7)),duz=c;float s=max(dot(D,g),0.);
+  vec3 D=normalize(d);float y=clamp(D.y*2.2,0.,1.);float s=max(dot(D,g),0.);
+  // ufuk güneşin olduğu yanda ısınır (sis de aynı hesabı yapar: malzeme.ts)
+  vec3 c=mix(mix(u,r,.5*pow(s,3.)),z,pow(y,.7)),duz=mix(u,z,pow(y,.7));
   float gun=1.-n;
   c+=r*(pow(s,400.)*2.+pow(s,12.)*.2)*gun;
   // ay: keskin kenarlı disk, üstünde gölgeli lekeler, çevresinde hale
@@ -147,6 +164,10 @@ export default function Isik({ har, azHareket, kalite }: { har: Harita; azHareke
     I.bulut.value += ((yagmur ? 1 : 0) - I.bulut.value) * k
     I.gokte.copy(I.yon).setY(I.yon.y - 0.32 * I.gece.value).normalize()
     KALDIR.value += (hedef.kaldir - KALDIR.value) * k
+    GUNES.yon.value.copy(I.gokte)
+    GUNES.renk.value.copy(I.ufuk).lerp(I.gunes, 0.5 * (1 - I.bulut.value)).convertLinearToSRGB() // sis, renk ekrana çevrildikten sonra karışır
+    // karakterin kenarı gündüz güneşin, gece gökyüzünün rengiyle ayrılır
+    KENAR.value.copy(I.gunes).lerp(I.gokIsik, 0.35 + 0.5 * I.gece.value).multiplyScalar(0.4 + 0.5 * I.gece.value)
     if (scene.background instanceof THREE.Color) scene.background.copy(I.ufuk)
     if (scene.fog instanceof THREE.FogExp2) { scene.fog.color.copy(I.ufuk); scene.fog.density = I.sis }
     if (ort.current) { ort.current.color.copy(I.gokIsik); ort.current.groundColor.copy(I.yerIsik); ort.current.intensity = I.ortam }

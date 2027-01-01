@@ -229,7 +229,7 @@ export default function Ufuk({ har, azHareket, kalite }: { har: Harita; azHareke
     gokte.position.copy(camera.position)
     bulut.visible = ISIK.bulut.value < 0.98
     const t = azHareket ? 0 : ZAMAN.value
-    BULUT_GOLGESI.value.set(t * 0.0045, t * 0.0026, 0.34 * (1 - ISIK.bulut.value) * (1 - 0.75 * ISIK.gece.value))
+    BULUT_GOLGESI.value.set(t * 0.0045, t * 0.0026, 0.24 * (1 - ISIK.bulut.value) * (1 - 0.75 * ISIK.gece.value))
     if (!huzme) return
     const d = useBahce.getState(), s = d.saat ?? d.simdikiSaat
     guc.current += ((s === 'safak' ? 0.3 : s === 'ikindi' ? 0.26 : 0) - guc.current) * Math.min(1, dt * 1.6)

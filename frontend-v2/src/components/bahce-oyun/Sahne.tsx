@@ -27,7 +27,7 @@ import MevsimSahnesi from './MevsimSahnesi'
 import GolCanlilari from './GolCanlilari'
 import AgacEtkileri from './AgacEtkileri'
 import Ufuk from './Ufuk'
-import { ARADA, malzemeDuzelt, golUstunuAc, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
+import { ARADA, malzemeDuzelt, golUstunuAc, kenarIsigi, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
 import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
@@ -357,7 +357,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
       m.receiveShadow = true
       m.frustumCulled = false
       const mats = Array.isArray(m.material) ? m.material : [m.material]
-      mats.forEach((x) => { const s = x as THREE.MeshStandardMaterial; s.roughness = 0.85; s.metalness = 0 })
+      mats.forEach((x) => { const s = x as THREE.MeshStandardMaterial; s.roughness = 0.85; s.metalness = 0; kenarIsigi(s) })
     })
     const kutu = new THREE.Box3().setFromObject(sahne)
     sahne.scale.setScalar(1.5 / (kutu.max.y - kutu.min.y))
