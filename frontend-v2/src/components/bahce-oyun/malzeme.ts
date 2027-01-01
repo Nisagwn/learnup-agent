@@ -60,12 +60,12 @@ const RENKLE: Record<Yuzey, string> = {
   zemin: `vec3 ml=texture2D(uLeke,vMp.xz*.07).rgb;float mn=ml.r*.5+ml.g*.25+ml.b*.25;
  float mg=(diffuseColor.g-diffuseColor.r)/(diffuseColor.g+diffuseColor.r+.001);float my=smoothstep(-.04,.12,mg+(mn-.5)*.3);
  float mp=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*7.,.82,1.12);
- diffuseColor.rgb=mix(uToprak*(.78+.42*mn),mix(uCim*vec3(.74,.8,.8),uCim*vec3(1.18,1.12,.95),smoothstep(.25,.75,mn)),my)*mp;
+ diffuseColor.rgb=mix(uToprak*(.78+.42*mn),mix(uCim*vec3(.8,.87,.86),uCim*vec3(1.14,1.1,.98),smoothstep(.25,.75,mn)),my)*mp;
  karla(uKar*mix(smoothstep(.42,.62,mn)*.8,smoothstep(.16,.4,mn)*.96,my));`,
   tepe: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.72+.4*mn),.55);karla(uKar*(.8+.14*mn));`,
   cim: `float mn=vLk;diffuseColor.rgb=mix(diffuseColor.rgb,uCim*(.6+1.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))+.35*mn),.6);karla(uKar*.55);`,
   yaprak: `float mn=vLk;float ml=dot(diffuseColor.rgb,vec3(.3,.59,.11));
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(uYap1,uYap2,smoothstep(.45,.6,mn))*clamp(.74+ml*1.8,.74,1.25),uPay);karla(uKar*(.2+.6*ust));`,
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(uYap1,uYap2,smoothstep(.45,.6,mn))*clamp(.86+ml*1.6,.86,1.25),uPay);karla(uKar*(.2+.6*ust));`,
   sabit: 'karla(uKar*.62*smoothstep(.1,.9,ust));',
   cicek: 'karla(uKar*.25*ust);',
   govde: 'karla(uKar*.85*smoothstep(.55,.85,ust));',
@@ -130,14 +130,15 @@ export const SOLGUN = new THREE.Color('#b8955a')
 export const solgunYapraklar = new WeakMap<object, { m: THREE.MeshStandardMaterial; asil: THREE.Color }[]>()
 
 const RENK: Record<string, string> = {
-  kulube_tas: '#a39886', kulube_ahsap: '#a36f45', kulube_koyu_ahsap: '#634030', kulube_kiremit: '#bd5533',
-  kova_demir: '#73767a', KunyeKazik_m: '#a8784c', KunyeEtiket_m: '#efe4c8', kuru_toprak: '#6e5036', ip: '#c7a66d',
-  kuyu_su: '#2a5566', kese_kraft: '#c9a36b', tohum_kabuk: '#7a5230', taze_toprak: '#4e3624',
+  kulube_tas: '#b7aa99', kulube_ahsap: '#ab774c', kulube_koyu_ahsap: '#7b583b', kulube_kiremit: '#bb6a48',
+  kova_demir: '#73767a', KunyeKazik_m: '#ab774c', KunyeEtiket_m: '#efe4c8', kuru_toprak: '#7b583b', ip: '#c7a66d',
+  kuyu_su: '#3f7f95', kese_kraft: '#c9a36b', tohum_kabuk: '#7a5230', taze_toprak: '#4e3624',
 }
 const PARLA: Record<string, string> = { fener_isik: '#ffd27a', pencere_isik: '#ffcf7a' }
 const TON: [string, string, number][] = [
+  ['Leaves_Pine', '#648f5c', 0],
   ['akcaagac', '#ef8a35', 0], ['isik', '#f3d270', 0.25], ['mavicam', '#86b4d6', 0], ['kuru', '#b8955a', 0],
-  ['Leaves_TwistedTree.002', '#5f9a45', 0],
+  ['Leaves_TwistedTree.002', '#5b8247', 0], ['Rocks', '#b7aa99', 0], ['Bark', '#9a6f4c', 0],
 ]
 
 type Std = THREE.MeshStandardMaterial
@@ -168,8 +169,10 @@ export function malzemeDuzelt(mat: THREE.Material, opt: { anizotropi: number; al
   if (PARLA[ad]) { m.color.set(PARLA[ad]); m.emissive = new THREE.Color(PARLA[ad]); m.emissiveIntensity = 1.4; PARLAYAN.push(m) }
   let boyali = !!opt.sabitRenk // dikili ağaç: susadığı rengi sonbaharla karışmasın
   for (const [k, hex, p] of TON) if (ad.includes(k)) { tonla(m, hex, p); boyali = true }
+  // ders rengi kalır, çiğliği gider
+  if (ad.startsWith('tabela_')) { const h = m.color.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace); m.color.setHSL(h.h, h.s * 0.72, Math.max(0.36, h.l), THREE.SRGBColorSpace) }
   if (zemin) { m.color.set('#ffffff'); m.roughness = 1; m.metalness = 0; m.map = null }
-  if (ad === 'gol_su') { m.color.set('#2f7486'); m.roughness = 0.08; m.metalness = 0.15; m.transparent = true; m.opacity = 0.88 }
+  if (ad === 'gol_su') { m.color.set('#4f95ad'); m.roughness = 0.08; m.metalness = 0.15; m.transparent = true; m.opacity = 0.88 }
   if (m.map) { m.map.anisotropy = opt.anizotropi; m.map.needsUpdate = true }
   if (m.map && (m.transparent || m.alphaTest > 0)) {
     m.transparent = false; m.alphaTest = 0.5; m.side = THREE.DoubleSide; m.alphaToCoverage = opt.alfaKapsama
