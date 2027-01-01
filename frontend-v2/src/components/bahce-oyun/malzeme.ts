@@ -261,6 +261,18 @@ export function salla(mat: THREE.Material, mevsimlik = false): THREE.Material {
   return k
 }
 
+/** Ders çiçekleri: taç yaprakların açık–koyu farkı kalır, rengini örnek rengi (dersin çiçek rengi) verir. */
+export function dersCicegi(mat: THREE.Material): THREE.Material {
+  const k = mat.clone(), once = mat.onBeforeCompile, anahtar = mat.customProgramCacheKey
+  k.userData = { ok: 1 }
+  k.onBeforeCompile = (s, r) => {
+    once.call(mat, s, r)
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 tx=texture2D(map,vMapUv);diffuseColor.rgb=vec3(clamp(.5+dot(tx.rgb,vec3(.3,.59,.11))*.9,.5,1.15));diffuseColor.a*=tx.a;\n#endif')
+  }
+  k.customProgramCacheKey = () => 'ders' + anahtar.call(mat)
+  return k
+}
+
 /** Karakterin silüetini zeminden ayıran ince kenar ışığı; ek ışık kaynağı ya da çizim gerektirmez. */
 export function kenarIsigi(m: THREE.Material) {
   if (m.userData.kenar) return
