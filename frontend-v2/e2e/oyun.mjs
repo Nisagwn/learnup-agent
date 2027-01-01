@@ -68,17 +68,17 @@ try {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
   })
   const hatalar = []
-  const ac = async (kademe, yol = '/bahce-oyun') => {
+  const ac = async (kademe, yol = '/bahce-oyun', ornek = false) => {
     const c = await tarayici.newContext({ viewport: { width: 460, height: 500 } })
     await c.addInitScript((k) => {
       if (localStorage.getItem('kuruldu')) return
-      for (const [a, v] of Object.entries({ kuruldu: '1', bahcem_karakter: 'ranger', bahce_turu: '1', bahce_saat: 'ogle', 'learnup.ses': 'kapali', bahce_kademe: k })) localStorage.setItem(a, v)
+      for (const [a, v] of Object.entries({ kuruldu: '1', bahcem_karakter: 'ranger', bahce_turu: '1', bahce_saat: 'ogle', bahce_mevsim: 'yaz', 'learnup.ses': 'kapali', bahce_kademe: k })) localStorage.setItem(a, v)
     }, kademe)
     const s = await c.newPage()
     s.setDefaultTimeout(90_000)
     s.on('pageerror', (e) => hatalar.push(String(e)))
     s.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) hatalar.push(m.text()) })
-    await s.route('**/api/v1/**', api)
+    await s.route('**/api/v1/**', ornek ? (r) => r.abort() : api)
     await s.route(/accounts\.google|fonts\.g|ornek\.supabase/, (r) => r.abort())
     await s.goto(ADRES + '/e2e/oyun.html?yol=' + yol)
     if (yol !== '/bahce-oyun') return s
@@ -92,18 +92,26 @@ try {
     if (d) d.click()
     return !!d
   }, [secici, metin])
+  // sağ üstteki menüden bir satır (Radix gerçek tuş ister)
+  const menu = async (s, metin) => {
+    await s.focus('[title="Menü"]')
+    await s.keyboard.press('Enter')
+    await bas(s, '.bo-menu .satir', metin)
+    await bekle(s, () => !document.querySelector('.bo-menu'))
+  }
   const bekle = (s, f, a) => s.waitForFunction(f, a)
   const git = (s, x, z) => s.evaluate(([a, b]) => bahceOyuncu.current.group.position.set(a, 0.95, b), [x, z])
   const goruntu = (s, ad) => (process.env.EKRAN ? s.screenshot({ path: `${process.env.EKRAN}/${ad}.png` }) : null)
 
   if (!process.env.HIZLI) for (const [kademe, b] of Object.entries(BUTCE)) {
-    const s = await ac(kademe)
+    // sunucusuz açılan örnek bahçe: dokuz ada da ağaçlı, en kalabalık hal
+    const s = await ac(kademe, '/bahce-oyun', true)
     let ucgen = 0, cagri = 0
     for (const [zoom, yaw, x, z] of [[0, 0, -0.6, 15.5], [-0.62, 5.89, -0.5, 15.5], [0.85, 0.4, 1, 3]]) {
       await git(s, x, z)
       await s.evaluate(([a, y]) => { kamera.kamera.zoomH = a; kamera.kamera.yawH = y }, [zoom, yaw])
       // kamera yerine otursun: geçişin ortasında ölçülürse sonuç makinenin hızına göre değişir
-      await s.evaluate(async () => { let son = -1; for (let n = 0; n < 40;) { await new Promise(requestAnimationFrame); const f = bahceGl.info.render.frame; if (f !== son) { son = f; n++ } } })
+      await s.evaluate(async () => { let son = -1; const t0 = performance.now(); for (let n = 0; n < 40 || performance.now() - t0 < 2500;) { await new Promise(requestAnimationFrame); const f = bahceGl.info.render.frame; if (f !== son) { son = f; n++ } } })
       // gölgeli kareyi de yakala: birkaç karenin en ağırı
       const [t, c] = await s.evaluate(async () => {
         let t = 0, c = 0, son = -1
@@ -124,18 +132,59 @@ try {
   assert.match(await s.textContent('.bo-susuz'), /1 ağaç susadı/)
   adim('bahçe sunucudan açıldı, susayan ağaç bildirildi')
 
+  // sabit kamerada görüntü dönmez; kamera izliyorsa ileri tuşu karakterin baktığı yöne götürür
+  const yuru = async (tus) => {
+    const yer = () => s.evaluate(() => { const p = bahceOyuncu.current.group.position; return [p.x, p.z] })
+    const a = await yer()
+    await s.keyboard.down(tus)
+    await bekle(s, ([x, z]) => { const p = bahceOyuncu.current.group.position; return Math.hypot(p.x - x, p.z - z) > 1.2 }, a)
+    await s.keyboard.up(tus)
+    const b = await yer()
+    return Math.atan2(b[0] - a[0], b[1] - a[1])
+  }
+  const fark = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+  await git(s, -0.6, 15.5)
+  await s.evaluate(() => { kamera.kamera.yawH = 0; kamera.kamera.zoomH = -0.3 })
+  const sag = await yuru('KeyD'), yukari = await yuru('KeyW')
+  assert.ok(fark(sag, Math.PI / 2) < 0.35 && fark(yukari, Math.PI) < 0.35, `sabit kamerada yönler: sağ ${sag}, ileri ${yukari}`)
+  assert.equal(await s.evaluate(() => kamera.kamera.yawH), 0)
+  adim('sabit kamerada karakter yürürken görüntü dönmedi')
+
+  const izle = (x) => s.evaluate(async (x) => { (await import('/src/components/bahce-oyun/yon.ts')).kameraSec(x) }, x)
+  await izle(true)
+  await git(s, -1.5, 17)
+  await s.keyboard.down('KeyD')
+  await bekle(s, () => kamera.kamera.yawH < -1)
+  await s.keyboard.up('KeyD')
+  const baktigi = await s.evaluate(() => kamera.oyuncuKonum.yon), ileri = await yuru('KeyW')
+  assert.ok(fark(baktigi, Math.PI) > 0.6, `sağ tuşu karakteri döndürmedi: ${baktigi}`)
+  assert.ok(fark(ileri, baktigi) < 0.4, `sağa döndükten sonra ileri: ${ileri}, beklenen ${baktigi}`)
+  await izle(false)
+  adim('kamera izlerken ileri tuşu karakterin baktığı yöne götürdü')
+
   await git(s, ...(await s.evaluate(async () => (await (await fetch('/bahce-oyun/harita.json')).json()).yer.find((y) => y.id === 'kuyu').p)))
   await bas(s, '.bo-kart button', 'Su al')
   await bekle(s, () => durum.getState().coin === 110 && durum.getState().kova && !durum.getState().sahne)
   adim('kuyudan su alındı')
 
-  await git(s, 9.4, 4.2)
-  await bas(s, '.bo-kart button', 'Ağacı sula')
+  await git(s, 9.4, 3.5)
+  // yarıda bırakılan sulama kovayı harcamaz, kaldığı yerden sürer
+  await bekle(s, () => !!document.querySelector('.bo-kart .tut'))
+  await s.keyboard.down('Space')
+  await bekle(s, () => durum.getState().sulama?.dolum > 0.3)
+  await s.keyboard.up('Space')
+  await bekle(s, () => !durum.getState().sahne)
+  const yarim = await s.evaluate(() => durum.getState().sulama.dolum)
+  assert.ok(yarim > 0.3 && yarim < 1, `yarım sulama: ${yarim}`)
+  assert.ok(await s.evaluate(() => durum.getState().kova && durum.getState().dikili[0].agac.evre === 'susuz'))
+  assert.equal(istekler.filter(([u]) => u.endsWith('/sula')).length, 0)
+  adim('sulama yarıda bırakıldı, su kovada kaldı')
+  await bas(s, '.bo-kart button', 'Sula')
   await bekle(s, () => !durum.getState().sahne && durum.getState().dikili[0].agac.evre === 'fidan')
   await bekle(s, () => !document.querySelector('.bo-susuz'))
   adim('susamış ağaç sulandı ve yeşerdi')
 
-  await git(s, 9.4, 4.2)
+  await git(s, 9.4, 3.5)
   await bekle(s, () => /1 yabani ot/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
   await bas(s, '.bo-kart button', 'Künyeyi aç')
   await bekle(s, () => /Üslü Sayılar/.test(document.querySelector('.bo-kunye .dip')?.textContent ?? ''))
@@ -162,10 +211,18 @@ try {
     await s.evaluate(() => { kamera.onizleme.x = 4.6; kamera.onizleme.z = 11.2 })
     await bekle(s, () => durum.getState().uygun?.tamam)
     await bas(s, '.bo-yerlestir button', 'Dik')
+    const once = istekler.length
+    await bas(s, '.bo-dikim button', 'kaz')
+    await bas(s, '.bo-dikim button', 'Tohumu bırak')
+    await bekle(s, () => durum.getState().sahne?.adim === 'ort')
+    assert.equal(istekler.length, once) // toprak örtülmeden tohum harcanmaz
+    await bas(s, '.bo-dikim button', 'ört')
+    await bekle(s, () => !durum.getState().sahne)
   }
   await bas(s, '.ku-tezgah .islem button', 'Dik')
   assert.equal(await s.evaluate(() => durum.getState().yerlestirme?.unite), 'Paragraf') // tek ünite varsa yeniden sorulmaz
   await dik()
+  assert.equal(istekler.filter(([u]) => u.endsWith('/dik')).length, 1)
   await bekle(s, () => !durum.getState().yerlestirme && durum.getState().dikili.length === 1 && durum.getState().envanter.sogut_seed === 1)
   adim('sunucu reddedince dikim geri alındı, tohum çantaya döndü')
 
@@ -183,7 +240,17 @@ try {
   await bekle(s, () => durum.getState().coin === 100 && !document.querySelector('.bo-haber-satir'))
   adim('günün sürprizi alındı')
 
-  await bas(s, '[title="Bahçe ayarları"]')
+  await menu(s, 'Bahçe ayarları')
+  await bas(s, '.bo-mevsim button', 'Kış')
+  await bekle(s, () => durum.getState().mevsim === 'kis' && localStorage.getItem('bahce_mevsim') === 'kis')
+  await bas(s, '.bo-mevsim button', 'Takvim')
+  await bekle(s, () => durum.getState().mevsim === null && localStorage.getItem('bahce_mevsim') === null)
+  adim('mevsim seçildi, sonra takvime dönüldü')
+  await bas(s, '.bo-kademe button', 'Karakteri izler')
+  await bekle(s, () => localStorage.getItem('bahce_kamera') === 'izler')
+  await bas(s, '.bo-kademe button', 'Sabit')
+  await bekle(s, () => localStorage.getItem('bahce_kamera') === null)
+  await goruntu(s, 'ayar-kamera')
   await bas(s, '.bo-kademe button', 'Dengeli')
   await goruntu(s, 'ayar')
   await bekle(s, () => !!document.querySelector('.bo-yukle'))
@@ -209,7 +276,7 @@ try {
   await y.evaluate(() => durum.getState().yerlestirmeIptal())
   adim('Bahçem oyunu açtı, eski bitkiler çantaya geçti')
 
-  await bas(y, '[title="Bahçeni göster"]')
+  await menu(y, 'Bahçeni göster')
   await bas(y, '.bo-paylas button', 'Paylaşımı aç')
   await bekle(y, () => document.querySelector('.bo-paylas .link')?.textContent.endsWith('/bahce/abcdefghjk'))
   await goruntu(y, 'paylas')
@@ -221,9 +288,19 @@ try {
   await bekle(y, () => durum.getState().mod === 'ziyaret')
   await hazir(y)
   assert.match(await y.textContent('.bo-ziyaret'), /Ayşe’nin bahçesi/)
-  assert.equal(await y.locator('.bo-bakiye, .bo-susuz, [title="Bahçeni göster"]').count(), 0)
-  await git(y, 9.4, 4.4)
-  await bekle(y, () => /Parıltı/.test(document.querySelector('.bo-kart')?.textContent ?? ''))
+  assert.equal(await y.locator('.bo-bakiye, .bo-susuz').count(), 0)
+  await y.focus('[title="Menü"]')
+  await y.keyboard.press('Enter')
+  await bekle(y, () => !!document.querySelector('.bo-menu .satir'))
+  assert.ok(!/Bahçeni göster/.test(await y.textContent('.bo-menu')))
+  await y.keyboard.press('Escape')
+  await bekle(y, () => !document.querySelector('.bo-menu'))
+  // ziyaret sahnesi kurulurken karakter başlangıca dönebilir: ağacın yanında değilse yeniden konur
+  await bekle(y, () => {
+    const p = bahceOyuncu.current?.group?.position
+    if (p && Math.hypot(p.x - 9.4, p.z - 4.4) > 1) p.set(9.4, 0.95, 4.4)
+    return /Parıltı/.test(document.querySelector('.bo-kart')?.textContent ?? '')
+  })
   assert.equal(await y.locator('.bo-kart button').count(), 0)
   const once = istekler.length
   await y.keyboard.press('Space')

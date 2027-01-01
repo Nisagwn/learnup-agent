@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { AdaDuzeni } from './adacik'
 
 /*
  * BAHÇE OYUNU — veri tipleri, sabitler ve çarpışma geometrisi.
@@ -51,7 +52,8 @@ export interface Adacik {
 }
 
 export interface Harita {
-  yukseklik: { x0: number; z0: number; adim: number; n: number; h: number[][] }
+  /** `ham`: yükseltiler işlenmeden önceki yükseklik (duzen.ts). */
+  yukseklik: { x0: number; z0: number; adim: number; n: number; h: number[][]; ham?: number[][] }
   engel: {
     daire: { p: [number, number]; r: number; ad: string }[]
     cokgen: { ad: string; n: [number, number][] }[]
@@ -63,6 +65,8 @@ export interface Harita {
   baslangic: [number, number]
   sinir_r: number
   gol_su_y: number
+  /** Adacıkların süs ve çit yerleri (adacik.ts). */
+  ada?: AdaDuzeni[]
 }
 
 export const DERS_RENK: Record<string, string> = {
@@ -75,6 +79,8 @@ export const EVRE_AD: Record<Evre, string> = {
 }
 
 export const KARAKTERLER = [
+  { id: 'farmer', ad: 'Çiftçi', not: 'Hasır şapkalı, eli toprağa alışık' },
+  { id: 'sailor', ad: 'Denizci', not: 'Çizgili kazaklı, rüzgârı seven' },
   { id: 'ranger', ad: 'Korucu', not: 'Atkılı, yol bilen bir gezgin' },
   { id: 'rogue', ad: 'Gezgin', not: 'Pelerinli, sessiz adımlı' },
   { id: 'mage', ad: 'Büyücü', not: 'Sivri şapkalı bilge' },
@@ -82,6 +88,12 @@ export const KARAKTERLER = [
   { id: 'barbarian', ad: 'Barbar', not: 'Ayı başlıklı, güçlü' },
 ] as const
 export type KarakterId = (typeof KARAKTERLER)[number]['id']
+/** Henüz seçim yapmamış öğrencinin gördüğü karakter. */
+export const VARSAYILAN_KARAKTER: KarakterId = 'farmer'
+
+/** Karakterin modeli ve hareketleri. Çiftçi ile Denizci'nin iskeleti ayrıdır, sulama kabı elinde gelir. */
+export const karakterDosyalari = (id: KarakterId) =>
+  [`karakter-${id}.glb`, ...(id === 'farmer' || id === 'sailor' ? ['anim-koylu.glb'] : ['anim-genel.glb', 'anim-hareket.glb'])].map(varlik)
 
 /** Prototip fiyatı — gerçek fiyat ve kilit otoritesi sunucuda kalır (BAHCE-KURALLARI). */
 export const SU_FIYAT = 10

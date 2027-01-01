@@ -5,13 +5,15 @@ import { Camera, Download, Share2, UserRound, Volume2, VolumeX, X } from 'lucide
 import { toast } from 'sonner'
 import { sesAcikMi } from '../../lib/ses'
 import { useBahce } from './durum'
-import { kisiGorseli, DOKU, gorsel } from './gorsel'
+import { DOKU, gorsel } from './gorsel'
 import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
 import { iyelik } from './iyelik'
 import { KADEME_AD, KADEMELER, kademeSec } from './kademe'
+import { MEVSIM_AD, MEVSIMLER } from './mevsim'
 import { SAAT_AD, SAATLER } from './saat'
 import { efekt, sesAcKapa, sesAyari, sesAyarla, type SesAyari } from './sesler'
 import type { Harita } from './veri'
+import { kameraAyari, kameraSec } from './yon'
 
 /* Bahçe oyununun yan parçaları: ses ve saat tabelası, fotoğraf modu, ilk tur. */
 
@@ -33,11 +35,25 @@ function SaatSecici() {
   )
 }
 
+/* ---------------- mevsim seçici ---------------- */
+function MevsimSecici() {
+  const mevsim = useBahce((s) => s.mevsim)
+  const sec = useBahce((s) => s.mevsimSec)
+  return (
+    <div className="bo-kademe bo-mevsim" role="radiogroup" aria-label="Bahçenin mevsimi">
+      {([null, ...MEVSIMLER] as const).map((m) => (
+        <button key={m ?? 'takvim'} type="button" role="radio" aria-checked={mevsim === m} onClick={() => { efekt('tahta'); sec(m) }}>{m ? MEVSIM_AD[m] : 'Takvim'}</button>
+      ))}
+    </div>
+  )
+}
+
 /* ---------------- ayar tabelası ---------------- */
-export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; onKapat: () => void; onKarakter: () => void }) {
-  const karakter = useBahce((s) => s.karakter)
+export function AyarPenceresi({ acik, onKapat }: { acik: boolean; onKapat: () => void }) {
   const kademe = useBahce((s) => s.kademe)
   const [ses, setSes] = useState(sesAcikMi)
+  useEffect(() => { if (acik) setSes(sesAcikMi()) }, [acik]) // menüden de açılıp kapanır
+  const [izler, setIzler] = useState(kameraAyari.izler)
   const [a, setA] = useState<SesAyari>(sesAyari)
   const degis = (k: keyof SesAyari, v: number) => { const y = { ...a, [k]: v }; setA(y); sesAyarla(y) }
   return (
@@ -48,7 +64,6 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
           <span className="delik" aria-hidden />
           <Dialog.Close className="bo-kapat" aria-label="Kapat"><X size={22} strokeWidth={3} /></Dialog.Close>
           <Dialog.Title className="baslik">Bahçe ayarları</Dialog.Title>
-          <button type="button" className="bo-tahta ham" onClick={() => { onKapat(); onKarakter() }}><img src={kisiGorseli(karakter)} alt="" />Karakterini değiştir</button>
           <button type="button" className={'bo-tahta' + (ses ? ' ham' : '')} aria-pressed={ses} onClick={() => { const y = sesAcKapa(); setSes(y); if (y) efekt('tahta') }}>
             {ses ? <><Volume2 size={20} strokeWidth={2.8} aria-hidden />Sesi kapat</> : <><VolumeX size={20} strokeWidth={2.8} aria-hidden />Sesi aç</>}
           </button>
@@ -65,6 +80,15 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
           </div>
           <h3>Bahçenin saati</h3>
           <SaatSecici />
+          <h3>Bahçenin mevsimi</h3>
+          <MevsimSecici />
+          <h3>Kamera</h3>
+          <div className="bo-kademe" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Kamera">
+            {[false, true].map((x) => (
+              <button key={String(x)} type="button" role="radio" aria-checked={izler === x} onClick={() => { efekt('tahta'); kameraSec(x); setIzler(x) }}>{x ? 'Karakteri izler' : 'Sabit'}</button>
+            ))}
+          </div>
+          <p className="not">{izler ? 'Karakter dönünce görüntü de döner. Başını ağrıtırsa Sabit’i seç.' : 'Görüntü kendiliğinden dönmez. Bakışını çevirmek için ekranı sürükle.'}</p>
           <h3>Görüntü</h3>
           <div className="bo-kademe" role="radiogroup" aria-label="Görüntü kademesi">
             {([null, ...KADEMELER] as const).map((k) => (
@@ -72,7 +96,7 @@ export function AyarPenceresi({ acik, onKapat, onKarakter }: { acik: boolean; on
             ))}
           </div>
           <p className="not">{kademe ? 'Oyun takılırsa Hafif’i seç.' : 'Cihazının gücüne göre ayarlanır.'}</p>
-          <p className="bo-kaynak">Karakterler: KayKit Adventurers, Kay Lousberg (CC0). Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
+          <p className="bo-kaynak">Karakterler: Cozy Chibi, CozyChibi 3D Studio; KayKit Adventurers, Kay Lousberg (CC0). Tilki modeli: PixelMannen, tomkranis, @AsoboStudio ve @scurest (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

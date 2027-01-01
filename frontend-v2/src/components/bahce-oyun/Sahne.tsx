@@ -5,25 +5,41 @@ import * as THREE from 'three'
 import { clone as iskeletKopyala } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import BVHEcctrl, { StaticCollider, useAnimationStore, type BVHEcctrlApi } from 'bvhecctrl'
-import { useBahce, type Secim } from './durum'
+import { useBahce, yerindeMi, type Secim } from './durum'
 import { NAV_H } from '../../lib/layout'
-import { foto, kamera, oyuncuKonum, yuruyus } from './kamera'
+import { foto, kamera, kameraIzni, oyuncuKonum, yuruyus } from './kamera'
+import { kameraAyari, sar } from './yon'
 import Yuruyus from './Yuruyus'
+import { GIRIS_SURESI, IVME, KOSMA, TOPLANMA, YURUME, yumusakGecis } from './hareket'
 import { Lock } from 'lucide-react'
 import type { KademeAyari } from './kademe'
 import Dikim from './Dikim'
 import { golge, golgeTazele, lambertle, lekeYap } from './hafif'
 import Isik, { ISIK } from './Isik'
-import { adimSesi, sesSu, sevincSesi, efekt } from './sesler'
+import { adimSesi, sesSu, sevincSesi, suAkisi, efekt } from './sesler'
+import Cimen from './Cimen'
 import Citler from './Citler'
 import Cukurlar from './Cukurlar'
+import Adaciklar from './Adaciklar'
 import { cukurlar, uniteKimligi } from './cukur'
 import DipBitkileri from './DipBitkileri'
 import SurprizSahnesi from './SurprizSahnesi'
 import { surprizKonum } from './surpriz'
-import Parcacik from './Parcacik'
-import { malzemeDuzelt, golUstunuAc, RUZGAR, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
-import { carpismaGeometrisi, DERS_RENK, icinde, varlik, yukseklik, type Harita, type KarakterId } from './veri'
+import Parcacik, { patlat } from './Parcacik'
+import Kuslar from './Kuslar'
+import GunlukKelebekler from './Kelebekler'
+import Tanecikler from './Tanecikler'
+import { baca, dalgaAc, savur } from './tanecik'
+import MevsimSahnesi from './MevsimSahnesi'
+import GolCanlilari from './GolCanlilari'
+import AgacEtkileri from './AgacEtkileri'
+import Ufuk from './Ufuk'
+import OnPlan from './OnPlan'
+import { ARADA, malzemeDuzelt, golUstunuAc, kenarIsigi, salla, SOLGUN, solgunYapraklar, ZAMAN } from './malzeme'
+import { kapiYonu } from './adacik'
+import { bitkiYeri, GIRIS, kabarti, parcalariDiz, zeminiIsle, type OrmanAgaci } from './duzen'
+import { ayakYuzeyi, dipBul, GOMME, yuzeyKur, type Dip, type Yuzey } from './yuzey'
+import { carpismaGeometrisi, DERS_RENK, icinde, karakterDosyalari, varlik, yukseklik, type Harita, type KarakterId } from './veri'
 
 /*
  * BAHÇE OYUNU SAHNESİ (R3F).
@@ -79,6 +95,21 @@ function floataAc(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return y
 }
 
+/** Dokusuz eşyalar (ahşap, kiremit, tabela, demir) tek malzemede toplanır, renk köşelere yazılır. */
+const DOKULU = /^(zemin_mat|tepe_|dag|kulube_tas|kuru_toprak|nilufer|gol_su|kuyu_su|geyik|kilit|fener_isik|pencere_isik)/
+const duzRenkMi = (m: THREE.MeshLambertMaterial) => m.isMeshLambertMaterial && !m.map && !m.vertexColors && !m.transparent && !m.alphaTest && !DOKULU.test(m.name)
+let duzRenk: THREE.MeshLambertMaterial | null = null
+function duzRenkMalzemesi() {
+  if (!duzRenk) { duzRenk = new THREE.MeshLambertMaterial({ name: 'duz_renk', side: THREE.DoubleSide }); malzemeDuzelt(duzRenk, { anizotropi: 1, alfaKapsama: false }); duzRenk.vertexColors = true }
+  return duzRenk
+}
+function renkYaz(g: THREE.BufferGeometry, c: THREE.Color) {
+  for (const ad of Object.keys(g.attributes)) if (ad !== 'position' && ad !== 'normal') g.deleteAttribute(ad)
+  const n = g.attributes.position.count, r = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) c.toArray(r, i * 3)
+  g.setAttribute('color', new THREE.BufferAttribute(r, 3))
+}
+
 /**
  * Bahçedeki ~1100 ayrı parçayı malzemesine göre birleştirir (çizim çağrısı ~1100 → ~100).
  * Hareket eden ya da durumu değişen parçalar (susamış ağaç, kilitler) ayrı kalır.
@@ -86,34 +117,48 @@ function floataAc(g: THREE.BufferGeometry): THREE.BufferGeometry {
 function statikBirlestir(kok: THREE.Object3D) {
   kok.updateMatrixWorld(true)
   const ayri = new Set<THREE.Object3D>()
-  // durumu değişebilen parçalar ayrı kalır: örnek ağaçlar ve künye kazıkları (gerçek veride gizlenir),
-  // adacık kilitleri (açılınca gizlenir)
-  kok.traverse((o) => { if (ORNEK_AGAC.test(o.name) || /^KL_|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c)) })
+  // durumu değişebilen parçalar ayrı kalır: susamış ağaç (sulanınca yeşerir) ve kilit kalıpları.
+  // Öteki örnek ağaçlar ve künyeler kendi aralarında birleşir: gerçek veride hepsi birden gizlenir.
+  const ornek = new Set<THREE.Object3D>()
+  kok.traverse((o) => {
+    if (/^(SusamisAgac|KL_)|Kilit/i.test(o.name)) o.traverse((c) => ayri.add(c))
+    else if (ORNEK_AGAC.test(o.name)) o.traverse((c) => ornek.add(c))
+  })
   // çok parçalı ağır malzemeler (taş, çalı, çiçek) 18 m'lik bölgelere bölünür: kamera arkasındakiler çizilmez
   const yuk = new Map<string, number>()
+  // Blender'ın kopyaları (Leaves.001, Leaves.006…) aynı doku ve renkteyse tek malzeme sayılır
+  const tekil = new Map<string, THREE.Material>()
+  const ortak = (x: THREE.Material) => {
+    const m = x as THREE.MeshLambertMaterial
+    const k = [m.type, m.name.replace(/\.\d+/, ''), m.map?.uuid, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.side, m.alphaTest, m.opacity, m.vertexColors, m.customProgramCacheKey()].join('|')
+    if (!tekil.has(k)) tekil.set(k, m)
+    return tekil.get(k)!
+  }
   const parcalar: THREE.Mesh[] = []
   kok.traverse((o) => {
     const m = o as THREE.Mesh
     if (!m.isMesh || ayri.has(m) || Array.isArray(m.material) || (m as THREE.SkinnedMesh).isSkinnedMesh) return
+    m.material = ortak(m.material)
     parcalar.push(m)
     yuk.set(m.material.uuid, (yuk.get(m.material.uuid) ?? 0) + (m.geometry.index?.count ?? 0) / 3)
   })
-  const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[] }>()
+  const kova = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; ornek: boolean; geos: THREE.BufferGeometry[] }>()
   const orta = new THREE.Vector3()
   for (const m of parcalar) {
-    const mat = m.material as THREE.Material
+    const asil = m.material as THREE.MeshLambertMaterial, duz = duzRenkMi(asil), mat = duz ? duzRenkMalzemesi() : asil
     const g = floataAc(m.geometry)
+    if (duz) renkYaz(g, asil.color)
     g.applyMatrix4(m.matrixWorld)
     const imza = Object.keys(g.attributes).sort().join(',') + (g.index ? 'i' : '')
     let bolge = ''
-    if ((yuk.get(mat.uuid) ?? 0) > 9000) {
+    if (!ornek.has(m) && (yuk.get(mat.uuid) ?? 0) > 9000) {
       g.computeBoundingBox()
       g.boundingBox!.getCenter(orta)
       bolge = Math.round(orta.x / 18) + ',' + Math.round(orta.z / 18)
     }
-    const anahtar = mat.uuid + '|' + imza + '|' + m.castShadow + m.receiveShadow + '|' + bolge
+    const anahtar = mat.uuid + '|' + imza + '|' + m.castShadow + m.receiveShadow + ornek.has(m) + '|' + bolge
     let k = kova.get(anahtar)
-    if (!k) { k = { mat, cast: m.castShadow, recv: m.receiveShadow, geos: [] }; kova.set(anahtar, k) }
+    if (!k) { k = { mat, cast: m.castShadow, recv: m.receiveShadow, ornek: ornek.has(m), geos: [] }; kova.set(anahtar, k) }
     k.geos.push(g)
   }
   for (const m of parcalar) m.removeFromParent()
@@ -125,6 +170,7 @@ function statikBirlestir(kok: THREE.Object3D) {
     mesh.castShadow = k.cast
     mesh.receiveShadow = k.recv
     mesh.matrixAutoUpdate = false
+    if (k.ornek) mesh.name = 'U3_birlesik'
     kok.add(mesh)
   }
   // kalan (ayrı) nesneler de her karede matris hesaplamasın
@@ -137,32 +183,44 @@ const GOL = { x: 7.324, z: 18.072, a: 2.29, b: 1.35 }
 const golde = (x: number, z: number) => Math.hypot((x - GOL.x) / GOL.a, (z - GOL.z) / GOL.b)
 
 /** Modeldeki iki kusur: gölün ön kıyısında zemin suyun üstüne çıkıyor; yuvarlak camın ön yüzü çerçevesiyle aynı düzlemde. */
-function modelDuzelt(kok: THREE.Object3D) {
+function modelDuzelt(kok: THREE.Object3D, har: Harita) {
+  kok.updateMatrixWorld(true)
   const cam = kok.getObjectByName('K_pencere')
   if (cam) { cam.position.z += 0.012; cam.updateMatrixWorld(true) }
   const zemin = kok.getObjectByName('Zemin') as THREE.Mesh | undefined
   if (!zemin?.isMesh) return
-  const g = floataAc(zemin.geometry), ters = zemin.matrixWorld.clone().invert(), v = new THREE.Vector3()
+  const g = floataAc(zemin.geometry), v = new THREE.Vector3()
+  g.applyMatrix4(zemin.matrixWorld)
   const poz = g.attributes.position as THREE.BufferAttribute
   for (let i = 0; i < poz.count; i++) {
-    v.fromBufferAttribute(poz, i).applyMatrix4(zemin.matrixWorld)
+    v.fromBufferAttribute(poz, i)
     const e = golde(v.x, v.z)
     if (e > 1.12 || v.y < -0.22) continue
     v.y = THREE.MathUtils.lerp(-0.22, v.y, THREE.MathUtils.smoothstep(e, 0.94, 1.12))
-    v.applyMatrix4(ters)
     poz.setXYZ(i, v.x, v.y, v.z)
   }
+  zeminiIsle(g, har)
   zemin.geometry = g
+  zemin.position.set(0, 0, 0); zemin.quaternion.identity(); zemin.scale.setScalar(1)
+  zemin.updateMatrixWorld(true)
+  // ağaç ve taşlar ekranda görünen araziye oturur: önce zemin son halini alır, sonra parçalar dizilir
+  const tepeler = ['TepeYakin', 'TepeUzak'].map((ad) => kok.getObjectByName(ad) as THREE.Mesh | undefined).filter((o) => o?.isMesh) as THREE.Mesh[]
+  const yuzey = yuzeyKur([{ ag: zemin }, ...tepeler.map((ag) => ({ ag, atla: ag.name === 'TepeYakin' ? (x: number, z: number) => golde(x, z) < 1.03 : undefined }))])
+  kok.userData.yuzey = yuzey
+  kok.userData.zemin = { ag: new THREE.Mesh(g.clone()), yuzey }
+  kok.userData.orman = parcalariDiz(kok, har, yuzey)
+  kok.updateMatrixWorld(true)
 }
 
-function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
+function Bahce({ har, ornekler, ayar }: { har: Harita; ornekler: Ornekler; ayar: SahneAyar }) {
   const { gl } = useThree()
   const bahce = useGLTF(varlik('bahce.glb'))
   const kit = useGLTF(varlik('ornek-kit.glb'))
+  const agacKiti = useGLTF(varlik('agac-kit.glb'))
   const opt = useMemo(() => ({ anizotropi: Math.min(8, gl.capabilities.getMaxAnisotropy()), alfaKapsama: ayar.kalite.alfaKapsama }), [gl, ayar.kalite])
 
   useMemo(() => {
-    lambertle(bahce.scene); lambertle(kit.scene)
+    lambertle(bahce.scene); lambertle(kit.scene); lambertle(agacKiti.scene)
     // sahne önbellekte durur: ikinci girişte (kademe değişince) birleştirme yeniden yapılmaz
     if (!bahce.scene.userData.hazir) bahce.scene.traverse((o) => {
       const m = o as THREE.Mesh
@@ -171,7 +229,8 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       mats.forEach((x) => malzemeDuzelt(x, opt))
       const ad = (mats[0] as THREE.MeshStandardMaterial).name || ''
       m.receiveShadow = true
-      m.castShadow = !/^(zemin_mat|tepe_|dag|gol_su)/.test(ad)
+      // minik çiçek ve düşen yaprakların gölgesi seçilmez
+      m.castShadow = !/^(zemin_mat|tepe_|dag|gol_su|Flowers|nilufer|KunyeEtiket)/.test(ad)
       if (ad === 'tepe_yakin' && !mats[0].userData.gol) { mats[0].userData.gol = 1; golUstunuAc(mats[0], GOL) }
       if (/^(tepe_|dag)/.test(ad)) m.castShadow = m.receiveShadow = false
       if ((mats[0] as THREE.MeshStandardMaterial).alphaTest > 0) m.receiveShadow = false
@@ -179,8 +238,12 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
     })
     if (!bahce.scene.userData.hazir) {
     bahce.scene.updateMatrixWorld(true)
-    modelDuzelt(bahce.scene)
-    ISIK.fenerler = ['KD_fener', 'KM_fener'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
+    modelDuzelt(bahce.scene, har)
+    ISIK.fenerler = ['KD_fener', 'KM_fener', 'K_pencere'].flatMap((ad) => { const f = bahce.scene.getObjectByName(ad); return f ? [f.getWorldPosition(new THREE.Vector3())] : [] })
+    const agiz = bahce.scene.getObjectByName('KD_baca_ust')
+    if (agiz) { const k = new THREE.Box3().setFromObject(agiz), p = k.getCenter(new THREE.Vector3()); Object.assign(baca, { x: p.x, y: k.max.y + 0.04, z: p.z, var: true }) }
+    // kapı tabelalarının yeri birleştirmeden önce okunur (Adaciklar.tsx üstüne ders adını yazar)
+    bahce.scene.userData.tabela = Object.fromEntries(har.adacik.flatMap((a) => { const t = bahce.scene.getObjectByName('KAPI_tabela_' + a.id); return t ? [[a.id, t.matrixWorld.clone()]] : [] }))
     statikBirlestir(bahce.scene)
     bahce.scene.userData.hazir = true
     }
@@ -201,7 +264,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       m.material = k
       kuruAgac.yaprak.push(k)
     })
-  }, [bahce, kit, opt])
+  }, [bahce, kit, agacKiti, har, opt])
 
   const orneklerGrubu = useMemo(() => {
     const grup = new THREE.Group()
@@ -218,43 +281,54 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
       })
       return l
     }
+    const yuzey = bahce.scene.userData.yuzey as Yuzey
+    const ormanAgaci: OrmanAgaci[] = [...(bahce.scene.userData.orman as OrmanAgaci[] ?? [])]
     let o = 0
     for (const t of ornekler.turler) {
-      const kalip = kaliplar[t.ad]
+      const kalip = /^Grass/.test(t.ad) ? null : kaliplar[t.ad]
       const ofs = o
       o += t.adet * 12
       if (!kalip) continue
-      const ot = /^(Grass|Clover|Petal|Plant|Flower)/.test(t.ad), cim = /^Grass/.test(t.ad), cam = /^Pine/.test(t.ad)
+      const ot = /^(Clover|Petal|Plant|Flower)/.test(t.ad), cam = /^Pine/.test(t.ad)
       // liste dosyada karışık sırada: ilk n örnek her yerde eşit seyrelme demek
       const adet = Math.round(t.adet * (ot ? ayar.kalite.cim : cam ? ayar.kalite.cam : 1))
       // yakın: tam model · uzak: sade · seyrek: az ama geniş yapraklı (ornek-kit.glb, __uzak ve __seyrek)
       const seviye: Record<string, ReturnType<typeof parcalariAl>> = { yakin: parcalariAl(kalip) }
       for (const sv of ['uzak', 'seyrek']) if (kaliplar[t.ad + '__' + sv]) seviye[sv] = parcalariAl(kaliplar[t.ad + '__' + sv])
-      const kova: Record<string, number[]> = {}
+      const kova: Record<string, { b: number; x: number; z: number; o: number }[]> = {}
       for (let i = 0; i < adet; i++) {
-        const b = ofs + i * 12, x = f[b + 3] * t.yer, z = f[b + 11] * t.yer
+        const b = ofs + i * 12, yr = bitkiYeri(har, t.ad, i, f[b + 3] * t.yer, f[b + 11] * t.yer)
+        if (!yr) continue
+        const { x, z } = yr
+        if (yr.agac !== undefined) { ormanAgaci.push({ x, z, o: yr.olcek, yon: i * 2.4, tur: yr.agac }); continue }
+        if (cam && ayakYuzeyi(yuzey, x, z, 3) === null) continue // arazi burada bitiyor
         if (ot && golde(x, z) < 1.15) continue // suyun içinde ot bitmez
         let k: string
-        if (!cam) { const h = cim ? ayar.kalite.cimHucre : 16; k = Math.floor(x / h) + ',' + Math.floor(z / h) }
+        if (!cam) k = Math.floor(x / 16) + ',' + Math.floor(z / 16)
         else {
           // orman: yakın çamlar kare kare, uzak halkalar dilim dilim (az çizim çağrısı)
           const r = Math.hypot(x, z)
           k = r < 45 ? Math.floor(x / 24) + ',' + Math.floor(z / 24) : (r < 80 ? 'uzak' : 'seyrek') + ':' + Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 9.999)
         }
-        ;(kova[k] ??= []).push(b)
+        ;(kova[k] ??= []).push({ b, x, z, o: yr.olcek })
       }
       for (const [k, liste] of Object.entries(kova)) {
         const sabit = k.includes(':') ? k.split(':')[0] : null
         for (const [sv, parcalar] of Object.entries(seviye)) {
           if (sabit && sv !== sabit) continue
           if (cam && !sabit && sv === 'seyrek') continue
+          const dip: Dip | null = cam ? dipBul(parcalar) : null
           for (const pc of parcalar) {
             let mat = malzemeDuzelt(pc.m, opt)
-            if (ot && !ayar.azHareket) mat = salla(mat)
+            if (ot && !ayar.azHareket) mat = salla(mat, true)
+            // çam dalı iki yüzlü çizilince orman iki kat boyanır; tek yüzle fark seçilmiyor
+            if (cam && mat.side !== THREE.FrontSide) { mat.side = THREE.FrontSide; mat.shadowSide = THREE.DoubleSide; mat.needsUpdate = true }
             const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
-            liste.forEach((b, i) => {
-              const d = t.don, y = t.yer
-              m4.set(f[b] * d, f[b + 1] * d, f[b + 2] * d, f[b + 3] * y, f[b + 4] * d, f[b + 5] * d, f[b + 6] * d, f[b + 7] * y, f[b + 8] * d, f[b + 9] * d, f[b + 10] * d, f[b + 11] * y, 0, 0, 0, 1)
+            liste.forEach(({ b, x, z, o: olcek }, i) => {
+              const d = t.don * olcek, ex = f[b + 3] * t.yer, ez = f[b + 11] * t.yer
+              // çam dibiyle çizilen yüzeye oturur; taşınan bitki eski yerindeki zemine göre payını korur
+              const dik = f[b + 5] * d, y = dip ? (ayakYuzeyi(yuzey, x, z, dip.r * dik) ?? yuzey(x, z)!) - (dip.y + GOMME) * dik : f[b + 7] * t.yer + (x === ex && z === ez ? kabarti(har, x, z) : yukseklik(har.yukseklik, x, z) - yukseklik({ ...har.yukseklik, h: har.yukseklik.ham ?? har.yukseklik.h }, ex, ez))
+              m4.set(f[b] * d, f[b + 1] * d, f[b + 2] * d, x, f[b + 4] * d, f[b + 5] * d, f[b + 6] * d, y, f[b + 8] * d, f[b + 9] * d, f[b + 10] * d, z, 0, 0, 0, 1)
               m4.multiply(pc.lm)
               im.setMatrixAt(i, m4)
             })
@@ -274,8 +348,32 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
         }
       }
     }
+    // çamların arasına karışan geniş yapraklılar (öğrencinin ağaçlarıyla aynı kit)
+    const q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), yer = new THREE.Vector3(), boy = new THREE.Vector3()
+    ;['A_sogut', 'A_dev_agac'].forEach((ad, tur) => {
+      const kalip = agacKiti.scene.getObjectByName(ad)
+      if (!kalip) return
+      const dilim: Record<number, OrmanAgaci[]> = {}
+      for (const a of ormanAgaci) if (a.tur === tur) (dilim[Math.floor((Math.atan2(a.z, a.x) / Math.PI + 1) * 1.999)] ??= []).push(a)
+      const parcalar = parcalariAl(kalip), dip = dipBul(parcalar)
+      for (const pc of parcalar) {
+        const mat = pc.m.clone()
+        mat.userData = {}
+        malzemeDuzelt(mat, opt)
+        for (const liste of Object.values(dilim)) {
+          const im = new THREE.InstancedMesh(pc.g, mat, liste.length)
+          liste.forEach((a, i) => im.setMatrixAt(i, m4.compose(yer.set(a.x, (ayakYuzeyi(yuzey, a.x, a.z, dip.r * a.o) ?? yuzey(a.x, a.z) ?? 0) - (dip.y + GOMME) * a.o, a.z), q.setFromAxisAngle(Y, a.yon), boy.setScalar(a.o)).multiply(pc.lm)))
+          im.computeBoundingSphere()
+          im.castShadow = im.receiveShadow = false
+          golgesiz(im)
+          im.userData.seviye = 'tek'; im.userData.ara = [0, Infinity]
+          im.matrixAutoUpdate = false
+          grup.add(im)
+        }
+      }
+    })
     return grup
-  }, [kit, ornekler, ayar, opt])
+  }, [bahce, kit, agacKiti, har, ornekler, ayar, opt])
   useEffect(() => () => { for (const im of orneklerGrubu.children as THREE.InstancedMesh[]) im.dispose() }, [orneklerGrubu])
 
   // örnek parçaları: yakında tam, uzakta sade model; çim belli mesafeden sonra hiç çizilmez
@@ -295,6 +393,7 @@ function Bahce({ ornekler, ayar }: { ornekler: Ornekler; ayar: SahneAyar }) {
     <>
       <primitive object={bahce.scene} />
       <primitive object={orneklerGrubu} />
+      <Cimen har={har} kalite={ayar.kalite} zemin={bahce.scene.userData.zemin} golde={golde} />
     </>
   )
 }
@@ -331,18 +430,19 @@ function kovaYap() {
 }
 
 /* ---------------- karakter modeli ---------------- */
-function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
+const KOYLU_OLCEK = 1.42
+const _el = new THREE.Quaternion(), _govde = new THREE.Quaternion()
+function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli, azHareket }: {
+  azHareket: boolean
   golgeCanli: boolean
   id: KarakterId
   kovaRef: React.RefObject<THREE.Group | null>
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
-  const kaynak = useGLTF(varlik(`karakter-${id}.glb`))
-  const genel = useGLTF(varlik('anim-genel.glb'))
-  const hareket = useGLTF(varlik('anim-hareket.glb'))
+  const [kaynak, ...hareketler] = useGLTF(karakterDosyalari(id))
   const durum = useAnimationStore((s) => s.animationStatus)
 
-  const { sahne, mixer, akt } = useMemo(() => {
+  const { sahne, mixer, akt, kap, bas } = useMemo(() => {
     const sahne = iskeletKopyala(kaynak.scene) as THREE.Group
     sahne.traverse((n) => {
       const m = n as THREE.Mesh
@@ -352,14 +452,18 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
       m.receiveShadow = true
       m.frustumCulled = false
       const mats = Array.isArray(m.material) ? m.material : [m.material]
-      mats.forEach((x) => { const s = x as THREE.MeshStandardMaterial; s.roughness = 0.85; s.metalness = 0 })
+      mats.forEach((x) => { const s = x as THREE.MeshStandardMaterial; s.roughness = 0.85; s.metalness = 0; kenarIsigi(s) })
     })
-    const kutu = new THREE.Box3().setFromObject(sahne)
-    sahne.scale.setScalar(1.5 / (kutu.max.y - kutu.min.y))
+    const kap = sahne.getObjectByName('SulamaKabi') as THREE.Mesh | undefined
+    if (kap) sahne.scale.setScalar(KOYLU_OLCEK)
+    else {
+      const kutu = new THREE.Box3().setFromObject(sahne)
+      sahne.scale.setScalar(1.5 / (kutu.max.y - kutu.min.y))
+    }
     const mixer = new THREE.AnimationMixer(sahne)
-    const klipler = [...genel.animations, ...hareket.animations]
+    const klipler = hareketler.flatMap((h) => h.animations)
     const akt: Record<string, THREE.AnimationAction> = {}
-    for (const [ad, kn] of [['bekle', 'Idle_A'], ['yuru', 'Walking_A'], ['kos', 'Running_A'], ['zipla', 'Jump_Idle'], ['etkilesim', 'Interact']] as const) {
+    for (const [ad, kn] of [['bekle', 'Idle_A'], ['yuru', 'Walking_A'], ['kos', 'Running_A'], ['zipla', 'Jump_Idle'], ['etkilesim', 'Interact'], ['dok', 'Water']] as const) {
       const c = klipler.find((k) => k.name === kn)
       if (!c) continue
       const a = mixer.clipAction(c)
@@ -367,14 +471,25 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
       a.setEffectiveWeight(ad === 'bekle' ? 1 : 0)
       akt[ad] = a
     }
-    if (akt.etkilesim) { akt.etkilesim.setLoop(THREE.LoopOnce, 1); akt.etkilesim.stop() }
-    return { sahne, mixer, akt }
-  }, [kaynak, genel, hareket, golgeCanli])
+    for (const a of [akt.etkilesim, akt.dok]) if (a) { a.setLoop(THREE.LoopOnce, 1); a.stop() }
+    return { sahne, mixer, akt, kap, bas: sahne.getObjectByName('head') }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hareket dosyaları kaynakla birlikte değişir
+  }, [kaynak, golgeCanli])
 
   // kova sağ ele
   useEffect(() => {
     const kova = kovaRef.current
     if (!kova) return
+    if (kap) {
+      // bu karakterlerin kendi sulama kabı var: kova görünmez, yalnız suyun çıktığı ağzı gösterir
+      const P = (kap.geometry as THREE.BufferGeometry).attributes.position
+      let u = 0
+      for (let i = 1; i < P.count; i++) if (P.getZ(i) > P.getZ(u)) u = i
+      kap.add(kova)
+      kova.scale.setScalar(1e-4)
+      kova.position.fromBufferAttribute(P, u)
+      return () => { kap.remove(kova) }
+    }
     let el: THREE.Object3D | null = null
     sahne.traverse((o) => { if (!el && /^handslot\.?r$/.test(o.name)) el = o })
     if (!el) return
@@ -386,7 +501,7 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
     kova.scale.setScalar(1 / ws.x)
     kova.position.set(0, -0.19 / ws.x, 0)
     return () => { kemik.remove(kova) }
-  }, [sahne, kovaRef])
+  }, [sahne, kap, kovaRef])
 
   useEffect(() => {
     etkilesimRef.current = () => {
@@ -399,23 +514,63 @@ function KarakterModeli({ id, kovaRef, etkilesimRef, golgeCanli }: {
     }
   }, [akt, etkilesimRef])
 
+  const doker = useRef(false)
   const agirlik = useRef({ bekle: 1, yuru: 0, kos: 0, zipla: 0 })
+  const beden = useRef({ hiz: 0, yon: oyuncuKonum.yon, egim: 0, yatis: 0, bas: 0, dur: 0 })
   useFrame((_, dt) => {
     const hedef = { bekle: 0, yuru: 0, kos: 0, zipla: 0 }
-    if (durum === 'WALK') hedef.yuru = 1
-    else if (durum === 'RUN') hedef.kos = 1
-    else if (durum.startsWith('JUMP')) hedef.zipla = 1
-    else hedef.bekle = 1
-    const k = Math.min(1, dt * 8)
+    // adımlar gerçek hızı izler: kalkarken ve dururken ayak kaymaz
+    const B = beden.current, h = oyuncuKonum.hiz, d60 = Math.min(0.05, dt)
+    if (durum.startsWith('JUMP')) hedef.zipla = 1
+    else {
+      hedef.kos = THREE.MathUtils.smoothstep(h, YURUME * 1.08, KOSMA * 0.85)
+      hedef.yuru = THREE.MathUtils.smoothstep(h, 0.15, 1.3) * (1 - hedef.kos)
+      hedef.bekle = 1 - hedef.yuru - hedef.kos
+    }
+    akt.yuru?.setEffectiveTimeScale(THREE.MathUtils.clamp(h / YURUME, 0.6, 1.3))
+    akt.kos?.setEffectiveTimeScale(THREE.MathUtils.clamp(h / KOSMA, 0.8, 1.05))
+    // su dökerken kolu uzanmış halde durur, bırakınca iner
+    const s = useBahce.getState().sahne, dok = s?.tur === 'sula' && s.asama !== 'yeser', e = akt.dok ?? akt.etkilesim
+    if (e && dok !== doker.current) {
+      doker.current = dok
+      if (dok) { e.reset(); e.setEffectiveWeight(1); e.fadeIn(0.15).play() } else { e.paused = false; e.fadeOut(0.35) }
+    }
+    if (e && dok && e.time > e.getClip().duration * 0.45) e.paused = true
+    const k = 1 - Math.exp(-dt * 11)
     for (const ad of ['bekle', 'yuru', 'kos', 'zipla'] as const) {
       agirlik.current[ad] += (hedef[ad] - agirlik.current[ad]) * k
-      akt[ad]?.setEffectiveWeight(agirlik.current[ad])
+      // sulama kabını iki eliyle eğerken duruş ona bırakılır
+      akt[ad]?.setEffectiveWeight(agirlik.current[ad] * (akt.dok?.isRunning() || akt.dok?.paused ? 1 - akt.dok.getEffectiveWeight() : 1))
     }
-    mixer.update(Math.min(0.05, dt))
+    mixer.update(d60)
+    if (kap) {
+      kap.visible = !!kovaRef.current?.visible
+      // taşırken dik durur, ağzı öne bakar; dökerken eğimi hareketin kendisi verir
+      if (kap.visible && !dok) kap.quaternion.copy(kap.parent!.getWorldQuaternion(_el).invert()).multiply(sahne.getWorldQuaternion(_govde))
+    }
+    // kalkarken öne, dururken geriye, dönerken içe yatar
+    const y = 1 - Math.exp(-d60 * 9), donus = sar(oyuncuKonum.yon - B.yon) / Math.max(d60, 1e-3), ivme = (h - B.hiz) / Math.max(d60, 1e-3)
+    B.hiz = h; B.yon = oyuncuKonum.yon
+    B.egim += ((azHareket ? 0 : THREE.MathUtils.clamp(ivme * 0.014, -0.13, 0.13) + 0.05 * hedef.kos) - B.egim) * y
+    B.yatis += ((azHareket ? 0 : THREE.MathUtils.clamp(donus * h * 0.006, -0.15, 0.15)) - B.yatis) * y
+    sahne.rotation.set(B.egim, 0, -B.yatis)
+    // dururken yakınındaki şeye bakar; bakacak bir şey yoksa arada çevresine göz atar
+    B.dur = h > 0.3 ? 0 : B.dur + d60
+    const st = useBahce.getState(), p = st.sahne || st.secimAcik || B.dur < 0.4 ? null : bakilacak(st.secim)
+    let aci = 0
+    if (p) { aci = sar(Math.atan2(p[0] - oyuncuKonum.x, p[1] - oyuncuKonum.z) - oyuncuKonum.yon); aci = Math.abs(aci) > 2 ? 0 : THREE.MathUtils.clamp(aci, -0.95, 0.95) }
+    else if (B.dur > 4 && !azHareket && !st.secimAcik) { const f = (B.dur - 4) % 9; aci = f < 1.9 ? 0.6 * Math.sin((f / 1.9) * Math.PI) : f > 3.4 && f < 5.2 ? -0.5 * Math.sin(((f - 3.4) / 1.8) * Math.PI) : 0 }
+    B.bas += (aci - B.bas) * (1 - Math.exp(-d60 * 5))
+    bas?.rotateY(B.bas)
   })
 
   return <primitive object={sahne} position={[0, -AYAK, 0]} />
 }
+
+/** Karakterin başını çevireceği nokta. */
+const bakilacak = (s: Secim): [number, number] | null => (!s ? null
+  : s.tur === 'agac' || s.tur === 'yer' ? s.v.p : s.tur === 'cukur' || s.tur === 'sus' ? [s.v.x, s.v.z]
+    : s.tur === 'surpriz' ? [surprizKonum.x, surprizKonum.z] : s.v.kilitli ? s.v.kapi : null)
 
 /* ---------------- yakındaki şey (kart için) ---------------- */
 function yakinBul(har: Harita, x: number, z: number): Secim {
@@ -441,65 +596,61 @@ const secimAnahtari = (s: Secim) => (s ? s.tur + (s.tur === 'agac' ? s.v.obj + s
 /* ---------------- sulama efekti ---------------- */
 const KURU = new THREE.Color('#b8955a'), TAZE = new THREE.Color('#6fae4c'), KTOP = new THREE.Color('#6e5036'), TTOP = new THREE.Color('#4e3624')
 
+/** Kovadan ağacın dibine süzülen suyun havada kaldığı süre (sn) ve ağırlığı. */
+const SU_UCUS = 0.55, SU_AGIRLIK = 9.8
+const SU_RENK = ['#9fdcf2', '#c9effa', '#7cc8e8'], SEVINC_RENK = ['#ffe08a', '#fff3c4', '#c8f09a']
+const _kova = new THREE.Vector3()
+
 function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React.RefObject<THREE.Group | null>; azHareket: boolean }) {
-  const { damla, yaprak, grup } = useMemo(() => {
-    const grup = new THREE.Group()
-    const dg = new THREE.SphereGeometry(0.035, 6, 4)
-    const dm = new THREE.MeshBasicMaterial({ color: '#8fd0ea', transparent: true, opacity: 0.9, depthWrite: false })
-    const damla = Array.from({ length: 46 }, () => { const m = new THREE.Mesh(dg, dm); m.visible = false; grup.add(m); return { m, t: 2, v: new THREE.Vector3(), gec: 0 } })
-    const yg = new THREE.PlaneGeometry(0.12, 0.08)
-    const yaprak = Array.from({ length: 34 }, (_, i) => {
-      const m = new THREE.Mesh(yg, new THREE.MeshBasicMaterial({ color: i % 3 ? '#7cc35a' : '#b5e08c', side: THREE.DoubleSide, transparent: true, depthWrite: false }))
-      m.visible = false
-      grup.add(m)
-      return { m, t: 2, v: new THREE.Vector3(), r: new THREE.Vector3() }
-    })
-    return { damla, yaprak, grup }
+  const islak = useMemo(() => {
+    const m = lekeYap(0.95)
+    m.visible = false
+    ;(m.material as THREE.MeshBasicMaterial).color.set('#2a180c')
+    return m
   }, [])
-  const atildi = useRef(false)
-  const onceki = useRef<number>(-1)
+  useEffect(() => () => suAkisi(null), [])
+  const hal = useRef({ canlandi: false, suyor: false, damla: 0 })
 
   useFrame((_, dtHam) => {
-    const dt = Math.min(0.05, dtHam)
-    const { sahne, sahneIlerle } = useBahce.getState()
+    const dt = Math.min(0.05, dtHam), h = hal.current
+    useBahce.getState().sahneIlerle(dt)
+    const { sahne, sulama } = useBahce.getState()
     const kova = kovaRef.current
     const suYuzey = kova?.getObjectByName('su')
-    if (!sahne) { onceki.current = -1; return }
-    sahneIlerle(dt)
-    if (sahne.tur !== 'sula') return
-    const S = sahne, a = S.agac
-    if (onceki.current < 0) {
-      atildi.current = false
-      damla.forEach((d) => { d.t = -Math.random() * 1.1; d.m.visible = false })
+    const S = sahne?.tur === 'sula' ? sahne : null
+    const akiyor = S !== null && S.asama !== 'yeser' && S.t > 0.25
+    // kova dökerken eğilir, bırakınca doğrulur
+    if (kova) kova.rotation.z += ((S && S.asama !== 'yeser' ? -0.9 : 0) - kova.rotation.z) * Math.min(1, dt * 9)
+    suAkisi(akiyor ? sulama?.dolum ?? 1 : null)
+    const im = islak.material as THREE.MeshBasicMaterial
+    if (!S) {
+      h.suyor = false
+      im.opacity = Math.max(0, im.opacity - dt * 0.5)
+      islak.visible = im.opacity > 0.01 && islak.visible
+      return
     }
-    onceki.current = S.t
+    if (!h.suyor) Object.assign(h, { suyor: true, canlandi: false, damla: 0 })
+    const a = S.agac, dolum = S.asama === 'yeser' ? 1 : sulama?.dolum ?? 0
     const yerY = yukseklik(har.yukseklik, a.p[0], a.p[1])
-    const hedef = new THREE.Vector3(a.p[0], yerY + 0.15, a.p[1])
-    if (S.t > 0.4 && S.t < 2.4 && !azHareket) {
-      for (const d of damla) {
-        if (d.t <= 0) {
-          d.t += dt
-          if (d.t > 0) {
-            if (kova?.visible) { kova.getWorldPosition(d.m.position); d.m.position.y += 0.15 } else d.m.position.copy(hedef).setY(yerY + 1)
-            d.v.subVectors(hedef, d.m.position).multiplyScalar(1 / 0.7)
-            d.v.y += 0.7 * 9.8 * 0.5
-            d.v.x += (Math.random() - 0.5) * 0.6
-            d.v.z += (Math.random() - 0.5) * 0.6
-            d.m.visible = true
-            d.gec = 0
-          }
-          continue
-        }
-        if (!d.m.visible) continue
-        d.gec += dt
-        d.v.y -= 9.8 * dt
-        d.m.position.addScaledVector(d.v, dt)
-        if (d.gec > 0.75 || d.m.position.y < yerY) { d.m.visible = false; d.t = -Math.random() * 0.35 }
+    // toprak ıslandıkça koyulaşır
+    islak.visible = true
+    islak.position.set(a.p[0], yerY + 0.03, a.p[1])
+    islak.scale.setScalar(0.45 + 0.55 * dolum)
+    im.opacity = Math.min(0.95, 0.35 + dolum)
+    // su: kovanın ağzından dibe kavis çizer, değdiği yerde küçük bir taç sıçratır
+    if (akiyor && !azHareket) {
+      h.damla -= dt
+      while (h.damla <= 0) {
+        h.damla += 0.045
+        if (kova?.visible) { kova.getWorldPosition(_kova); if (kova.scale.x > 0.01) _kova.y += 0.12 } else _kova.set(a.p[0], yerY + 1, a.p[1])
+        const aci = Math.random() * Math.PI * 2, r = 0.1 + Math.random() * 0.24, tx = a.p[0] + Math.cos(aci) * r, tz = a.p[1] + Math.sin(aci) * r
+        savur({ tur: 'damla', x: _kova.x, y: _kova.y, z: _kova.z, adet: 2, yaricap: 0.035, renkler: SU_RENK, boy: 0.085, omur: SU_UCUS, agirlik: SU_AGIRLIK, yayil: 0.04, hiz: [(tx - _kova.x) / SU_UCUS, (yerY + 0.05 - _kova.y) / SU_UCUS + 0.5 * SU_AGIRLIK * SU_UCUS, (tz - _kova.z) / SU_UCUS] })
+        savur({ tur: 'damla', x: tx, y: yerY + 0.05, z: tz, adet: 2, yaricap: 0.05, renkler: SU_RENK, boy: 0.05, omur: 0.32, agirlik: 7, disari: 0.75, yukari: 1.5, gec: SU_UCUS * 0.9 })
       }
-    } else damla.forEach((d) => { d.m.visible = false })
-    if (kova?.visible) kova.rotation.z = S.t < 2.4 ? -Math.min(1, S.t / 0.4) * 0.9 : -Math.max(0, 0.9 - (S.t - 2.4) * 2)
-    if (S.t > 1.6 && suYuzey) suYuzey.visible = false
-    const k = Math.min(1, Math.max(0, (S.t - 1.8) / 2.5)), e = k * k * (3 - 2 * k)
+    }
+    if (suYuzey) { suYuzey.visible = dolum < 1; suYuzey.position.y = 0.15 - 0.12 * dolum; suYuzey.scale.setScalar(1 - 0.18 * dolum) }
+    // dökerken yapraklar kıpırdanır gibi hafifçe canlanır, doyunca asıl rengine döner
+    const k = S.asama === 'yeser' ? Math.min(1, S.t / 1.7) : 0, e = 0.35 * dolum + 0.65 * k * k * (3 - 2 * k)
     if (a.obj === 'SusamisAgac') {
       for (const m of kuruAgac.yaprak) m.color.copy(KURU).lerp(TAZE, e)
       kuruAgac.zemin?.color.copy(KTOP).lerp(TTOP, e)
@@ -507,29 +658,21 @@ function SulamaEfekti({ har, kovaRef, azHareket }: { har: Harita; kovaRef: React
     } else {
       // dikili ağaç: yapraklar solgundan türün kendi rengine döner
       for (const y of solgunYapraklar.get(a) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, e)
+      for (const b of S.digerleri) for (const y of solgunYapraklar.get(b) ?? []) y.m.color.copy(SOLGUN).lerp(y.asil, k)
     }
-    if (S.t > 2.2 && !atildi.current && !azHareket) {
-      atildi.current = true
-      for (const y of yaprak) {
-        y.t = 0
-        y.m.visible = true
-        y.m.position.set(a.p[0] + (Math.random() - 0.5) * 1.6, yerY + 2 + Math.random() * 2.2, a.p[1] + (Math.random() - 0.5) * 1.6)
-        y.v.set((Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 1.2)
-        y.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
+    if (S.asama === 'yeser' && !h.canlandi) {
+      h.canlandi = true
+      sevincSesi()
+      // can dipten tepeye yürür: yerde su halkası, gövdeyi saran ışık, tepeden taze yaprak
+      for (const [n, b] of [a, ...S.digerleri.slice(0, 5)].entries()) {
+        const [x, z] = b.p, y = yukseklik(har.yukseklik, x, z), gec = n * 0.18
+        dalgaAc({ x, z, yaricap: n ? 1.7 : 2.6, renk: '#8fdcf5', sure: 1.3, gec })
+        savur({ tur: 'sarmal', x, y: y + 0.1, z, adet: n ? 10 : 26, yaricap: 0.8, yukari: 2.9, renkler: SEVINC_RENK, boy: 0.2, omur: 1.5, gec, yayil: 0.7 })
       }
-    }
-    for (const y of yaprak) {
-      if (y.t > 1.6 || !y.m.visible) continue
-      y.t += dt
-      y.v.y -= 1.2 * dt
-      y.m.position.addScaledVector(y.v, dt)
-      y.m.rotation.x += y.r.x * dt
-      y.m.rotation.y += y.r.y * dt
-      ;(y.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - y.t / 1.6)
-      if (y.t > 1.6) y.m.visible = false
+      patlat({ x: a.p[0], y: yerY + 2.3, z: a.p[1], adet: 26, yaricap: 0.8, guc: 1, renkler: ['#7cc35a', '#b5e08c', '#9ad46f'] })
     }
   })
-  return <primitive object={grup} />
+  return <primitive object={islak} />
 }
 
 /* ---------------- etiketler ---------------- */
@@ -537,8 +680,8 @@ const _iz = new THREE.Vector3()
 function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null> }) {
   const surum = useBahce((s) => s.surum)
   const liste = useMemo(() => {
-    const l = har.adacik.map((a) => ({ id: a.id, x: a.kapi[0], z: a.kapi[1], y: 1.9, metin: a.ad, kilitli: a.kilitli, renk: DERS_RENK[a.ad] ?? '#2A5A3B', susuz: false }))
-    for (const a of har.agac) if (a.evre === 'susuz') l.push({ id: 'susuz-' + a.obj, x: a.p[0], z: a.p[1], y: 3.1, metin: 'Susadı', kilitli: false, renk: '#2f6f8f', susuz: true })
+    const l: { id: string; x: number; z: number; y: number; metin: string; kilitli: boolean; renk: string; susuz: boolean; yon: number | null }[] = har.adacik.map((a) => ({ id: a.id, x: a.kapi[0], z: a.kapi[1], y: 1.9, metin: a.ad, kilitli: a.kilitli, renk: DERS_RENK[a.ad] ?? '#2A5A3B', susuz: false, yon: kapiYonu(a) }))
+    for (const a of har.agac) if (a.evre === 'susuz') l.push({ id: 'susuz-' + a.obj, x: a.p[0], z: a.p[1], y: 3.1, metin: 'Susadı', kilitli: false, renk: '#2f6f8f', susuz: true, yon: null })
     return l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [har, surum])
@@ -556,8 +699,11 @@ function Etiketler({ har, oyuncuRef }: { har: Harita; oyuncuRef: React.RefObject
       // sol üstteki harita ve bakiyenin, sağdaki düğmelerin altına giren tabela gizlenir
       _iz.set(e.x, yukseklik(har.yukseklik, e.x, e.z) + e.y, e.z).project(camera)
       const ex = ((_iz.x + 1) / 2) * size.width, ey = ((1 - _iz.y) / 2) * size.height
-      const ortulu = secimAcik || (ex < 330 && ey < 180 + NAV_H) || (ex > size.width - 120 && ey < 270 + NAV_H) || ey < NAV_H + 10
-      el.style.opacity = ortulu ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
+      const ortulu = secimAcik || (ex < 420 && ey < 165 + NAV_H) || (ex > size.width - 120 && ey < 225 + NAV_H) || ey < NAV_H + 10
+      // adı tabelada okunuyorsa ikinci kez yazılmaz
+      const kx = camera.position.x - e.x, kz = camera.position.z - e.z, ku = Math.hypot(kx, kz)
+      const okunur = e.yon !== null && ku < 21 && camera.position.y < 0.7 * ku + 3 && Math.abs(Math.sin(e.yon) * kx + Math.cos(e.yon) * kz) / (ku || 1) > 0.5
+      el.style.opacity = ortulu || okunur ? '0' : String(Math.max(0, Math.min(1, (menzil - d) / 4)))
     }
   })
   return (
@@ -581,7 +727,8 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
   useEffect(() => () => { kamera.odak = null }, [])
   useFrame(({ size }, dt) => {
     const d = useBahce.getState(), an = d.anlar[0]
-    if (!an || d.secimAcik) {
+    // giriş süzülmesi bitmeden an başlamaz
+    if (!an || d.secimAcik || kamera.giris) {
       if (!an && once.current) { kamera.odak = null; kamera.zoomH = once.current.zoom; once.current = null }
       t.current = 0
       return
@@ -590,11 +737,13 @@ function AnYonetici({ azHareket }: { azHareket: boolean }) {
     if (!azHareket) {
       once.current ??= { zoom: Math.max(-0.3, kamera.zoomH) }
       kamera.odak = { x: an.x, z: an.z }
-      kamera.zoomH = an.tur === 'kilit' ? (size.width < size.height ? 0.3 : 0.12) : -0.3
+      // büyürken önce sokulur, patlayınca geri çekilir: ağacın tamamı kadraja girer
+      const sokul = an.tur === 'evre' && (d.anAsama === 'git' ? t.current > 0.9 : t.current < TOPLANMA)
+      kamera.zoomH = an.tur === 'kilit' ? (size.width < size.height ? 0.3 : 0.12) : sokul ? -0.4 : an.tur === 'evre' ? -0.2 : -0.3
     }
     t.current += Math.min(0.05, dt)
-    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat(); if (an.tur === 'kilit') efekt('kilit'); sevincSesi() }
-    else if (d.anAsama === 'oynat' && t.current > (an.tur === 'kilit' ? 3.4 : 2.8)) { t.current = 0; d.anBitir() }
+    if (d.anAsama === 'git' && t.current > (azHareket ? 0.1 : 1.5)) { t.current = 0; d.anOynat(); if (an.tur === 'kilit') efekt('kilit'); if (an.tur !== 'evre') sevincSesi() }
+    else if (d.anAsama === 'oynat' && t.current > (an.tur === 'kilit' ? 3.4 : an.tur === 'evre' ? 4.2 : 2.8)) { t.current = 0; d.anBitir() }
   })
   return null
 }
@@ -638,8 +787,25 @@ function kameraEngeli(yapilar: ReturnType<typeof yapilariHazirla>, h: THREE.Vect
 
 const _ayak = new THREE.Vector3(), _hedef = new THREE.Vector3(), _bak = new THREE.Vector3(), _e = new THREE.Euler()
 
-function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
-  const ic = useRef({ zoom: kamera.zoomH, yaw: kamera.yawH, pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0 })
+/** Oyuna ilk girişte kamera yukarıdan, hafifçe dönerek süzülür; oturumda bir kez. */
+let girisOynadi = false
+/** Girişte bakışın yukarı kalktığı açı: karakterin ayakları ekranın alt yüzde onuna iner. */
+const GIRIS_KADRAJ = 0.18
+const GIRIS_ZOOM = 0.55, GIRIS_ACI = 0.85
+/** Kare hızından bağımsız yaklaşma payı: kare atlansa da kamera aynı yolu aynı sürede alır. */
+const yaklas = (dt: number, hiz: number) => 1 - Math.exp(-hiz * dt)
+
+function KameraTakip({ har, oyuncuRef, kalite, hareketAz }: { hareketAz: boolean; har: Harita; oyuncuRef: React.RefObject<BVHEcctrlApi | null>; kalite: KademeAyari }) {
+  const giris = useRef(!girisOynadi && !hareketAz ? { zoom: kamera.zoomH, t: 0 } : null)
+  const ic = useRef({ zoom: giris.current ? GIRIS_ZOOM : kamera.zoomH, yaw: kamera.yawH + (giris.current ? GIRIS_ACI : 0), pos: null as THREE.Vector3 | null, odak: new THREE.Vector3(), odakK: 0, kayma: 0, egim: 0, hiz: 0, kadraj: 1, basladi: false })
+  // giriş herhangi bir dokunuş, tuş ya da tekerlekle geçilir
+  useEffect(() => {
+    if (!giris.current) return
+    kamera.giris = true
+    const gec = () => { kamera.giris = false }
+    for (const o of ['pointerdown', 'keydown', 'wheel'] as const) window.addEventListener(o, gec, { passive: true })
+    return () => { kamera.giris = false; for (const o of ['pointerdown', 'keydown', 'wheel'] as const) window.removeEventListener(o, gec) }
+  }, [])
   const yapilar = useMemo(() => yapilariHazirla(har), [har])
   const isik = useRef<THREE.DirectionalLight>(null)
   const golgeSayac = useRef(0)
@@ -660,7 +826,7 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     const g = api?.group, model = api?.model
     if (!g) return
     const cam = camera as THREE.PerspectiveCamera
-    const { secimAcik } = useBahce.getState()
+    const { secimAcik, sahne } = useBahce.getState()
     const yon = model ? _e.setFromQuaternion(model.quaternion, 'YXZ').y : Math.PI
     const hiz = Math.hypot(g.userData.vx ?? 0, g.userData.vz ?? 0)
     // karakter seçimi: kamera önden bakar
@@ -674,16 +840,23 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
       kamera.oncekiZoom = null
     }
     const s = ic.current
-    s.zoom += (kamera.zoomH - s.zoom) * Math.min(1, dt * 5)
+    const gr = giris.current
+    if (gr) {
+      gr.t += dt
+      const o = yumusakGecis(gr.t / GIRIS_SURESI)
+      s.zoom = GIRIS_ZOOM + (kamera.zoomH - GIRIS_ZOOM) * o
+      s.yaw = kamera.yawH + GIRIS_ACI * (1 - o)
+      // öğrenci dokunur, yakınlaştırır ya da yürürse süzülme beklemeden biter; kalan yol hızlıca kapanır
+      if (gr.t >= GIRIS_SURESI || !kamera.giris || gr.zoom !== kamera.zoomH || oyuncuKonum.hiz > 0.5 || secimAcik) { giris.current = null; kamera.giris = false; girisOynadi = true }
+    } else s.zoom += (kamera.zoomH - s.zoom) * yaklas(dt, kamera.odak ? 3 : 5.5)
     const yz = Math.max(0, s.zoom), gz = Math.max(0, -s.zoom)
-    // göz hizasında dokunarak yürürken kamera karakterin arkasına döner. Tuşta ve çubukta dönmez:
-    // yön kameraya göre olduğundan kamera döndükçe yol daireye kayardı
-    if (gz > 0.55 && hiz > 0.3 && !secimAcik && yuruyus.suruyor) {
+    // kamera karakteri izliyorsa, göz hizasında dokunarak yürürken arkasına döner (tuş ve çubukta: yon.ts)
+    if (kameraAyari.izler && gz > 0.55 && hiz > 0.3 && !secimAcik && yuruyus.suruyor) {
       let f = yon + Math.PI - kamera.yawH
       f = Math.atan2(Math.sin(f), Math.cos(f))
       kamera.yawH += f * Math.min(1, dt * 3 * gz)
     }
-    { let f = kamera.yawH - s.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); s.yaw += f * Math.min(1, dt * 6) }
+    { let f = kamera.yawH - s.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); if (!giris.current) s.yaw += f * yaklas(dt, 6.5) }
     const ayak = _ayak.set(g.position.x, g.position.y - AYAK, g.position.z)
     // an oynarken izlenen nokta oyuncudan odağa (ve anlar arasında odaktan odağa) yumuşak kayar
     const od = kamera.odak
@@ -695,34 +868,54 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
     s.odakK += ((od ? 1 : 0) - s.odakK) * Math.min(1, dt * 2.6)
     if (s.odakK > 0.001) ayak.lerp(s.odak, s.odakK)
     const ss = gz * gz * (3 - 2 * gz)
-    const mes = (9 + yz * 42) * (1 - ss) + 0.05 * ss
-    const duz = (0.86 + yz * 0.44) * (1 - ss) + 0.1 * ss, pit = duz + s.egim
+    // takipte kamera alçaktır: ufuk ve gök kadraja girer, karakter alt üçte durur. Uzaklaştıkça tepeye çıkar.
+    const mes = (9.6 + yz * 41.4) * (1 - ss) + 0.05 * ss
+    const tepe = Math.min(1, yz * 2.2)
+    const duz = (0.45 + tepe * 0.41 + yz * 0.44) * (1 - ss) + 0.1 * ss
+    let pit = duz + s.egim, uzun = mes
     const mrk = yz * yz
-    _hedef.set(ayak.x * (1 - mrk), ayak.y + 0.8 * (1 - yz) + 0.42 * ss, ayak.z * (1 - mrk) + yz * 3.5)
+    _hedef.set(ayak.x * (1 - mrk), ayak.y + (1.5 - 0.7 * tepe) * (1 - yz) * (1 - ss) + 1.22 * ss, ayak.z * (1 - mrk) + yz * 3.5)
     // arkada yapı varsa (kulübenin kapısı) kamera yakına girmek yerine çatının üstünden bakar
     if (ss < 0.5) {
       const ax = Math.sin(s.yaw) * Math.cos(duz) * mes, az = Math.cos(s.yaw) * Math.cos(duz) * mes
       const kapali = kameraEngeli(yapilar, _hedef, _hedef.x + ax, _hedef.y + Math.sin(duz) * mes, _hedef.z + az) < 0.9
       s.egim += ((kapali ? Math.max(0, 1.24 - duz) : 0) - s.egim) * Math.min(1, dt * 3.5)
     } else s.egim = 0
+    // kamera çitin ve ormanın içine girmez: kıyıya gelince geri gitmek yerine yükselip yukarıdan bakar
+    if (ss < 0.5) {
+      const izin = kameraIzni(_hedef.x, _hedef.z, Math.sin(s.yaw), Math.cos(s.yaw), Math.cos(pit) * mes)
+      pit = Math.max(pit, Math.min(1.12, Math.acos(Math.min(1, izin / mes))))
+      uzun = Math.min(mes, Math.max(4, izin / Math.cos(pit)))
+    }
     const fx = -Math.sin(s.yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = -Math.cos(s.yaw) * Math.cos(pit)
+    // başlangıç karesi: karakter altta, yol ve kulübe üstünde durur; ilk adımda bakış olağan yerine iner
+    if (Math.hypot(g.position.x - GIRIS.x, g.position.z - GIRIS.z) > 0.5) s.basladi = true
+    s.kadraj += ((s.basladi || od || secimAcik ? 0 : 1) - s.kadraj) * yaklas(dt, 1.8)
+    const bp = pit - GIRIS_KADRAJ * s.kadraj * (1 - ss) * (1 - yz)
     if (ss > 0.01) { _hedef.x += Math.sin(yon) * 0.18 * ss; _hedef.z += Math.cos(yon) * 0.18 * ss }
-    let cx = _hedef.x - fx * mes, cz = _hedef.z - fz * mes
-    let cy = Math.max(_hedef.y - fy * mes, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
+    let cx = _hedef.x - fx * uzun, cz = _hedef.z - fz * uzun
+    let cy = Math.max(_hedef.y - fy * uzun, yukseklik(har.yukseklik, cx, cz) + (ss > 0.5 ? 1.2 : 0.8))
     // yapı arada kalırsa kamera öne çekilir (içeri girmeye karşı hızlı, geri açılırken yumuşak)
     const oran = ss > 0.5 ? 1 : kameraEngeli(yapilar, _hedef, cx, cy, cz)
     if (oran < 1) { cx = _hedef.x + (cx - _hedef.x) * oran; cy = _hedef.y + (cy - _hedef.y) * oran; cz = _hedef.z + (cz - _hedef.z) * oran }
     if (!s.pos) s.pos = new THREE.Vector3(cx, cy, cz)
-    s.pos.lerp(_bak.set(cx, cy, cz), Math.min(1, dt * (oran < 1 ? 14 : 6 + ss * 10)))
+    // girişte yol zaten yumuşaktır, kamera ona gecikmeden uyar
+    s.pos.lerp(_bak.set(cx, cy, cz), gr ? 1 : yaklas(dt, oran < 1 ? 14 : 7.5 + ss * 10))
     cam.position.copy(s.pos)
-    cam.lookAt(_bak.set(s.pos.x + fx, s.pos.y + fy, s.pos.z + fz))
-    cam.fov = yz > 0 ? 42 - yz * 6 : 42 + ss * 20
+    cam.lookAt(_bak.set(s.pos.x - Math.sin(s.yaw) * Math.cos(bp), s.pos.y - Math.sin(bp), s.pos.z - Math.cos(s.yaw) * Math.cos(bp)))
+    // koşarken görüş hafifçe açılır
+    s.hiz += ((hareketAz ? 0 : Math.min(1, Math.max(0, hiz - 3.4) / 2.4)) - s.hiz) * Math.min(1, dt * 3)
+    cam.fov = (yz > 0 ? 45 - yz * 9 : 45 + ss * 17) + s.hiz * 5
     // karakter seçerken alt panel yüzü kapatmasın: görüntü yukarı kayar
-    s.kayma += ((secimAcik ? 0.2 : 0) - s.kayma) * Math.min(1, dt * 5)
+    s.kayma += ((secimAcik ? 0.2 : sahne?.tur === 'dik' ? 0.14 : 0) - s.kayma) * Math.min(1, dt * 5)
     if (s.kayma > 0.002) cam.setViewOffset(size.width, size.height, 0, size.height * s.kayma, size.width, size.height)
     else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
     if (model) model.visible = mes > 1.1
+    // kamerayla karakterin arasına giren dallar seyrelir
+    cam.updateMatrixWorld()
+    if (mes > 2 && yz < 0.3 && !od) ARADA.value.set(g.position.x, g.position.y, g.position.z).applyMatrix4(cam.matrixWorldInverse)
+    else ARADA.value.set(0, 0, 0)
     // güneş gölgesi kamerayı izler
     const l = isik.current
     if (l) {
@@ -755,7 +948,8 @@ function KameraTakip({ har, oyuncuRef, kalite }: { har: Harita; oyuncuRef: React
       shadow-bias={-0.0006}
       shadow-normalBias={0.04}
       shadow-radius={kalite.golgeYumusak}
-      shadow-blurSamples={kalite.golge > 1024 ? 16 : 8}
+      // yarıçapın iki katı örnek yeter; fazlası aynı pikseli yeniden okur
+      shadow-blurSamples={Math.max(8, kalite.golgeYumusak * 2)}
       shadow-intensity={0.72}
       shadow-camera-near={1}
       shadow-camera-far={120}
@@ -773,14 +967,17 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
 }) {
   const karakter = useBahce((s) => s.karakter)
   const kova = useBahce((s) => s.kova)
-  const sahneVar = useBahce((s) => s.sahne !== null)
+  const sahneVar = useBahce((s) => yerindeMi(s.sahne))
   const anVar = useBahce((s) => s.anlar.length > 0)
   const secimAcik = useBahce((s) => s.secimAcik)
+  // koşarken bir iş başlarsa kalan hız iş bitince geri gelmesin
+  useEffect(() => { if (sahneVar || anVar || secimAcik) oyuncuRef.current?.resetLinVel() }, [sahneVar, anVar, secimAcik, oyuncuRef])
   const kovaNesne = useMemo(() => { const k = kovaYap(); if (!golgeCanli) k.traverse((o) => { o.castShadow = false }); return k }, [golgeCanli])
-  const leke = useMemo(() => (golgeCanli ? null : lekeYap(0.52)), [golgeCanli])
+  // ayak dibindeki temas gölgesi: canlı gölge varken de ayaklar yere bassın diye durur, ama daha küçük ve açık
+  const leke = useMemo(() => { const l = lekeYap(golgeCanli ? 0.38 : 0.52); (l.material as THREE.MeshBasicMaterial).opacity = golgeCanli ? 0.6 : 1; return l }, [golgeCanli])
   const kovaRef = useRef<THREE.Group | null>(kovaNesne)
   const baslangic = useMemo(() => {
-    const [x, z] = har.baslangic
+    const { x, z } = GIRIS
     return [x, yukseklik(har.yukseklik, x, z) + AYAK + 0.02, z] as [number, number, number]
   }, [har])
 
@@ -789,62 +986,76 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
     if (!k) return
     k.visible = kova
     const su = k.getObjectByName('su')
-    if (su) su.visible = kova
+    if (su) { su.visible = kova; su.position.y = 0.15; su.scale.setScalar(1) }
   }, [kova])
 
   // sahne başlayınca karakter kuyuya / ağaca döner ve etkileşir
-  const sahneTuru = useBahce((s) => (s.sahne ? s.sahne.tur + (s.sahne.tur === 'sula' ? s.sahne.agac.obj : '') : ''))
+  const sahneTuru = useBahce((s) => (!s.sahne ? '' : s.sahne.tur + (s.sahne.tur === 'sula' ? s.sahne.agac.obj : s.sahne.tur === 'dik' ? s.sahne.adim + (s.tutus ? '+' : '') : '')))
   useEffect(() => {
     const sahne = useBahce.getState().sahne
     if (!sahne) return
     const api = oyuncuRef.current
     const g = api?.group, model = api?.model
     if (!g || !model) return
-    const hedef = sahne.tur === 'sula' ? sahne.agac.p : har.yer.find((y) => y.id === 'kuyu')?.p
+    if (!yerindeMi(sahne)) return
+    const hedef = sahne.tur === 'sula' ? sahne.agac.p : sahne.tur === 'dik' ? [sahne.x, sahne.z] : har.yer.find((y) => y.id === 'kuyu')?.p
     if (hedef) model.rotation.set(0, Math.atan2(hedef[0] - g.position.x, hedef[1] - g.position.z), 0)
-    etkilesimRef.current?.()
+    // su dökme duruşunu karakter modeli kendi tutar
+    if (sahne.tur === 'cek' || (sahne.tur === 'dik' && useBahce.getState().tutus)) etkilesimRef.current?.()
     // yalnız sahne türü değişince
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sahneTuru])
 
-  // başlangıçta bahçeye (−z) dönük dur
+  // başlangıçta kulübeye dönük dur
   useEffect(() => {
     let iptal = false
-    const dene = () => { const m = oyuncuRef.current?.model; if (m) m.rotation.set(0, Math.PI, 0); else if (!iptal) requestAnimationFrame(dene) }
+    const dene = () => { const m = oyuncuRef.current?.model; if (m) m.rotation.set(0, GIRIS.yaw + Math.PI, 0); else if (!iptal) requestAnimationFrame(dene) }
     dene()
     return () => { iptal = true }
   }, [oyuncuRef])
   useEffect(() => { if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceOyuncu = oyuncuRef }, [oyuncuRef])
   const sayac = useRef(0)
-  const adim = useRef(0)
+  const adim = useRef(0), adimNo = useRef(1)
   const gol = useMemo(() => har.yer.find((y) => y.id === 'gol'), [har])
   const sonAnahtar = useRef('')
-  const onceki = useRef(new THREE.Vector3())
+  // başlangıç yeriyle kurulur: sıfırdan başlasaydı ilk karede karakter uçuyor sayılır, giriş süzülmesi iptal olurdu
+  const onceki = useRef(new THREE.Vector3(...baslangic))
   useFrame((_, dt) => {
     ZAMAN.value += Math.min(0.05, dt)
     const g = oyuncuRef.current?.group
     if (!g) return
-    if (leke) leke.position.set(g.position.x, yukseklik(har.yukseklik, g.position.x, g.position.z) + 0.03, g.position.z)
+    leke.position.set(g.position.x, yukseklik(har.yukseklik, g.position.x, g.position.z) + 0.03, g.position.z)
     // hız (kamera için)
     g.userData.vx = (g.position.x - onceki.current.x) / Math.max(dt, 1e-3)
     g.userData.vz = (g.position.z - onceki.current.z) / Math.max(dt, 1e-3)
     onceki.current.copy(g.position)
     oyuncuKonum.x = g.position.x
     oyuncuKonum.z = g.position.z
+    oyuncuKonum.y = g.position.y - AYAK
     const md = oyuncuRef.current?.model
     if (md) oyuncuKonum.yon = _e.setFromQuaternion(md.quaternion, 'YXZ').y
-    const yol = Math.hypot(g.userData.vx, g.userData.vz) * dt
+    const yol = Math.hypot(g.userData.vx, g.userData.vz) * dt, anlik = yol < 0.6 ? yol / Math.max(dt, 1e-3) : 0
+    oyuncuKonum.hiz += (anlik - oyuncuKonum.hiz) * (1 - Math.exp(-dt * 24))
     if (yol < 0.6 && !useBahce.getState().secimAcik) {
       adim.current += yol
       const kos = yol / Math.max(dt, 1e-3) > 4.4
       if (adim.current > (kos ? 1.15 : 0.72)) {
         adim.current = 0
-        adimSesi(har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21, kos)
+        const cim = har.adacik.some((a) => icinde(g.position.x, g.position.z, a.sinir)) || Math.hypot(g.position.x, g.position.z) > 21
+        adimSesi(cim, kos)
+        // ayağın altından toprakta toz, kışın kar kalkar; koşarken çimden birkaç ot
+        const { mevsim, simdikiMevsim } = useBahce.getState(), kar = (mevsim ?? simdikiMevsim) === 'kis'
+        adimNo.current = -adimNo.current
+        const yn = oyuncuKonum.yon, x = g.position.x - Math.cos(yn) * 0.13 * adimNo.current - Math.sin(yn) * 0.1, z = g.position.z + Math.sin(yn) * 0.13 * adimNo.current - Math.cos(yn) * 0.1, y = g.position.y - AYAK + 0.07
+        if (kar || !cim) savur({ tur: 'toz', x, y, z, adet: kos ? 4 : 2, yaricap: 0.07, renkler: kar ? ['#ffffff', '#e6eef7'] : ['#f3e2c2', '#e6cda2'], boy: kos ? 0.5 : 0.32, omur: kos ? 0.95 : 0.65, disari: kos ? 0.5 : 0.28, yukari: kos ? 0.55 : 0.26, hiz: [-Math.sin(yn) * 0.5, 0, -Math.cos(yn) * 0.5] })
+        else if (kos) patlat({ x, y, z, adet: 3, yaricap: 0.14, guc: 0.45, renkler: ['#8fbf5a', '#6f9a45'] })
       }
     }
     if (sayac.current++ % 6) return
     if (gol) sesSu(Math.hypot(g.position.x - gol.p[0], g.position.z - gol.p[1]))
     const d = useBahce.getState()
+    // su dökerken kart ve düğmesi yerinde kalır, bırakılınca da
+    if (d.sahne?.tur === 'sula' && d.sahne.asama !== 'yeser') return
     const s = d.secimAcik || d.sahne || d.yerlestirme || d.anlar.length || d.fotoAcik ? null : yakinBul(har, g.position.x, g.position.z)
     const k = secimAnahtari(s)
     if (k !== sonAnahtar.current) { sonAnahtar.current = k; d.setSecim(s) }
@@ -857,19 +1068,19 @@ function Oyuncu({ har, oyuncuRef, etkilesimRef, azHareket, golgeCanli }: {
         position={baslangic}
         colliderCapsuleArgs={[0.3, 0.7, 4, 8]}
         floatHeight={0.2}
-        maxWalkSpeed={3.2}
-        maxRunSpeed={6}
+        maxWalkSpeed={YURUME}
+        maxRunSpeed={KOSMA}
         jumpVel={4}
-        // yüz ve hız aynı anda döner: yavaş ivmede karakter döndükten sonra eski yönüne kayıyordu
-        turnSpeed={22}
-        acceleration={110}
-        deceleration={60}
+        // hızlanma ve dönüş Yuruyus.tsx'te yumuşatılır (hareket.ts); yüz o yönü gecikmeden izler
+        turnSpeed={30}
+        acceleration={IVME}
+        deceleration={24}
         delay={0.3}
         paused={sahneVar || secimAcik || anVar}
       >
-        <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} golgeCanli={golgeCanli} />
+        <KarakterModeli key={karakter} id={karakter} kovaRef={kovaRef} etkilesimRef={etkilesimRef} golgeCanli={golgeCanli} azHareket={azHareket} />
       </BVHEcctrl>
-      {leke && <primitive object={leke} />}
+      <primitive object={leke} />
       <SulamaEfekti har={har} kovaRef={kovaRef} azHareket={azHareket} />
     </>
   )
@@ -888,7 +1099,6 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
   etkilesimRef: React.RefObject<(() => void) | null>
 }) {
   const { gl, scene, camera } = useThree()
-  useEffect(() => { RUZGAR.value = ayar.azHareket ? 0 : 1 }, [ayar.azHareket])
   // fotoğraf: sahneyi yüksek çözünürlükte bir kez çizip hemen kopyalar
   useEffect(() => {
     foto.cek = () => {
@@ -915,11 +1125,20 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
   return (
     <>
       <Isik har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
-      <KameraTakip har={har} oyuncuRef={oyuncuRef} kalite={ayar.kalite} />
-      <Bahce ornekler={ornekler} ayar={ayar} />
+      <KameraTakip har={har} oyuncuRef={oyuncuRef} kalite={ayar.kalite} hareketAz={ayar.azHareket} />
+      <MevsimSahnesi har={har} azHareket={ayar.azHareket} adet={ayar.kalite.ucusan} />
+      {!ayar.azHareket && <Kuslar har={har} />}
+      <GunlukKelebekler har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      <Ufuk har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      <GolCanlilari har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      <AgacEtkileri har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      {ayar.kalite.fener && <OnPlan />}
+      <Bahce har={har} ornekler={ornekler} ayar={ayar} />
       <Citler har={har} />
       <Parcacik har={har} azHareket={ayar.azHareket} />
-      <Cukurlar har={har} />
+      <Tanecikler har={har} azHareket={ayar.azHareket} kalite={ayar.kalite} />
+      <Adaciklar har={har} ayar={ayar} />
+      <Cukurlar har={har} azHareket={ayar.azHareket} />
       <DipBitkileri har={har} azHareket={ayar.azHareket} />
       <SurprizSahnesi har={har} azHareket={ayar.azHareket} />
       <AnYonetici azHareket={ayar.azHareket} />
@@ -934,5 +1153,4 @@ export default function Sahne({ har, ornekler, ayar, oyuncuRef, etkilesimRef, on
 
 useGLTF.preload(varlik('bahce.glb'))
 useGLTF.preload(varlik('ornek-kit.glb'))
-useGLTF.preload(varlik('anim-genel.glb'))
-useGLTF.preload(varlik('anim-hareket.glb'))
+useGLTF.preload(karakterDosyalari(useBahce.getState().karakter))

@@ -137,6 +137,9 @@ jobs:
         env:
           EKRAN: ${{ runner.temp }}
 
+      - name: Havada duran nesne var mı
+        run: bun run test:zemin
+
       - name: Kırıldıysa ekran görüntüleri
         if: failure()
         uses: actions/upload-artifact@v4

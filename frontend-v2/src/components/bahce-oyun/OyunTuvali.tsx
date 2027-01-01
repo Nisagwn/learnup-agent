@@ -1,4 +1,4 @@
-import { Component, useCallback, useState, type ReactNode } from 'react'
+import { Component, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { KeyboardControls, PerformanceMonitor, Stats, useProgress } from '@react-three/drei'
 import * as THREE from 'three'
@@ -7,6 +7,7 @@ import Sahne, { type Ornekler, type SahneAyar } from './Sahne'
 import type { Harita } from './veri'
 import { gorsel, gorselleriHazirla } from './gorsel'
 import { useBahce } from './durum'
+import { kamera } from './kamera'
 
 /* Bahçe oyununun tuvali — lazy yüklenir; three + bvhecctrl bu chunk'ta kalır. */
 
@@ -36,6 +37,16 @@ function Yukleme({ hazir }: { hazir: boolean }) {
       </div>
     </div>
   )
+}
+
+/** Giriş süzülmesi sürerken nasıl geçileceğini söyler. */
+function GirisIpucu({ dokunmatik }: { dokunmatik: boolean }) {
+  const [acik, setAcik] = useState(() => kamera.giris)
+  useEffect(() => {
+    const n = window.setInterval(() => setAcik(kamera.giris), 150)
+    return () => clearInterval(n)
+  }, [])
+  return acik ? <p className="bo-giris-ipucu">{dokunmatik ? 'Geçmek için dokun' : 'Geçmek için tıkla'}</p> : null
 }
 
 /** Sahne çökerse (glTF hatası vb.) oyun kutusu içinde kalan hata ekranı. */
@@ -77,6 +88,8 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
   const [baglamKayip, setBaglamKayip] = useState(false)
   const hazirOl = useCallback(() => { setHazir(true); gorselleriHazirla() }, [])
   const kumandaGizli = useBahce((s) => s.secimAcik || s.fotoAcik)
+  // kumanda başparmağın yanında durur; yalnız alttaki büyük kartlar açıkken onların üstüne çıkar
+  const buyukKart = useBahce((s) => s.yerlestirme !== null || s.sahne?.tur === 'dik' || s.anlar.length > 0 || s.tur === 1 || s.tur === 2)
   const yeniden = () => { setBaglamKayip(false); setHazir(false); setDerlendi(false); setAnahtar((k) => k + 1) }
 
   return (
@@ -117,12 +130,13 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
           </div>
         </div>
       )}
+      {hazir && <GirisIpucu dokunmatik={ayar.dokunmatik} />}
       {ayar.dokunmatik && hazir && !kumandaGizli && (
         <>
-          {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın, kartın üstünde dursun */}
+          {/* paket varsayılanı position:fixed — oyun kutusunun içinde kalsın */}
           <Joystick
             joystickMaxRadius={45}
-            joystickWrapperStyle={{ position: 'absolute', left: 4, bottom: 186, width: 140, height: 140, zIndex: 6 }}
+            joystickWrapperStyle={{ position: 'absolute', left: 4, bottom: buyukKart ? 186 : 84, width: 140, height: 140, zIndex: 6 }}
             joystickBaseStyle={{ width: 90, height: 90, background: 'rgba(43,26,14,0.28)', border: '4px solid rgba(255,241,210,0.75)' }}
             joystickKnobStyle={{ background: kutuk, boxShadow: 'none', border: 0 }}
           />
@@ -130,7 +144,7 @@ export default function OyunTuvali({ har, ornekler, ayar, oyuncuRef, etkilesimRe
             id="run"
             label="Koş"
             buttonCapStyle={{ background: kutuk, boxShadow: 'none', border: 0, color: '#5a2f12', font: "800 14px 'Bricolage', sans-serif" }}
-            buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: 200, zIndex: 6 }}
+            buttonWrapperStyle={{ position: 'absolute', right: 14, bottom: buyukKart ? 200 : 98, zIndex: 6 }}
           />
         </>
       )}

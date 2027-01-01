@@ -7,6 +7,7 @@ import { useBahce } from './durum'
 import { lambertle, lekeYap } from './hafif'
 import { ISIK } from './Isik'
 import { oyuncuKonum } from './kamera'
+import { Kelebekler } from './Kelebekler'
 import { malzemeDuzelt, yaprakTonla, ZAMAN } from './malzeme'
 import { patlat } from './Parcacik'
 import { surprizKonum, surprizYeri } from './surpriz'
@@ -18,6 +19,16 @@ import { varlik, yukseklik, type Harita } from './veri'
  * GÜNÜN SÜRPRİZİ, sahnedeki hali. Aynı anda yalnız biri vardır; modeli de yalnız o gün iner.
  * Tilki: "Fox" (PixelMannen CC0, hareketler tomkranis CC BY 4.0) — bkz. public/bahce-oyun/LISANS.md
  */
+const SURU = 18
+/** Kelebek günü: bir noktanın çevresinde kalabalık bir küme. */
+function KelebekKumesi({ har, yer, azHareket }: { har: Harita; yer: [number, number]; azHareket: boolean }) {
+  const noktalar = useMemo(() => Array.from({ length: SURU }, (_, i) => {
+    const a = i * 2.4, r = 0.8 + Math.sqrt(i / SURU) * 3.6
+    return [yer[0] + Math.cos(a) * r, yer[1] + Math.sin(a) * r] as [number, number]
+  }), [yer])
+  return <Kelebekler har={har} noktalar={noktalar} azHareket={azHareket} />
+}
+
 export default function SurprizSahnesi({ har, azHareket }: { har: Harita; azHareket: boolean }) {
   const s = useBahce((d) => d.surpriz), tur = s?.tur, sayi = s?.sayi ?? 0
   const alinabilir = !!s?.alinabilir
@@ -39,7 +50,7 @@ export default function SurprizSahnesi({ har, azHareket }: { har: Harita; azHare
 
   if (!tur) return null
   if (tur === 'yagmur') return <Yagmur azHareket={azHareket} />
-  if (tur === 'kelebek') return <Kelebekler har={har} yer={yer} azHareket={azHareket} />
+  if (tur === 'kelebek') return <KelebekKumesi har={har} yer={yer} azHareket={azHareket} />
   if (tur === 'tilki') return <Suspense fallback={null}><Tilki har={har} yer={yer} azHareket={azHareket} /></Suspense>
   return alinabilir ? <Suspense fallback={null}><Bulunan har={har} yer={yer} mantar={tur === 'mantar'} azHareket={azHareket} /></Suspense> : null
 }
@@ -155,46 +166,6 @@ function Bulunan({ har, yer, mantar, azHareket }: { har: Harita; yer: [number, n
       <mesh geometry={geo} material={mat} />
     </group>
   )
-}
-
-/* ---------------- kelebekler ---------------- */
-function Kelebekler({ har, yer, azHareket }: { har: Harita; yer: [number, number]; azHareket: boolean }) {
-  const mesh = useMemo(() => {
-    const ADET = 18, k = new THREE.Shape()
-    // tek kanat: üstte geniş, altta küçük lob
-    k.moveTo(0, -0.05); k.bezierCurveTo(0.05, -0.16, 0.16, -0.13, 0.13, -0.02); k.bezierCurveTo(0.24, 0, 0.25, 0.16, 0.13, 0.16); k.bezierCurveTo(0.06, 0.15, 0.01, 0.06, 0, 0.03)
-    const sag = new THREE.ShapeGeometry(k, 5), poz: number[] = []
-    const ix = sag.index!, p = sag.attributes.position
-    for (const y of [1, -1]) for (let i = 0; i < ix.count; i++) { const v = ix.getX(i); poz.push(p.getX(v) * y, 0, -p.getY(v)) }
-    const g = new THREE.InstancedBufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3))
-    const m = new Float32Array(ADET * 4), renk = new Float32Array(ADET * 3), palet = ['#f2b93e', '#f7f0dc', '#e9825a', '#7fb4e0'].map((h) => new THREE.Color(h))
-    for (let i = 0; i < ADET; i++) {
-      const a = i * 2.4, r = 0.8 + Math.sqrt(i / ADET) * 3.6, x = yer[0] + Math.cos(a) * r, z = yer[1] + Math.sin(a) * r
-      m.set([x, yukseklik(har.yukseklik, x, z) + 0.55 + (i % 5) * 0.22, z, i * 1.7], i * 4)
-      palet[i % 4].toArray(renk, i * 3)
-    }
-    g.setAttribute('m', new THREE.InstancedBufferAttribute(m, 4))
-    g.setAttribute('renk', new THREE.InstancedBufferAttribute(renk, 3))
-    g.instanceCount = ADET
-    const mat = new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { t: ZAMAN, n: ISIK.gece, k: { value: azHareket ? 0 : 1 } },
-      vertexShader: `attribute vec4 m;attribute vec3 renk;uniform float t,k;varying vec3 c;varying float d;
-vec3 yol(float s){return vec3(sin(s*.42+m.w)*1.5+sin(s*1.1+m.w*2.)*.35,sin(s*1.7+m.w*3.)*.22+sin(s*.5+m.w)*.25,cos(s*.36+m.w*1.6)*1.5);}
-void main(){c=renk;d=length(position.xz)/.24;vec3 b=yol(t*k),h=normalize(yol(t*k+.1)-b+vec3(1e-4,0.,0.));
-float f=mix(.5,.25+1.05*abs(sin(t*9.+m.w*5.))*(.55+.45*sin(t*.8+m.w)),k);
-vec3 p=vec3(position.x*cos(f),abs(position.x)*sin(f),position.z)*.5;vec2 y=normalize(h.xz);
-p=vec3(p.x*y.y+p.z*y.x,p.y,-p.x*y.x+p.z*y.y);gl_Position=projectionMatrix*viewMatrix*vec4(p+m.xyz+b,1.);}`,
-      fragmentShader: `uniform float n;varying vec3 c;varying float d;void main(){vec3 r=mix(c,vec3(.13,.08,.05),smoothstep(.72,.9,d));gl_FragColor=vec4(r*mix(1.,.35,n),1.);
-#include <colorspace_fragment>
-}`,
-    })
-    const x = new THREE.Mesh(g, mat)
-    x.frustumCulled = false
-    return x
-  }, [har, yer, azHareket])
-  useEffect(() => () => { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose() }, [mesh])
-  return <primitive object={mesh} />
 }
 
 /* ---------------- yağmur ---------------- */

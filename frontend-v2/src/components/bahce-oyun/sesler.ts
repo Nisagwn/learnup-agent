@@ -1,11 +1,13 @@
 import { sesAcikMi, sesToggle } from '../../lib/ses'
+import type { Mevsim } from './mevsim'
 import { varlik } from './veri'
 
 /*
  * OYUN SESLERİ (WebAudio, kütüphane yok).
- * · Doğa: kuşlar (gündüz) ve cırcır böcekleri (gece) kayıt; rüzgâr ve su tarayıcıda üretilir.
+ * · Doğa: kuşlar, cırcır böcekleri, yapraktaki rüzgâr ve baykuş kayıt; su ve yağmur tarayıcıda üretilir.
+ *   Mevsim hangisinin duyulacağını, esinti rüzgârın gücünü belirler.
  * · Müzik: kalimba. Kayıt değil; kısa cümleler her seferinde yeniden kurulur, aralarda susar.
- * · Efektler: tek dosyada (efekt.m4a + efekt.json).
+ * · Efektler: iki dosyada (efekt ve canli; .m4a + .json).
  * Açma/kapama uygulamanın ses ayarıyla ortaktır (lib/ses); seviyeler oyuna özeldir.
  * AudioContext yalnız kullanıcı dokununca kurulur (tarayıcı kuralı).
  */
@@ -35,10 +37,12 @@ interface Motor {
   kus: GainNode
   cirlak: GainNode
   ruzgar: GainNode
+  esinti: GainNode
+  karatavuk: GainNode | null
   su: GainNode
   yagmur: GainNode
-  sprite: AudioBuffer | null
-  harita: Record<string, [number, number]>
+  parca: Record<string, { b: AudioBuffer; bas: number; sure: number }>
+  baykus: number
   zaman: number
   sonraki: number
 }
@@ -47,6 +51,8 @@ let ayar = sesAyari()
 let gece = 0
 let icerde = false
 let yagmurVar = false
+let mevsim: Mevsim = 'yaz'
+let esintiGucu = 0.3
 
 const yumusak = (p: AudioParam, v: number, t = 0.6) => { if (m) p.setTargetAtTime(v, m.c.currentTime, t) }
 
@@ -87,8 +93,8 @@ export function sesBaslat() {
   const doga = g(ayar.doga, ice)
   m = {
     c, ana, ice, doga, muzik: g(ayar.muzik * 0.5, ana), efekt: g(ayar.efekt, ana),
-    kus: g(0, doga), cirlak: g(0, doga), ruzgar: g(0.05, doga), su: g(0, doga), yagmur: g(0, doga),
-    sprite: null, harita: {}, zaman: 0, sonraki: c.currentTime + 2.5,
+    kus: g(0, doga), cirlak: g(0, doga), ruzgar: g(0.03, doga), esinti: g(0, doga), karatavuk: null, su: g(0, doga), yagmur: g(0, doga),
+    parca: {}, baykus: c.currentTime + 8, zaman: 0, sonraki: c.currentTime + 2.5,
   }
   const mm = m
   // yankı: kısa, açık hava
@@ -108,11 +114,13 @@ export function sesBaslat() {
 
   void indir(c, 'kuslar.m4a').then((b) => dongu(c, b, mm.kus, PAY, PAY + 45)).catch(() => {})
   void indir(c, 'cirlak.m4a').then((b) => dongu(c, b, mm.cirlak, PAY, PAY + 20)).catch(() => {})
-  void Promise.all([indir(c, 'efekt.m4a'), fetch(varlik('ses/efekt.json')).then((r) => r.json() as Promise<Motor['harita']>)])
-    .then(([b, h]) => { mm.sprite = b; mm.harita = h }).catch(() => {})
+  void indir(c, 'ruzgar.m4a').then((b) => dongu(c, b, mm.esinti, PAY, PAY + 24)).catch(() => {})
+  for (const ad of ['efekt', 'canli']) void Promise.all([indir(c, ad + '.m4a'), fetch(varlik(`ses/${ad}.json`)).then((r) => r.json() as Promise<Record<string, [number, number]>>)])
+    .then(([b, h]) => { for (const [k, [bas, sure]] of Object.entries(h)) mm.parca[k] = { b, bas, sure } }).catch(() => {})
   if (import.meta.env.DEV) (globalThis as Record<string, unknown>).bahceSes = mm
-  sesGece(gece)
-  mm.zaman = window.setInterval(muzikKur, 700)
+  sesMevsim(mevsim)
+  sesRuzgar(esintiGucu)
+  mm.zaman = window.setInterval(() => { muzikKur(); baykusOt() }, 700)
 }
 
 /** Sayfadan çıkınca her şey durur. */
@@ -151,10 +159,24 @@ export function sesGece(k: number) {
   gece = k
   if (!m) return
   const kisik = yagmurVar ? 0.2 : 1 // yağmurda kuşlar da böcekler de susar
-  yumusak(m.kus.gain, 1.9 * Math.max(0, 1 - k * 1.6) * kisik, 1.5)
-  yumusak(m.cirlak.gain, 0.42 * k * kisik, 1.5)
+  const gunduz = Math.max(0, 1 - k * 1.6) * kisik
+  yumusak(m.kus.gain, { ilkbahar: 1.1, yaz: 1.9, sonbahar: 1.1, kis: 0.4 }[mevsim] * gunduz, 1.5)
+  if (m.karatavuk) yumusak(m.karatavuk.gain, mevsim === 'ilkbahar' ? 1.5 * gunduz : 0, 1.5)
+  yumusak(m.cirlak.gain, { ilkbahar: 0.15, yaz: 0.42, sonbahar: 0.2, kis: 0 }[mevsim] * k * kisik, 1.5)
   yumusak(m.yagmur.gain, yagmurVar ? 1.5 : 0, 1)
 }
+export function sesMevsim(yeni: Mevsim) {
+  mevsim = yeni
+  // ilkbahar kuşu yalnız ilkbaharda iner
+  if (m && yeni === 'ilkbahar' && !m.karatavuk) {
+    const mm = m, g = mm.c.createGain()
+    g.gain.value = 0; g.connect(mm.doga); mm.karatavuk = g
+    void indir(mm.c, 'karatavuk.m4a').then((b) => dongu(mm.c, b, g, PAY, PAY + 30)).catch(() => { if (mm.karatavuk === g) mm.karatavuk = null })
+  }
+  sesGece(gece)
+}
+/** Sahnedeki esintiyle birlikte kabarır ve diner (0–1,3). */
+export function sesRuzgar(k: number) { esintiGucu = k; if (m) yumusak(m.esinti.gain, 1.5 * k * k + 0.1, 0.5) }
 export function sesYagmur(v: boolean) { yagmurVar = v; sesGece(gece) }
 export function sesSu(uzaklik: number) { if (m) yumusak(m.su.gain, 1.3 * Math.pow(Math.max(0, 1 - uzaklik / 9), 2), 0.3) }
 export function sesIcerde(k: boolean) {
@@ -163,13 +185,13 @@ export function sesIcerde(k: boolean) {
 }
 
 /* ---------------- efektler ---------------- */
-function parcaCal(ad: string, ses: number, hiz: number, gec = 0) {
-  if (!m?.sprite || !m.harita[ad] || !sesAcikMi()) return
-  const [bas, sure] = m.harita[ad]
+function parcaCal(ad: string, ses: number, hiz: number, gec = 0, hedef: AudioNode | undefined = m?.efekt) {
+  const p = m?.parca[ad]
+  if (!m || !p || !hedef || !sesAcikMi()) return
   const s = m.c.createBufferSource(), g = m.c.createGain()
-  s.buffer = m.sprite; s.playbackRate.value = hiz; g.gain.value = ses
-  s.connect(g).connect(m.efekt)
-  s.start(m.c.currentTime + gec, bas, sure)
+  s.buffer = p.b; s.playbackRate.value = hiz; g.gain.value = ses
+  s.connect(g).connect(hedef)
+  s.start(m.c.currentTime + gec, p.bas, p.sure)
 }
 const oyna = () => 0.94 + Math.random() * 0.12
 
@@ -179,7 +201,16 @@ export function adimSesi(cim: boolean, kosuyor: boolean) {
   let i = Math.floor(Math.random() * 5)
   if (i === sonAdim) i = (i + 1) % 5
   sonAdim = i
-  parcaCal((cim ? 'cim' : 'tas') + i, (cim ? 0.3 : 0.2) * (kosuyor ? 1.35 : 1), oyna())
+  const kar = mevsim === 'kis' && cim
+  parcaCal((kar ? 'kar' : cim ? 'cim' : 'tas') + i, (cim ? 0.3 : 0.2) * (kosuyor ? 1.35 : 1), oyna())
+}
+/** Ürken sürü havalanır. */
+export function kanatSesi() { parcaCal('kanat', 0.5, oyna(), 0, m?.doga) }
+/** Geceleri uzaktan, arada bir. */
+function baykusOt() {
+  if (!m || m.c.state !== 'running' || gece < 0.6 || yagmurVar || m.c.currentTime < m.baykus) return
+  m.baykus = m.c.currentTime + 28 + Math.random() * 40
+  parcaCal('baykus', 0.22 + Math.random() * 0.12, oyna(), 0, m.doga)
 }
 /** Kova dolması ve sulama: su bandı kısa süre açılır. */
 export function suSesi(sure: number) {
@@ -189,6 +220,36 @@ export function suSesi(sure: number) {
   f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2100, t + sure)
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.1, t + 0.12); g.gain.setValueAtTime(1.1, t + sure * 0.7); g.gain.linearRampToValueAtTime(0, t + sure)
   s.connect(f).connect(g).connect(m.efekt); s.start(t); s.stop(t + sure + 0.1)
+}
+
+/** Balığın suya girip çıkışı: kısa bir şıpırtı; `guc` uzaklıkla azalır. */
+export function sipirtiSesi(guc: number) {
+  if (!m || guc < 0.03 || !sesAcikMi() || m.c.state !== 'running') return
+  const c = m.c, t = c.currentTime, f = c.createBiquadFilter(), g = c.createGain(), s = c.createBufferSource()
+  s.buffer = gurultu(c, 0.5)
+  f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(1900, t); f.frequency.exponentialRampToValueAtTime(520, t + 0.28)
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9 * guc, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34)
+  s.connect(f).connect(g).connect(m.doga); s.start(t); s.stop(t + 0.4)
+}
+
+let akis: { g: GainNode; f: BiquadFilterNode; s: AudioBufferSourceNode; c: AudioContext } | null = null
+/** Kovadan dökülen su: akarken sürer, toprak doydukça incelir. `dolum` null: kesilir. */
+export function suAkisi(dolum: number | null) {
+  if (akis && (dolum === null || akis.c !== m?.c)) {
+    const a = akis
+    akis = null
+    if (a.c.state !== 'closed') { a.g.gain.setTargetAtTime(0, a.c.currentTime, 0.06); a.s.stop(a.c.currentTime + 0.4) }
+  }
+  if (dolum === null || !m || !sesAcikMi()) return
+  if (!akis) {
+    const c = m.c, f = c.createBiquadFilter(), g = c.createGain(), s = c.createBufferSource()
+    s.buffer = gurultu(c, 2); s.loop = true
+    f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = 900 + 1200 * dolum
+    g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, 0.08)
+    s.connect(f).connect(g).connect(m.efekt); s.start()
+    akis = { g, f, s, c }
+  }
+  akis.f.frequency.setTargetAtTime(900 + 1200 * dolum, m.c.currentTime, 0.1)
 }
 
 /* ---------------- kalimba ---------------- */
@@ -207,6 +268,20 @@ function tel(midi: number, t: number, guc: number, hedef: AudioNode) {
 }
 /** Coin: iki parlak nota. */
 export function coinSesi() { if (m && sesAcikMi()) { const t = m.c.currentTime; tel(88, t, 0.22, m.efekt); tel(93, t + 0.07, 0.24, m.efekt) } }
+/** Uçan sikke yerine vardı: her biri bir öncekinden tiz. */
+export function sikkeSesi(no: number) { if (m && sesAcikMi()) { const t = m.c.currentTime; tel(86 + no * 2, t, 0.15, m.efekt); tel(93 + no * 2, t + 0.04, 0.11, m.efekt) } }
+/** Toprak örtüldü, filiz çıkıyor. */
+export function dikimSesi() { if (m && sesAcikMi()) { const t = m.c.currentTime + 0.18; [71, 74, 79].forEach((n, i) => tel(n, t + i * 0.09, 0.24, m!.efekt)) } }
+/** Büyüme anı: toplanırken tırmanan hafif notalar, patlayınca dolgun akor. `topla` toplanma süresidir (sn). */
+export function buyumeSesi(ulu: boolean, topla: number) {
+  if (!m || !sesAcikMi()) return
+  const t = m.c.currentTime
+  if (topla) [67, 69, 71, 74, 76, 79, 81, 83].forEach((n, i) => tel(n, t + (i / 8) * topla, 0.07 + i * 0.014, m!.efekt))
+  parcaCal('toprak', 0.9, 0.72, topla)
+  parcaCal('kanat', 0.28, 0.8, topla)
+  ;(ulu ? [55, 62, 67, 71, 74, 79, 83, 86, 91] : [62, 67, 71, 74, 79, 83]).forEach((n, i) => tel(n, t + topla + 0.05 + i * 0.045, 0.27, m!.efekt))
+  if (ulu) [79, 83, 86, 91].forEach((n, i) => tel(n, t + topla + 0.95 + i * 0.16, 0.13, m!.efekt))
+}
 /** Ağaç büyüdü, kilit açıldı: yükselen beş nota. */
 export function sevincSesi() { if (m && sesAcikMi()) { const t = m.c.currentTime; [67, 71, 74, 79, 83].forEach((n, i) => tel(n, t + i * 0.11, 0.3, m!.efekt)) } }
 

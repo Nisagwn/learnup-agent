@@ -15,7 +15,15 @@ interface Patlama { x: number; y: number; z: number; adet: number; yaricap: numb
 const kuyruk: Patlama[] = []
 export function patlat(p: Patlama) { kuyruk.push(p) }
 
-const PATLAMA_SAYISI = 90
+/** Sivri uçlu, ortası hafif katlı küçük yaprak (kâğıt parçası gibi durmasın). */
+function yaprakBicimi() {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, 0, -0.01, 0.045, 0.016, 0.09, 0, 0, -0.01, -0.045, 0.016], 3))
+  g.setIndex([0, 2, 1, 0, 3, 2])
+  return g
+}
+
+const PATLAMA_SAYISI = 110
 const AGAC_BASINA = 6
 const EN_COK_AGAC = 6
 const TOPLAM = PATLAMA_SAYISI + AGAC_BASINA * EN_COK_AGAC
@@ -26,7 +34,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 export default function Parcacik({ har, azHareket }: { har: Harita; azHareket: boolean }) {
   const mesh = useMemo(() => {
     const m = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(0.13, 0.085),
+      yaprakBicimi(),
       new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
       TOPLAM,
     )
@@ -79,7 +87,7 @@ export default function Parcacik({ har, azHareket }: { har: Harita; azHareket: b
 
     // susamış ağaçlardan dökülen yapraklar
     const st = useBahce.getState()
-    const sulanan = st.sahne?.tur === 'sula' && st.sahne.t > 1.8 ? st.sahne.agac : null
+    const sulanan = st.sahne?.tur === 'sula' && st.sahne.asama === 'yeser' ? st.sahne.agac : null
     const susuz = azHareket ? [] : har.agac
       .filter((a) => a.evre === 'susuz' && a !== sulanan)
       .sort((a, b) => Math.hypot(a.p[0] - oyuncuKonum.x, a.p[1] - oyuncuKonum.z) - Math.hypot(b.p[0] - oyuncuKonum.x, b.p[1] - oyuncuKonum.z))

@@ -2,72 +2,24 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import { kapaliCit, TEMA } from './adacik'
+import { Birlesikler, citMalzemesi, useAdaKit } from './Adaciklar'
+import { citKur, takimlariKur, yerlereKur, type Serit } from './adaParca'
 import { useBahce } from './durum'
+import { golgeTazele } from './hafif'
 import { patlat } from './Parcacik'
-import { citCizgisi, varlik, yukseklik, type Adacik, type Harita } from './veri'
+import { varlik, yukseklik, type Adacik, type Harita } from './veri'
 
 /*
  * ÇİTLER VE KİLİTLER — veriye göre kurulur (eskiden Blender sahnesinde üç adacığa gömülüydü).
- * · Kilitli adacıkların bütün çitleri tek InstancedMesh.
- * · Kilidi yeni açılan adacık kendi örneğiyle durur ve "an" oynayınca kapıdan başlayarak iner.
+ * · Kilitli adacık kendi dersinin çitiyle çepeçevre çevrilidir; hepsi tek çizim çağrısı.
+ * · Kilidi yeni açılan adacık kendi parçalarıyla durur ve "an" oynayınca çit kapıdan başlayarak iner,
+ *   kapının yanındaki süsler ve kısa çitler yerden yükselir.
  * Çarpışma ve yol bulma aynı çizgiyi harita.engel.cit'ten okur (durum.ts → gercekYukle).
  */
-
-const DIREK_ARA = 0.85
-const RENK = '#a8784c'
-
-interface Parca { p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; uzak: number }
-
-/** Çit çizgisi boyunca eşit aralıklı direkler ve aralarında ikişer korkuluk. */
-function citParcalari(har: Harita, a: Adacik): { parcalar: Parca[]; kapi: { x: number; z: number; yon: number } } {
-  const n = har.engel.cit.find((c) => c.ad === a.id)?.n ?? citCizgisi(a)
-  const uz = n.map((p, i) => { const q = n[(i + 1) % n.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) })
-  const toplam = uz.reduce((x, y) => x + y, 0), adet = Math.max(6, Math.round(toplam / DIREK_ARA))
-  const nokta: [number, number][] = []
-  for (let k = 0, i = 0, gecen = 0; k < adet; k++) {
-    const h = (k / adet) * toplam
-    while (gecen + uz[i] < h) gecen += uz[i++]
-    const t = (h - gecen) / (uz[i] || 1), p = n[i], q = n[(i + 1) % n.length]
-    nokta.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t])
-  }
-  let kapiI = 0
-  const kapiUzak = (x: number, z: number) => Math.hypot(x - a.kapi[0], z - a.kapi[1])
-  nokta.forEach((_, i) => {
-    const q = nokta[(i + 1) % adet], b = nokta[kapiI], bq = nokta[(kapiI + 1) % adet], p = nokta[i]
-    if (kapiUzak((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < kapiUzak((b[0] + bq[0]) / 2, (b[1] + bq[1]) / 2)) kapiI = i
-  })
-  const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0)
-  const parcalar: Parca[] = []
-  nokta.forEach(([x, z], i) => {
-    const [x2, z2] = nokta[(i + 1) % adet]
-    const y = yukseklik(har.yukseklik, x, z), y2 = yukseklik(har.yukseklik, x2, z2)
-    const oyn = Math.sin(i * 12.9898) * 0.04 // elle çakılmış gibi küçük farklar
-    parcalar.push({ p: new THREE.Vector3(x, y + 0.36 + oyn, z), q: new THREE.Quaternion().setFromAxisAngle(Y, i * 1.7), s: new THREE.Vector3(0.1, 0.92, 0.1), uzak: kapiUzak(x, z) })
-    const yon = new THREE.Vector3(x2 - x, y2 - y, z2 - z), L = yon.length()
-    const q = new THREE.Quaternion().setFromUnitVectors(X, yon.normalize())
-    for (const h of [0.3, 0.6]) parcalar.push({ p: new THREE.Vector3((x + x2) / 2, (y + y2) / 2 + h, (z + z2) / 2), q, s: new THREE.Vector3(L + 0.06, 0.09, 0.05), uzak: kapiUzak((x + x2) / 2, (z + z2) / 2) })
-  })
-  const p = nokta[kapiI], q = nokta[(kapiI + 1) % adet]
-  const kx = (p[0] + q[0]) / 2, kz = (p[1] + q[1]) / 2
-  let nx = q[1] - p[1], nz = -(q[0] - p[0])
-  if ((kx - a.merkez[0]) * nx + (kz - a.merkez[1]) * nz < 0) { nx = -nx; nz = -nz }
-  const nl = Math.hypot(nx, nz) || 1
-  return { parcalar, kapi: { x: kx + (nx / nl) * 0.09, z: kz + (nz / nl) * 0.09, yon: Math.atan2(nx, nz) } }
-}
-
-const _m = new THREE.Matrix4(), _p = new THREE.Vector3()
-
-function useCitMesh(parcalar: Parca[]) {
-  const mesh = useMemo(() => {
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: RENK, roughness: 0.85 }), Math.max(1, parcalar.length))
-    m.count = parcalar.length
-    parcalar.forEach((x, i) => m.setMatrixAt(i, _m.compose(x.p, x.q, x.s)))
-    m.castShadow = m.receiveShadow = true
-    m.computeBoundingSphere()
-    return m
-  }, [parcalar])
-  useEffect(() => () => { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); mesh.dispose() }, [mesh])
-  return mesh
+function kapaliSerit(har: Harita, a: Adacik): Serit {
+  const { c } = kapaliCit(har, a)
+  return { tur: TEMA[a.ad]?.cit ?? 'cit_ray', renk: TEMA[a.ad]?.citRenk ?? '#a8784c', c, s0: -c.toplam / 2, s1: c.toplam / 2, merkez: a.merkez }
 }
 
 /** Asma kilit modeli sahneden (KL_Din) kopyalanır. */
@@ -83,58 +35,71 @@ function useKilit() {
 }
 
 function KilitliCitler({ har, adaciklar, kilit }: { har: Harita; adaciklar: Adacik[]; kilit: THREE.Object3D }) {
-  const { parcalar, kilitler } = useMemo(() => {
-    const hepsi = adaciklar.map((a) => ({ a, ...citParcalari(har, a) }))
+  const kit = useAdaKit()
+  const { cit, kilitler } = useMemo(() => {
+    const g = citKur(kit, har, adaciklar.map((a) => kapaliSerit(har, a)))
     return {
-      parcalar: hepsi.flatMap((x) => x.parcalar),
-      kilitler: hepsi.map((x) => {
-        const n = kilit.clone(true)
-        n.position.set(x.kapi.x, yukseklik(har.yukseklik, x.kapi.x, x.kapi.z) + 0.36, x.kapi.z)
-        n.rotation.y = x.kapi.yon
-        return { id: x.a.id, n }
-      }),
+      cit: g ? [{ g, m: citMalzemesi() }] : [],
+      kilitler: yerlereKur(kilit, adaciklar.map((a) => { const { kapi } = kapaliCit(har, a); return { x: kapi.x, y: yukseklik(har.yukseklik, kapi.x, kapi.z) + 0.36, z: kapi.z, yon: kapi.yon } })),
     }
-  }, [har, adaciklar, kilit])
-  const mesh = useCitMesh(parcalar)
+  }, [kit, har, adaciklar, kilit])
   return <>
-    <primitive object={mesh} />
-    {kilitler.map((k) => <primitive key={k.id} object={k.n} />)}
+    <Birlesikler liste={cit} />
+    <Birlesikler liste={kilitler} />
   </>
 }
 
-/** Açılan adacık: kilit titrer ve düşer, çit kapıdan iki yana doğru toprağa iner. */
+/** Açılan adacık: kilit titrer ve düşer, çit kapıdan iki yana doğru toprağa iner, süsler yükselir. */
 function AcilanCit({ har, a, kilit }: { har: Harita; a: Adacik; kilit: THREE.Object3D }) {
-  const { parcalar, kapi } = useMemo(() => citParcalari(har, a), [har, a])
-  const mesh = useCitMesh(parcalar)
+  const kit = useAdaKit()
+  const { cit, asil, enUzak, orta, yeni, kapi } = useMemo(() => {
+    const g = citKur(kit, har, [kapaliSerit(har, a)]), d = har.ada?.find((x) => x.id === a.id), t = TEMA[a.ad]
+    const kisa = d && t ? citKur(kit, har, d.seritler.map((s) => ({ ...s, tur: t.cit, renk: t.citRenk, dis: true, merkez: a.merkez }))) : null
+    return {
+      cit: g ? [{ g, m: citMalzemesi() }] : [], asil: g ? (g.attributes.position.array as Float32Array).slice() : null,
+      enUzak: g ? Math.max(...(g.attributes.uzak.array as Float32Array)) : 1,
+      orta: d ? takimlariKur(kit, har, [d.orta], 1.25) : [],
+      yeni: [...(d ? takimlariKur(kit, har, d.takimlar) : []), ...(kisa ? [{ g: kisa, m: citMalzemesi() }] : [])],
+      kapi: kapaliCit(har, a).kapi,
+    }
+  }, [kit, har, a])
   const asma = useMemo(() => kilit.clone(true), [kilit])
-  const enUzak = useMemo(() => Math.max(...parcalar.map((x) => x.uzak)), [parcalar])
   const oynuyor = useBahce((s) => s.anAsama === 'oynat' && s.anlar[0]?.tur === 'kilit' && s.anlar[0].adaId === a.id)
   const t = useRef(0)
-  const patladi = useRef(false)
-  const y0 = yukseklik(har.yukseklik, kapi.x, kapi.z) + 0.36
+  const patladi = useRef(0)
+  const ortaRef = useRef<THREE.Group>(null), yeniRef = useRef<THREE.Group>(null)
+  const y0 = yukseklik(har.yukseklik, kapi.x, kapi.z) + 0.36, yOrta = yukseklik(har.yukseklik, a.merkez[0], a.merkez[1])
+  useEffect(() => { yeniRef.current?.position.setY(-1.6) }, [])
   useFrame((_, dt) => {
-    if (oynuyor) t.current += Math.min(0.05, dt)
+    if (oynuyor) { t.current += Math.min(0.05, dt); golgeTazele(0.4) }
     const s = t.current
     const titre = s > 0 && s < 0.55 ? Math.sin(s * 55) * 0.22 * (s / 0.55) : 0
     const dus = Math.max(0, s - 0.55)
     asma.position.set(kapi.x + Math.sin(kapi.yon) * dus * 0.5, Math.max(y0 - 0.3, y0 + dus * 0.9 - 6 * dus * dus), kapi.z + Math.cos(kapi.yon) * dus * 0.5)
     asma.rotation.set(Math.min(1.5, dus * 4), kapi.yon, titre)
     asma.scale.setScalar(Math.max(0.001, 1 - Math.max(0, dus - 0.9) * 2))
-    if (s > 0.55 && !patladi.current) {
-      patladi.current = true
+    if (s > 0.55 && patladi.current < 1) {
+      patladi.current = 1
       patlat({ x: kapi.x, y: y0 + 0.3, z: kapi.z, adet: 36, yaricap: 0.25, guc: 1.8, renkler: ['#f3d270', '#D4A373', '#fff1c9'] })
     }
-    if (s <= 0.6) return
-    parcalar.forEach((x, i) => {
-      const k = Math.min(1, Math.max(0, s - 0.7 - (x.uzak / enUzak) * 1.1) / 0.55)
-      _p.copy(x.p)
-      _p.y -= k * k * 1.25
-      mesh.setMatrixAt(i, _m.compose(_p, x.q, x.s))
-    })
-    mesh.instanceMatrix.needsUpdate = true
+    if (s > 1.1 && patladi.current < 2) {
+      patladi.current = 2
+      patlat({ x: a.merkez[0], y: yOrta + 0.5, z: a.merkez[1], adet: 40, yaricap: 0.5, guc: 1.6, renkler: [TEMA[a.ad]?.cicek ?? '#fff1c9', '#fff1c9', '#b5e08c'] })
+    }
+    if (ortaRef.current) { const k = Math.min(1, Math.max(0, (s - 1) / 0.5)); ortaRef.current.position.y = -2.4 * k * k; ortaRef.current.visible = k < 1 }
+    if (yeniRef.current) { const p = Math.min(1, Math.max(0, (s - 1.7) / 0.8)) - 1; yeniRef.current.position.y = -1.6 * (1 - (1 + 2.2 * p * p * p + 1.2 * p * p)) }
+    if (s <= 0.6 || !asil || !cit[0]) return
+    const P = cit[0].g.attributes.position as THREE.BufferAttribute, U = cit[0].g.attributes.uzak as THREE.BufferAttribute
+    for (let i = 0; i < P.count; i++) {
+      const k = Math.min(1, Math.max(0, s - 0.7 - (U.getX(i) / enUzak) * 1.1) / 0.55)
+      P.setY(i, asil[i * 3 + 1] - k * k * 1.25)
+    }
+    P.needsUpdate = true
   })
   return <>
-    <primitive object={mesh} />
+    <Birlesikler liste={cit} />
+    <group ref={ortaRef}><Birlesikler liste={orta} /></group>
+    <group ref={yeniRef}><Birlesikler liste={yeni} /></group>
     <primitive object={asma} />
   </>
 }

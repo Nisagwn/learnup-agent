@@ -1,6 +1,5 @@
-import { describe, expect, mock, test } from 'bun:test'
-mock.module('./api.js', () => ({ apiGet: async () => null }))
-const { boyOrani, buyumeBul } = await import('./bahceBuyume')
+import { describe, expect, test } from 'bun:test'
+import { boyOrani, buyumeBul } from './bahceBuyume'
 import type { UniteUstaligi } from './bahceBuyume'
 
 const u = (unite: string, ustalik: number, itemId: string | null = 'sogut_seed', acik = true): UniteUstaligi => ({ subject: 'Matematik', sinav: 'TYT', unite, acik, ustalik, itemId })

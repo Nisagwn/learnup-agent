@@ -1,5 +1,6 @@
 /*
  * BAHÇE SAATLERİ — bahçe öğrencinin gerçek saatini yaşar (DESIGN.md, beş saat).
+ * Gündüz hep altın saattir (ikindi); tepedeki öğle güneşi yalnız elle seçilir.
  * Gün doğumu ve batımı mevsime göre kayar (Türkiye ortalaması, konum istenmez).
  */
 export type Saat = 'safak' | 'ogle' | 'ikindi' | 'aksam' | 'gece'
@@ -13,7 +14,6 @@ export function saatBul(t: Date): Saat {
   const s = t.getHours() + t.getMinutes() / 60
   if (s < dogus - 0.5 || s >= batis + 1) return 'gece'
   if (s < dogus + 1.25) return 'safak'
-  if (s < batis - 3) return 'ogle'
   if (s < batis - 0.5) return 'ikindi'
   return 'aksam'
 }
